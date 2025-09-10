@@ -1,0 +1,10 @@
+# File: configs/model/lstm_direct.yaml
+# --- BEFORE ---
+# name: "LSTM_Direct_Probabilistic"
+
+# --- AFTER ---
+name: "lstm_direct"
+hidden_dim: 104
+num_layers: 1
+dropout: 0.075
+lr: 0.006

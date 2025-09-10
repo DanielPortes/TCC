@@ -1,0 +1,10 @@
+# File: configs/model/seq2seq_basic.yaml
+# --- BEFORE ---
+# name: "EncoderDecoder_Basic_Probabilistic"
+
+# --- AFTER ---
+name: "seq2seq_basic"
+hidden_dim: 113
+num_layers: 1
+dropout: 0.168
+lr: 0.0019

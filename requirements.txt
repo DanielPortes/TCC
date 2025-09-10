@@ -1,0 +1,19 @@
+# Core ML Libraries
+torch
+lightning
+optuna
+mlflow
+optuna-integration[pytorch_lightning]
+
+# Data Handling
+pandas
+numpy
+scikit-learn
+plotly
+
+# Configuration & Utilities
+hydra-core
+matplotlib
+
+# Testing
+pytest

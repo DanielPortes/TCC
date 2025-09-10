@@ -1,0 +1,21 @@
+# File: configs/model/seq2seq_attention.yaml
+
+# --- BEFORE ---
+# scheduled_sampling:
+#   enabled: true
+#   ...
+
+# --- AFTER ---
+name: "seq2seq_attention"
+hidden_dim_encoder: 61
+hidden_dim_decoder: 37
+num_layers: 2
+dropout: 0.24
+lr: 0.0032
+scheduled_sampling_params:
+  enabled: true
+  initial_ratio: 1.0
+  min_ratio: 0.1
+  decay_type: 'exponential'
+  decay_rate: 0.05
+  start_decay_epoch: 0

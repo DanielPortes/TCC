@@ -1,0 +1,41 @@
+# Arquivo de configuração principal
+defaults:
+  - _self_
+  - model: seq2seq_attention # Modelo padrão a ser executado
+
+# Parâmetros de dados
+data:
+  data_root: "data/"
+  imputed_csv_name: "dataset_imputado_final_desde_2016.csv"
+  estacoes: ['Piratininga', 'Cascata']
+  use_cols: ['Data e Hora', 'PM2.5', 'PM10', 'Monóxido de Carbono', 'Temperatura', 'Velocidade do Vento', 'Umidade Relativa']
+  target_col: "PM2.5"
+  in_seq_len: 24
+  out_seq_len: 12
+  start_date: "2016-01-01" # Padronizado para consistência
+  fourier_order: 2
+  use_lag_24: True
+
+# Parâmetros de Treinamento
+training:
+  batch_size_train: 128
+  batch_size_val: 256
+  batch_size_test: 256
+  max_epochs_final: 200
+  patience_final: 20
+  n_splits_validation: 3
+  num_workers: 8
+
+# Parâmetros da Otimização com Optuna
+optimization:
+  n_trials: 10
+  max_epochs: 50
+  timeout_seconds: null # Sem limite de tempo
+
+# Rastreamento com MLflow
+mlflow:
+  experiment_name: "TCC_PM25_Forecast_Final"
+  # O nome da run será definido dinamicamente nos scripts
+
+# Semente para reprodutibilidade
+seed: 42

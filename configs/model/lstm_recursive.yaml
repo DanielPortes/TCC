@@ -1,0 +1,10 @@
+# File: configs/model/lstm_recursive.yaml
+# --- BEFORE ---
+# name: "LSTM_Recursive_Probabilistic_SAITS"
+
+# --- AFTER ---
+name: "lstm_recursive"
+hidden_dim: 53
+num_layers: 1
+dropout: 0.083
+lr: 0.0015
