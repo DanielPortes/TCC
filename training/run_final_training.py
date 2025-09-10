@@ -1,15 +1,14 @@
 from datetime import datetime
 
 import hydra
+import torch
 from omegaconf import DictConfig, OmegaConf
 import mlflow
 import os
-import torch
 import lightning.pytorch as pl
-from lightning.pytorch.callbacks import EarlyStopping, ModelCheckpoint
+from lightning.pytorch.callbacks import EarlyStopping, ModelCheckpoint, RichProgressBar
 from lightning.pytorch.loggers import MLFlowLogger
 from torch.utils.data import DataLoader
-import pandas as pd
 
 from data import processing, datasets
 from models import lstm_recursive, lstm_direct, seq2seq_basic, seq2seq_attention
@@ -25,6 +24,8 @@ MODEL_CLASSES = {
 @hydra.main(config_path="../configs", config_name="config", version_base=None)
 def run_final_training(cfg: DictConfig):
     pl.seed_everything(cfg.seed)
+
+    torch.set_float32_matmul_precision('medium')
 
     mlflow.set_experiment(cfg.mlflow.experiment_name)
     run_name = f"{cfg.model.name}_Final_Training_{datetime.now().strftime('%Y%m%d_%H%M')}"
@@ -66,7 +67,7 @@ def run_final_training(cfg: DictConfig):
         }
 
         model = model_class(**model_hparams)
-
+        progress_bar_callback = RichProgressBar()
         # --- Callbacks and Logger ---
         checkpoint_callback = ModelCheckpoint(monitor="val/loss", mode="min", save_top_k=1, filename="best_model")
         early_stop_callback = EarlyStopping(monitor="val/loss", patience=cfg.training.patience_final, mode="min")
@@ -75,7 +76,7 @@ def run_final_training(cfg: DictConfig):
         trainer = pl.Trainer(
             max_epochs=cfg.training.max_epochs_final,
             logger=mlf_logger,
-            callbacks=[checkpoint_callback, early_stop_callback],
+            callbacks=[checkpoint_callback, early_stop_callback, progress_bar_callback],
             accelerator="auto"
         )
 

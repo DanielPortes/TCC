@@ -128,6 +128,8 @@ def run_optimization(cfg: DictConfig):
     print(OmegaConf.to_yaml(cfg))
     seed_everything(cfg.seed)
 
+    torch.set_float32_matmul_precision('medium')
+
     # 1. Carregar e processar os dados UMA VEZ
     df_full = processing.load_and_preprocess_data(
         cfg.data.data_root, cfg.data.imputed_csv_name, cfg.data.use_cols,
