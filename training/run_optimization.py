@@ -55,7 +55,7 @@ def objective(trial: optuna.Trial, cfg: DictConfig, df_train_val, splits, data_d
     de validação e retorna a métrica de desempenho média.
     """
     # Inicia um run aninhado no MLflow para este trial específico
-    with mlflow.start_run(nested=True) as run:
+    with mlflow.start_run(nested=True, log_system_metrics=True) as run:
 
         # 1. Sugerir e logar hiperparâmetros
         hparams_to_tune = get_search_space(trial, cfg.model.name)
@@ -84,9 +84,9 @@ def objective(trial: optuna.Trial, cfg: DictConfig, df_train_val, splits, data_d
             ds_val = dataset_class(df_val_split, cfg.data.in_seq_len, cfg.data.out_seq_len, cfg.data.target_col)
 
             dl_train = DataLoader(ds_train, batch_size=cfg.training.batch_size_train, shuffle=True,
-                                  num_workers=cfg.training.num_workers)
+                                  num_workers=cfg.training.num_workers, persistent_workers=True if cfg.training.num_workers > 0 else False)
             dl_val = DataLoader(ds_val, batch_size=cfg.training.batch_size_val, shuffle=False,
-                                num_workers=cfg.training.num_workers)
+                                num_workers=cfg.training.num_workers, persistent_workers=True if cfg.training.num_workers > 0 else False)
 
             # 3. Configurar e rodar o Trainer do Lightning
             checkpoint_callback = ModelCheckpoint(monitor="val/loss", mode="min")
@@ -173,7 +173,7 @@ def run_optimization(cfg: DictConfig):
     )
 
     mlflow.set_experiment(cfg.mlflow.experiment_name)
-    with mlflow.start_run(run_name=f"Optuna_{cfg.model.name}") as parent_run:
+    with mlflow.start_run(run_name=f"Optuna_{cfg.model.name}", log_system_metrics=True) as parent_run:
         mlflow.log_params(OmegaConf.to_container(cfg, resolve=True))
 
         study.optimize(
@@ -183,7 +183,7 @@ def run_optimization(cfg: DictConfig):
             gc_after_trial=True
         )
 
-        # 5. Logar os melhores resultados no run pai do MLflow
+
         print(f"\n--- Otimização Concluída ---")
         print(f"Número de trials finalizados: {len(study.trials)}")
 

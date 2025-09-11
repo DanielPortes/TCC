@@ -34,7 +34,7 @@ optimization:
 
 # Rastreamento com MLflow
 mlflow:
-  experiment_name: "TCC_PM25_Forecast_Final"
+  experiment_name: "TCC_PM25_Forecast_Debug"
   # O nome da run será definido dinamicamente nos scripts
 
 # Semente para reprodutibilidade

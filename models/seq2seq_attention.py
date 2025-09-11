@@ -224,7 +224,10 @@ class Seq2SeqAttnScheduledLightningModule(BaseLightningModule):
                 ax.set_xlabel("Encoder Timesteps (Input History)")
                 ax.set_ylabel("Decoder Timesteps (Output Forecast)")
                 ax.set_title(f"Attention Weights - Val Epoch {self.current_epoch}")
-                self.logger.experiment.add_figure("Attention_Weights_Validation", fig, self.global_step)
+                # self.logger.experiment.add_figure("Attention_Weights_Validation", fig, self.global_step)
+                run_id = self.logger.run_id
+                self.logger.experiment.log_figure(run_id, fig, "attention_weights.png")
+
                 plt.close(fig)
             except Exception as e:
                 print(f"Erro ao plotar pesos de atenção na validação: {e}")

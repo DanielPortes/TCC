@@ -2,7 +2,7 @@
 
 # --- Variaveis ---
 # Define o interpretador Python a ser usado. Pega do ambiente virtual se ativo.
-PYTHON = python
+PYTHON = python3
 # Define o modelo padrao para os comandos de treino e otimizacao.
 # Pode ser sobrescrito na linha de comando, ex: make train model=lstm_direct
 MODEL ?= seq2seq_attention
