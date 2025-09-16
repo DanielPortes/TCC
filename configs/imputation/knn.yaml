@@ -1,0 +1,10 @@
+# File: configs/imputation/knn.yaml
+
+# Configuração para um método de imputação alternativo (hipotético).
+# Isso demonstra a capacidade do pipeline de testar diferentes
+# estratégias de pré-processamento.
+
+name: "knn"
+params:
+  n_neighbors: 5
+  weights: "uniform"

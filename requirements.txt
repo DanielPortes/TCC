@@ -1,9 +1,14 @@
+# requirements.txt
+
 # Core ML Libraries
 torch
 lightning
 optuna
 mlflow
 optuna-integration[pytorch_lightning]
+
+# Orchestration
+prefect
 
 # Data Handling
 pandas

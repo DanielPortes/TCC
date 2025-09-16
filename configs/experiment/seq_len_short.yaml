@@ -1,0 +1,5 @@
+# File: configs/experiment/seq_len_short.yaml
+
+name: "seq_len_short"
+in_seq_len: 24
+out_seq_len: 6

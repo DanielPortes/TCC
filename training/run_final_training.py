@@ -8,7 +8,8 @@ from lightning.pytorch.callbacks import EarlyStopping, ModelCheckpoint, RichProg
 from lightning.pytorch.loggers import MLFlowLogger
 from torch.utils.data import DataLoader
 from data import processing, datasets
-from models import lstm_recursive, lstm_direct, seq2seq_basic, seq2seq_attention
+from src.models import lstm_recursive, seq2seq_basic
+from src.models import seq2seq_attention, lstm_direct
 from mlflow.tracking import MlflowClient
 from mlflow.exceptions import MlflowException
 MODEL_CLASSES = {

@@ -1,0 +1,9 @@
+# File: configs/feature_set/base_meteo.yaml
+
+# Define um conjunto de features mais simples.
+# - Features de tempo (Fourier)
+# - SEM features de lag do alvo.
+
+name: "base_meteo"
+fourier_order: 2
+use_lag_24: False

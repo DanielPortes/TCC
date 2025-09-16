@@ -1,11 +1,10 @@
 import torch
-import pytest
 
 # Importa todos os LightningModules da nova estrutura de pastas
-from models.lstm_recursive import RecursiveLSTMLightningModule
-from models.lstm_direct import DirectLSTMLightningModule
-from models.seq2seq_basic import Seq2SeqLightningModule
-from models.seq2seq_attention import Seq2SeqAttnScheduledLightningModule
+from src.models.lstm_recursive import RecursiveLSTMLightningModule
+from src.models import DirectLSTMLightningModule
+from src.models.seq2seq_basic import Seq2SeqLightningModule
+from src.models import Seq2SeqAttnScheduledLightningModule
 
 # --- Constantes Comuns para os Testes ---
 BATCH_SIZE = 4

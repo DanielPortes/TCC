@@ -1,0 +1,9 @@
+# File: configs/imputation/saits.yaml
+
+# Configuração para o método de imputação SAITS.
+# Como os dados já vêm pré-imputados, este arquivo serve
+# principalmente para nomear e identificar a estratégia de dados.
+
+name: "saits"
+# Parâmetros específicos do SAITS poderiam ser adicionados aqui no futuro.
+# Ex: model_checkpoint: "path/to/saits_model.pt"

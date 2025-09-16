@@ -9,12 +9,13 @@ import warnings
 
 import torch
 from lightning.pytorch import Trainer, seed_everything
-from lightning.pytorch.callbacks import ModelCheckpoint, EarlyStopping
+from lightning.pytorch.callbacks import ModelCheckpoint
 from optuna.integration import PyTorchLightningPruningCallback
 from torch.utils.data import DataLoader
 
 from data import processing, datasets
-from models import lstm_recursive, lstm_direct, seq2seq_basic, seq2seq_attention
+from src.models import lstm_recursive, seq2seq_basic
+from src.models import seq2seq_attention, lstm_direct
 
 # Suprime avisos de inferência de batch_size do Lightning
 warnings.filterwarnings("ignore", "Trying to infer the `batch_size` from an ambiguous collection.*")
