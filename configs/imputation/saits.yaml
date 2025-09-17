@@ -1,9 +1,7 @@
-# File: configs/imputation/saits.yaml
-
-# Configuração para o método de imputação SAITS.
-# Como os dados já vêm pré-imputados, este arquivo serve
-# principalmente para nomear e identificar a estratégia de dados.
-
+# configs/imputation/saits.yaml
 name: "saits"
-# Parâmetros específicos do SAITS poderiam ser adicionados aqui no futuro.
-# Ex: model_checkpoint: "path/to/saits_model.pt"
+
+# Este método é um caso especial.
+# A task de preparação de dados verá este nome e, em vez de
+# imputar, carregará o arquivo 'imputed_csv_name' de 'config.yaml'
+params: {}

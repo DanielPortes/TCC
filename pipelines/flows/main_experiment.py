@@ -2,57 +2,62 @@
 
 import itertools
 from copy import deepcopy
+from prefect import flow, get_run_logger
+from omegaconf import OmegaConf, DictConfig
 
-from prefect import flow
-from omegaconf import OmegaConf
-
-# Importamos os sub-fluxos que acabamos de definir
 from pipelines.flows.data_preparation import data_preparation_flow
 from pipelines.flows.model_training import model_training_flow
 
-@flow(name="Main TCC Experiment Flow")
-def main_experiment_flow(
-        imputation_methods: list = ["saits"],
-        feature_sets: list = ["full_with_lags"],
-        model_names: list = ["seq2seq_attention", "lstm_direct"],
-        seq_lens: list = ["seq_len_long"]
-):
-    """
-    Orquestra a execução de uma matriz de experimentos de ponta a ponta.
-    """
-    # Carrega a configuração base
-    base_cfg = OmegaConf.load("configs/config.yaml")
 
-    # Gera todas as combinações a partir das listas no arquivo de configuração
+@flow(name="Main TCC Experiment Flow", log_prints=True)
+def main_experiment_flow():
+    logger = get_run_logger()
+    logger.info("Iniciando o fluxo principal do Mega-Experimento de TCC.")
+
+    base_cfg = OmegaConf.load("configs/config.yaml")
+    pipeline_cfg = base_cfg.pipeline
+
     experiment_combinations = list(itertools.product(
-        imputation_methods, feature_sets, model_names, seq_lens
+        pipeline_cfg.imputation_methods,
+        pipeline_cfg.feature_sets,
+        pipeline_cfg.model_names,
+        pipeline_cfg.seq_lens
     ))
 
-    for i, (imputation, features, model, seq_len) in enumerate(experiment_combinations):
-        print(f"\n--- Iniciando Experimento {i + 1}/{len(experiment_combinations)} ---")
-        print(f"Config: Imputation={imputation}, Features={features}, Model={model}, SeqLen={seq_len}")
+    logger.info(f"Total de {len(experiment_combinations)} experimentos a serem executados.")
 
-        # Cria uma cópia profunda para evitar modificar a configuração base
+    for i, (imputation, features, model, seq_len) in enumerate(experiment_combinations):
+        print("\n" + "=" * 80)
+        logger.info(f"Disparando Experimento {i + 1}/{len(experiment_combinations)}")
+        logger.info(f"==> Config: Imputation={imputation}, Features={features}, Model={model}, SeqLen={seq_len}")
+        print("=" * 80)
+
         run_cfg = deepcopy(base_cfg)
 
-        # Usa o resolver do OmegaConf para carregar dinamicamente as configurações
-        # para esta combinação específica.
+        # ANOTAÇÃO: Usando a sintaxe de resolvedores do Hydra para carregar dinamicamente
+        # as configurações de cada componente do experimento.
         OmegaConf.update(run_cfg, "imputation", f"${{oc.load:configs/imputation/{imputation}.yaml}}")
         OmegaConf.update(run_cfg, "feature_set", f"${{oc.load:configs/feature_set/{features}.yaml}}")
         OmegaConf.update(run_cfg, "model", f"${{oc.load:configs/model/{model}.yaml}}")
         OmegaConf.update(run_cfg, "experiment", f"${{oc.load:configs/experiment/{seq_len}.yaml}}")
 
-        # Primeiro, executa o fluxo de preparação de dados.
-        # Este fluxo é cacheado, então só será executado de fato se a
-        # combinação de (imputation, features) for nova.
-        dataset_path = data_preparation_flow(cfg_full=run_cfg)
+        # Resolva todas as referências para ter uma config completa e estática
+        run_cfg_resolved = OmegaConf.to_container(run_cfg, resolve=True)
+        run_cfg_final = OmegaConf.create(run_cfg_resolved)
 
-        # Em seguida, submete o fluxo de treinamento do modelo.
-        # .submit() permite a execução assíncrona/paralela.
+        # 1. Preparar os dados (ou obter do cache)
+        dataset_path = data_preparation_flow(cfg_full=run_cfg_final)
+
+        # 2. Submeter o fluxo de treinamento do modelo para execução assíncrona
         model_training_flow.submit(
             dataset_path=dataset_path,
-            cfg_full=run_cfg
+            cfg_full=run_cfg_final,
+            # Damos um nome único à execução do fluxo para fácil identificação no dashboard do Prefect
+            flow_run_name=f"train-{model}-{imputation}-{features}-{seq_len}"
         )
-        # Nota: Em um ambiente de produção, poderíamos coletar os "futures"
-        # retornados por .submit() e adicionar uma tarefa final (ex: `summarize_results`)
-        # que depende da conclusão de todos os `model_training_flow` submetidos.
+
+    logger.info("Todos os experimentos foram submetidos para execução.")
+
+
+if __name__ == "__main__":
+    main_experiment_flow()

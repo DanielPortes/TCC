@@ -1,10 +1,6 @@
 # File: configs/config.yaml
 
-# --- Configuração Principal do Pipeline de Experimentação ---
-
 defaults:
-  # Define os componentes padrão a serem carregados.
-  # O pipeline irá sobrescrever estes valores durante a iteração.
   - _self_
   - imputation: saits
   - feature_set: full_with_lags
@@ -13,37 +9,42 @@ defaults:
   - override hydra/job_logging: default
   - override hydra/hydra_logging: default
 
-# --- Matriz de Experimentos ---
-# O fluxo principal do Prefect irá iterar sobre estas listas
-# para gerar todas as combinações de experimentos.
-# Os nomes devem corresponder aos nomes dos arquivos .yaml nas pastas.
+# ANOTAÇÃO: Esta seção define a "matriz" de experimentos a serem executados pelo pipeline principal.
+# O Prefect irá iterar sobre todas as combinações possíveis destes conjuntos.
 pipeline:
   imputation_methods:
     - saits
-    # - knn # Descomente para incluir o imputer KNN na matriz de testes
-
+    - knn
   feature_sets:
     - full_with_lags
     - base_meteo
-
   model_names:
     - seq2seq_attention
     - lstm_direct
-    # - lstm_recursive
-
+    - lstm_recursive
+    - seq2seq_basic
   seq_lens:
     - seq_len_long
-    # - seq_len_short
+    - seq_len_short
 
-# --- Configurações Globais ---
-
+# ANOTAÇÃO: Renomeado de 'data' para 'data_source' para evitar conflitos e ser mais descritivo.
 data_source:
   data_root: "data/"
+  raw_csv_name: "dados_brutos_2016_2023.csv"
   imputed_csv_name: "dataset_imputado_final_desde_2016.csv"
   estacoes: ['Piratininga', 'Cascata']
-  use_cols: ['Data e Hora', 'PM2.5', 'PM10', 'Monóxido de Carbono', 'Temperatura', 'Velocidade do Vento', 'Umidade Relativa']
+  use_cols:
+    - 'Data e Hora'
+    - 'PM2.5'
+    - 'PM10'
+    - 'Monóxido de Carbono'
+    - 'Temperatura'
+    - 'Velocidade do Vento'
+    - 'Umidade Relativa'
   target_col: "PM2.5"
   start_date: "2016-01-01"
+  end_date: "2023-12-31"
+  exclude_covid_period: True
 
 training:
   batch_size_train: 128
@@ -52,12 +53,12 @@ training:
   max_epochs_final: 200
   patience_final: 20
   n_splits_validation: 3
-  num_workers: 8 # Ajuste conforme sua CPU
+  num_workers: 8
 
 optimization:
-  n_trials: 10
+  n_trials: 25
   max_epochs: 50
-  timeout_seconds: null # Sem limite de tempo
+  timeout_seconds: null
 
 mlflow:
   experiment_name: "TCC_PM25_Systematic_Experiment"

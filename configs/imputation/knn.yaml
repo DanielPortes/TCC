@@ -1,10 +1,8 @@
-# File: configs/imputation/knn.yaml
-
-# Configuração para um método de imputação alternativo (hipotético).
-# Isso demonstra a capacidade do pipeline de testar diferentes
-# estratégias de pré-processamento.
-
+# configs/imputation/knn.yaml
 name: "knn"
+
+# Parâmetros a serem passados para o KNNImputer do scikit-learn
+# A task de preparação de dados usará isso.
 params:
   n_neighbors: 5
   weights: "uniform"

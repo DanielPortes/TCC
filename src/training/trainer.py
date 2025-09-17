@@ -1,16 +1,28 @@
+# File: src/training/trainer.py
+
+import os
+import shutil
 import warnings
+from typing import Dict, Any
+
+import lightning.pytorch as pl
+import mlflow
 import numpy as np
 import optuna
-import mlflow
-import lightning.pytorch as pl
+import pandas as pd
+import torch
+from lightning.pytorch.callbacks import (EarlyStopping, ModelCheckpoint,
+                                         RichProgressBar)
+from lightning.pytorch.loggers import MLFlowLogger
+from mlflow.exceptions import MlflowException
+from mlflow.tracking import MlflowClient
 from omegaconf import DictConfig, OmegaConf
-from torch.utils.data import DataLoader
-from lightning.pytorch.callbacks import ModelCheckpoint, EarlyStopping
 from optuna.integration import PyTorchLightningPruningCallback
+from torch.utils.data import DataLoader
 
-# Importa de outros módulos dentro do pacote 'src'
-from src.data import datasets
-from src.models import lstm_recursive, lstm_direct, seq2seq_basic, seq2seq_attention
+from src.data import datasets, processing
+from src.models import (lstm_direct, lstm_recursive, seq2seq_attention,
+                        seq2seq_basic)
 
 warnings.filterwarnings("ignore", "Trying to infer the `batch_size` from an ambiguous collection.*")
 
@@ -22,9 +34,8 @@ MODEL_CLASSES = {
 }
 
 
-def get_search_space(trial: optuna.Trial, model_name: str) -> dict:
-    """Define o espaço de busca de hiperparâmetros para o Optuna."""
-    # ... (código da função get_search_space como no original) ...
+def get_search_space(trial: optuna.Trial, model_name: str) -> Dict[str, Any]:
+    """Define o espaço de busca de hiperparâmetros para um determinado modelo."""
     params = {
         "lr": trial.suggest_float("lr", 1e-4, 1e-2, log=True),
         "dropout": trial.suggest_float("dropout", 0.05, 0.4),
@@ -42,162 +53,279 @@ def get_search_space(trial: optuna.Trial, model_name: str) -> dict:
     return params
 
 
-def run_optuna_study(
-        cfg: DictConfig,
-        df_train_val,
-        splits,
-        data_dims,
-        mlflow_parent_run_id: str
-) -> dict:
-    """
-    Executa um estudo completo do Optuna para um determinado conjunto de configurações.
+def _objective(trial: optuna.Trial, cfg: DictConfig, df_train_val, splits, data_dims, parent_run_id):
+    """Função objetivo para um trial do Optuna."""
+    # ANOTAÇÃO: Inicia um run aninhado dentro do run pai do experimento para este trial específico.
+    with mlflow.start_run(run_id=parent_run_id, nested=True) as run:
+        trial_run_id = run.info.run_id
+        mlflow.set_tag("mlflow.runName", f"trial_{trial.number}")
 
-    Args:
-        cfg: Configuração do Hydra.
-        df_train_val: DataFrame para treinamento e validação.
-        splits: Splits de validação walk-forward.
-        data_dims: Dimensões dos dados para o modelo.
-        mlflow_parent_run_id: ID do Run pai do MLflow para aninhar os trials.
+        hparams_to_tune = get_search_space(trial, cfg.model.name)
+        mlflow.log_params(hparams_to_tune)
 
-    Returns:
-        Um dicionário com os melhores hiperparâmetros encontrados.
-    """
+        temp_cfg = cfg.copy()
+        for key, value in hparams_to_tune.items():
+            OmegaConf.update(temp_cfg, f"model.{key}", value)
 
-    def objective(trial: optuna.Trial) -> float:
-        # Usa o ID do run pai para aninhar este trial
-        with mlflow.start_run(run_id=mlflow_parent_run_id, nested=True) as run:
-            hparams_to_tune = get_search_space(trial, cfg.model.name)
-            mlflow.log_params(hparams_to_tune)
+        model_class, dataset_class = MODEL_CLASSES[temp_cfg.model.name]
 
-            # Cria uma cópia local da config para este trial
-            trial_cfg = cfg.copy()
-            for key, value in hparams_to_tune.items():
-                OmegaConf.update(trial_cfg, f"model.{key}", value)
+        split_val_losses = []
+        for i, (train_dates, val_dates) in enumerate(splits):
+            model_hparams = {**data_dims, **temp_cfg.model}
+            model = model_class(**model_hparams)
 
-            model_class, dataset_class = MODEL_CLASSES[trial_cfg.model.name]
-            split_val_losses = []
+            df_train_split = df_train_val[df_train_val["Data e Hora"].isin(train_dates)]
+            df_val_split = df_train_val[df_train_val["Data e Hora"].isin(val_dates)]
 
-            for i, (train_dates, val_dates) in enumerate(splits):
-                model_hparams = {**data_dims, **trial_cfg.model}
-                model = model_class(**model_hparams)
+            ds_train = dataset_class(df_train_split, temp_cfg.experiment.in_seq_len, temp_cfg.experiment.out_seq_len,
+                                     temp_cfg.data_source.target_col)
+            ds_val = dataset_class(df_val_split, temp_cfg.experiment.in_seq_len, temp_cfg.experiment.out_seq_len,
+                                   temp_cfg.data_source.target_col)
 
-                df_train_split = df_train_val[df_train_val["Data e Hora"].isin(train_dates)]
-                df_val_split = df_train_val[df_train_val["Data e Hora"].isin(val_dates)]
+            dl_train = DataLoader(ds_train, batch_size=temp_cfg.training.batch_size_train, shuffle=True,
+                                  num_workers=temp_cfg.training.num_workers,
+                                  persistent_workers=True if temp_cfg.training.num_workers > 0 else False)
+            dl_val = DataLoader(ds_val, batch_size=temp_cfg.training.batch_size_val, shuffle=False,
+                                num_workers=temp_cfg.training.num_workers,
+                                persistent_workers=True if temp_cfg.training.num_workers > 0 else False)
 
-                ds_train = dataset_class(df_train_split, trial_cfg.data.in_seq_len, trial_cfg.data.out_seq_len,
-                                         trial_cfg.data.target_col)
-                ds_val = dataset_class(df_val_split, trial_cfg.data.in_seq_len, trial_cfg.data.out_seq_len,
-                                       trial_cfg.data.target_col)
+            # ANOTAÇÃO: O logger do Lightning agora aponta para o run_id específico deste trial.
+            mlf_logger = MLFlowLogger(
+                experiment_name=temp_cfg.mlflow.experiment_name,
+                run_id=trial_run_id
+            )
 
-                dl_train = DataLoader(ds_train, batch_size=trial_cfg.training.batch_size_train, shuffle=True,
-                                      num_workers=trial_cfg.training.num_workers)
-                dl_val = DataLoader(ds_val, batch_size=trial_cfg.training.batch_size_val, shuffle=False,
-                                    num_workers=trial_cfg.training.num_workers)
+            checkpoint_callback = ModelCheckpoint(monitor="val/loss", mode="min")
+            pruning_callback = PyTorchLightningPruningCallback(trial, monitor="val/loss")
 
-                trainer = pl.Trainer(
-                    max_epochs=trial_cfg.optimization.max_epochs,
-                    logger=False,
-                    callbacks=[PyTorchLightningPruningCallback(trial, monitor="val/loss")],
-                    enable_progress_bar=False,
-                    accelerator="auto",
-                )
-                trainer.fit(model, train_dataloaders=dl_train, val_dataloaders=dl_val)
-                split_val_losses.append(trainer.callback_metrics["val/loss"].item())
+            trainer = pl.Trainer(
+                max_epochs=temp_cfg.optimization.max_epochs,
+                logger=mlf_logger,
+                callbacks=[checkpoint_callback, pruning_callback],
+                enable_progress_bar=False,
+                enable_model_summary=False,
+                accelerator="auto",
+            )
+            trainer.fit(model, train_dataloaders=dl_train, val_dataloaders=dl_val)
 
-            final_metric = np.mean(split_val_losses)
-            mlflow.log_metric("avg_val_loss", final_metric)
-            return final_metric
+            best_score = checkpoint_callback.best_model_score
+            split_val_losses.append(best_score.item() if best_score is not None else float("inf"))
 
-    study = optuna.create_study(direction="minimize", pruner=optuna.pruners.MedianPruner())
+            # Se o Optuna prunar o trial, paramos os splits
+            if trial.should_prune():
+                break
+
+        final_metric = np.mean([loss for loss in split_val_losses if not np.isinf(loss)])
+        if np.isnan(final_metric) or not split_val_losses:
+            final_metric = float("inf")
+
+        mlflow.log_metric("avg_val_loss", final_metric)
+        mlflow.set_tag("status", "completed")
+        return final_metric
+
+
+def run_optuna_study(cfg: DictConfig, dataset_path: str, parent_run_id: str) -> Dict[str, Any]:
+    """Orquestra a otimização de hiperparâmetros com Optuna."""
+    pl.seed_everything(cfg.seed)
+    torch.set_float32_matmul_precision('medium')
+
+    df_full = pd.read_csv(dataset_path, parse_dates=["Data e Hora"])
+
+    unique_dates = sorted(df_full["Data e Hora"].unique())
+    n_test_dates = int(len(unique_dates) * 0.15)
+    test_dates = unique_dates[-n_test_dates:]
+    df_train_val = df_full[~df_full["Data e Hora"].isin(test_dates)]
+
+    splits = processing.create_walk_forward_splits(
+        df_train_val, cfg.training.n_splits_validation, 0.15, 0.5
+    )
+
+    numeric_cols = [c for c in df_full.columns if c not in ["Data e Hora", "Estacao"]]
+    num_stations = df_full["Estacao"].nunique()
+    data_dims = {
+        "input_dim": len(numeric_cols) + num_stations,
+        "encoder_input_dim": len(numeric_cols) + num_stations,
+        "decoder_input_dim_target_only": 1,
+        "decoder_exog_dim": (len(numeric_cols) - 1) + num_stations,
+        "target_idx_in_numeric": numeric_cols.index(cfg.data_source.target_col)
+    }
+
+    study_name = f"optuna_{cfg.model.name}_{cfg.feature_set.name}_{cfg.imputation.name}"
+    storage_path = f"sqlite:///optuna_studies/{study_name}.db"
+    os.makedirs("optuna_studies", exist_ok=True)
+
+    study = optuna.create_study(
+        direction="minimize",
+        study_name=study_name,
+        storage=storage_path,
+        load_if_exists=True,
+        pruner=optuna.pruners.MedianPruner()
+    )
+
     study.optimize(
-        objective,
+        lambda trial: _objective(trial, cfg, df_train_val, splits, data_dims, parent_run_id),
         n_trials=cfg.optimization.n_trials,
         timeout=cfg.optimization.timeout_seconds,
         gc_after_trial=True
     )
 
-    mlflow.log_params({f"best_{k}": v for k, v in study.best_trial.params.items()})
-    mlflow.log_metric("best_val_loss", study.best_trial.value)
+    print(f"\n--- Otimização Concluída para {cfg.model.name} ---")
+    print(f"Melhor trial: #{study.best_trial.number}")
+    print(f"  Valor (avg_val_loss): {study.best_trial.value:.6f}")
+    print("  Parâmetros:")
+    for key, value in study.best_trial.params.items():
+        print(f"    {key}: {value}")
 
     return study.best_trial.params
 
 
-def run_final_model_training(
-        cfg: DictConfig,
-        df_full,
-        data_dims,
-        mlflow_parent_run_id: str
-) -> dict:
-    """
-    Executa o treinamento final e teste de um modelo com hiperparâmetros definidos.
+def run_final_model_training(cfg: DictConfig, dataset_path: str, best_params: Dict[str, Any], parent_run_id: str) -> \
+Dict[str, float]:
+    """Orquestra o treinamento final do modelo com os melhores hiperparâmetros."""
+    # ANOTAÇÃO: Inicia um run aninhado para o treinamento final e teste.
+    with mlflow.start_run(run_id=parent_run_id, nested=True) as run:
+        final_run_id = run.info.run_id
+        mlflow.set_tag("mlflow.runName", "Final_Training_and_Test")
 
-    Args:
-        cfg: Configuração Hydra (já com os melhores hiperparâmetros).
-        df_full: DataFrame completo com todos os dados.
-        data_dims: Dimensões dos dados para o modelo.
-        mlflow_parent_run_id: ID do Run pai do MLflow para aninhar o run de treino.
+        pl.seed_everything(cfg.seed)
+        torch.set_float32_matmul_precision('medium')
 
-    Returns:
-        Um dicionário com as métricas finais do conjunto de teste.
-    """
-    with mlflow.start_run(run_id=mlflow_parent_run_id, nested=True) as run:
-        mlflow.log_params(OmegaConf.to_container(cfg, resolve=True))
+        final_cfg = cfg.copy()
+        for key, value in best_params.items():
+            OmegaConf.update(final_cfg, f"model.{key}", value)
 
-        # Split final dos dados
+        mlflow.log_params(OmegaConf.to_container(final_cfg.model, resolve=True))
+
+        df_full = pd.read_csv(dataset_path, parse_dates=["Data e Hora"])
+
         unique_dates = sorted(df_full["Data e Hora"].unique())
         n_test_dates = int(len(unique_dates) * 0.15)
         test_dates = unique_dates[-n_test_dates:]
         df_test = df_full[df_full["Data e Hora"].isin(test_dates)]
         df_train_val = df_full[~df_full["Data e Hora"].isin(test_dates)]
-        splits = create_walk_forward_splits(df_train_val, cfg.training.n_splits_validation, 0.15, 0.5)
 
-        model_class, dataset_class = MODEL_CLASSES[cfg.model.name]
-        model_hparams = {**data_dims, **cfg.model}
+        splits = processing.create_walk_forward_splits(
+            df_train_val, final_cfg.training.n_splits_validation, 0.15, 0.5
+        )
+
+        model_class, dataset_class = MODEL_CLASSES[final_cfg.model.name]
+
+        numeric_cols = [c for c in df_full.columns if c not in ["Data e Hora", "Estacao"]]
+        num_stations = df_full["Estacao"].nunique()
+        model_hparams = {
+            "input_dim": len(numeric_cols) + num_stations,
+            "encoder_input_dim": len(numeric_cols) + num_stations,
+            "decoder_input_dim_target_only": 1,
+            "decoder_exog_dim": (len(numeric_cols) - 1) + num_stations,
+            "out_seq_len": final_cfg.experiment.out_seq_len,
+            "target_idx_in_numeric": numeric_cols.index(final_cfg.data_source.target_col),
+            **final_cfg.model
+        }
+
         model = model_class(**model_hparams)
 
-        # Callbacks e Logger
-        checkpoint_cb = ModelCheckpoint(monitor="val/loss", mode="min", save_top_k=1)
-        early_stop_cb = EarlyStopping(monitor="val/loss", patience=cfg.training.patience_final, mode="min")
-        mlf_logger = pl.loggers.MLFlowLogger(
-            experiment_name=mlflow.get_experiment(mlflow.active_run().info.experiment_id).name, run_id=run.info.run_id)
+        progress_bar_callback = RichProgressBar()
+        checkpoint_callback = ModelCheckpoint(monitor="val/loss", mode="min", save_top_k=1, filename="best_model")
+        early_stop_callback = EarlyStopping(monitor="val/loss", patience=final_cfg.training.patience_final, mode="min")
+
+        # ANOTAÇÃO: O logger aponta para o run_id específico do treinamento final.
+        mlf_logger = MLFlowLogger(
+            experiment_name=final_cfg.mlflow.experiment_name,
+            run_id=final_run_id
+        )
 
         trainer = pl.Trainer(
-            max_epochs=cfg.training.max_epochs_final,
+            max_epochs=final_cfg.training.max_epochs_final,
             logger=mlf_logger,
-            callbacks=[checkpoint_cb, early_stop_cb],
+            callbacks=[checkpoint_callback, early_stop_callback, progress_bar_callback],
             accelerator="auto"
         )
 
-        # Loop de treinamento walk-forward
         for i, (train_dates, val_dates) in enumerate(splits):
+            print(f"--- Treinando no Split Final {i + 1}/{len(splits)} ---")
             df_train_split = df_train_val[df_train_val["Data e Hora"].isin(train_dates)]
             df_val_split = df_train_val[df_train_val["Data e Hora"].isin(val_dates)]
-            ds_train = dataset_class(df_train_split, cfg.data.in_seq_len, cfg.data.out_seq_len, cfg.data.target_col)
-            ds_val = dataset_class(df_val_split, cfg.data.in_seq_len, cfg.data.out_seq_len, cfg.data.target_col)
-            dl_train = DataLoader(ds_train, batch_size=cfg.training.batch_size_train, shuffle=True,
-                                  num_workers=cfg.training.num_workers)
-            dl_val = DataLoader(ds_val, batch_size=cfg.training.batch_size_val, shuffle=False,
-                                num_workers=cfg.training.num_workers)
 
-            trainer.fit(model, train_dataloaders=dl_train, val_dataloaders=dl_val)
+            ds_train = dataset_class(df_train_split, final_cfg.experiment.in_seq_len, final_cfg.experiment.out_seq_len,
+                                     final_cfg.data_source.target_col)
+            ds_val = dataset_class(df_val_split, final_cfg.experiment.in_seq_len, final_cfg.experiment.out_seq_len,
+                                   final_cfg.data_source.target_col)
+
+            dl_train = DataLoader(ds_train, batch_size=final_cfg.training.batch_size_train, shuffle=True,
+                                  num_workers=final_cfg.training.num_workers,
+                                  persistent_workers=True if final_cfg.training.num_workers > 0 else False)
+            dl_val = DataLoader(ds_val, batch_size=final_cfg.training.batch_size_val, shuffle=False,
+                                num_workers=final_cfg.training.num_workers,
+                                persistent_workers=True if final_cfg.training.num_workers > 0 else False)
+
+            ckpt_path = "last" if i > 0 else None
+            trainer.fit(model, train_dataloaders=dl_train, val_dataloaders=dl_val, ckpt_path=ckpt_path)
+
             if trainer.should_stop:
-                trainer.should_stop = False  # Reset para o próximo split
+                print("Early stopping acionado. Movendo para o próximo split ou para o teste.")
+                trainer.should_stop = False
 
-        # Teste final
-        ds_test = dataset_class(df_test, cfg.data.in_seq_len, cfg.data.out_seq_len, cfg.data.target_col,
-                                return_dates=True)
-        dl_test = DataLoader(ds_test, batch_size=cfg.training.batch_size_test, collate_fn=datasets.test_collate_fn,
-                             num_workers=cfg.training.num_workers)
+        print("--- Executando Teste Final ---")
+        ds_test = dataset_class(df_test, final_cfg.experiment.in_seq_len, final_cfg.experiment.out_seq_len,
+                                final_cfg.data_source.target_col, return_dates=True)
+        dl_test = DataLoader(ds_test, batch_size=final_cfg.training.batch_size_test,
+                             num_workers=final_cfg.training.num_workers,
+                             persistent_workers=True if final_cfg.training.num_workers > 0 else False,
+                             collate_fn=datasets.test_collate_fn)
 
-        test_results = trainer.test(model, dataloaders=dl_test, ckpt_path="best")
+        trainer.test(model, dataloaders=dl_test, ckpt_path="best")
 
-        # Log do modelo no MLflow Registry
-        mlflow.pytorch.log_model(
-            pytorch_model=model,
-            artifact_path="model",
-            registered_model_name=cfg.model.name
-        )
+        best_model_path = checkpoint_callback.best_model_path
+        if best_model_path and os.path.exists(best_model_path):
+            best_model = model_class.load_from_checkpoint(best_model_path)
 
-        # Retorna as métricas do teste para a tarefa do Prefect
-        final_metrics = {k: v for k, v in trainer.callback_metrics.items() if "test" in k}
-        return final_metrics
+            model_info = mlflow.pytorch.log_model(
+                pytorch_model=best_model,
+                artifact_path="model",
+                registered_model_name=final_cfg.model.name
+            )
+            print(f"Modelo registrado: {model_info.model_uri}")
+
+            test_mae = trainer.callback_metrics.get('test/overall_mae', torch.tensor(9999.0)).item()
+            _manage_model_aliases(final_cfg.model.name, model_info.version, test_mae)
+        else:
+            print("AVISO: Melhor checkpoint não encontrado. O modelo não será logado ou registrado.")
+
+        test_metrics = {k: v.item() for k, v in trainer.callback_metrics.items() if k.startswith("test/")}
+        return test_metrics
+
+
+def _manage_model_aliases(model_name: str, new_version: str, test_mae: float):
+    """Gerencia os aliases 'champion' e 'challenger' no registro de modelos do MLflow."""
+    client = MlflowClient()
+
+    client.set_model_version_tag(
+        name=model_name,
+        version=new_version,
+        key="test_mae",
+        value=f"{test_mae:.4f}"
+    )
+    print(f"Versão {new_version} tagueada com test_mae: {test_mae:.4f}")
+
+    try:
+        current_champion = client.get_model_version_by_alias(name=model_name, alias="champion")
+        current_champion_mae = float(current_champion.tags.get("test_mae", "9999.0"))
+
+        print(f"Campeão atual: Versão {current_champion.version} com MAE de {current_champion_mae:.4f}")
+
+        if test_mae < current_champion_mae:
+            print(f"Novo modelo (MAE: {test_mae:.4f}) é melhor. Promovendo para 'champion'.")
+            # Move o antigo campeão para 'challenger' (ou o sobrescreve)
+            client.set_registered_model_alias(name=model_name, alias="challenger", version=current_champion.version)
+            # Define o novo campeão
+            client.set_registered_model_alias(name=model_name, alias="champion", version=new_version)
+        else:
+            print("Novo modelo não superou o campeão. Será marcado como 'challenger'.")
+            client.set_registered_model_alias(name=model_name, alias="challenger", version=new_version)
+
+    except MlflowException as e:
+        if "RESOURCE_DOES_NOT_EXIST" in str(e) or "alias champion not found" in str(e).lower():
+            print("Nenhum 'champion' encontrado. Promovendo o novo modelo como o primeiro campeão.")
+            client.set_registered_model_alias(name=model_name, alias="champion", version=new_version)
+        else:
+            raise e

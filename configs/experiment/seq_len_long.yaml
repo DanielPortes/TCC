@@ -1,5 +1,4 @@
-# File: configs/experiment/seq_len_long.yaml
-
+# configs/experiment/seq_len_long.yaml
 name: "seq_len_long"
-in_seq_len: 24
-out_seq_len: 12
+in_seq_len: 24   # 24 horas de entrada
+out_seq_len: 12  # 12 horas de previsão (horizonte longo)
