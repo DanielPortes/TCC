@@ -1,12 +1,11 @@
 import torch
-
-# Importa todos os LightningModules da nova estrutura de pastas
+from src.models.base import BaseLightningModule
 from src.models.lstm_recursive import RecursiveLSTMLightningModule
-from src.models import DirectLSTMLightningModule
+from src.models.lstm_direct import DirectLSTMLightningModule
 from src.models.seq2seq_basic import Seq2SeqLightningModule
-from src.models import Seq2SeqAttnScheduledLightningModule
+from src.models.seq2seq_attention import Seq2SeqAttnScheduledLightningModule
 
-# --- Constantes Comuns para os Testes ---
+# --- Parâmetros de Teste Comuns ---
 BATCH_SIZE = 4
 IN_SEQ_LEN = 24
 OUT_SEQ_LEN = 12
@@ -14,75 +13,74 @@ LR = 1e-3
 DROPOUT = 0.1
 NUM_LAYERS = 2
 
-# Dimensões de features (exemplo realista)
-NUM_NUMERIC_FEATURES = 45
+NUM_NUMERIC_FEATURES = 15 # Reduzido para um número mais realista de features
 NUM_STATIONS = 2
+TARGET_IDX = 0 # PM2.5 é a primeira coluna numérica
+
+# Dimensões para modelos LSTM
 INPUT_DIM_LSTM = NUM_NUMERIC_FEATURES + NUM_STATIONS
+
+# Dimensões para modelos Seq2Seq
 ENCODER_INPUT_DIM = NUM_NUMERIC_FEATURES + NUM_STATIONS
 DECODER_INPUT_DIM_TARGET_ONLY = 1
 DECODER_EXOG_DIM = (NUM_NUMERIC_FEATURES - 1) + NUM_STATIONS
 DECODER_INPUT_DIM_FULL = DECODER_INPUT_DIM_TARGET_ONLY + DECODER_EXOG_DIM
+# ---
 
+def test_base_module_logging():
+    # Teste simples para garantir que a lógica de logging na classe base funciona
+    class DummyModel(BaseLightningModule):
+        def __init__(self):
+            super().__init__()
+            self.linear = torch.nn.Linear(10, OUT_SEQ_LEN * 2)
+        def predict_step(self, batch):
+            # Simula a saída de (means, stds)
+            dummy_input = torch.randn(batch["target_normalized"].shape[0], 10)
+            output = self.linear(dummy_input).view(-1, OUT_SEQ_LEN, 2)
+            return output[:, :, 0], torch.exp(0.5 * output[:, :, 1])
+        def configure_optimizers(self):
+            return torch.optim.Adam(self.parameters(), lr=1e-3)
+
+    model = DummyModel()
+    batch = {
+        "target_normalized": torch.randn(BATCH_SIZE, OUT_SEQ_LEN),
+        "mean_target": torch.randn(BATCH_SIZE),
+        "std_target": torch.rand(BATCH_SIZE) + 1e-6
+    }
+    loss = model.training_step(batch, 0)
+    assert isinstance(loss, torch.Tensor)
+    assert loss.requires_grad
 
 def test_lstm_recursive_smoke():
-    """
-    Smoke test para o LSTM Recursivo.
-    Verifica se o modelo pode ser instanciado e se o método de predição recursiva
-    executa sem erros, retornando as dimensões corretas.
-    """
     model = RecursiveLSTMLightningModule(
         input_dim=INPUT_DIM_LSTM,
         hidden_dim=64,
         num_layers=NUM_LAYERS,
         dropout=DROPOUT,
         lr=LR,
-        in_seq_len=IN_SEQ_LEN,
         out_seq_len=OUT_SEQ_LEN,
-        target_col="PM2.5",
-        num_stations=NUM_STATIONS,
-        target_idx=0
+        target_idx_in_numeric=TARGET_IDX
     )
-
-    input_tensor = torch.randn(BATCH_SIZE, IN_SEQ_LEN, INPUT_DIM_LSTM)
-
-    # Testa o método de predição, que é o principal caso de uso do forward
-    means, logvars = model.predict_recursive(input_tensor)
-
+    batch = {"input": torch.randn(BATCH_SIZE, IN_SEQ_LEN, INPUT_DIM_LSTM)}
+    means, stds = model.predict_step(batch)
     assert means.shape == (BATCH_SIZE, OUT_SEQ_LEN)
-    assert logvars.shape == (BATCH_SIZE, OUT_SEQ_LEN)
-
+    assert stds.shape == (BATCH_SIZE, OUT_SEQ_LEN)
 
 def test_lstm_direct_smoke():
-    """
-    Smoke test para o LSTM Direto.
-    Verifica a instanciação e se um forward pass direto retorna as dimensões corretas.
-    """
     model = DirectLSTMLightningModule(
         input_dim=INPUT_DIM_LSTM,
         hidden_dim=64,
         num_layers=NUM_LAYERS,
         dropout=DROPOUT,
         lr=LR,
-        in_seq_len=IN_SEQ_LEN,
         out_seq_len=OUT_SEQ_LEN,
-        target_col="PM2.5",
-        num_stations=NUM_STATIONS,
-        target_idx=0
     )
-
-    input_tensor = torch.randn(BATCH_SIZE, IN_SEQ_LEN, INPUT_DIM_LSTM)
-
-    means, logvars = model(input_tensor)
-
+    batch = {"input": torch.randn(BATCH_SIZE, IN_SEQ_LEN, INPUT_DIM_LSTM)}
+    means, stds = model.predict_step(batch)
     assert means.shape == (BATCH_SIZE, OUT_SEQ_LEN)
-    assert logvars.shape == (BATCH_SIZE, OUT_SEQ_LEN)
-
+    assert stds.shape == (BATCH_SIZE, OUT_SEQ_LEN)
 
 def test_seq2seq_basic_smoke():
-    """
-    Smoke test para o Seq2Seq Básico.
-    Verifica a instanciação e o forward pass com inputs para encoder e decoder.
-    """
     model = Seq2SeqLightningModule(
         encoder_input_dim=ENCODER_INPUT_DIM,
         decoder_input_dim=DECODER_INPUT_DIM_FULL,
@@ -90,26 +88,19 @@ def test_seq2seq_basic_smoke():
         num_layers=NUM_LAYERS,
         dropout=DROPOUT,
         lr=LR,
-        out_seq_len=OUT_SEQ_LEN
+        out_seq_len=OUT_SEQ_LEN,
     )
-
-    encoder_input = torch.randn(BATCH_SIZE, IN_SEQ_LEN, ENCODER_INPUT_DIM)
-    # O decoder_input no dataset já vem preparado com target deslocado + exógenas
-    decoder_input = torch.randn(BATCH_SIZE, OUT_SEQ_LEN, DECODER_INPUT_DIM_FULL)
-
-    # Testamos em modo de inferência (sem teacher forcing)
-    means, logvars = model(encoder_input, decoder_input, teacher_forcing_ratio=0.0)
-
+    batch = {
+        "encoder_input": torch.randn(BATCH_SIZE, IN_SEQ_LEN, ENCODER_INPUT_DIM),
+        "decoder_input": torch.randn(BATCH_SIZE, OUT_SEQ_LEN, DECODER_INPUT_DIM_FULL)
+    }
+    # Simula modo de inferência (sem teacher forcing)
+    model.trainer = type('Trainer', (), {'training': False})
+    means, stds = model.predict_step(batch)
     assert means.shape == (BATCH_SIZE, OUT_SEQ_LEN)
-    assert logvars.shape == (BATCH_SIZE, OUT_SEQ_LEN)
-
+    assert stds.shape == (BATCH_SIZE, OUT_SEQ_LEN)
 
 def test_seq2seq_attention_smoke():
-    """
-    Smoke test para o Seq2Seq com Atenção e Scheduled Sampling.
-    Verifica a instanciação e o forward pass, garantindo que a lógica condicional
-    de amostragem agendada não quebre o modelo.
-    """
     model = Seq2SeqAttnScheduledLightningModule(
         encoder_input_dim=ENCODER_INPUT_DIM,
         decoder_input_dim_target_only=DECODER_INPUT_DIM_TARGET_ONLY,
@@ -120,14 +111,14 @@ def test_seq2seq_attention_smoke():
         dropout=DROPOUT,
         lr=LR,
         out_seq_len=OUT_SEQ_LEN,
-        scheduled_sampling_params={'enabled': False}  # Desabilitado para um teste simples
+        scheduled_sampling_params={'enabled': False}
     )
-
-    encoder_input = torch.randn(BATCH_SIZE, IN_SEQ_LEN, ENCODER_INPUT_DIM)
-    decoder_input = torch.randn(BATCH_SIZE, OUT_SEQ_LEN, DECODER_INPUT_DIM_FULL)
-
-    # Testamos em modo de inferência (teacher_forcing_ratio=0.0)
-    means, logvars = model(encoder_input, decoder_input, teacher_forcing_ratio=0.0)
-
+    batch = {
+        "encoder_input": torch.randn(BATCH_SIZE, IN_SEQ_LEN, ENCODER_INPUT_DIM),
+        "decoder_input": torch.randn(BATCH_SIZE, OUT_SEQ_LEN, DECODER_INPUT_DIM_FULL)
+    }
+    # Simula modo de inferência
+    model.trainer = type('Trainer', (), {'training': False})
+    means, stds = model.predict_step(batch)
     assert means.shape == (BATCH_SIZE, OUT_SEQ_LEN)
-    assert logvars.shape == (BATCH_SIZE, OUT_SEQ_LEN)
+    assert stds.shape == (BATCH_SIZE, OUT_SEQ_LEN)

@@ -1,5 +1,3 @@
-# File: pipelines/flows/data_preparation.py
-
 from prefect import flow, get_run_logger
 from omegaconf import DictConfig, OmegaConf
 from pipelines.tasks.data_tasks import (
@@ -10,14 +8,16 @@ from pipelines.tasks.data_tasks import (
     save_processed_dataset_task,
 )
 
-
 @flow(name="Data Preparation Sub-Flow", log_prints=True)
 def data_preparation_flow(cfg_full: DictConfig) -> str:
+    """
+    Sub-fluxo do Prefect para carregar, imputar e criar features no dataset.
+    Utiliza caching para evitar reprocessamento de dados com a mesma configuração.
+    """
     logger = get_run_logger()
     logger.info("Iniciando sub-fluxo de preparação de dados.")
 
-    # ANOTAÇÃO: Criamos um dicionário apenas com as seções da config que afetam os dados.
-    # Isso garante que o hash seja consistente e não mude se, por exemplo, um parâmetro de modelo for alterado.
+    # Cria um dicionário estável com as configurações que definem um dataset
     data_config_dict = {
         "data_source": OmegaConf.to_container(cfg_full.data_source, resolve=True),
         "imputation": OmegaConf.to_container(cfg_full.imputation, resolve=True),

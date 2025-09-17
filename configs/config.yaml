@@ -1,16 +1,13 @@
-# File: configs/config.yaml
-
 defaults:
   - _self_
   - imputation: saits
   - feature_set: full_with_lags
   - model: seq2seq_attention
   - experiment: seq_len_long
+  - period: full_period_no_covid
   - override hydra/job_logging: default
   - override hydra/hydra_logging: default
 
-# ANOTAÇÃO: Esta seção define a "matriz" de experimentos a serem executados pelo pipeline principal.
-# O Prefect irá iterar sobre todas as combinações possíveis destes conjuntos.
 pipeline:
   imputation_methods:
     - saits
@@ -26,8 +23,10 @@ pipeline:
   seq_lens:
     - seq_len_long
     - seq_len_short
+  periods:
+    - full_period_no_covid
+    - pre_covid_only
 
-# ANOTAÇÃO: Renomeado de 'data' para 'data_source' para evitar conflitos e ser mais descritivo.
 data_source:
   data_root: "data/"
   raw_csv_name: "dados_brutos_2016_2023.csv"

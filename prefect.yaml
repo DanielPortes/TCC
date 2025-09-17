@@ -1,0 +1,27 @@
+name: tcc-pm25-pipeline
+prefect-version: 3.4.18
+
+# As seções 'build' e 'pull' foram removidas.
+# O worker do tipo 'process' não precisa delas quando iniciado
+# a partir da raiz do projeto.
+
+deployments:
+  - name: main-experiment-flow
+    description: Dispara a campanha COMPLETA de experimentos do TCC.
+    # CORREÇÃO: Usar notação de módulo Python.
+    entrypoint: pipelines.flows.main_experiment:main_experiment_flow
+    schedule: null
+    work_pool:
+      name: tcc-pm25-pool
+      work_queue_name: null
+      job_variables: {}
+
+  - name: dry-run-flow
+    description: Dispara uma execução RÁPIDA (dry-run) com uma única configuração para teste.
+    # CORREÇÃO: Usar notação de módulo Python.
+    entrypoint: pipelines.flows.main_experiment:main_experiment_flow
+    schedule: null
+    work_pool:
+      name: tcc-pm25-pool
+      work_queue_name: null
+      job_variables: {}

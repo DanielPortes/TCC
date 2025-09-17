@@ -1,0 +1,56 @@
+# configs/dry_run_config.yaml
+# Configuração para um teste rápido (dry run) do pipeline completo.
+
+defaults:
+  - _self_
+  - override hydra/job_logging: default
+  - override hydra/hydra_logging: default
+
+# Reduz a matriz de experimentos para apenas UMA combinação.
+pipeline:
+  imputation_methods:
+    - knn # Apenas um imputador
+  feature_sets:
+    - base_meteo # Apenas um feature set
+  model_names:
+    - lstm_direct # Apenas um modelo (geralmente o mais simples/rápido)
+  seq_lens:
+    - seq_len_short # Apenas um horizonte de previsão
+  periods:
+    - pre_covid_only # Apenas um período de dados
+
+# Usa um período de dados muito curto para acelerar o processamento.
+data_source:
+  data_root: "data/"
+  raw_csv_name: "dados_brutos_2016_2023.csv"
+  imputed_csv_name: "dataset_imputado_final_desde_2016.csv"
+  estacoes: ['Cascata'] # Apenas uma estação para acelerar
+  use_cols:
+    - 'Data e Hora'
+    - 'PM2.5'
+    - 'Temperatura'
+  target_col: "PM2.5"
+  start_date: "2019-01-01" # Um período curto de dados
+  end_date: "2019-03-31"   # Apenas 3 meses
+  exclude_covid_period: False
+
+# Reduz drasticamente o tempo de treinamento.
+training:
+  batch_size_train: 128
+  batch_size_val: 256
+  batch_size_test: 256
+  max_epochs_final: 4 # Apenas algumas épocas para o treino final
+  patience_final: 2
+  n_splits_validation: 2 # Menos splits de validação
+  num_workers: 0 # Use 0 para depuração mais fácil e evitar problemas de paralelismo em testes
+
+# Reduz drasticamente o tempo de otimização.
+optimization:
+  n_trials: 2 # Apenas 2 trials do Optuna
+  max_epochs: 3 # Apenas 3 épocas por trial
+  timeout_seconds: null
+
+mlflow:
+  experiment_name: "TCC_PM25_DryRun_Test" # Use um experimento separado para não poluir os resultados reais
+
+seed: 42
