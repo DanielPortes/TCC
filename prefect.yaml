@@ -1,27 +1,69 @@
+# File: prefect.yaml (Refatorado para suportar ambos os modos)
+
 name: tcc-pm25-pipeline
 prefect-version: 3.4.18
 
-# As seções 'build' e 'pull' foram removidas.
-# O worker do tipo 'process' não precisa delas quando iniciado
-# a partir da raiz do projeto.
+# --- Definições Reutilizáveis (YAML Anchors) ---
+definitions:
+  # Definição do Work Pool do tipo Process
+  process_work_pool: &process_work_pool
+    name: tcc-process-pool
+    work_queue_name: null
+    job_variables: {}
 
+  # Definição do Work Pool do tipo Docker
+  docker_work_pool: &docker_work_pool
+    name: tcc-docker-pool
+    work_queue_name: null
+    job_variables:
+      image: "{{ build-image.image }}"
+
+# --- Passos de Build e Pull (Apenas para Docker) ---
+build:
+  - prefect_docker.deployments.steps.build_docker_image:
+      id: build-image
+      requires: prefect-docker
+      image_name: portes-tcc/pm25-pipeline
+      tag: latest
+      dockerfile: Dockerfile
+      push: false
+
+pull:
+  - prefect.deployments.steps.set_working_directory:
+      directory: /opt/prefect/app
+
+# --- Deployments ---
 deployments:
-  - name: main-experiment-flow
-    description: Dispara a campanha COMPLETA de experimentos do TCC.
-    # CORREÇÃO: Usar notação de módulo Python.
+  # --- Deployments para o MODO LOCAL (Process) ---
+  - name: main-experiment-flow-local
+    description: "[LOCAL] Dispara a campanha COMPLETA de experimentos do TCC."
     entrypoint: pipelines.flows.main_experiment:main_experiment_flow
+    parameters:
+      dry_run: false
     schedule: null
-    work_pool:
-      name: tcc-pm25-pool
-      work_queue_name: null
-      job_variables: {}
+    work_pool: *process_work_pool # Usa o alias do process pool
 
-  - name: dry-run-flow
-    description: Dispara uma execução RÁPIDA (dry-run) com uma única configuração para teste.
-    # CORREÇÃO: Usar notação de módulo Python.
+  - name: dry-run-flow-local
+    description: "[LOCAL] Dispara uma execução RÁPIDA (dry-run) para teste."
     entrypoint: pipelines.flows.main_experiment:main_experiment_flow
+    parameters:
+      dry_run: true
     schedule: null
-    work_pool:
-      name: tcc-pm25-pool
-      work_queue_name: null
-      job_variables: {}
+    work_pool: *process_work_pool # Usa o alias do process pool
+
+  # --- Deployments para o MODO DOCKER ---
+  - name: main-experiment-flow-docker
+    description: "[DOCKER] Dispara a campanha COMPLETA de experimentos do TCC."
+    entrypoint: pipelines.flows.main_experiment:main_experiment_flow
+    parameters:
+      dry_run: false
+    schedule: null
+    work_pool: *docker_work_pool # Usa o alias do docker pool
+
+  - name: dry-run-flow-docker
+    description: "[DOCKER] Dispara uma execução RÁPIDA (dry-run) para teste."
+    entrypoint: pipelines.flows.main_experiment:main_experiment_flow
+    parameters:
+      dry_run: true
+    schedule: null
+    work_pool: *docker_work_pool # Usa o alias do docker pool

@@ -1,4 +1,4 @@
-# requirements.txt
+# File: requirements.txt
 
 # Core ML Libraries
 torch
@@ -9,6 +9,7 @@ optuna-integration[pytorch_lightning]
 
 # Orchestration
 prefect
+prefect-docker
 
 # Data Handling
 pandas

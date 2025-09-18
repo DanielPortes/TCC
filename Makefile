@@ -1,15 +1,16 @@
-# Makefile para facilitar o gerenciamento do projeto de TCC de previsao de PM2.5
+# File: Makefile (Refatorado para suportar ambos os modos)
 
 # --- Variaveis ---
 VENV_BIN = .venv/bin/
 PYTHON = $(VENV_BIN)python
-WORK_POOL_NAME = tcc-pm25-pool
+PROCESS_POOL_NAME = tcc-process-pool
+DOCKER_POOL_NAME = tcc-docker-pool
+IMAGE_NAME = portes-tcc/pm25-pipeline:latest
 
 # --- Metas .PHONY ---
-.PHONY: help install test clean eda mlflow-ui setup-prefect deploy-flows worker run-experiment dry-run
+.PHONY: help install test clean eda mlflow-ui setup-prefect-local setup-prefect-docker deploy-local deploy-docker worker-local worker-docker run-experiment-local run-experiment-docker dry-run-local dry-run-docker docker-build
 
 # --- Comandos de Setup e Desenvolvimento ---
-
 help: ## Mostra esta mensagem de ajuda
 	@echo "Comandos disponiveis para o projeto de TCC:"
 	@echo "------------------------------------------------"
@@ -17,12 +18,12 @@ help: ## Mostra esta mensagem de ajuda
 
 install: ## Instala todas as dependências do projeto a partir de requirements.txt
 	@echo "--> Instalando dependências..."
-	$(PYTHON) -m pip install -r requirements.txt
+	pip install -r requirements.txt
 	@echo "--> Instalacao concluida."
 
 test: ## Executa a suite de testes com pytest
 	@echo "--> Executando testes..."
-	$(VENV_BIN)pytest
+	pytest
 
 clean: ## Remove arquivos temporarios e caches
 	@echo "--> Limpando arquivos temporarios..."
@@ -34,33 +35,60 @@ eda: ## Executa o script de Analise Exploratória de Dados
 	$(PYTHON) notebooks/1_data_exploration.py
 
 mlflow-ui: ## Inicia a interface de usuario do MLflow
-	@echo "--> Iniciando MLflow UI em http://127.0.0.1:5000"
-	$(VENV_BIN)mlflow ui
+	@echo "--> Iniciando MLflow UI em http://1227.0.0.1:5000"
+	mlflow ui
+
+docker-build: ## Constrói a imagem Docker para o projeto
+	@echo "--> Construindo imagem Docker: $(IMAGE_NAME)"
+	docker build -t $(IMAGE_NAME) .
 
 # --- Comandos da Pipeline de Experimentos (Prefect) ---
 
-setup-prefect: ## (EXECUTAR UMA VEZ) Cria o work pool necessário para o worker
-	@echo "--> Criando work pool '$(WORK_POOL_NAME)'..."
-	$(VENV_BIN)prefect work-pool create '$(WORK_POOL_NAME)' --type process || echo "Work pool '$(WORK_POOL_NAME)' já existe."
+# -- SETUP --
+setup-prefect-local: ## (EXECUTAR UMA VEZ) Cria o work pool do tipo PROCESS para execução local
+	@echo "--> Criando work pool '$(PROCESS_POOL_NAME)' do tipo process..."
+	prefect work-pool create '$(PROCESS_POOL_NAME)' --type process || echo "Work pool '$(PROCESS_POOL_NAME)' já existe."
 
-deploy-flows: ## (RE-EXECUTAR SE MUDAR O prefect.yaml) Registra os fluxos no servidor Prefect
-	@echo "--> Registrando/Atualizando as implantações a partir do prefect.yaml..."
-	$(VENV_BIN)prefect deploy --all
+setup-prefect-docker: ## (EXECUTAR UMA VEZ) Cria o work pool do tipo DOCKER
+	@echo "--> Criando work pool '$(DOCKER_POOL_NAME)' do tipo docker..."
+	prefect work-pool create '$(DOCKER_POOL_NAME)' --type docker || echo "Work pool '$(DOCKER_POOL_NAME)' já existe."
 
-worker: ## Inicia um worker para executar os trabalhos do work pool
-	@echo "--> Iniciando worker para o pool '$(WORK_POOL_NAME)'. Pressione Ctrl+C para parar."
-	$(VENV_BIN)prefect worker start --pool '$(WORK_POOL_NAME)'
+# -- DEPLOY --
+deploy-local: ## Registra os deployments do modo LOCAL no servidor Prefect
+	@echo "--> Registrando/Atualizando os deployments locais..."
+	prefect deploy --name main-experiment-flow-local --name dry-run-flow-local
 
-run-experiment: ## Dispara a execução da campanha COMPLETA de experimentos
-	@echo "--> Disparando o Mega-Experimento COMPLETO..."
-	# CORRIGIDO: Nome do fluxo com maiúsculas
-	$(VENV_BIN)prefect deployment run 'Main TCC Experiment Flow/main-experiment-flow'
+deploy-docker: ## Registra os deployments do modo DOCKER no servidor Prefect
+	@echo "--> Registrando/Atualizando os deployments Docker..."
+	prefect deploy --name main-experiment-flow-docker --name dry-run-flow-docker
 
-dry-run: ## Dispara uma execução RÁPIDA (dry-run) com uma única configuração
-	@echo "--> Disparando o Dry-Run (teste rápido)..."
-	# CORRIGIDO: Nome do fluxo com maiúsculas
-	$(VENV_BIN)prefect deployment run 'Main TCC Experiment Flow/dry-run-flow'
+# -- WORKER --
+worker-local: ## Inicia um worker para o pool do tipo PROCESS
+	@echo "--> Iniciando worker para o pool '$(PROCESS_POOL_NAME)'. Pressione Ctrl+C para parar."
+	prefect worker start --pool '$(PROCESS_POOL_NAME)'
+
+worker-docker: ## Inicia um worker para o pool do tipo DOCKER
+	@echo "--> Iniciando worker para o pool '$(DOCKER_POOL_NAME)'. Pressione Ctrl+C para parar."
+	prefect worker start --pool '$(DOCKER_POOL_NAME)'
+
+# -- RUN --
+run-experiment-local: ## [LOCAL] Dispara a execução da campanha COMPLETA
+	@echo "--> [LOCAL] Disparando o Mega-Experimento COMPLETO..."
+	prefect deployment run 'main-experiment-flow/main-experiment-flow-local'
+
+run-experiment-docker: ## [DOCKER] Dispara a execução da campanha COMPLETA
+	@echo "--> [DOCKER] Disparando o Mega-Experimento COMPLETO..."
+	prefect deployment run 'main-experiment-flow/main-experiment-flow-docker'
+
+dry-run-local: ## [LOCAL] Dispara uma execução RÁPIDA (dry-run)
+	@echo "--> [LOCAL] Disparando o Dry-Run (teste rápido)..."
+	prefect deployment run 'main-experiment-flow/dry-run-flow-local'
+
+dry-run-docker: ## [DOCKER] Dispara uma execução RÁPIDA (dry-run)
+	@echo "--> [DOCKER] Disparando o Dry-Run (teste rápido)..."
+	prefect deployment run 'main-experiment-flow/dry-run-flow-docker'
 
 start-prefect: ## Inicia o servidor local da API do Prefect e a UI
 	@echo "--> Iniciando servidor Prefect. A UI estará disponível em http://127.0.0.1:4200"
-	$(VENV_BIN)prefect server start
+	prefect server start
+

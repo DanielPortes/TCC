@@ -13,9 +13,44 @@ from src.data.processing import (
     add_lag_features,
 )
 
+
 def _stable_dict_to_str(d: Dict[str, Any]) -> str:
     """Converte um dicionário para uma string JSON ordenada de forma estável."""
     return json.dumps(d, sort_keys=True)
+
+
+def _get_file_hash(file_path: str) -> str:
+    """Calcula o hash SHA256 de um arquivo para verificar sua integridade."""
+    sha256_hash = hashlib.sha256()
+    try:
+        with open(file_path, "rb") as f:
+            # Lê o arquivo em chunks para não sobrecarregar a memória
+            for byte_block in iter(lambda: f.read(4096), b""):
+                sha256_hash.update(byte_block)
+        return sha256_hash.hexdigest()
+    except FileNotFoundError:
+        return "file_not_found"
+
+
+@task(name="Get Data Config Hash")
+def get_data_config_hash_task(config: Dict[str, Any], data_path: str) -> str:
+    """Gera um hash único baseado na configuração e no hash do arquivo de dados."""
+    logger = get_run_logger()
+
+    # Gera hash do arquivo de dados
+    file_hash = _get_file_hash(data_path)
+    logger.info(f"Hash do arquivo de dados '{data_path}': {file_hash[:12]}...")
+
+    # Combina hash do arquivo com a string da configuração
+    config_str = _stable_dict_to_str(config)
+    combined_str = config_str + file_hash
+
+    hash_obj = hashlib.sha256(combined_str.encode())
+    config_hash = hash_obj.hexdigest()[:12]
+
+    logger.info(f"Gerado hash combinado para dados e configuração: {config_hash}")
+    return config_hash
+
 
 @task(name="Get Config Hash")
 def get_config_hash_task(config: Dict[str, Any]) -> str:
@@ -26,6 +61,7 @@ def get_config_hash_task(config: Dict[str, Any]) -> str:
     config_hash = hash_obj.hexdigest()[:12]
     logger.info(f"Gerado hash para a configuração de dados: {config_hash}")
     return config_hash
+
 
 @task(name="Load and Filter Raw Data")
 def load_and_filter_data_task(cfg_data_source: DictConfig) -> pd.DataFrame:
@@ -44,6 +80,7 @@ def load_and_filter_data_task(cfg_data_source: DictConfig) -> pd.DataFrame:
     logger.info(f"Dados brutos carregados e filtrados. Shape: {df.shape}")
     return df
 
+
 @task(name="Impute Data")
 def impute_data_task(df_base: pd.DataFrame, cfg_imputation: DictConfig, cfg_data_source: DictConfig) -> pd.DataFrame:
     """Aplica o método de imputação de dados selecionado."""
@@ -55,7 +92,7 @@ def impute_data_task(df_base: pd.DataFrame, cfg_imputation: DictConfig, cfg_data
         logger.info("SAITS selecionado. Carregando dataset pré-imputado e aplicando filtros consistentes.")
         df_imputed = load_and_pivot_raw_data(
             data_root=cfg_data_source.data_root,
-            raw_csv_name=cfg_data_source.imputed_csv_name, # Usa o CSV já imputado
+            raw_csv_name=cfg_data_source.imputed_csv_name,  # Usa o CSV já imputado
             use_cols=cfg_data_source.use_cols,
             estacoes=cfg_data_source.estacoes,
             start_date=cfg_data_source.start_date,
@@ -79,6 +116,7 @@ def impute_data_task(df_base: pd.DataFrame, cfg_imputation: DictConfig, cfg_data
     else:
         raise ValueError(f"Método de imputação '{method}' não suportado.")
 
+
 @task(name="Create Features")
 def create_features_task(df: pd.DataFrame, cfg_features: DictConfig, target_col: str) -> pd.DataFrame:
     """Adiciona features de tempo e lag ao dataset."""
@@ -92,6 +130,7 @@ def create_features_task(df: pd.DataFrame, cfg_features: DictConfig, target_col:
     df_featured = df_featured.dropna().reset_index(drop=True)
     logger.info(f"Criação de features concluída. Shape final do dataset: {df_featured.shape}")
     return df_featured
+
 
 @task(
     name="Save Processed Dataset",
