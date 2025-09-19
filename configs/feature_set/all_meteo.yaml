@@ -1,0 +1,4 @@
+name: "all_meteo"
+fourier_order: 2
+use_lag_24: True
+# Nenhuma lista 'use_cols' aqui significa usar todas as colunas da fonte.

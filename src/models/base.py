@@ -1,3 +1,5 @@
+# Arquivo: src/models/base.py
+
 import torch
 import torch.nn as nn
 import torch.optim as optim
@@ -8,15 +10,20 @@ import plotly.graph_objects as go
 from sklearn.metrics import r2_score, mean_squared_error, mean_absolute_error
 from abc import ABC, abstractmethod
 from lightning.pytorch.loggers import MLFlowLogger
+import matplotlib.pyplot as plt  # <<< ADICIONADO
+
+
 class BaseLightningModule(pl.LightningModule, ABC):
     def __init__(self):
         super().__init__()
         self.l1_loss = nn.L1Loss()
         self.gaussian_nll = nn.GaussianNLLLoss(full=True, reduction='mean')
         self._test_outputs = []
+
     @abstractmethod
     def predict_step(self, batch):
         pass
+
     def _calculate_losses_and_metrics(self, batch, step_name="train"):
         y_norm = batch["target_normalized"]
         mean_target = batch["mean_target"]
@@ -39,10 +46,13 @@ class BaseLightningModule(pl.LightningModule, ABC):
         self.log(f"{step_name}/rmse", rmse, on_step=False, on_epoch=True, prog_bar=False, sync_dist=True,
                  batch_size=batch_size)
         return loss
+
     def training_step(self, batch, batch_idx):
         return self._calculate_losses_and_metrics(batch, "train")
+
     def validation_step(self, batch, batch_idx):
         return self._calculate_losses_and_metrics(batch, "val")
+
     def test_step(self, batch, batch_idx):
         y_norm = batch["target_normalized"]
         mean_target = batch["mean_target"]
@@ -62,37 +72,66 @@ class BaseLightningModule(pl.LightningModule, ABC):
                 "y_pred_std": stds_denorm[i].detach().cpu().numpy(),
                 "y_true": y_denorm[i].detach().cpu().numpy()
             })
+
     def on_test_start(self):
         self._test_outputs = []
+
+    # <<< FUNÇÃO COMPLETAMENTE REFATORADA ABAIXO >>>
     def on_test_epoch_end(self):
         if not self._test_outputs:
             print("\nAVISO: Nenhuma saída de teste foi coletada para agregação final.")
             return
+
         all_preds_df = pd.DataFrame()
         for item in self._test_outputs:
             temp_df = pd.DataFrame({
                 'Data e Hora': item['dates'],
                 'Estacao': item['estacao'],
                 'y_pred': item['y_pred_mean'],
+                'y_pred_std': item['y_pred_std'],  # Garante que o std está no DF
                 'y_true': item['y_true']
             })
             all_preds_df = pd.concat([all_preds_df, temp_df])
+
         final_results_df = all_preds_df.groupby(['Data e Hora', 'Estacao']).mean().reset_index()
-        y_true_overall = final_results_df['y_true'].values
-        y_pred_overall = final_results_df['y_pred'].values
-        mae = mean_absolute_error(y_true_overall, y_pred_overall)
-        rmse = np.sqrt(mean_squared_error(y_true_overall, y_pred_overall))
-        r2 = r2_score(y_true_overall, y_pred_overall)
+
         print("\n" + "=" * 50)
         print("         MÉTRICAS FINAIS NO CONJUNTO DE TESTE")
         print("=" * 50)
-        print(f"GERAL (todas as estações):\n  - MAE: {mae:.4f}, RMSE: {rmse:.4f}, R²: {r2:.4f}")
+
+        # 1. Calcular e exibir métricas GERAIS
+        y_true_overall = final_results_df['y_true'].values
+        y_pred_overall = final_results_df['y_pred'].values
+        mae_overall = mean_absolute_error(y_true_overall, y_pred_overall)
+        rmse_overall = np.sqrt(mean_squared_error(y_true_overall, y_pred_overall))
+        r2_overall = r2_score(y_true_overall, y_pred_overall)
+
+        print(f"GERAL (todas as estações):\n  - MAE: {mae_overall:.4f}, RMSE: {rmse_overall:.4f}, R²: {r2_overall:.4f}")
+        self.log('test/overall_mae', mae_overall, sync_dist=True)
+        self.log('test/overall_rmse', rmse_overall, sync_dist=True)
+        self.log('test/overall_r2', r2_overall, sync_dist=True)
+
         print("-" * 50)
-        self.log('test/overall_mae', mae, sync_dist=True)
-        self.log('test/overall_rmse', rmse, sync_dist=True)
-        self.log('test/overall_r2', r2, sync_dist=True)
+
+        # 2. Loop para calcular e exibir métricas POR ESTAÇÃO
+        for estacao in sorted(final_results_df['Estacao'].unique()):
+            df_estacao = final_results_df[final_results_df['Estacao'] == estacao]
+            y_true_station = df_estacao['y_true'].values
+            y_pred_station = df_estacao['y_pred'].values
+            mae_station = mean_absolute_error(y_true_station, y_pred_station)
+            rmse_station = np.sqrt(mean_squared_error(y_true_station, y_pred_station))
+            r2_station = r2_score(y_true_station, y_pred_station)
+            print(f"ESTAÇÃO '{estacao}':\n  - MAE: {mae_station:.4f}, RMSE: {rmse_station:.4f}, R²: {r2_station:.4f}")
+            self.log(f'test/{estacao}_mae', mae_station, sync_dist=True)
+            self.log(f'test/{estacao}_rmse', rmse_station, sync_dist=True)
+            self.log(f'test/{estacao}_r2', r2_station, sync_dist=True)
+
+        print("=" * 50)
+
         if self.logger and isinstance(self.logger, MLFlowLogger):
             run_id = self.logger.run_id
+
+            # 3. Logar o CSV de previsões
             try:
                 predictions_path = "test_predictions.csv"
                 final_results_df.to_csv(predictions_path, index=False)
@@ -100,36 +139,83 @@ class BaseLightningModule(pl.LightningModule, ABC):
                 print(f"-> Arquivo de previsões '{predictions_path}' logado no MLflow.")
             except Exception as e:
                 print(f"AVISO: Falha ao logar o artefato de previsões. Erro: {e}")
+
+            # 4. Gerar gráficos de atenção para o modelo de atenção
+            if hasattr(self, 'test_attention_weights') and self.test_attention_weights:
+                print("-> Gerando gráficos de análise de atenção...")
+                try:
+                    num_samples = len(self._test_outputs)
+                    out_seq_len = self._test_outputs[0]['y_pred_mean'].shape[0]
+                    # Garante que o número de pesos de atenção corresponde ao esperado
+                    expected_weights = num_samples * out_seq_len
+                    if len(self.test_attention_weights) == expected_weights:
+                        all_attentions = torch.stack(self.test_attention_weights).view(num_samples, out_seq_len, -1)
+                        errors = [np.mean(np.abs(item['y_true'] - item['y_pred_mean'])) for item in self._test_outputs]
+                        best_case_idx = np.argmin(errors)
+                        worst_case_idx = np.argmax(errors)
+                        self._plot_attention_heatmap(all_attentions[best_case_idx].numpy(), "Melhor Caso de Previsão",
+                                                     "attention_heatmap_best_case.png")
+                        self._plot_attention_heatmap(all_attentions[worst_case_idx].numpy(), "Pior Caso de Previsão",
+                                                     "attention_heatmap_worst_case.png")
+                    else:
+                        print(
+                            f"AVISO: Incompatibilidade no número de pesos de atenção. Esperado: {expected_weights}, Encontrado: {len(self.test_attention_weights)}. Gráficos de atenção não serão gerados.")
+                except Exception as e:
+                    print(f"AVISO: Falha ao gerar gráficos de atenção. Erro: {e}")
+
+            # 5. Gerar gráficos de previsão com intervalo de confiança
             try:
-                station_to_plot = final_results_df['Estacao'].unique()[0]
-                df_plot = final_results_df[final_results_df['Estacao'] == station_to_plot].sort_values(
-                    'Data e Hora').head(150)
-                fig = go.Figure()
-                fig.add_trace(go.Scatter(
-                    x=df_plot['Data e Hora'],
-                    y=df_plot['y_true'],
-                    mode='lines+markers',
-                    name='Valores Reais',
-                    marker=dict(symbol='circle', size=5)
-                ))
-                fig.add_trace(go.Scatter(
-                    x=df_plot['Data e Hora'],
-                    y=df_plot['y_pred'],
-                    mode='lines+markers',
-                    name='Previsões',
-                    marker=dict(symbol='x', size=5),
-                    line=dict(dash='dash')
-                ))
-                fig.update_layout(
-                    title=f"Previsões vs Reais no Teste - Estação {station_to_plot} (Amostra Interativa)",
-                    xaxis_title="Data e Hora",
-                    yaxis_title=self.hparams.get("target_col", "PM2.5"),
-                    legend_title="Legenda",
-                    template="plotly_white"
-                )
-                self.logger.experiment.log_figure(run_id, fig, "test_predictions_interactive.html")
-                print("-> Gráfico interativo das previsões logado no MLflow.")
+                for station_to_plot in sorted(final_results_df['Estacao'].unique()):
+                    station_df = final_results_df[final_results_df['Estacao'] == station_to_plot]
+                    df_plot = station_df.sort_values(by='Data e Hora').head(150)
+                    if df_plot.empty: continue
+
+                    fig = go.Figure()
+                    y_upper = df_plot['y_pred'] + 2 * df_plot['y_pred_std']
+                    y_lower = df_plot['y_pred'] - 2 * df_plot['y_pred_std']
+
+                    fig.add_trace(go.Scatter(
+                        x=pd.concat([df_plot['Data e Hora'], df_plot['Data e Hora'][::-1]]),
+                        y=pd.concat([y_upper, y_lower[::-1]]),
+                        fill='toself', fillcolor='rgba(255,165,0,0.2)',
+                        line=dict(color='rgba(255,255,255,0)'),
+                        hoverinfo="skip", name='Intervalo de Confiança'
+                    ))
+                    fig.add_trace(go.Scatter(
+                        x=df_plot['Data e Hora'], y=df_plot['y_true'], mode='lines',
+                        name='Valores Reais', line=dict(color='royalblue')
+                    ))
+                    fig.add_trace(go.Scatter(
+                        x=df_plot['Data e Hora'], y=df_plot['y_pred'], mode='lines',
+                        name='Previsões (Média)', line=dict(color='darkorange', dash='dash')
+                    ))
+
+                    fig.update_layout(
+                        title=f"Previsões vs Reais no Teste - Estação {station_to_plot} (Amostra)",
+                        xaxis_title="Data e Hora", yaxis_title=self.hparams.get("target_col", "PM2.5"),
+                        legend_title="Legenda", template="plotly_white"
+                    )
+                    figure_name = f"test_predictions_interactive_{station_to_plot}.html"
+                    self.logger.experiment.log_figure(run_id, fig, figure_name)
+                print(f"-> Gráficos interativos das previsões logados no MLflow para cada estação.")
             except Exception as e:
-                print(f"AVISO: Falha ao gerar/logar o gráfico interativo. Erro: {e}")
+                print(f"AVISO: Falha ao gerar/logar os gráficos interativos. Erro: {e}")
+
+    # <<< FUNÇÃO AUXILIAR ADICIONADA ABAIXO >>>
+    def _plot_attention_heatmap(self, attention_matrix, title, filename):
+        """Função auxiliar para plotar e logar um heatmap de atenção."""
+        if self.logger:
+            fig, ax = plt.subplots(figsize=(10, 6))
+            cax = ax.matshow(attention_matrix, cmap='viridis', aspect='auto')
+            fig.colorbar(cax)
+            ax.set_xlabel("Passos de Tempo da Entrada (Encoder)")
+            ax.set_ylabel("Passos de Tempo da Saída (Decoder)")
+            ax.set_title(f"Pesos de Atenção - {title}")
+            plt.tight_layout()
+
+            run_id = self.logger.run_id
+            self.logger.experiment.log_figure(run_id, fig, filename)
+            plt.close(fig)
+
     def configure_optimizers(self):
         return optim.AdamW(self.parameters(), lr=self.hparams.lr)

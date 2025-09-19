@@ -1,5 +1,6 @@
 defaults:
   - _self_
+  - data_source: default_source
   - imputation: saits
   - feature_set: full_with_lags
   - model: seq2seq_attention
@@ -12,8 +13,11 @@ pipeline:
   imputation_methods:
     - saits
     - knn
+    - iterative
+    - mean
   feature_sets:
-    - full_with_lags
+    - all_meteo
+    - corr_top_5
     - base_meteo
   model_names:
     - seq2seq_attention
@@ -26,7 +30,6 @@ pipeline:
   periods:
     - full_period_no_covid
     - pre_covid_only
-
 data_source:
   data_root: "data/"
   raw_csv_name: "dados_brutos_2016_2023.csv"

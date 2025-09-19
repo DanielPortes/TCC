@@ -1,0 +1,19 @@
+name: "default_source"
+data_root: "data/"
+raw_files:
+  Cascata: "Cascata_tratado_combinado.csv"
+  Piratininga: "Piratininga_tratado_combinado.csv"
+consolidated_raw_name: "dados_brutos_consolidados.csv"
+imputed_csv_name: "dataset_imputado_final_desde_2016.csv"
+use_cols:
+  - 'Data e Hora'
+  - 'PM2.5'
+  - 'PM10'
+  - 'Monóxido de Carbono'
+  - 'Temperatura'
+  - 'Umidade Relativa'
+  - 'Velocidade do Vento'
+  - 'Ozônio'
+  - 'Dióxido de Enxofre'
+  - 'Dióxido de Nitrogênio'
+target_col: "PM2.5"
