@@ -1,12 +1,9 @@
-# Arquivo: src/models/seq2seq_attention.py
-
 import torch
 import torch.nn as nn
 import torch.nn.functional as F
-import numpy as np
 import matplotlib.pyplot as plt
 from .base import BaseLightningModule
-
+import torch.nn.functional as F
 
 class TeacherForcingScheduler:
     def __init__(self, initial_ratio, min_ratio, decay_type, decay_rate, start_decay_epoch, **kwargs):
@@ -86,7 +83,7 @@ class DecoderWithAttention(nn.Module):
         output_fc_input = torch.cat((decoder_output.squeeze(1), context_vector.squeeze(1)), dim=1)
         output_fc_input_dropout = self.dropout_layer(output_fc_input)
         prediction_params = self.fc_out(output_fc_input_dropout)
-        mean, logvar = prediction_params[:, 0], prediction_params[:, 1]
+        mean, logvar = F.softplus(prediction_params[:, 0]), prediction_params[:, 1]
         return mean, logvar, hidden, cell, attention_weights
 
 

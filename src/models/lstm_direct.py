@@ -1,8 +1,7 @@
-# File: models/lstm_direct.py
-
 import torch
 import torch.nn as nn
 from .base import BaseLightningModule
+import torch.nn.functional as F
 
 class DirectLSTM(nn.Module):
     """
@@ -47,7 +46,7 @@ class DirectLSTM(nn.Module):
         # Remodela a saída para separar médias e logvars
         output = output.view(-1, self.output_seq_len, 2) # Shape: [B, L_out, 2]
 
-        means = output[:, :, 0]   # Shape: [B, L_out]
+        means = F.softplus(output[:, :, 0])
         logvars = output[:, :, 1] # Shape: [B, L_out]
 
         return means, logvars

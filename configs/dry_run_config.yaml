@@ -13,7 +13,7 @@ pipeline:
     - full_with_lags
     - base_meteo
   # Testar cada modelo
-  model_names:
+  deep_learning_models:
     - seq2seq_attention
     - lstm_direct
     - lstm_recursive

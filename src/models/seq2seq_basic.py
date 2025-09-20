@@ -1,5 +1,3 @@
-# File: models/seq2seq_basic.py
-
 """
 Modelo 2: Encoder-Decoder Básico Probabilístico (Sem Atenção, Sem Scheduled Sampling)
 
@@ -15,7 +13,7 @@ de treinamento, validação, teste e cálculo de métricas.
 import torch
 import torch.nn as nn
 from .base import BaseLightningModule
-
+import torch.nn.functional as F
 
 # ----------------------------------------
 # Componentes do Modelo (nn.Module)
@@ -84,7 +82,7 @@ class Decoder(nn.Module):
         # Remove a dimensão de sequência (que é 1) antes da camada linear
         params = self.fc_out(output.squeeze(1))
 
-        mean = params[:, 0]
+        mean = F.softplus(params[:, 0])
         logvar = params[:, 1]
 
         return mean, logvar, hidden, cell

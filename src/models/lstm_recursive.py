@@ -1,6 +1,8 @@
 import torch
 import torch.nn as nn
 from .base import BaseLightningModule
+import torch.nn.functional as F
+
 class RecursiveLSTM(nn.Module):
     def __init__(self, input_dim, hidden_dim, num_layers=1, dropout=0.1):
         super().__init__()
@@ -13,14 +15,17 @@ class RecursiveLSTM(nn.Module):
             dropout=dropout if num_layers > 1 else 0
         )
         self.output_layer = nn.Linear(hidden_dim, 2)
+
     def forward(self, x, hidden_cell=None):
         x_norm = self.layernorm(x)
         lstm_out, (hidden, cell) = self.lstm(x_norm, hidden_cell)
         last_time_step_out = lstm_out[:, -1, :]
         output = self.output_layer(last_time_step_out)
-        mean = output[:, 0]
+        mean = F.softplus(output[:, 0])
         logvar = output[:, 1]
         return mean, logvar, (hidden, cell)
+
+
 class RecursiveLSTMLightningModule(BaseLightningModule):
     def __init__(self, input_dim, hidden_dim, num_layers, dropout, lr, out_seq_len, target_idx_in_numeric, **kwargs):
         super().__init__()
@@ -31,6 +36,7 @@ class RecursiveLSTMLightningModule(BaseLightningModule):
             num_layers=self.hparams.num_layers,
             dropout=self.hparams.dropout
         )
+
     def predict_step(self, batch):
         x_initial_input = batch["input"]
         current_input_window = x_initial_input.clone()

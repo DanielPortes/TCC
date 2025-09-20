@@ -19,7 +19,7 @@ pipeline:
     - all_meteo
     - corr_top_5
     - base_meteo
-  model_names:
+  deep_learning_models:
     - seq2seq_attention
     - lstm_direct
     - lstm_recursive

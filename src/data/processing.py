@@ -2,14 +2,42 @@ import pandas as pd
 import numpy as np
 from typing import List, Tuple
 
+
+def filter_dataframe_by_period(
+        df: pd.DataFrame,
+        start_date: str,
+        end_date: str,
+        exclude_covid: bool,
+        datetime_col: str = "Data e Hora"
+) -> pd.DataFrame:
+    """
+    Filtra um DataFrame com base em um intervalo de datas e opcionalmente 
+    exclui o período da pandemia de COVID-19.
+    """
+    df_copy = df.copy()
+    if not pd.api.types.is_datetime64_any_dtype(df_copy[datetime_col]):
+        df_copy[datetime_col] = pd.to_datetime(df_copy[datetime_col])
+    df_filtered = df_copy[
+        (df_copy[datetime_col] >= pd.to_datetime(start_date)) &
+        (df_copy[datetime_col] <= pd.to_datetime(end_date))
+        ].copy()
+    if exclude_covid:
+        covid_start = pd.to_datetime("2020-03-01")
+        covid_end = pd.to_datetime("2021-06-30")
+        mask = ~df_filtered[datetime_col].between(covid_start, covid_end)
+        df_filtered = df_filtered[mask]
+    return df_filtered.reset_index(drop=True)
+
+
+# <<< FUNÇÃO ANTIGA MODIFICADA >>>
 def load_and_pivot_raw_data(
-    data_root: str,
-    raw_csv_name: str,
-    use_cols: List[str],
-    estacoes: List[str],
-    start_date: str,
-    end_date: str,
-    exclude_covid: bool
+        data_root: str,
+        raw_csv_name: str,
+        use_cols: List[str],
+        estacoes: List[str],
+        start_date: str,
+        end_date: str,
+        exclude_covid: bool
 ) -> pd.DataFrame:
     raw_csv_path = f"{data_root}/{raw_csv_name}"
     df_raw = pd.read_csv(raw_csv_path, index_col=0, parse_dates=True)
@@ -26,35 +54,30 @@ def load_and_pivot_raw_data(
         suffix='\\w+'
     ).reset_index()
 
-    df_filtered = df_long[df_long['Estacao'].isin(estacoes)].copy()
-    df_filtered['Data e Hora'] = pd.to_datetime(df_filtered['Data e Hora'])
+    df_filtered_stations = df_long[df_long['Estacao'].isin(estacoes)].copy()
 
-    df_filtered = df_filtered[
-        (df_filtered['Data e Hora'] >= pd.to_datetime(start_date)) &
-        (df_filtered['Data e Hora'] <= pd.to_datetime(end_date))
-    ].copy()
+    # <<< MUDANÇA PRINCIPAL AQUI: Chamando a função auxiliar >>>
+    df_final = filter_dataframe_by_period(
+        df=df_filtered_stations,
+        start_date=start_date,
+        end_date=end_date,
+        exclude_covid=exclude_covid
+    )
 
-    if exclude_covid:
-        covid_start = pd.to_datetime("2020-03-01")
-        covid_end = pd.to_datetime("2021-06-30")
-        mask = ~df_filtered['Data e Hora'].between(covid_start, covid_end)
-        df_filtered = df_filtered[mask]
+    return df_final
 
-    return df_filtered.reset_index(drop=True)
 
 def add_time_features(
-    df: pd.DataFrame,
-    datetime_col: str = "Data e Hora",
-    fourier_order: int = 2
+        df: pd.DataFrame,
+        datetime_col: str = "Data e Hora",
+        fourier_order: int = 2
 ) -> pd.DataFrame:
     df_copy = df.copy()
     dt = df_copy[datetime_col]
-
     df_copy['hour'] = dt.dt.hour
     df_copy['dayofweek'] = dt.dt.dayofweek
     df_copy['month'] = dt.dt.month
     df_copy['dayofyear'] = dt.dt.dayofyear
-
     time_since_ref = (dt - pd.Timestamp("2015-01-01")).dt.total_seconds() / 3600
     for period in [24, 168, 8760]:
         n_harmonics = min(fourier_order, period // 2)
@@ -64,42 +87,38 @@ def add_time_features(
             df_copy[f'cos_{period}h_harm{harm}'] = np.cos(omega)
     return df_copy
 
+
 def add_lag_features(
-    df: pd.DataFrame,
-    col: str,
-    lags: List[int],
-    groupby_cols: List[str] = ["Estacao"]
+        df: pd.DataFrame,
+        col: str,
+        lags: List[int],
+        groupby_cols: List[str] = ["Estacao"]
 ) -> pd.DataFrame:
     df_copy = df.copy().sort_values(groupby_cols + ['Data e Hora'])
     for lag in lags:
         df_copy[f'{col}_lag_{lag}'] = df_copy.groupby(groupby_cols, group_keys=False)[col].shift(lag)
     return df_copy
 
+
 def create_walk_forward_splits(
-    df: pd.DataFrame,
-    n_splits: int,
-    val_size_ratio: float,
-    min_train_size_ratio: float
+        df: pd.DataFrame,
+        n_splits: int,
+        val_size_ratio: float,
+        min_train_size_ratio: float
 ) -> List[Tuple[np.ndarray, np.ndarray]]:
     unique_dates = sorted(df["Data e Hora"].unique())
     n_dates = len(unique_dates)
-
     min_train_size = int(n_dates * min_train_size_ratio)
     val_size = int(n_dates * val_size_ratio)
-
     splits = []
     train_end_idx = min_train_size
-
     for _ in range(n_splits):
         val_start_idx = train_end_idx
         val_end_idx = min(val_start_idx + val_size, n_dates)
         if val_end_idx <= val_start_idx: break
-
         train_dates = unique_dates[:val_start_idx]
         val_dates = unique_dates[val_start_idx:val_end_idx]
         if not train_dates or not val_dates: break
-
         splits.append((train_dates, val_dates))
         train_end_idx = val_end_idx
-
     return splits

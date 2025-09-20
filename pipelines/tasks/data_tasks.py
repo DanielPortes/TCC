@@ -1,21 +1,17 @@
-# Arquivo: pipelines/tasks/data_tasks.py
-
 import os
 import hashlib
 import json
 from typing import Dict, Any
 import pandas as pd
-import numpy as np
 from prefect import task, get_run_logger
 from omegaconf import DictConfig
 from sklearn.experimental import enable_iterative_imputer
 from sklearn.impute import KNNImputer, IterativeImputer
 import mlflow
-from pipelines.tasks.data_preprocessing_tasks import consolidate_and_clean_data_task
 from src.data.processing import (
-    load_and_pivot_raw_data,
     add_time_features,
     add_lag_features,
+    filter_dataframe_by_period
 )
 
 
@@ -98,15 +94,12 @@ def impute_data_task(
     ).reset_index()
 
     # Aplicar filtros de período
-    df_filtered = df_long[
-        (df_long['Data e Hora'] >= pd.to_datetime(cfg_data_source.start_date)) &
-        (df_long['Data e Hora'] <= pd.to_datetime(cfg_data_source.end_date))
-        ].copy()
-    if cfg_data_source.exclude_covid_period:
-        covid_start = pd.to_datetime("2020-03-01")
-        covid_end = pd.to_datetime("2021-06-30")
-        mask = ~df_filtered['Data e Hora'].between(covid_start, covid_end)
-        df_filtered = df_filtered[mask]
+    df_filtered = filter_dataframe_by_period(
+        df=df_long,
+        start_date=cfg_data_source.start_date,
+        end_date=cfg_data_source.end_date,
+        exclude_covid=cfg_data_source.exclude_covid_period
+    )
 
     return df_filtered.reset_index(drop=True)
 
