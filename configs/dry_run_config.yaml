@@ -64,6 +64,6 @@ optimization:
   timeout_seconds: null
 
 mlflow:
-  experiment_name: "TCC_PM25_DryRun_Test"
+  experiment_name: "TCC_PM25_DryRun_Test_v2"
 
 seed: 42
