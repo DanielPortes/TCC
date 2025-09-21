@@ -12,6 +12,8 @@ from pipelines.tasks.data_tasks import create_consolidated_report_task
 from typing import Dict
 from prefect.futures import PrefectFuture
 from prefect.states import State
+
+
 def set_or_create_mlflow_experiment(experiment_name: str):
     try:
         mlflow.set_experiment(experiment_name)
@@ -34,6 +36,8 @@ def set_or_create_mlflow_experiment(experiment_name: str):
                 raise e
         else:
             raise e
+
+
 def get_result_from_future_or_state(future_or_result):
     if isinstance(future_or_result, PrefectFuture):
         state = future_or_result.result()
@@ -43,7 +47,9 @@ def get_result_from_future_or_state(future_or_result):
     if isinstance(state, State):
         return state.result()
     # Otherwise, it's the direct result
-    return state
+    return future_or_result
+
+
 @flow(name="Run Single Experiment", log_prints=True)
 def run_single_experiment_flow(cfg_full: DictConfig):
     logger = get_run_logger()
@@ -53,44 +59,51 @@ def run_single_experiment_flow(cfg_full: DictConfig):
     )
     OmegaConf.update(cfg_full, "run_name_tag", run_name_tag)
     logger.info(f"Iniciando campanha de experimento para a configuração: {run_name_tag}")
+
     with mlflow.start_run(run_name=run_name_tag) as parent_run:
         parent_run_id = parent_run.info.run_id
         logger.info(f"Criado Parent Run no MLflow: {run_name_tag} (ID: {parent_run_id})")
+
         flat_config = OmegaConf.to_container(cfg_full, resolve=True)
         mlflow.log_params({
             f"{k1}.{k2}": v2 for k1, v1 in flat_config.items() if isinstance(v1, dict)
             for k2, v2 in v1.items()
         })
+
         dataset_path_or_future = data_preparation_flow(cfg_full=cfg_full)
         dataset_path = get_result_from_future_or_state(dataset_path_or_future)
+
         logger.info("--> Disparando fluxo de treinamento do modelo de Deep Learning...")
         model_metrics_or_future = model_training_flow(
             dataset_path=dataset_path, cfg_full=cfg_full, parent_run_id=parent_run_id
         )
+
         logger.info("--> Disparando fluxo de treinamento do modelo Baseline (XGBoost)...")
         baseline_metrics_or_future = baseline_flow(
             dataset_path=dataset_path,
             cfg_full=cfg_full,
             parent_run_id=parent_run_id
         )
+
         logger.info("Aguardando e processando resultados...")
         model_metrics = get_result_from_future_or_state(model_metrics_or_future)
         if model_metrics:
-            metrics_to_log = {f"metrics.{key.replace('/', '_')}": value for key, value in model_metrics.items()}
-            mlflow.log_metrics(metrics_to_log)
-            logger.info(f"Métricas do modelo de Deep Learning registradas: {metrics_to_log}")
+            mlflow.log_metrics(model_metrics)
+            logger.info(f"Métricas do modelo de Deep Learning registradas: {model_metrics}")
         else:
             logger.warning("O fluxo de treinamento do modelo não retornou métricas.")
+
         if baseline_metrics_or_future:
             baseline_metrics = get_result_from_future_or_state(baseline_metrics_or_future)
             if baseline_metrics:
-                metrics_to_log = {f"metrics.baseline_{key.replace('/', '_')}": value for key, value in
-                                  baseline_metrics.items()}
+                metrics_to_log = {f"baseline_{key}": value for key, value in baseline_metrics.items()}
                 mlflow.log_metrics(metrics_to_log)
                 logger.info(f"Métricas do Baseline registradas: {metrics_to_log}")
             else:
                 logger.warning("O fluxo do baseline não retornou métricas.")
     logger.info(f"Campanha para a configuração '{run_name_tag}' concluída.")
+
+
 @flow(name="Generate Final Report Flow", log_prints=True)
 def generate_final_report_flow(experiment_name: str) -> str:
     logger = get_run_logger()
@@ -98,13 +111,17 @@ def generate_final_report_flow(experiment_name: str) -> str:
     markdown_content = create_consolidated_report_task(experiment_name)
     logger.info("Relatório final gerado e salvo como um Artefato do Prefect!")
     return markdown_content
+
+
 @flow(name="Main TCC Experiment Flow", log_prints=True)
 def main_experiment_flow(dry_run: bool = False):
     logger = get_run_logger()
     config_path = "configs/dry_run_config.yaml" if dry_run else "configs/config.yaml"
     logger.info(f"MODO DRY-RUN: {dry_run}. Usando '{config_path}'.")
+
     base_cfg = OmegaConf.load(config_path)
     set_or_create_mlflow_experiment(base_cfg.mlflow.experiment_name)
+
     pipeline_cfg = base_cfg.pipeline
     experiment_combinations = list(
         itertools.product(
@@ -115,20 +132,24 @@ def main_experiment_flow(dry_run: bool = False):
             pipeline_cfg.periods,
         )
     )
+
     total_experiments = len(experiment_combinations)
     logger.info(f"Total de {total_experiments} experimentos a serem executados sequencialmente.")
+
     for i, (imputation, features, model, seq_len, period) in enumerate(experiment_combinations):
         print("\n" + "=" * 80)
         logger.info(f"INICIANDO EXPERIMENTO {i + 1}/{total_experiments}")
         logger.info(
             f"==> Config: Model={model}, Imputation={imputation}, Features={features}, SeqLen={seq_len}, Period={period}")
         print("=" * 80)
+
         run_cfg = deepcopy(base_cfg)
         imputation_cfg = OmegaConf.load(f"configs/imputation/{imputation}.yaml")
         feature_set_cfg = OmegaConf.load(f"configs/feature_set/{features}.yaml")
         model_cfg = OmegaConf.load(f"configs/model/{model}.yaml")
         experiment_cfg = OmegaConf.load(f"configs/experiment/{seq_len}.yaml")
         period_cfg = OmegaConf.load(f"configs/period/{period}.yaml")
+
         run_cfg_final = OmegaConf.merge(
             run_cfg,
             {"model": model_cfg},
@@ -137,24 +158,31 @@ def main_experiment_flow(dry_run: bool = False):
             {"experiment": experiment_cfg},
             {"period": period_cfg}
         )
+
         run_single_experiment_flow(cfg_full=run_cfg_final)
         logger.info(f"EXPERIMENTO {i + 1}/{total_experiments} CONCLUÍDO.")
+
     logger.info("Todos os experimentos foram concluídos.")
     generate_final_report_flow(base_cfg.mlflow.experiment_name)
     logger.info("Relatório final gerado e salvo como um Artefato do fluxo principal!")
+
+
 if __name__ == "__main__":
     main_deployment = main_experiment_flow.to_deployment(
         name="main-experiment-flow",
         parameters={"dry_run": False},
         description="Executa a campanha completa de experimentos de TCC.",
     )
+
     dry_run_deployment = main_experiment_flow.to_deployment(
         name="dry-run-flow",
         parameters={"dry_run": True},
         description="Executa uma versão rápida (dry-run) da campanha de experimentos.",
     )
+
     project_root = Path(__file__).parent.parent.parent
     project_storage = LocalStorage(path=project_root)
     main_deployment.storage = project_storage
     dry_run_deployment.storage = project_storage
+
     serve(main_deployment, dry_run_deployment)

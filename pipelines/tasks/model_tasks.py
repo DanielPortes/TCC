@@ -133,5 +133,6 @@ def train_evaluate_xgboost_baseline_task(
             input_example=X_test[:5, :]
         )
 
-    mlflow.log_metrics({f"metrics.baseline_test/{k.split('/')[-1]}": v for k, v in metrics.items()})
+    # mlflow.log_metrics({f"metrics.baseline_{k.replace('/', '_')}": v for k, v in metrics.items()})
+
     return metrics

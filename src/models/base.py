@@ -170,6 +170,30 @@ class BaseLightningModule(pl.LightningModule, ABC):
 
         print("=" * 50)
 
+        # --- INÍCIO DO CÓDIGO A SER ADICIONADO ---
+
+        # Calcular e logar métricas gerais agregadas
+        if not final_results_df.empty:
+            print("         MÉTRICAS FINAIS NO CONJUNTO DE TESTE (AGREGADO)")
+            print("=" * 50)
+            y_true_overall = final_results_df['y_true'].values
+            y_pred_overall = final_results_df['y_pred'].values
+
+            mae_overall = mean_absolute_error(y_true_overall, y_pred_overall)
+            rmse_overall = np.sqrt(mean_squared_error(y_true_overall, y_pred_overall))
+            r2_overall = r2_score(y_true_overall, y_pred_overall)
+
+            print(
+                f"GERAL (TODAS ESTAÇÕES):\n  - MAE: {mae_overall:.4f}, RMSE: {rmse_overall:.4f}, R²: {r2_overall:.4f}")
+
+            # Loga as métricas com o nome esperado pelo relatório
+            self.log('test/overall_mae', mae_overall, sync_dist=True)
+            self.log('test/overall_rmse', rmse_overall, sync_dist=True)
+            self.log('test/overall_r2', r2_overall, sync_dist=True)
+            print("=" * 50)
+
+        # --- FIM DO CÓDIGO A SER ADICIONADO ---
+
         if hasattr(self, 'test_attention_weights') and self.test_attention_weights:
             print("-> Gerando gráficos de análise de atenção...")
             try:
