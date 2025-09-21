@@ -1,9 +1,11 @@
+# File: src/models/seq2seq_attention.py
+
 import torch
 import torch.nn as nn
 import torch.nn.functional as F
 import matplotlib.pyplot as plt
 from .base import BaseLightningModule
-import torch.nn.functional as F
+
 
 class TeacherForcingScheduler:
     def __init__(self, initial_ratio, min_ratio, decay_type, decay_rate, start_decay_epoch, **kwargs):
@@ -87,27 +89,80 @@ class DecoderWithAttention(nn.Module):
         return mean, logvar, hidden, cell, attention_weights
 
 
+class Seq2SeqAttention(nn.Module):
+    def __init__(self, encoder, decoder, fc_transform_hidden, fc_transform_cell, out_seq_len,
+                 decoder_input_dim_target_only):
+        super().__init__()
+        self.encoder = encoder
+        self.decoder = decoder
+        self.fc_transform_hidden = fc_transform_hidden
+        self.fc_transform_cell = fc_transform_cell
+        self.out_seq_len = out_seq_len
+        self.decoder_input_dim_target_only = decoder_input_dim_target_only
+
+    def forward(self, encoder_input, decoder_input, target_normalized=None, teacher_forcing_ratio=0.0):
+        attention_weights_list = []
+        encoder_outputs, hidden, cell = self.encoder(encoder_input)
+        if self.fc_transform_hidden:
+            hidden = self.fc_transform_hidden(hidden)
+            cell = self.fc_transform_cell(cell)
+        means_norm = []
+        logvars_norm = []
+        current_step_input = decoder_input[:, 0, :].unsqueeze(1)
+        for t in range(self.out_seq_len):
+            mean_t, logvar_t, hidden, cell, attn_weights_t = self.decoder(
+                current_step_input, hidden, cell, encoder_outputs
+            )
+            means_norm.append(mean_t)
+            logvars_norm.append(logvar_t)
+            attention_weights_list.append(attn_weights_t)
+            if t < self.out_seq_len - 1:
+                use_teacher_force = torch.rand(1).item() < teacher_forcing_ratio
+                if use_teacher_force and target_normalized is not None:
+                    next_target = target_normalized[:, t].unsqueeze(1)
+                else:
+                    next_target = mean_t.detach().unsqueeze(1)
+                next_exog = decoder_input[:, t + 1, self.decoder_input_dim_target_only:]
+                current_step_input = torch.cat([next_target, next_exog], dim=1).unsqueeze(1)
+        means_norm = torch.stack(means_norm, dim=1)
+        stds_norm = torch.sqrt(torch.exp(torch.stack(logvars_norm, dim=1)))
+        attention_weights_tensor = torch.stack(attention_weights_list).permute(1, 0, 2)
+        return means_norm, stds_norm, attention_weights_tensor
+
+
 class Seq2SeqAttnScheduledLightningModule(BaseLightningModule):
     def __init__(self, encoder_input_dim, decoder_input_dim_target_only, decoder_exog_dim,
-                 hidden_dim_encoder, hidden_dim_decoder, num_layers, dropout, lr,
+                 hidden_dim_encoder, hidden_dim_decoder, num_layers, dropout, lr, out_seq_len,
                  scheduled_sampling_params, **kwargs):
         super().__init__()
         self.save_hyperparameters()
-        self.encoder = EncoderWithAttention(encoder_input_dim, hidden_dim_encoder, num_layers, dropout)
+        encoder = EncoderWithAttention(encoder_input_dim, hidden_dim_encoder, num_layers, dropout)
         input_dim_decoder_step = decoder_input_dim_target_only + decoder_exog_dim
-        self.decoder = DecoderWithAttention(
+        decoder = DecoderWithAttention(
             input_dim_decoder_step, hidden_dim_decoder, hidden_dim_encoder, num_layers, dropout
         )
         if hidden_dim_encoder != hidden_dim_decoder:
-            self.fc_transform_hidden = nn.Linear(hidden_dim_encoder, hidden_dim_decoder)
-            self.fc_transform_cell = nn.Linear(hidden_dim_encoder, hidden_dim_decoder)
+            fc_transform_hidden = nn.Linear(hidden_dim_encoder, hidden_dim_decoder)
+            fc_transform_cell = nn.Linear(hidden_dim_encoder, hidden_dim_decoder)
         else:
-            self.fc_transform_hidden = None
+            fc_transform_hidden = None
+            fc_transform_cell = None
+        self.model = Seq2SeqAttention(
+            encoder, decoder, fc_transform_hidden, fc_transform_cell, out_seq_len, decoder_input_dim_target_only
+        )
         self.use_scheduled_sampling = scheduled_sampling_params.get('enabled', False)
         if self.use_scheduled_sampling:
             self.teacher_forcing_scheduler = TeacherForcingScheduler(**scheduled_sampling_params)
-        self.attention_weights_history = []
-        self.test_attention_weights = []  # <<< ADICIONADO
+        self.val_attention_weights_last_batch = None
+        self.test_attention_weights = []
+
+    def forward(self, batch):
+        self.eval()
+        encoder_input = batch["encoder_input"]
+        decoder_input = batch["decoder_input"]
+        with torch.no_grad():
+            means_norm, _, _ = self.model(encoder_input, decoder_input, teacher_forcing_ratio=0.0)
+        return means_norm
 
     def predict_step(self, batch):
         encoder_input = batch["encoder_input"]
@@ -118,61 +173,34 @@ class Seq2SeqAttnScheduledLightningModule(BaseLightningModule):
             self.log("train/teacher_forcing_ratio", teacher_forcing_ratio, on_step=False, on_epoch=True)
         elif self.training:
             teacher_forcing_ratio = 1.0
-        encoder_outputs, hidden, cell = self.encoder(encoder_input)
-        if self.fc_transform_hidden:
-            hidden = self.fc_transform_hidden(hidden)
-            cell = self.fc_transform_cell(cell)
-        means_norm = []
-        logvars_norm = []
-        current_step_input = decoder_input[:, 0, :].unsqueeze(1)
-        for t in range(self.hparams.out_seq_len):
-            mean_t, logvar_t, hidden, cell, attn_weights_t = self.decoder(
-                current_step_input, hidden, cell, encoder_outputs
-            )
-            means_norm.append(mean_t)
-            logvars_norm.append(logvar_t)
-
-            # <<< INÍCIO DA MODIFICAÇÃO >>>
-            # Salva os pesos de atenção dependendo da fase
-            if self.training:
-                # Durante a validação (trainer.training é True aqui)
-                # Ignora a etapa de verificação de sanidade do Lightning
-                if self.trainer and not self.trainer.sanity_checking:
-                    self.attention_weights_history.append(attn_weights_t.detach().cpu())
-            else:
-                # Durante o teste (trainer.training é False)
-                self.test_attention_weights.append(attn_weights_t.detach().cpu())
-            # <<< FIM DA MODIFICAÇÃO >>>
-
-            if t < self.hparams.out_seq_len - 1:
-                use_teacher_force = torch.rand(1).item() < teacher_forcing_ratio
-                if use_teacher_force:
-                    next_target = batch["target_normalized"][:, t].unsqueeze(1)
-                else:
-                    next_target = mean_t.detach().unsqueeze(1)
-                next_exog = decoder_input[:, t + 1, self.hparams.decoder_input_dim_target_only:]
-                current_step_input = torch.cat([next_target, next_exog], dim=1).unsqueeze(1)
-        means_norm = torch.stack(means_norm, dim=1)
-        stds_norm = torch.sqrt(torch.exp(torch.stack(logvars_norm, dim=1)))
+        target_normalized = batch["target_normalized"] if self.training else None
+        means_norm, stds_norm, attention_weights = self.model(
+            encoder_input,
+            decoder_input,
+            target_normalized,
+            teacher_forcing_ratio
+        )
+        if self.trainer and self.trainer.validating:
+            self.val_attention_weights_last_batch = attention_weights.detach().cpu()
+        elif self.trainer and self.trainer.testing:
+            for i in range(attention_weights.shape[0]):
+                self.test_attention_weights.append(attention_weights[i].detach().cpu())
         return means_norm, stds_norm
 
-    def on_test_start(self):  # <<< ADICIONADO
+    def on_test_start(self):
         super().on_test_start()
         self.test_attention_weights = []
 
     def on_validation_epoch_start(self):
-        self.attention_weights_history = []
+        self.val_attention_weights_last_batch = None
 
     def on_validation_epoch_end(self):
         super().on_validation_epoch_end()
-        if self.attention_weights_history and self.logger and self.trainer:
+        if self.val_attention_weights_last_batch is not None and self.logger and self.trainer:
             try:
-                num_samples_in_last_batch = self.attention_weights_history[-1].shape[0]
-                num_steps = len(self.attention_weights_history) // num_samples_in_last_batch
-                last_batch_attn = torch.stack(self.attention_weights_history[-num_steps:], dim=1)
-                last_batch_attn_sample0 = last_batch_attn[0].numpy()
+                attention_sample = self.val_attention_weights_last_batch[0].numpy()
                 fig, ax = plt.subplots(figsize=(8, 5))
-                cax = ax.matshow(last_batch_attn_sample0, cmap='viridis', aspect='auto')
+                cax = ax.matshow(attention_sample, cmap='viridis', aspect='auto')
                 fig.colorbar(cax)
                 ax.set_xlabel("Encoder Timesteps (Input History)")
                 ax.set_ylabel("Decoder Timesteps (Output Forecast)")

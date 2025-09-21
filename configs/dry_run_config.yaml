@@ -1,28 +1,27 @@
+# Arquivo Refatorado: configs/dry_run_config.yaml
+
 defaults:
   - _self_
   - data_source: default_source
   - override hydra/job_logging: default
   - override hydra/hydra_logging: default
+
+# --- Combinações Simplificadas para o Dry-Run ---
 pipeline:
-  # Testar cada método de imputação
   imputation_methods:
-    - saits
-    - knn
-  # Testar cada conjunto de features
+    - mean  # Rápido para validação de fluxo
+    - knn   # Mantido para testar a lógica mais pesada, mas com dados menores
   feature_sets:
-    - full_with_lags
-    - base_meteo
-  # Testar cada modelo
+    - base_meteo # Testar a lógica sem lags
   deep_learning_models:
-    - seq2seq_attention
-    - lstm_direct
-    - lstm_recursive
-    - seq2seq_basic
-  # Manter as configurações de janela e período simples para velocidade
+    - seq2seq_attention # Testa a lógica Seq2Seq
+    - lstm_direct       # Testa a lógica LSTM
   seq_lens:
     - seq_len_short
   periods:
     - pre_covid_only
+
+# --- Configuração de Dados Drasticamente Reduzida ---
 data_source:
   data_root: "data/"
   raw_files:
@@ -30,15 +29,25 @@ data_source:
     Piratininga: "Piratininga_tratado_combinado.csv"
   consolidated_raw_name: "dados_brutos_consolidados.csv"
   imputed_csv_name: "dataset_imputado_final_desde_2016.csv"
-  estacoes: ['Cascata']
+  estacoes: ['Cascata'] # Usar apenas uma estação acelera muito
   use_cols:
     - 'Data e Hora'
     - 'PM2.5'
     - 'Temperatura'
   target_col: "PM2.5"
-  start_date: "2019-01-01"
+  start_date: "2019-01-01"  # Apenas 3 meses de dados
   end_date: "2019-03-31"
   exclude_covid_period: False
+
+# --- Sobrescrever Parâmetros de Imputação para o Dry-Run ---
+imputation:
+  # Esta seção será usada quando 'imputation=knn' for selecionado
+  # e sobrescreverá o default de configs/imputation/knn.yaml
+  name: "knn"
+  params:
+    n_neighbors: 2 # Reduzir o número de vizinhos acelera o KNN
+
+# --- Configurações de Treinamento Rápidas (Manter) ---
 training:
   batch_size_train: 128
   batch_size_val: 256
@@ -47,10 +56,14 @@ training:
   patience_final: 1
   n_splits_validation: 2
   num_workers: 0
+
+# --- Configurações de Otimização Rápidas (Manter) ---
 optimization:
   n_trials: 1
   max_epochs: 2
   timeout_seconds: null
+
 mlflow:
   experiment_name: "TCC_PM25_DryRun_Test"
+
 seed: 42

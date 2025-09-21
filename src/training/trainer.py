@@ -2,6 +2,7 @@ import os
 import shutil
 import warnings
 from typing import Dict, Any
+
 import lightning.pytorch as pl
 import mlflow
 import numpy as np
@@ -19,6 +20,10 @@ from torch.utils.data import DataLoader
 from src.data import datasets, processing
 from src.models import (lstm_direct, lstm_recursive, seq2seq_attention,
                         seq2seq_basic)
+from sklearn.metrics import r2_score, mean_squared_error, mean_absolute_error
+import matplotlib.pyplot as plt
+import plotly.graph_objects as go
+
 
 warnings.filterwarnings("ignore", "Trying to infer the `batch_size` from an ambiguous collection.*")
 MODEL_CLASSES = {
@@ -27,8 +32,6 @@ MODEL_CLASSES = {
     "seq2seq_basic": (seq2seq_basic.Seq2SeqLightningModule, datasets.Seq2SeqDataset),
     "seq2seq_attention": (seq2seq_attention.Seq2SeqAttnScheduledLightningModule, datasets.Seq2SeqDataset),
 }
-
-
 def get_search_space(trial: optuna.Trial, model_name: str) -> Dict[str, Any]:
     params = {
         "lr": trial.suggest_float("lr", 1e-4, 1e-2, log=True),
@@ -45,8 +48,6 @@ def get_search_space(trial: optuna.Trial, model_name: str) -> Dict[str, Any]:
         params["hidden_dim_decoder"] = trial.suggest_int("hidden_dim_decoder", 32, 128, log=True)
         params["num_layers"] = trial.suggest_int("num_layers", 1, 2)
     return params
-
-
 def _objective(trial: optuna.Trial, cfg: DictConfig, df_train_val, splits, data_dims, parent_run_id):
     with mlflow.start_run(nested=True) as run:
         trial_run_id = run.info.run_id
@@ -98,8 +99,6 @@ def _objective(trial: optuna.Trial, cfg: DictConfig, df_train_val, splits, data_
         mlflow.log_metric("avg_val_loss", final_metric)
         mlflow.set_tag("status", "completed")
         return final_metric
-
-
 def run_optuna_study(cfg: DictConfig, dataset_path: str, parent_run_id: str) -> Dict[str, Any]:
     pl.seed_everything(cfg.seed)
     torch.set_float32_matmul_precision('medium')
@@ -146,9 +145,6 @@ def run_optuna_study(cfg: DictConfig, dataset_path: str, parent_run_id: str) -> 
     for key, value in study.best_trial.params.items():
         print(f"    {key}: {value}")
     return study.best_trial.params
-
-
-# Função auxiliar para achatar dicionários
 def _flatten_dict(d, parent_key='', sep='.'):
     items = []
     for k, v in d.items():
@@ -158,8 +154,6 @@ def _flatten_dict(d, parent_key='', sep='.'):
         else:
             items.append((new_key, v))
     return dict(items)
-
-
 def run_final_model_training(cfg: DictConfig, dataset_path: str, best_params: Dict[str, Any], parent_run_id: str) -> \
         Dict[str, float]:
     with mlflow.start_run(nested=True) as run:
@@ -170,11 +164,8 @@ def run_final_model_training(cfg: DictConfig, dataset_path: str, best_params: Di
         final_cfg = cfg.copy()
         for key, value in best_params.items():
             OmegaConf.update(final_cfg, f"model.{key}", value)
-
-        # CORREÇÃO: Achatar os parâmetros do modelo antes de logar no MLflow
         model_params_flat = _flatten_dict(OmegaConf.to_container(final_cfg.model, resolve=True))
         mlflow.log_params(model_params_flat)
-
         df_full = pd.read_csv(dataset_path, parse_dates=["Data e Hora"])
         unique_dates = sorted(df_full["Data e Hora"].unique())
         n_test_dates = int(len(unique_dates) * 0.15)
@@ -242,10 +233,30 @@ def run_final_model_training(cfg: DictConfig, dataset_path: str, best_params: Di
         best_model_path = checkpoint_callback.best_model_path
         if best_model_path and os.path.exists(best_model_path):
             best_model = model_class.load_from_checkpoint(best_model_path)
+            input_example = None
+            signature = None
+            try:
+                input_example_batch = next(iter(dl_test))
+                if model_class in [seq2seq_basic.Seq2SeqLightningModule,
+                                   seq2seq_attention.Seq2SeqAttnScheduledLightningModule]:
+                    input_example = input_example_batch["encoder_input"][:1]
+                else:
+                    input_example = input_example_batch["input"][:1]
+                with torch.no_grad():
+                    device = next(best_model.parameters()).device
+                    input_example_on_device = input_example.to(device)
+                    output_example = best_model(input_example_on_device)
+                signature = mlflow.models.infer_signature(input_example.cpu().numpy(), output_example.cpu().numpy())
+            except StopIteration:
+                print("AVISO: Dataloader de teste vazio, não foi possível gerar input_example para o modelo.")
+            except Exception as e:
+                print(f"AVISO: Falha ao inferir a assinatura do modelo. Erro: {e}")
             model_info = mlflow.pytorch.log_model(
                 pytorch_model=best_model,
-                artifact_path="model",
-                registered_model_name=final_cfg.model.name
+                artifact_path="model_artifact",
+                registered_model_name=final_cfg.model.name,
+                signature=signature,
+                input_example=input_example.cpu().numpy() if input_example is not None else None
             )
             print(f"Modelo registrado: {model_info.model_uri}")
             test_mae = trainer.callback_metrics.get('test/overall_mae', torch.tensor(9999.0)).item()
@@ -254,8 +265,6 @@ def run_final_model_training(cfg: DictConfig, dataset_path: str, best_params: Di
             print("AVISO: Melhor checkpoint não encontrado. O modelo não será logado ou registrado.")
         test_metrics = {k: v.item() for k, v in trainer.callback_metrics.items() if k.startswith("test/")}
         return test_metrics
-
-
 def _manage_model_aliases(model_name: str, new_version: str, test_mae: float):
     client = MlflowClient()
     client.set_model_version_tag(

@@ -1,7 +1,10 @@
+# Arquivo Refatorado: src/models/lstm_recursive.py
+
 import torch
 import torch.nn as nn
 from .base import BaseLightningModule
 import torch.nn.functional as F
+
 
 class RecursiveLSTM(nn.Module):
     def __init__(self, input_dim, hidden_dim, num_layers=1, dropout=0.1):
@@ -37,24 +40,37 @@ class RecursiveLSTMLightningModule(BaseLightningModule):
             dropout=self.hparams.dropout
         )
 
+    # ALTERAÇÃO: Adicionar o método forward
+    def forward(self, x):
+        """
+        Método forward para inferência direta, compatível com MLflow.
+        Recebe um tensor de input e retorna as médias da predição.
+        """
+        self.eval()
+        with torch.no_grad():
+            means_norm, _ = self.predict_step({"input": x})
+        return means_norm
+
     def predict_step(self, batch):
         x_initial_input = batch["input"]
         current_input_window = x_initial_input.clone()
-        hidden_cell_state = None  # CORREÇÃO: Inicializar como um único None
+        hidden_cell_state = None
         predictions_norm = []
         logvars_norm = []
+
         for t in range(self.hparams.out_seq_len):
-            # CORREÇÃO: Passar hidden_cell_state diretamente
             mean_norm_t, logvar_norm_t, hidden_cell_state = self.model(
                 current_input_window, hidden_cell_state
             )
             predictions_norm.append(mean_norm_t)
             logvars_norm.append(logvar_norm_t)
+
             if t < self.hparams.out_seq_len - 1:
                 next_input_features = current_input_window[:, 1:, :]
                 new_last_step = current_input_window[:, -1:, :].clone()
                 new_last_step[:, 0, self.hparams.target_idx_in_numeric] = mean_norm_t.detach()
                 current_input_window = torch.cat([next_input_features, new_last_step], dim=1)
+
         means_norm = torch.stack(predictions_norm, dim=1)
         stds_norm = torch.sqrt(torch.exp(torch.stack(logvars_norm, dim=1)))
         return means_norm, stds_norm

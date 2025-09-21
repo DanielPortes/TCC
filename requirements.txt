@@ -16,10 +16,14 @@ pandas
 numpy
 scikit-learn
 plotly
+tabulate
 
 # Configuration & Utilities
 hydra-core
 matplotlib
+
+# Database Drivers
+asyncpg
 
 # Testing
 pytest

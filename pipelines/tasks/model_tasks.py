@@ -7,6 +7,8 @@ from omegaconf import DictConfig
 from typing import Dict, Any
 from sklearn.metrics import mean_absolute_error, mean_squared_error, r2_score
 from src.training.trainer import run_optuna_study, run_final_model_training
+
+
 @task(name="Optimize Hyperparameters")
 def optimize_hyperparameters_task(
         dataset_path: str,
@@ -23,6 +25,8 @@ def optimize_hyperparameters_task(
     )
     logger.info(f"Otimização concluída. Melhores parâmetros encontrados: {best_params}")
     return best_params
+
+
 @task(name="Train Final Model")
 def train_final_model_task(
         dataset_path: str,
@@ -41,6 +45,8 @@ def train_final_model_task(
     )
     logger.info(f"Treinamento final concluído. Métricas de teste: {test_metrics}")
     return test_metrics
+
+
 def create_xgboost_features(df: pd.DataFrame, target_col: str, in_seq_len: int, out_seq_len: int):
     X_list, y_list = [], []
     non_feature_cols = ['Data e Hora', target_col, 'Estacao']
@@ -54,6 +60,8 @@ def create_xgboost_features(df: pd.DataFrame, target_col: str, in_seq_len: int, 
             X_list.append(x_window)
             y_list.append(y_window)
     return np.array(X_list), np.array(y_list)
+
+
 @task(name="Train and Evaluate XGBoost Baseline")
 def train_evaluate_xgboost_baseline_task(
         dataset_path: str,
@@ -103,9 +111,11 @@ def train_evaluate_xgboost_baseline_task(
         logger.info("Treinamento de todos os modelos do horizonte concluído.")
         y_pred_list = [model.predict(X_test) for model in models]
         y_pred = np.stack(y_pred_list, axis=1)
+
         mae_overall = mean_absolute_error(y_test, y_pred)
         rmse_overall = np.sqrt(mean_squared_error(y_test, y_pred))
         r2_overall = r2_score(y_test, y_pred)
+
         metrics = {
             "test/overall_mae": mae_overall,
             "test/overall_rmse": rmse_overall,
@@ -113,7 +123,15 @@ def train_evaluate_xgboost_baseline_task(
         }
         logger.info(f"Métricas do Baseline XGBoost: {metrics}")
         mlflow.log_metrics({k.split('/')[-1]: v for k, v in metrics.items()})
-        mlflow.xgboost.log_model(models[0], "xgboost_baseline_model_h1")
-    # Loga as métricas do baseline no Parent Run para fácil comparação
+
+        signature = mlflow.models.infer_signature(X_test, y_pred)
+
+        mlflow.xgboost.log_model(
+            models[0],
+            "xgboost_baseline_model_h1",
+            signature=signature,
+            input_example=X_test[:5, :]
+        )
+
     mlflow.log_metrics({f"metrics.baseline_test/{k.split('/')[-1]}": v for k, v in metrics.items()})
     return metrics

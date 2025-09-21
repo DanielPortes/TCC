@@ -4,7 +4,7 @@ import json
 from typing import Dict, Any
 import pandas as pd
 from prefect import task, get_run_logger
-from omegaconf import DictConfig
+from omegaconf import DictConfig, OmegaConf
 from sklearn.experimental import enable_iterative_imputer
 from sklearn.impute import KNNImputer, IterativeImputer
 import mlflow
@@ -13,12 +13,14 @@ from src.data.processing import (
     add_lag_features,
     filter_dataframe_by_period
 )
-
-
+from prefect.artifacts import create_markdown_artifact
+import base64
+from mlflow.tracking import MlflowClient
+import tempfile
 def _stable_dict_to_str(d: Dict[str, Any]) -> str:
+    if not isinstance(d, dict):
+        raise TypeError(f"Input must be a dict, but got {type(d)}")
     return json.dumps(d, sort_keys=True)
-
-
 def _get_file_hash(file_path: str) -> str:
     sha256_hash = hashlib.sha256()
     try:
@@ -28,8 +30,16 @@ def _get_file_hash(file_path: str) -> str:
         return sha256_hash.hexdigest()
     except FileNotFoundError:
         return "file_not_found"
-
-
+def get_imputation_cache_key(context, parameters):
+    imputation_dict = OmegaConf.to_container(parameters["cfg_imputation"], resolve=True)
+    config_str = _stable_dict_to_str(imputation_dict)
+    file_hash = _get_file_hash(parameters["consolidated_data_path"])
+    combined_str = config_str + file_hash
+    return hashlib.sha256(combined_str.encode()).hexdigest()
+def get_feature_cache_key(context, parameters):
+    features_dict = OmegaConf.to_container(parameters["cfg_features"], resolve=True)
+    config_str = _stable_dict_to_str(features_dict)
+    return hashlib.sha256(config_str.encode()).hexdigest()
 @task(name="Get Data Config Hash")
 def get_data_config_hash_task(config: Dict[str, Any], data_path: str) -> str:
     logger = get_run_logger()
@@ -41,9 +51,7 @@ def get_data_config_hash_task(config: Dict[str, Any], data_path: str) -> str:
     config_hash = hash_obj.hexdigest()[:12]
     logger.info(f"Gerado hash combinado para dados e configuração: {config_hash}")
     return config_hash
-
-
-@task(name="Impute Data")
+@task(name="Impute Data", cache_key_fn=get_imputation_cache_key, persist_result=True)
 def impute_data_task(
         consolidated_data_path: str,
         cfg_imputation: DictConfig,
@@ -52,7 +60,6 @@ def impute_data_task(
     logger = get_run_logger()
     method = cfg_imputation.name
     logger.info(f"Aplicando método de imputação: {method}")
-
     if method == "saits":
         logger.info("SAITS selecionado. Carregando dataset pré-imputado.")
         imputed_path = os.path.join(cfg_data_source.data_root, cfg_data_source.imputed_csv_name)
@@ -79,11 +86,8 @@ def impute_data_task(
             logger.info("Imputação com a média concluída.")
         else:
             raise ValueError(f"Método de imputação '{method}' não suportado.")
-
-    # Pivotar de volta para o formato longo para processamento posterior
     stubnames = list(cfg_data_source.use_cols)
     stubnames.remove('Data e Hora')
-
     df_long = pd.wide_to_long(
         df_wide.reset_index().rename(columns={'index': 'Data e Hora'}),
         stubnames=stubnames,
@@ -92,43 +96,28 @@ def impute_data_task(
         sep="_",
         suffix='\\w+'
     ).reset_index()
-
-    # Aplicar filtros de período
     df_filtered = filter_dataframe_by_period(
         df=df_long,
         start_date=cfg_data_source.start_date,
         end_date=cfg_data_source.end_date,
         exclude_covid=cfg_data_source.exclude_covid_period
     )
-
     return df_filtered.reset_index(drop=True)
-
-
-@task(name="Create Features")
+@task(name="Create Features", cache_key_fn=get_feature_cache_key, persist_result=True)
 def create_features_task(df: pd.DataFrame, cfg_features: DictConfig, cfg_data_source: DictConfig) -> pd.DataFrame:
     logger = get_run_logger()
-
-    # 1. Seleção de Features baseada na configuração
-    # Se 'use_cols' não estiver no config do feature set, usa todas as colunas do data_source
     feature_cols = cfg_features.get("use_cols", cfg_data_source.use_cols)
-
-    # Garante que colunas essenciais e o alvo estejam presentes
     essential_cols = ['Data e Hora', 'Estacao', cfg_data_source.target_col]
     final_cols = list(set(feature_cols + essential_cols))
-
     df_selected = df[final_cols]
     logger.info(f"Selecionado feature set '{cfg_features.name}' com {len(df_selected.columns)} colunas.")
-
-    # 2. Criação de Features Temporais e de Lag
     logger.info(f"Criando features: fourier_order={cfg_features.fourier_order}, use_lag_24={cfg_features.use_lag_24}")
     df_featured = add_time_features(df_selected, fourier_order=cfg_features.fourier_order)
     if cfg_features.use_lag_24:
         df_featured = add_lag_features(df_featured, cfg_data_source.target_col, lags=list(range(1, 25)))
-
     df_featured = df_featured.dropna().reset_index(drop=True)
     logger.info(f"Criação de features concluída. Shape final do dataset: {df_featured.shape}")
     return df_featured
-
 @task(
     name="Save Processed Dataset",
     cache_key_fn=lambda context, params: params["config_hash"],
@@ -144,90 +133,127 @@ def save_processed_dataset_task(df: pd.DataFrame, config_hash: str) -> str:
     df.to_csv(file_path, index=False)
     logger.info(f"Dataset processado salvo em: {file_path}")
     return file_path
-
-
-# <<< TASK COMPLETAMENTE REFATORADA ABAIXO >>>
+def _get_image_artifact_as_base64(run_id: str, artifact_path: str) -> str:
+    client = MlflowClient()
+    with tempfile.TemporaryDirectory() as tmpdir:
+        try:
+            local_path = client.download_artifacts(run_id, artifact_path, tmpdir)
+            with open(local_path, "rb") as image_file:
+                encoded_string = base64.b64encode(image_file.read()).decode()
+            return f"data:image/png;base64,{encoded_string}"
+        except Exception:
+            return None
 @task(name="Create Consolidated Report")
 def create_consolidated_report_task(experiment_name: str) -> str:
     logger = get_run_logger()
     logger.info(f"Buscando resultados no MLflow para o experimento: '{experiment_name}'")
     try:
         experiment = mlflow.get_experiment_by_name(experiment_name)
-        if experiment is None:
-            msg = f"ERRO: Experimento '{experiment_name}' não encontrado no MLflow."
-            logger.error(msg)
-            return f"# Relatório de Experimentos\n\n{msg}"
-
-        runs_df = mlflow.search_runs(
-            experiment_ids=[experiment.experiment_id],
-            filter_string="tags.mlflow.parentRunId IS NULL"
-        )
+        if not experiment:
+            error_md = f"# Erro no Relatório\n\nExperimento '{experiment_name}' não encontrado."
+            create_markdown_artifact(
+                key="relatorio-consolidado-tcc",
+                markdown=error_md,
+                description="Falha na geração do relatório."
+            )
+            return error_md
+        all_runs_df = mlflow.search_runs(experiment_ids=[experiment.experiment_id])
+        if all_runs_df.empty:
+            empty_md = f"# Relatório de Experimentos\n\nNenhuma execução (run) encontrada para análise no experimento '{experiment_name}'."
+            create_markdown_artifact(
+                key="relatorio-consolidado-tcc",
+                markdown=empty_md,
+                description="Relatório de campanha de experimentos."
+            )
+            return empty_md
+        if "tags.mlflow.parentRunId" in all_runs_df.columns:
+            parent_run_mask = all_runs_df["tags.mlflow.parentRunId"].isna()
+            runs_df = all_runs_df[parent_run_mask].copy()
+        else:
+            runs_df = all_runs_df.copy()
         if runs_df.empty:
-            msg = "Nenhuma run encontrada para análise."
-            logger.warning(msg)
-            return f"# Relatório de Experimentos\n\n{msg}"
-
-        # Colunas base que sempre queremos
-        base_metric_cols = [
-            "metrics.test/overall_mae",
-            "metrics.test/overall_rmse",
-            "metrics.test/overall_r2"
-        ]
-        param_cols = [
-            "params.model.name",
-            "params.imputation.name",
-            "params.feature_set.name",
-            "params.experiment.name",
-            "params.period.name"
-        ]
-
-        # Encontra dinamicamente as colunas de métricas por estação (ex: metrics.test/Cascata_mae)
-        station_metric_cols = [col for col in runs_df.columns if
-                               col.startswith('metrics.test/') and '_mae' in col and 'overall' not in col]
-
-        # Monta a lista final de colunas
-        relevant_cols = base_metric_cols + sorted(station_metric_cols) + param_cols
-
-        # Filtra apenas as colunas que realmente existem no DataFrame de runs
-        relevant_cols_exist = [col for col in relevant_cols if col in runs_df.columns]
-
-        report_df = runs_df[relevant_cols_exist].copy()
-
-        # Renomeação dinâmica das colunas para o relatório
-        rename_dict = {
-            "metrics.test/overall_mae": "MAE Geral",
-            "metrics.test/overall_rmse": "RMSE Geral",
-            "metrics.test/overall_r2": "R² Geral",
-            "params.model.name": "Modelo",
-            "params.imputation.name": "Imputação",
-            "params.feature_set.name": "Features",
-            "params.experiment.name": "Janela",
+            logger.warning("Nenhuma execução pai (parent run) encontrada para análise.")
+            return "# Relatório de Experimentos\n\nNenhuma execução pai (parent run) encontrada."
+        param_cols = {
+            "params.model.name": "Modelo", "params.imputation.name": "Imputação",
+            "params.feature_set.name": "Features", "params.experiment.name": "Janela",
             "params.period.name": "Período",
         }
-        for col in station_metric_cols:
-            # Transforma 'metrics.test/Cascata_mae' em 'MAE (Cascata)'
-            try:
-                station_name = col.split('/')[1].split('_')[0]
-                rename_dict[col] = f"MAE ({station_name})"
-            except IndexError:
-                # Caso o nome da métrica não siga o padrão esperado
-                rename_dict[col] = col
-
-        report_df.rename(columns=rename_dict, inplace=True)
-
-        # Ordena pela métrica principal e remove colunas que não foram renomeadas (se houver)
-        final_cols_order = [rename_dict[col] for col in relevant_cols_exist if col in rename_dict]
-        report_df = report_df[final_cols_order]
-        report_df = report_df.sort_values("MAE Geral", ascending=True).reset_index(drop=True)
-
-        markdown_content = f"# Relatório Final de TCC - Campanha de Experimentos\n\n"
-        markdown_content += f"## Resumo dos Resultados para o Experimento: `{experiment_name}`\n\n"
-        markdown_content += "A tabela abaixo mostra o desempenho de cada combinação de experimento, ordenada pelo Mean Absolute Error (MAE) geral no conjunto de teste.\n\n"
-        markdown_table = report_df.to_markdown(index=False, floatfmt=".4f")
-        markdown_content += markdown_table
-        logger.info("Relatório em Markdown gerado com sucesso.")
+        metric_cols = {
+            "metrics.test_overall_mae": "MAE Modelo",
+            "metrics.test_overall_rmse": "RMSE Modelo",
+            "metrics.test_overall_r2": "R² Modelo",
+            "metrics.baseline_test_overall_mae": "MAE Baseline",
+        }
+        all_expected_cols = ["run_id", "tags.mlflow.runName"] + list(param_cols.keys()) + list(metric_cols.keys())
+        for col in all_expected_cols:
+            if col not in runs_df.columns:
+                runs_df[col] = pd.NA
+        report_df = runs_df[all_expected_cols].copy()
+        report_df.rename(columns={**param_cols, **metric_cols}, inplace=True)
+        report_df.dropna(subset=["MAE Modelo"], inplace=True)
+        if report_df.empty:
+            logger.warning("Nenhuma execução válida encontrada para determinar o melhor modelo.")
+            return "# Relatório de Experimentos\n\nNenhuma execução com métricas válidas foi encontrada."
+        report_df = report_df.sort_values("MAE Modelo", ascending=True).reset_index(drop=True)
+        best_run_row_report = report_df.iloc[0]
+        best_run_row_original = runs_df.loc[best_run_row_report.name]
+        best_run_id = best_run_row_original['run_id']
+        best_run_name = best_run_row_original['tags.mlflow.runName']
+        best_mae_model = best_run_row_report['MAE Modelo']
+        best_mae_baseline = best_run_row_report['MAE Baseline']
+        tracking_uri = mlflow.get_tracking_uri()
+        mlflow_url = tracking_uri if tracking_uri.startswith("http") else "http://127.0.0.1:5000"
+        champion_run_link = f"{mlflow_url}/#/experiments/{experiment.experiment_id}/runs/{best_run_id}"
+        markdown_content = f"""
+# Relatório Final de TCC - Campanha de Experimentos
+## 🏆 **Melhor Modelo (Champion)**
+- **Configuração:** `{best_run_name}`
+- **MAE Médio (Modelo):** **{best_mae_model:.4f}**
+- **MAE Geral (Baseline):** {best_mae_baseline:.4f}
+- **Link para a melhor execução:** [Ver Run no MLflow]({champion_run_link})
+---
+## 📊 **Tabela Comparativa de Resultados**
+A tabela a seguir mostra o desempenho de todas as configurações testadas, ordenadas pelo melhor MAE (Mean Absolute Error) médio entre as estações.
+"""
+        report_df_for_md = report_df.copy()
+        report_df_for_md['Link MLflow'] = report_df_for_md['run_id'].apply(
+            lambda x: f"[Ver Run]({mlflow_url}/#/experiments/{experiment.experiment_id}/runs/{x})"
+        )
+        cols_for_table = [
+            "Modelo", "Imputação", "Features", "Janela", "Período",
+            "MAE Modelo", "RMSE Modelo", "R² Modelo", "MAE Baseline", "Link MLflow"
+        ]
+        numeric_cols_to_format = ["MAE Modelo", "RMSE Modelo", "R² Modelo", "MAE Baseline"]
+        for col in numeric_cols_to_format:
+            if col in report_df_for_md.columns:
+                report_df_for_md[col] = pd.to_numeric(report_df_for_md[col], errors='coerce').map('{:.4f}'.format)
+        report_df_for_md.fillna('-', inplace=True)
+        final_cols_for_table = [col for col in cols_for_table if col in report_df_for_md.columns]
+        markdown_table = report_df_for_md[final_cols_for_table].to_markdown(index=False)
+        markdown_content += f"\n\n{markdown_table}\n\n"
+        attention_plot_base64 = _get_image_artifact_as_base64(best_run_id, "attention_heatmap_best_case.png")
+        if attention_plot_base64:
+            markdown_content += f"""
+---
+## 🖼️ **Análise Visual do Champion: Pesos de Atenção (Melhor Caso)**
+A imagem abaixo mostra o heatmap dos pesos de atenção para a melhor previsão do modelo campeão, indicando quais passos de tempo de entrada foram mais importantes para cada passo de tempo de saída.
+![Attention Heatmap]({attention_plot_base64})
+"""
+        create_markdown_artifact(
+            key="relatorio-consolidado-tcc",
+            markdown=markdown_content,
+            description="Relatório consolidado da campanha de experimentos para o TCC.",
+        )
+        logger.info("Relatório final consolidado gerado com sucesso!")
         return markdown_content
     except Exception as e:
-        msg = f"Ocorreu um erro ao gerar o relatório: {e}"
+        msg = f"Ocorreu um erro grave ao gerar o relatório: {e}"
         logger.error(msg, exc_info=True)
-        return f"# Erro no Relatório\n\n{msg}"
+        error_md = f"# Erro no Relatório\n\n{msg}"
+        create_markdown_artifact(
+            key="relatorio-consolidado-tcc",
+            markdown=error_md,
+            description="Falha na geração do relatório."
+        )
+        return error_md
