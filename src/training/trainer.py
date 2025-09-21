@@ -202,6 +202,7 @@ def run_final_model_training(cfg: DictConfig, dataset_path: str, best_params: Di
 
     # Loga os parâmetros do modelo no "Parent Run" ativo.
     model_params_flat = _flatten_dict(OmegaConf.to_container(final_cfg.model, resolve=True))
+    # mlflow.log_params(model_params_flat)
     with mlflow.start_run(run_id=parent_run_id):
         mlflow.log_params(model_params_flat)
 

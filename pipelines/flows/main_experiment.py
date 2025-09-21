@@ -9,7 +9,7 @@ from pipelines.flows.data_preparation import data_preparation_flow
 from pipelines.flows.model_training import model_training_flow
 from pipelines.flows.baseline_flow import baseline_flow
 from pipelines.tasks.data_tasks import create_consolidated_report_task
-from typing import Dict
+import subprocess
 from prefect.futures import PrefectFuture
 from prefect.states import State
 
@@ -64,11 +64,24 @@ def run_single_experiment_flow(cfg_full: DictConfig):
         parent_run_id = parent_run.info.run_id
         logger.info(f"Criado Parent Run no MLflow: {run_name_tag} (ID: {parent_run_id})")
 
-        flat_config = OmegaConf.to_container(cfg_full, resolve=True)
-        mlflow.log_params({
-            f"{k1}.{k2}": v2 for k1, v1 in flat_config.items() if isinstance(v1, dict)
-            for k2, v2 in v1.items()
-        })
+        try:
+            git_commit = subprocess.check_output(['git', 'rev-parse', '--short', 'HEAD']).strip().decode('utf-8')
+            mlflow.set_tag("git_commit", git_commit)
+        except Exception:
+            mlflow.set_tag("git_commit", "unknown")
+
+        is_dry_run = "DryRun" in cfg_full.mlflow.experiment_name
+        mlflow.set_tag("dry_run", is_dry_run)
+        mlflow.set_tag("run_type", "Parent Experiment")
+
+        config_content = OmegaConf.to_yaml(cfg_full)
+        mlflow.log_text(config_content, "full_config.yaml")
+
+        # flat_config = OmegaConf.to_container(cfg_full, resolve=True)
+        # mlflow.log_params({
+        #     f"{k1}.{k2}": v2 for k1, v1 in flat_config.items() if isinstance(v1, dict)
+        #     for k2, v2 in v1.items()
+        # })
 
         dataset_path_or_future = data_preparation_flow(cfg_full=cfg_full)
         dataset_path = get_result_from_future_or_state(dataset_path_or_future)
