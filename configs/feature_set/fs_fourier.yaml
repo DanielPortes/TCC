@@ -1,0 +1,5 @@
+# Base + Tempo + Fourier
+name: "fourier"
+use_time_features: true
+fourier_order: 2 # Ou o valor desejado
+use_lag_24: false

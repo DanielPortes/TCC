@@ -1,0 +1,5 @@
+# Base + Tempo + Fourier + Lag
+name: "lag"
+use_time_features: true
+fourier_order: 2
+use_lag_24: true

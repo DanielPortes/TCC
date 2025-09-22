@@ -12,12 +12,12 @@ pipeline:
     - mean  # Rápido para validação de fluxo
     - knn   # Mantido para testar a lógica mais pesada, mas com dados menores
   feature_sets:
-    - base_meteo # Testar a lógica sem lags
+    - fs_base_meteo # Testar a lógica sem lags
   deep_learning_models:
     - seq2seq_attention # Testa a lógica Seq2Seq
     - lstm_direct       # Testa a lógica LSTM
   seq_lens:
-    - seq_len_short
+    - seq_len_6h
   periods:
     - pre_covid_only
 
@@ -64,6 +64,6 @@ optimization:
   timeout_seconds: null
 
 mlflow:
-  experiment_name: "TCC_PM25_DryRun_Test_v2"
+  experiment_name: "TCC_PM25_DryRun_Test_v4"
 
 seed: 42

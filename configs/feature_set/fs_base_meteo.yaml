@@ -1,0 +1,5 @@
+# Apenas variáveis meteorológicas
+name: "base_meteo"
+use_time_features: false
+fourier_order: 0
+use_lag_24: false

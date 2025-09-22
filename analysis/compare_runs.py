@@ -4,6 +4,8 @@ import pandas as pd
 import plotly.express as px
 import plotly.graph_objects as go
 from plotly.subplots import make_subplots
+import tempfile
+from pathlib import Path
 
 # --- Configurações da Análise ---
 MLFLOW_EXPERIMENT_NAME = "TCC_PM25_Systematic_Experiment"
@@ -51,6 +53,62 @@ def create_main_ranking_plot(df: pd.DataFrame, output_dir: str):
     fig.write_html(os.path.join(output_dir, "1_geral_model_ranking.html"))
     print(" -> Gráfico 1 (Ranking Geral) salvo.")
     return best_runs.iloc[0]["params.model.name"]
+
+
+# --- INÍCIO DA NOVA FUNÇÃO ---
+def create_horizon_analysis_plot(df: pd.DataFrame, output_dir: str):
+    print("5. Gerando gráfico de análise de erro por horizonte de previsão...")
+
+    # Seleciona o melhor run para cada arquitetura de modelo
+    best_runs = df.loc[df.groupby("params.model.name")["metrics.test/overall_mae"].idxmin()].copy()
+
+    all_horizon_data = []
+
+    with tempfile.TemporaryDirectory() as tmpdir:
+        for _, run in best_runs.iterrows():
+            run_id = run["run_id"]
+            model_name = run["params.model.name"]
+
+            try:
+                # Baixa o artefato com as métricas por horizonte
+                artifact_path = "test_outputs/per_horizon_metrics.csv"
+                local_path = mlflow.artifacts.download_artifacts(
+                    run_id=run_id, artifact_path=artifact_path, dst_path=tmpdir
+                )
+
+                horizon_df = pd.read_csv(local_path)
+                horizon_df["model_name"] = model_name
+                all_horizon_data.append(horizon_df)
+
+            except Exception as e:
+                print(
+                    f" -> AVISO: Não foi possível baixar/processar o artefato de horizonte para o run {run_id} ({model_name}). Erro: {e}")
+
+    if not all_horizon_data:
+        print(" -> Nenhum dado de horizonte encontrado. Gráfico não será gerado.")
+        return
+
+    consolidated_df = pd.concat(all_horizon_data, ignore_index=True)
+
+    fig = px.line(
+        consolidated_df,
+        x="horizon_step",
+        y="mae",
+        color="model_name",
+        markers=True,
+        title="<b>Análise de Erro por Horizonte de Previsão</b><br><sub>Comparação do MAE para cada passo futuro (melhor run de cada arquitetura)</sub>",
+        labels={
+            "horizon_step": "Passo de Previsão Futuro (Horizonte)",
+            "mae": "Mean Absolute Error (MAE)",
+            "model_name": "Arquitetura do Modelo"
+        }
+    )
+    fig.update_layout(template="plotly_white")
+    fig.write_html(Path(output_dir) / "5_horizon_error_analysis.html")
+    print(" -> Gráfico 5 (Análise de Horizonte) salvo.")
+
+
+# --- FIM DA NOVA FUNÇÃO ---
 
 def create_impact_analysis_plot(df: pd.DataFrame, output_dir: str):
     """Cria gráficos para analisar o impacto da imputação e do conjunto de features."""
@@ -163,6 +221,7 @@ def main():
         create_impact_analysis_plot(runs_df, OUTPUT_DIR)
         create_detailed_analysis_for_best_model(runs_df, best_model_name, OUTPUT_DIR)
         create_sensitivity_box_plots(runs_df, OUTPUT_DIR)
+        create_horizon_analysis_plot(runs_df, OUTPUT_DIR)
 
         print("\n--- Análise Concluída ---")
         print(f"Relatórios e gráficos salvos em: '{OUTPUT_DIR}'")

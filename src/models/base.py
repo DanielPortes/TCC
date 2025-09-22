@@ -140,7 +140,7 @@ class BaseLightningModule(pl.LightningModule, ABC):
                     if not df_plot.empty:
                         fig = go.Figure()
                         y_upper = df_plot['y_pred'] + 2 * df_plot['y_pred_std']
-                        y_lower = df_plot['y_pred'] - 2 * df_plot['y_pred_std']
+                        y_lower = (df_plot['y_pred'] - 2 * df_plot['y_pred_std']).clip(lower=0)
 
                         fig.add_trace(go.Scatter(
                             x=pd.concat([df_plot['Data e Hora'], df_plot['Data e Hora'][::-1]]),
@@ -191,6 +191,51 @@ class BaseLightningModule(pl.LightningModule, ABC):
             self.log('test/overall_rmse', rmse_overall, sync_dist=True)
             self.log('test/overall_r2', r2_overall, sync_dist=True)
             print("=" * 50)
+
+            # --- INÍCIO DO NOVO CÓDIGO ---
+            # Calcular métricas por horizonte de previsão
+            if not final_results_df.empty:
+                print("         ANÁLISE DE ERRO POR HORIZONTE DE PREVISÃO")
+                print("=" * 50)
+
+                # Coletar todas as previsões e valores reais em arrays numpy
+                # Usamos _test_outputs pois ele mantém a estrutura de sequência
+                all_y_true = np.array([item['y_true'] for item in self._test_outputs])
+                all_y_pred = np.array([item['y_pred_mean'] for item in self._test_outputs])
+
+                # Garantir que temos previsões para processar
+                if all_y_true.ndim == 2 and all_y_true.shape[0] > 0:
+                    # Calcular o erro absoluto para cada ponto: (n_amostras, out_seq_len)
+                    absolute_errors = np.abs(all_y_true - all_y_pred)
+
+                    # Calcular a média do erro para cada passo no horizonte (ao longo do eixo das amostras)
+                    mae_per_horizon = np.mean(absolute_errors, axis=0)
+
+                    horizon_metrics = {}
+                    for i, mae in enumerate(mae_per_horizon):
+                        step = i + 1
+                        print(f"  - Horizonte t+{step}: MAE = {mae:.4f}")
+                        horizon_metrics[f'test/mae_horizon_{step}'] = mae
+
+                    # Logar as métricas individuais no MLflow
+                    self.log_dict(horizon_metrics, sync_dist=True)
+
+                    # Salvar os resultados em um CSV como artefato para fácil plotagem
+                    if self.logger and isinstance(self.logger, MLFlowLogger):
+                        horizon_df = pd.DataFrame({
+                            'horizon_step': np.arange(1, len(mae_per_horizon) + 1),
+                            'mae': mae_per_horizon
+                        })
+                        try:
+                            horizon_metrics_path = "per_horizon_metrics.csv"
+                            horizon_df.to_csv(horizon_metrics_path, index=False)
+                            self.logger.experiment.log_artifact(run_id, horizon_metrics_path, "test_outputs")
+                            print(f"-> Métricas por horizonte salvas em '{horizon_metrics_path}' e logadas no MLflow.")
+                            os.remove(horizon_metrics_path)
+                        except Exception as e:
+                            print(f"AVISO: Falha ao logar o artefato de métricas por horizonte. Erro: {e}")
+                print("=" * 50)
+            # --- FIM DO NOVO CÓDIGO -
 
         # --- FIM DO CÓDIGO A SER ADICIONADO ---
 

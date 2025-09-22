@@ -1,0 +1,5 @@
+# Base + Features de Tempo
+name: "time"
+use_time_features: true
+fourier_order: 0
+use_lag_24: false

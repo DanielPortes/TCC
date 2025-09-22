@@ -1,7 +1,5 @@
-# @package _global_
 name: "full_period_no_covid"
-
 data_source:
   start_date: "2016-01-01"
-  end_date: "2023-12-31"
+  end_date: "2022-12-20"
   exclude_covid_period: True

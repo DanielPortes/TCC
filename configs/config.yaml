@@ -2,9 +2,9 @@ defaults:
   - _self_
   - data_source: default_source
   - imputation: saits
-  - feature_set: full_with_lags
+  - feature_set: fs_lag
   - model: seq2seq_attention
-  - experiment: seq_len_long
+  - experiment: seq_len_12h
   - period: full_period_no_covid
   - override hydra/job_logging: default
   - override hydra/hydra_logging: default
@@ -16,17 +16,20 @@ pipeline:
     - iterative
     - mean
   feature_sets:
-    - all_meteo
-    - corr_top_5
-    - base_meteo
+    - fs_base_meteo
+    - fs_fourier
+    - fs_lag
+    - fs_time
   deep_learning_models:
     - seq2seq_attention
     - lstm_direct
     - lstm_recursive
     - seq2seq_basic
   seq_lens:
-    - seq_len_long
-    - seq_len_short
+    - seq_len_6g
+    - seq_len_12h
+    - seq_len_24h
+    - seq_len_168h
   periods:
     - full_period_no_covid
     - pre_covid_only
@@ -45,7 +48,7 @@ data_source:
     - 'Umidade Relativa'
   target_col: "PM2.5"
   start_date: "2016-01-01"
-  end_date: "2023-12-31"
+  end_date: "2022-12-20"
   exclude_covid_period: True
 
 training:
@@ -58,7 +61,7 @@ training:
   num_workers: 8
 
 optimization:
-  n_trials: 25
+  n_trials: 10
   max_epochs: 50
   timeout_seconds: null
 

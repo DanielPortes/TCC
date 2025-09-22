@@ -1,4 +1,4 @@
-# configs/experiment/seq_len_short.yaml
+# configs/experiment/seq_len_6h.yaml
 name: "seq_len_short"
 in_seq_len: 24   # 24 horas de entrada
 out_seq_len: 6   # 6 horas de previsão (horizonte curto)

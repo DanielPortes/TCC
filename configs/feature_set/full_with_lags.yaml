@@ -1,3 +1,0 @@
-name: "full_with_lags"
-fourier_order: 2
-use_lag_24: True # Features de tempo (Fourier), meteorológicas E lags do PM2.5

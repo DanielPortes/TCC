@@ -1,0 +1,3 @@
+name: "seq_len_24h"
+in_seq_len: 48 # Aumentar a entrada pode ajudar em previsões mais longas
+out_seq_len: 24
