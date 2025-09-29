@@ -26,16 +26,21 @@ pipeline:
     - lstm_recursive
     - seq2seq_basic
   seq_lens:
-    - seq_len_6g
+    - seq_len_6h
     - seq_len_12h
     - seq_len_24h
     - seq_len_168h
   periods:
     - full_period_no_covid
     - pre_covid_only
+
 data_source:
   data_root: "data/"
+  raw_files:
+    Cascata: "Cascata_tratado_combinado.csv"
+    Piratininga: "Piratininga_tratado_combinado.csv"
   raw_csv_name: "dados_brutos_2016_2023.csv"
+  consolidated_raw_name: "dados_brutos_consolidados.csv"
   imputed_csv_name: "dataset_imputado_final_desde_2016.csv"
   estacoes: ['Piratininga', 'Cascata']
   use_cols:
@@ -52,7 +57,7 @@ data_source:
   exclude_covid_period: True
 
 training:
-  batch_size_train: 128
+  batch_size_train: 512
   batch_size_val: 256
   batch_size_test: 256
   max_epochs_final: 200

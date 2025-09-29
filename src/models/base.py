@@ -1,5 +1,3 @@
-## File: src/models/base.py
-
 import torch
 import torch.nn as nn
 import torch.optim as optim
@@ -29,16 +27,21 @@ class BaseLightningModule(pl.LightningModule, ABC):
         y_norm = batch["target_normalized"]
         mean_target = batch["mean_target"]
         std_target = batch["std_target"]
+
         means_norm, stds_norm = self.predict_step(batch)
         var_norm = stds_norm.pow(2) + 1e-6
+
         l1 = self.l1_loss(means_norm, y_norm)
         g_nll = self.gaussian_nll(means_norm, y_norm, var_norm)
         loss = l1 + g_nll
+
         means_denorm = means_norm * std_target.unsqueeze(1) + mean_target.unsqueeze(1)
         y_denorm = y_norm * std_target.unsqueeze(1) + mean_target.unsqueeze(1)
+
         with torch.no_grad():
             mae = torch.mean(torch.abs(means_denorm - y_denorm))
             rmse = torch.sqrt(torch.mean((means_denorm - y_denorm) ** 2))
+
         batch_size = y_norm.size(0)
         self.log(f"{step_name}/loss", loss, on_step=False, on_epoch=True, prog_bar=True, sync_dist=True,
                  batch_size=batch_size)
@@ -60,10 +63,13 @@ class BaseLightningModule(pl.LightningModule, ABC):
         std_target = batch["std_target"]
         batch_dates = batch.get("dates", [])
         batch_estacoes = batch.get("estacao", [])
+
         means_norm, stds_norm = self.predict_step(batch)
+
         means_denorm = means_norm * std_target.unsqueeze(1) + mean_target.unsqueeze(1)
         stds_denorm = stds_norm * std_target.unsqueeze(1)
         y_denorm = y_norm * std_target.unsqueeze(1) + mean_target.unsqueeze(1)
+
         for i in range(y_norm.size(0)):
             item_dates = batch_dates[i] if i < len(batch_dates) else np.array([])
             self._test_outputs.append({
@@ -105,33 +111,23 @@ class BaseLightningModule(pl.LightningModule, ABC):
             df_estacao = final_results_df[final_results_df['Estacao'] == estacao]
             y_true_station = df_estacao['y_true'].values
             y_pred_station = df_estacao['y_pred'].values
-
             mae_station = mean_absolute_error(y_true_station, y_pred_station)
             rmse_station = np.sqrt(mean_squared_error(y_true_station, y_pred_station))
             r2_station = r2_score(y_true_station, y_pred_station)
 
             print(f"ESTAÇÃO '{estacao}':\n  - MAE: {mae_station:.4f}, RMSE: {rmse_station:.4f}, R²: {r2_station:.4f}")
-
             self.log(f'test/{estacao}_mae', mae_station, sync_dist=True)
             self.log(f'test/{estacao}_rmse', rmse_station, sync_dist=True)
             self.log(f'test/{estacao}_r2', r2_station, sync_dist=True)
 
             if self.logger and isinstance(self.logger, MLFlowLogger):
                 try:
-                    # --- INÍCIO DA CORREÇÃO ---
-                    # 1. Cria um nome de arquivo único para cada estação.
                     predictions_path = f"test_predictions_{estacao}.csv"
                     df_estacao.to_csv(predictions_path, index=False)
-
-                    # 2. Cria um subdiretório de artefato único para cada estação.
                     artifact_subdir = f"test_outputs/{estacao}"
                     self.logger.experiment.log_artifact(run_id, predictions_path, artifact_subdir)
-
-                    # 3. Atualiza a mensagem de log para refletir o novo caminho.
                     print(f"-> Arquivo de previsões '{predictions_path}' logado no MLflow em '{artifact_subdir}'.")
-
                     os.remove(predictions_path)
-                    # --- FIM DA CORREÇÃO ---
                 except Exception as e:
                     print(f"AVISO: Falha ao logar o artefato de previsões para {estacao}. Erro: {e}")
 
@@ -141,7 +137,6 @@ class BaseLightningModule(pl.LightningModule, ABC):
                         fig = go.Figure()
                         y_upper = df_plot['y_pred'] + 2 * df_plot['y_pred_std']
                         y_lower = (df_plot['y_pred'] - 2 * df_plot['y_pred_std']).clip(lower=0)
-
                         fig.add_trace(go.Scatter(
                             x=pd.concat([df_plot['Data e Hora'], df_plot['Data e Hora'][::-1]]),
                             y=pd.concat([y_upper, y_lower[::-1]]),
@@ -169,62 +164,65 @@ class BaseLightningModule(pl.LightningModule, ABC):
                     print(f"AVISO: Falha ao gerar/logar o gráfico interativo para {estacao}. Erro: {e}")
 
         print("=" * 50)
-
-        # --- INÍCIO DO CÓDIGO A SER ADICIONADO ---
-
-        # Calcular e logar métricas gerais agregadas
         if not final_results_df.empty:
             print("         MÉTRICAS FINAIS NO CONJUNTO DE TESTE (AGREGADO)")
             print("=" * 50)
             y_true_overall = final_results_df['y_true'].values
             y_pred_overall = final_results_df['y_pred'].values
-
             mae_overall = mean_absolute_error(y_true_overall, y_pred_overall)
             rmse_overall = np.sqrt(mean_squared_error(y_true_overall, y_pred_overall))
             r2_overall = r2_score(y_true_overall, y_pred_overall)
 
             print(
                 f"GERAL (TODAS ESTAÇÕES):\n  - MAE: {mae_overall:.4f}, RMSE: {rmse_overall:.4f}, R²: {r2_overall:.4f}")
-
-            # Loga as métricas com o nome esperado pelo relatório
             self.log('test/overall_mae', mae_overall, sync_dist=True)
             self.log('test/overall_rmse', rmse_overall, sync_dist=True)
             self.log('test/overall_r2', r2_overall, sync_dist=True)
             print("=" * 50)
 
-            # --- INÍCIO DO NOVO CÓDIGO ---
-            # Calcular métricas por horizonte de previsão
             if not final_results_df.empty:
                 print("         ANÁLISE DE ERRO POR HORIZONTE DE PREVISÃO")
                 print("=" * 50)
-
-                # Coletar todas as previsões e valores reais em arrays numpy
-                # Usamos _test_outputs pois ele mantém a estrutura de sequência
                 all_y_true = np.array([item['y_true'] for item in self._test_outputs])
                 all_y_pred = np.array([item['y_pred_mean'] for item in self._test_outputs])
-
-                # Garantir que temos previsões para processar
                 if all_y_true.ndim == 2 and all_y_true.shape[0] > 0:
-                    # Calcular o erro absoluto para cada ponto: (n_amostras, out_seq_len)
-                    absolute_errors = np.abs(all_y_true - all_y_pred)
+                    epsilon = 1e-8  # Para evitar divisão por zero no MAPE
 
-                    # Calcular a média do erro para cada passo no horizonte (ao longo do eixo das amostras)
+                    # Cálculos de métricas por horizonte
+                    absolute_errors = np.abs(all_y_true - all_y_pred)
+                    squared_errors = np.square(all_y_true - all_y_pred)
+
                     mae_per_horizon = np.mean(absolute_errors, axis=0)
+                    rmse_per_horizon = np.sqrt(np.mean(squared_errors, axis=0))
+                    mape_per_horizon = np.mean(absolute_errors / (np.abs(all_y_true) + epsilon), axis=0) * 100
+                    r2_per_horizon = [r2_score(all_y_true[:, i], all_y_pred[:, i]) for i in range(all_y_true.shape[1])]
 
                     horizon_metrics = {}
-                    for i, mae in enumerate(mae_per_horizon):
+                    print("  - Horizon -> MAE / MAPE / RMSE / R²")
+                    for i in range(len(mae_per_horizon)):
                         step = i + 1
-                        print(f"  - Horizonte t+{step}: MAE = {mae:.4f}")
+                        mae = mae_per_horizon[i]
+                        mape = mape_per_horizon[i]
+                        rmse = rmse_per_horizon[i]
+                        r2 = r2_per_horizon[i]
+
+                        print(f"  - t+{step} -> {mae:.4f} / {mape:.2f}% / {rmse:.4f} / {r2:.4f}")
+
+                        # Log de cada métrica para MLflow
                         horizon_metrics[f'test/mae_horizon_{step}'] = mae
+                        horizon_metrics[f'test/mape_horizon_{step}'] = mape
+                        horizon_metrics[f'test/rmse_horizon_{step}'] = rmse
+                        horizon_metrics[f'test/r2_horizon_{step}'] = r2
 
-                    # Logar as métricas individuais no MLflow
                     self.log_dict(horizon_metrics, sync_dist=True)
-
-                    # Salvar os resultados em um CSV como artefato para fácil plotagem
                     if self.logger and isinstance(self.logger, MLFlowLogger):
+                        # DataFrame atualizado com todas as métricas
                         horizon_df = pd.DataFrame({
                             'horizon_step': np.arange(1, len(mae_per_horizon) + 1),
-                            'mae': mae_per_horizon
+                            'mae': mae_per_horizon,
+                            'mape': mape_per_horizon,
+                            'rmse': rmse_per_horizon,
+                            'r2': r2_per_horizon
                         })
                         try:
                             horizon_metrics_path = "per_horizon_metrics.csv"
@@ -235,10 +233,6 @@ class BaseLightningModule(pl.LightningModule, ABC):
                         except Exception as e:
                             print(f"AVISO: Falha ao logar o artefato de métricas por horizonte. Erro: {e}")
                 print("=" * 50)
-            # --- FIM DO NOVO CÓDIGO -
-
-        # --- FIM DO CÓDIGO A SER ADICIONADO ---
-
         if hasattr(self, 'test_attention_weights') and self.test_attention_weights:
             print("-> Gerando gráficos de análise de atenção...")
             try:

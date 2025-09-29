@@ -7,14 +7,12 @@ from plotly.subplots import make_subplots
 import tempfile
 from pathlib import Path
 
-# --- Configurações da Análise ---
 MLFLOW_EXPERIMENT_NAME = "TCC_PM25_Systematic_Experiment"
 PRIMARY_METRIC = "metrics.test/overall_mae"
 OUTPUT_DIR = "analysis/outputs"
-# ---
+
 
 def fetch_all_parent_runs(experiment_id: str) -> pd.DataFrame:
-    """Busca todas as 'parent runs' do experimento no MLflow."""
     print(f"Buscando runs para o experimento ID: {experiment_id}")
     runs = mlflow.search_runs(
         experiment_ids=[experiment_id],
@@ -26,11 +24,11 @@ def fetch_all_parent_runs(experiment_id: str) -> pd.DataFrame:
 
     print(f"Encontrados {len(runs)} runs pais.")
     runs["runName"] = runs["tags.mlflow.runName"]
-    runs = runs[runs[PRIMARY_METRIC].notna()] # Garante que apenas runs finalizados sejam analisados
+    runs = runs[runs[PRIMARY_METRIC].notna()]
     return runs
 
+
 def create_main_ranking_plot(df: pd.DataFrame, output_dir: str):
-    """Cria um gráfico de barras com o melhor resultado para cada arquitetura de modelo."""
     print("1. Gerando gráfico de ranking geral por arquitetura...")
     best_runs = df.loc[df.groupby("params.model.name")[PRIMARY_METRIC].idxmin()]
     best_runs = best_runs.sort_values(PRIMARY_METRIC, ascending=True)
@@ -49,37 +47,34 @@ def create_main_ranking_plot(df: pd.DataFrame, output_dir: str):
             "params.imputation.name": "Imputação"
         }
     )
-    fig.update_layout(template="plotly_white", xaxis={'categoryorder':'total descending'})
+    fig.update_layout(template="plotly_white", xaxis={'categoryorder': 'total descending'})
     fig.write_html(os.path.join(output_dir, "1_geral_model_ranking.html"))
     print(" -> Gráfico 1 (Ranking Geral) salvo.")
     return best_runs.iloc[0]["params.model.name"]
 
 
-# --- INÍCIO DA NOVA FUNÇÃO ---
 def create_horizon_analysis_plot(df: pd.DataFrame, output_dir: str):
     print("5. Gerando gráfico de análise de erro por horizonte de previsão...")
-
-    # Seleciona o melhor run para cada arquitetura de modelo
     best_runs = df.loc[df.groupby("params.model.name")["metrics.test/overall_mae"].idxmin()].copy()
-
     all_horizon_data = []
 
     with tempfile.TemporaryDirectory() as tmpdir:
         for _, run in best_runs.iterrows():
             run_id = run["run_id"]
             model_name = run["params.model.name"]
-
             try:
-                # Baixa o artefato com as métricas por horizonte
                 artifact_path = "test_outputs/per_horizon_metrics.csv"
                 local_path = mlflow.artifacts.download_artifacts(
                     run_id=run_id, artifact_path=artifact_path, dst_path=tmpdir
                 )
-
                 horizon_df = pd.read_csv(local_path)
+                # Adiciona uma verificação para garantir que as novas colunas existam
+                if 'mape' not in horizon_df.columns or 'rmse' not in horizon_df.columns:
+                    print(
+                        f" -> AVISO: O arquivo de métricas do run {run_id} ({model_name}) está desatualizado. Pulando.")
+                    continue
                 horizon_df["model_name"] = model_name
                 all_horizon_data.append(horizon_df)
-
             except Exception as e:
                 print(
                     f" -> AVISO: Não foi possível baixar/processar o artefato de horizonte para o run {run_id} ({model_name}). Erro: {e}")
@@ -90,31 +85,70 @@ def create_horizon_analysis_plot(df: pd.DataFrame, output_dir: str):
 
     consolidated_df = pd.concat(all_horizon_data, ignore_index=True)
 
-    fig = px.line(
-        consolidated_df,
-        x="horizon_step",
-        y="mae",
-        color="model_name",
-        markers=True,
-        title="<b>Análise de Erro por Horizonte de Previsão</b><br><sub>Comparação do MAE para cada passo futuro (melhor run de cada arquitetura)</sub>",
-        labels={
-            "horizon_step": "Passo de Previsão Futuro (Horizonte)",
-            "mae": "Mean Absolute Error (MAE)",
-            "model_name": "Arquitetura do Modelo"
-        }
+    # Cria uma figura com 2 subplots empilhados verticalmente e eixos X compartilhados
+    fig = make_subplots(
+        rows=2, cols=1,
+        shared_xaxes=True,
+        vertical_spacing=0.15,
+        subplot_titles=("Métricas de Erro Absoluto (MAE e RMSE)", "Erro Percentual Absoluto Médio (MAPE %)")
     )
-    fig.update_layout(template="plotly_white")
-    fig.write_html(Path(output_dir) / "5_horizon_error_analysis.html")
-    print(" -> Gráfico 5 (Análise de Horizonte) salvo.")
 
+    # Cores distintas para MAE e RMSE para clareza
+    metric_styles = {
+        'mae': {'color': '#1f77b4', 'line': {'dash': 'solid'}},  # Azul
+        'rmse': {'color': '#ff7f0e', 'line': {'dash': 'dash'}},  # Laranja
+        'mape': {'color': '#2ca02c', 'line': {'dash': 'solid'}}  # Verde
+    }
 
-# --- FIM DA NOVA FUNÇÃO ---
+    models = consolidated_df['model_name'].unique()
+    for model_name in models:
+        model_df = consolidated_df[consolidated_df['model_name'] == model_name]
+
+        # Adiciona MAE ao primeiro subplot
+        fig.add_trace(go.Scatter(
+            x=model_df["horizon_step"], y=model_df['mae'], name=f"MAE ({model_name})",
+            mode='lines+markers', legendgroup=model_name,
+            line=dict(color=metric_styles['mae']['color']),
+            showlegend=True
+        ), row=1, col=1)
+
+        # Adiciona RMSE ao primeiro subplot
+        fig.add_trace(go.Scatter(
+            x=model_df["horizon_step"], y=model_df['rmse'], name=f"RMSE ({model_name})",
+            mode='lines+markers', legendgroup=model_name,
+            line=dict(color=metric_styles['rmse']['color'], dash=metric_styles['rmse']['line']['dash']),
+            showlegend=True
+        ), row=1, col=1)
+
+        # Adiciona MAPE ao segundo subplot
+        fig.add_trace(go.Scatter(
+            x=model_df["horizon_step"], y=model_df['mape'], name=f"MAPE ({model_name})",
+            mode='lines+markers', legendgroup=model_name,
+            line=dict(color=metric_styles['mape']['color']),
+            showlegend=False  # A legenda já identifica o modelo
+        ), row=2, col=1)
+
+    # Atualiza os títulos dos eixos
+    fig.update_yaxes(title_text="Valor do Erro (PM2.5)", row=1, col=1)
+    fig.update_yaxes(title_text="Erro Percentual (%)", row=2, col=1)
+    fig.update_xaxes(title_text="Passo de Previsão Futuro (Horizonte)", row=2, col=1)
+
+    fig.update_layout(
+        height=800,
+        title_text="<b>Análise de Métricas de Erro por Horizonte de Previsão</b><br><sub>Comparação para o melhor run de cada arquitetura</sub>",
+        template="plotly_white",
+        legend_title_text='Métrica (Modelo)'
+    )
+
+    # Salva o arquivo HTML final
+    output_path = Path(output_dir) / "5_horizon_metrics_analysis.html"
+    fig.write_html(output_path)
+    print(f" -> Gráfico 5 (Análise de Métricas por Horizonte) salvo em: {output_path}")
+
 
 def create_impact_analysis_plot(df: pd.DataFrame, output_dir: str):
-    """Cria gráficos para analisar o impacto da imputação e do conjunto de features."""
     print("2. Gerando gráficos de análise de impacto...")
     df_sorted = df.sort_values(PRIMARY_METRIC, ascending=False)
-
     fig = px.bar(
         df_sorted,
         x=PRIMARY_METRIC,
@@ -129,25 +163,24 @@ def create_impact_analysis_plot(df: pd.DataFrame, output_dir: str):
             PRIMARY_METRIC: "Mean Absolute Error (Teste)",
             "params.model.name": "Modelo"
         },
-        height=200 + 30 * len(df_sorted) # Altura dinâmica
+        height=200 + 30 * len(df_sorted)
     )
     fig.update_yaxes(matches=None, showticklabels=True)
     fig.update_layout(template="plotly_white")
     fig.write_html(os.path.join(output_dir, "2_impacto_imputacao_features.html"))
     print(" -> Gráfico 2 (Impacto Imputação/Features) salvo.")
 
+
 def create_detailed_analysis_for_best_model(df: pd.DataFrame, best_model_name: str, output_dir: str):
-    """Cria uma análise detalhada para a melhor arquitetura de modelo encontrada."""
     print(f"3. Gerando análise detalhada para o melhor modelo: {best_model_name}...")
     df_best_model = df[df["params.model.name"] == best_model_name].copy()
-
     fig = px.bar(
         df_best_model,
         x="params.feature_set.name",
         y=PRIMARY_METRIC,
         color="params.imputation.name",
         barmode="group",
-        facet_col="params.experiment.name", # Separa por tamanho da janela (seq_len)
+        facet_col="params.experiment.name",
         text_auto='.4f',
         title=f"<b>Análise Detalhada para o Melhor Modelo: {best_model_name}</b>",
         labels={
@@ -161,8 +194,8 @@ def create_detailed_analysis_for_best_model(df: pd.DataFrame, best_model_name: s
     fig.write_html(os.path.join(output_dir, f"3_detalhes_{best_model_name}.html"))
     print(f" -> Gráfico 3 (Análise Detalhada {best_model_name}) salvo.")
 
+
 def create_sensitivity_box_plots(df: pd.DataFrame, output_dir: str):
-    """Cria box plots para analisar a sensibilidade a cada dimensão do experimento."""
     print("4. Gerando box plots de sensibilidade...")
     dimensions = {
         "imputation": "params.imputation.name",
@@ -173,7 +206,8 @@ def create_sensitivity_box_plots(df: pd.DataFrame, output_dir: str):
 
     fig = make_subplots(
         rows=2, cols=2,
-        subplot_titles=("Impacto da Imputação", "Impacto do Feature Set", "Impacto do Seq. Length", "Performance por Modelo")
+        subplot_titles=("Impacto da Imputação", "Impacto do Feature Set", "Impacto do Seq. Length",
+                        "Performance por Modelo")
     )
 
     traces = {
@@ -198,7 +232,6 @@ def create_sensitivity_box_plots(df: pd.DataFrame, output_dir: str):
 
 
 def main():
-    """Função principal para orquestrar a análise."""
     print("--- Iniciando Análise Comparativa da Campanha de Experimentos ---")
     try:
         experiment = mlflow.get_experiment_by_name(MLFLOW_EXPERIMENT_NAME)
@@ -230,6 +263,7 @@ def main():
         print(f"\nOcorreu um erro inesperado: {e}")
         import traceback
         traceback.print_exc()
+
 
 if __name__ == "__main__":
     main()
