@@ -7,6 +7,7 @@ from prefect import task, get_run_logger
 from omegaconf import DictConfig
 from sklearn.experimental import enable_iterative_imputer
 from sklearn.impute import KNNImputer, IterativeImputer
+from sklearn.ensemble import RandomForestRegressor
 import mlflow
 from src.data.processing import (
     add_time_features,
@@ -100,6 +101,29 @@ def impute_data_task(
         elif method == "mean":
             df_wide = df_wide.fillna(df_wide.mean())
             logger.info("Imputação com a média concluída.")
+        elif method == "linear":
+            df_wide = df_wide.interpolate(method='linear', limit_direction='both')
+            logger.info("Imputação com interpolação linear concluída.")
+        elif method == "rf":
+            logger.info("Iniciando imputação com IterativeImputer e RandomForestRegressor. Isso pode levar tempo...")
+            # Instancia o estimador de Random Forest com seus parâmetros
+            rf_estimator = RandomForestRegressor(
+                n_estimators=cfg_imputation.params.estimator.n_estimators,
+                max_features=cfg_imputation.params.estimator.max_features,
+                n_jobs=cfg_imputation.params.estimator.n_jobs,
+                random_state=cfg_imputation.params.estimator.random_state
+            )
+
+            # Instancia o IterativeImputer
+            imputer = IterativeImputer(
+                estimator=rf_estimator,
+                max_iter=cfg_imputation.params.max_iter,
+                random_state=cfg_imputation.params.random_state
+            )
+
+            df_imputed_values = imputer.fit_transform(df_wide)
+            df_wide = pd.DataFrame(df_imputed_values, index=df_wide.index, columns=df_wide.columns)
+            logger.info("Imputação com Random Forest concluída.")
         else:
             raise ValueError(f"Método de imputação '{method}' não suportado.")
     stubnames = list(cfg_data_source.use_cols)

@@ -1,46 +1,57 @@
+# File: configs/config.yaml (VERSÃO RECOMENDADA E FOCADA PARA O TCC)
+
 defaults:
   - _self_
   - data_source: default_source
-  - imputation: saits
-  - feature_set: fs_lag
-  - model: seq2seq_attention
-  - experiment: seq_len_12h
-  - period: full_period_no_covid
+  - imputation: knn # Default, será sobrescrito no loop
+  - feature_set: fs_lag # Default, será sobrescrito no loop
+  - model: seq2seq_attention # Default, será sobrescrito no loop
+  - experiment: seq_len_12h # Default, será sobrescrito no loop
+  - period: full_period_no_covid # Default, será sobrescrito no loop
   - override hydra/job_logging: default
   - override hydra/hydra_logging: default
 
+# --- Pipeline de Experimentos Focado ---
+# Total de experimentos: 2 (imput.) * 3 (features) * 4 (modelos) * 2 (janelas) * 1 (período) = 48 execuções
 pipeline:
+  # Imputadores: Um método muito simples vs. um mais robusto.
   imputation_methods:
-    - saits
-    - knn
-    - iterative
     - mean
+    - knn
+    - rf
+    - linear
+
+  # Feature Sets: Testando as hipóteses mais importantes.
   feature_sets:
-    - fs_base_meteo
-    - fs_fourier
-    - fs_lag
-    - fs_time
+    - fs_base_meteo # Baseline de features
+    - fs_time       # Impacto de features de tempo
+    - fs_lag        # Impacto de features autorregressivas
+
+  # Modelos: O coração do TCC, mantemos todos para comparação.
   deep_learning_models:
     - seq2seq_attention
     - lstm_direct
     - lstm_recursive
     - seq2seq_basic
+
+  # Janelas: Foco em previsões de médio prazo (12h e 24h).
   seq_lens:
-    - seq_len_6h
     - seq_len_12h
     - seq_len_24h
-    - seq_len_168h
+
+  # Períodos: Um único período com mais dados e sem o ruído da pandemia.
   periods:
     - full_period_no_covid
-    - pre_covid_only
 
+# --- Configurações de Dados (sem SAITS) ---
 data_source:
   data_root: "data/"
   raw_files:
     Cascata: "Cascata_tratado_combinado.csv"
     Piratininga: "Piratininga_tratado_combinado.csv"
-  raw_csv_name: "dados_brutos_2016_2023.csv"
   consolidated_raw_name: "dados_brutos_consolidados.csv"
+  # O imputed_csv_name não será mais usado se 'saits' não estiver na lista de métodos.
+  # Mas é bom manter a chave para não quebrar a lógica de carregamento.
   imputed_csv_name: "dataset_imputado_final_desde_2016.csv"
   estacoes: ['Piratininga', 'Cascata']
   use_cols:
@@ -56,21 +67,23 @@ data_source:
   end_date: "2022-12-20"
   exclude_covid_period: True
 
+# --- Parâmetros de Treinamento Ajustados para Máquina Pessoal ---
 training:
   batch_size_train: 512
   batch_size_val: 256
   batch_size_test: 256
-  max_epochs_final: 200
-  patience_final: 20
+  max_epochs_final: 100   # Reduzido de 200
+  patience_final: 10     # Aumentado para compensar menos épocas
   n_splits_validation: 3
-  num_workers: 8
+  num_workers: 8         # Reduzido de 8 para evitar sobrecarga
 
+# --- Otimização de Hiperparâmetros Mais Rápida ---
 optimization:
-  n_trials: 10
+  n_trials: 7            # Reduzido de 10
   max_epochs: 50
   timeout_seconds: null
 
+# --- MLflow e Seed ---
 mlflow:
-  experiment_name: "TCC_PM25_Systematic_Experiment"
-
+  experiment_name: "TCC_PM25_Focused_Experiment" # Novo nome para não misturar com os runs antigos
 seed: 42
