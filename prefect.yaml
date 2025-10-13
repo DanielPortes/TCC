@@ -1,36 +1,27 @@
-# prefect.yaml (versão para execução local com Process Worker)
-
 name: tcc-pm25-pipeline
 prefect-version: 3.4.18
-
-# A seção 'build' foi removida, pois não construiremos uma imagem Docker.
 build: null
-
-# A seção 'push' também é relacionada ao Docker, então a removemos.
 push: null
-
-# A seção 'pull' agora define o diretório de trabalho para o worker.
-# Como o worker rodará na mesma máquina, '.' aponta para a raiz do projeto.
 pull:
   - prefect.deployments.steps.set_working_directory:
       directory: .
-      # Isso garante que o script seja executado com o CWD correto.
 
 deployments:
   - name: main-experiment-flow
     description: "Executa a campanha completa de experimentos de TCC."
     entrypoint: pipelines/flows/main_experiment.py:main_experiment_flow
     parameters:
-      dry_run: false
-    work_pool:
-      # Nome do nosso novo work pool do tipo 'process'.
-      name: tcc-process-pool
-      # A variável 'job_variables' para 'image' foi removida.
+      config_name: "config"  # Aponta para configs/config.yaml
 
   - name: dry-run-flow
     description: "Executa uma versão rápida (dry-run) da campanha de experimentos."
     entrypoint: pipelines/flows/main_experiment.py:main_experiment_flow
     parameters:
-      dry_run: true
-    work_pool:
-      name: tcc-process-pool
+      config_name: "dry_run_config" # Aponta para configs/dry_run_config.yaml
+
+  # Deployment genérico que pode ser usado pelo Makefile
+  - name: run-single-config
+    description: "Executa um único experimento baseado no config_name fornecido."
+    entrypoint: pipelines/flows/main_experiment.py:main_experiment_flow
+    parameters:
+      config_name: "config" # Default, será sobrescrito pelo Makefile

@@ -1,0 +1,16 @@
+# File: configs/model/seq2seq_attention_no_ss.yaml
+
+# Este é um novo arquivo. Copie o conteúdo de seq2seq_attention.yaml e modifique-o.
+name: "seq2seq_attention_no_ss" # <<< NOVO NOME para identificar no MLflow
+hidden_dim_encoder: 61
+hidden_dim_decoder: 37
+num_layers: 2
+dropout: 0.24
+lr: 0.0032
+scheduled_sampling_params:
+  enabled: false # <<< MUDANÇA PRINCIPAL
+  initial_ratio: 1.0
+  min_ratio: 0.1
+  decay_type: 'exponential'
+  decay_rate: 0.05
+  start_decay_epoch: 0

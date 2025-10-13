@@ -1,4 +1,4 @@
-# Arquivo Refatorado: Makefile
+# Arquivo: Makefile
 
 # --- Configurações ---
 PYTHON = python
@@ -8,25 +8,26 @@ POSTGRES_CONTAINER_NAME = tcc-prefect-postgres
 POSTGRES_USER = prefect
 POSTGRES_PASSWORD = prefect
 POSTGRES_DB = prefect
-
-# Define a URL de conexão como uma variável do Makefile para fácil reutilização
 PREFECT_DB_URL = "postgresql+asyncpg://$(POSTGRES_USER):$(POSTGRES_PASSWORD)@localhost:5432/$(POSTGRES_DB)"
 
 # --- Metas .PHONY ---
-.PHONY: help setup install test clean eda mlflow-ui analyze start-server-postgres start-server-sqlite db-up db-down db-clean start-flows run-experiment dry-run
+.PHONY: help setup install test clean eda mlflow-ui analyze start-server-postgres start-server-sqlite db-up db-down db-clean start-flows run-experiment dry-run quick-run-all
 
 # --- Ajuda e Comandos de Setup ---
 
 help: ## Mostra esta mensagem de ajuda com o fluxo de trabalho recomendado
 	@echo "Comandos disponíveis para o projeto de TCC (com PostgreSQL para WSL):"
 	@echo "-----------------------------------------------------------------"
-	@grep -E '^[a-zA-Z_-]+:.*?## .*$$' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  %-25s %s\n", $$1, $$2}'
+	@grep -E '^[a-zA-Z_-]+:.*?## .*$$' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  %-30s %s\n", $$1, $$2}'
 	@echo ""
 	@echo "FLUXO DE TRABALHO RECOMENDADO (em terminais WSL separados):"
 	@echo "1. make start-server-postgres  # Inicia o DB PostgreSQL e o servidor Prefect."
 	@echo "2. make start-flows          # Deixa seus fluxos prontos para serem executados."
-	@echo "3. make run-experiment     # Dispara a campanha COMPLETA de experimentos."
-	@echo "   ou 'make dry-run'        # Dispara uma versão de teste RÁPIDA."
+	@echo "3. Escolha uma das opções de execução:"
+	@echo "   - 'make run-experiment'    # Dispara a campanha COMPLETA de experimentos."
+	@echo "   - 'make dry-run'           # Dispara uma versão de teste RÁPIDA da campanha."
+	@echo "   - 'make quick-run-lstm-direct' # Testa rapidamente UM modelo específico."
+	@echo "   - 'make quick-run-all'     # Testa rapidamente TODOS os modelos."
 	@echo "4. make analyze            # Após a execução, gera os gráficos comparativos."
 	@echo ""
 	@echo "Para parar tudo:"
@@ -56,9 +57,26 @@ run-experiment: ## Dispara a execução da campanha COMPLETA de experimentos.
 	@echo "--> Disparando o Experimento COMPLETO..."
 	prefect deployment run 'Main TCC Experiment Flow/main-experiment-flow'
 
-dry-run: ## Dispara uma execução RÁPIDA (dry-run) de teste.
+dry-run: ## Dispara uma execução RÁPIDA (dry-run) de teste da campanha.
 	@echo "--> Disparando o Dry-Run (teste rápido)..."
 	prefect deployment run 'Main TCC Experiment Flow/dry-run-flow'
+
+# --- Comandos de Teste Rápido ---
+
+# Lista dos modelos para o comando 'quick-run-all'
+QUICK_RUN_MODELS = lstm_direct lstm_recursive seq2seq_basic seq2seq_attention seq2seq_attention_residual
+
+# Gera os alvos para cada modelo individualmente
+define QUICK_RUN_TEMPLATE
+quick-run-$(1): ## Executa um teste rápido para o modelo $(1).
+	@echo "--> Disparando teste rápido para o modelo: $(1)..."
+	prefect deployment run 'Main TCC Experiment Flow/run-single-config' --param config_name="quick_run_$(1)"
+
+endef
+$(foreach model,$(QUICK_RUN_MODELS),$(eval $(call QUICK_RUN_TEMPLATE,$(model))))
+
+quick-run-all: $(foreach model,$(QUICK_RUN_MODELS),quick-run-$(model))
+	@echo "--> Todos os testes rápidos foram disparados."
 
 # --- Gerenciamento do Banco de Dados (Docker) ---
 

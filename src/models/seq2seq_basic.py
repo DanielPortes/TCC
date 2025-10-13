@@ -41,7 +41,7 @@ class Decoder(nn.Module):
         x_step_norm = self.layernorm(x_step)
         output, (hidden, cell) = self.lstm(x_step_norm, (hidden, cell))
         params = self.fc_out(output.squeeze(1))
-        mean = F.softplus(params[:, 0])
+        mean = params[:, 0]
         logvar = params[:, 1]
         return mean, logvar, hidden, cell
 

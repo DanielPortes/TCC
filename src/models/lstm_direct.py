@@ -26,7 +26,7 @@ class DirectLSTM(nn.Module):
         last_time_step_out = lstm_out[:, -1, :]
         output = self.output_layer(last_time_step_out)
         output = output.view(-1, self.output_seq_len, 2)
-        means = F.softplus(output[:, :, 0])
+        means = output[:, :, 0]
         stds = torch.sqrt(torch.exp(output[:, :, 1]))  # Retornar stds para consistência
         return means, stds
 

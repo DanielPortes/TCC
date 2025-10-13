@@ -24,7 +24,7 @@ class RecursiveLSTM(nn.Module):
         lstm_out, (hidden, cell) = self.lstm(x_norm, hidden_cell)
         last_time_step_out = lstm_out[:, -1, :]
         output = self.output_layer(last_time_step_out)
-        mean = F.softplus(output[:, 0])
+        mean = output[:, 0]
         logvar = output[:, 1]
         return mean, logvar, (hidden, cell)
 

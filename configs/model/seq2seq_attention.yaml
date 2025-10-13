@@ -7,11 +7,13 @@
 
 # --- AFTER ---
 name: "seq2seq_attention"
+bidirectional_encoder: false
 hidden_dim_encoder: 61
 hidden_dim_decoder: 37
 num_layers: 2
 dropout: 0.24
 lr: 0.0032
+weight_decay: 0.01
 scheduled_sampling_params:
   enabled: true
   initial_ratio: 1.0
