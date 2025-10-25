@@ -1,15 +1,24 @@
-# Arquivo Refatorado: src/models/lstm_direct.py
-
 import torch
 import torch.nn as nn
 from .base import BaseLightningModule
-import torch.nn.functional as F
 
+class AttentionPool(nn.Module):
+    def __init__(self, hidden_dim: int):
+        super().__init__()
+        self.score = nn.Linear(hidden_dim, 1)
+
+    def forward(self, lstm_out):
+        e = self.score(lstm_out).squeeze(-1)
+        alpha = torch.softmax(e, dim=1).unsqueeze(-1)
+        ctx = (lstm_out * alpha).sum(dim=1)
+        return ctx, alpha
 
 class DirectLSTM(nn.Module):
-    def __init__(self, input_dim, hidden_dim, output_seq_len, num_layers=1, dropout=0.1):
+    def __init__(self, input_dim, hidden_dim, output_seq_len, num_layers=1, dropout=0.1, pooling: str = "last"):
         super().__init__()
+        assert pooling in {"last", "mean", "attention"}
         self.output_seq_len = output_seq_len
+        self.pooling = pooling
         self.layernorm = nn.LayerNorm(input_dim)
         self.lstm = nn.LSTM(
             input_size=input_dim,
@@ -18,21 +27,27 @@ class DirectLSTM(nn.Module):
             batch_first=True,
             dropout=dropout if num_layers > 1 else 0
         )
+        if pooling == "attention":
+            self.attn = AttentionPool(hidden_dim)
         self.output_layer = nn.Linear(hidden_dim, output_seq_len * 2)
 
     def forward(self, x):
         x_norm = self.layernorm(x)
         lstm_out, _ = self.lstm(x_norm)
-        last_time_step_out = lstm_out[:, -1, :]
-        output = self.output_layer(last_time_step_out)
+        if self.pooling == "last":
+            pooled_output = lstm_out[:, -1, :]
+        elif self.pooling == "mean":
+            pooled_output = lstm_out.mean(dim=1)
+        else:
+            pooled_output, _ = self.attn(lstm_out)
+        output = self.output_layer(pooled_output)
         output = output.view(-1, self.output_seq_len, 2)
         means = output[:, :, 0]
-        stds = torch.sqrt(torch.exp(output[:, :, 1]))  # Retornar stds para consistência
+        stds = torch.sqrt(torch.exp(output[:, :, 1]))
         return means, stds
 
-
 class DirectLSTMLightningModule(BaseLightningModule):
-    def __init__(self, input_dim, hidden_dim, num_layers, dropout, lr, out_seq_len, **kwargs):
+    def __init__(self):
         super().__init__()
         self.save_hyperparameters()
         self.model = DirectLSTM(
@@ -40,16 +55,11 @@ class DirectLSTMLightningModule(BaseLightningModule):
             hidden_dim=self.hparams.hidden_dim,
             output_seq_len=self.hparams.out_seq_len,
             num_layers=self.hparams.num_layers,
-            dropout=self.hparams.dropout
+            dropout=self.hparams.dropout,
+            pooling=self.hparams.pooling
         )
 
-    # ALTERAÇÃO: Adicionar o método forward
     def forward(self, x):
-        """
-        Método forward para inferência direta, compatível com MLflow.
-        Recebe um tensor de input e retorna apenas as médias da predição.
-        """
-        # Garante que o modelo esteja em modo de avaliação
         self.eval()
         with torch.no_grad():
             means_norm, _ = self.model(x)

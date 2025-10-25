@@ -1,10 +1,6 @@
-# Arquivo Refatorado: src/models/seq2seq_basic.py
-
 import torch
 import torch.nn as nn
 from .base import BaseLightningModule
-import torch.nn.functional as F
-
 
 class Encoder(nn.Module):
     def __init__(self, input_dim, hidden_dim, num_layers=1, dropout=0.1):
@@ -52,8 +48,6 @@ class Seq2SeqBasic(nn.Module):
         self.encoder = encoder
         self.decoder = decoder
         self.out_seq_len = out_seq_len
-        # Teacher forcing é um comportamento de treinamento, não de inferência.
-        # Será controlado pelo LightningModule.
 
     def forward(self, encoder_input, decoder_input, target_normalized=None, teacher_forcing=False):
         hidden, cell = self.encoder(encoder_input)
@@ -119,7 +113,7 @@ class Seq2SeqLightningModule(BaseLightningModule):
         decoder_input = batch["decoder_input"]
         target_normalized = batch["target_normalized"] if self.training else None
 
-        teacher_forcing = self.training  # Ativa teacher forcing apenas durante o treino
+        teacher_forcing = self.training
         means_norm, stds_norm = self.model(encoder_input, decoder_input, target_normalized, teacher_forcing)
 
         return means_norm, stds_norm

@@ -1,9 +1,6 @@
-# Arquivo Refatorado: src/models/lstm_recursive.py
-
 import torch
 import torch.nn as nn
 from .base import BaseLightningModule
-import torch.nn.functional as F
 
 
 class RecursiveLSTM(nn.Module):
@@ -30,7 +27,7 @@ class RecursiveLSTM(nn.Module):
 
 
 class RecursiveLSTMLightningModule(BaseLightningModule):
-    def __init__(self, input_dim, hidden_dim, num_layers, dropout, lr, out_seq_len, target_idx_in_numeric, **kwargs):
+    def __init__(self):
         super().__init__()
         self.save_hyperparameters()
         self.model = RecursiveLSTM(
@@ -40,12 +37,8 @@ class RecursiveLSTMLightningModule(BaseLightningModule):
             dropout=self.hparams.dropout
         )
 
-    # ALTERAÇÃO: Adicionar o método forward
+
     def forward(self, x):
-        """
-        Método forward para inferência direta, compatível com MLflow.
-        Recebe um tensor de input e retorna as médias da predição.
-        """
         self.eval()
         with torch.no_grad():
             means_norm, _ = self.predict_step({"input": x})

@@ -1,6 +1,6 @@
 import pandas as pd
 import numpy as np
-from typing import List, Tuple
+from typing import List, Tuple, Dict
 
 
 def filter_dataframe_by_period(
@@ -10,10 +10,6 @@ def filter_dataframe_by_period(
         exclude_covid: bool,
         datetime_col: str = "Data e Hora"
 ) -> pd.DataFrame:
-    """
-    Filtra um DataFrame com base em um intervalo de datas e opcionalmente 
-    exclui o período da pandemia de COVID-19.
-    """
     df_copy = df.copy()
     if not pd.api.types.is_datetime64_any_dtype(df_copy[datetime_col]):
         df_copy[datetime_col] = pd.to_datetime(df_copy[datetime_col])
@@ -29,7 +25,18 @@ def filter_dataframe_by_period(
     return df_filtered.reset_index(drop=True)
 
 
-# <<< FUNÇÃO ANTIGA MODIFICADA >>>
+def compute_station_stats(
+        df_train: pd.DataFrame, numeric_cols: List[str]
+) -> Dict[str, Tuple[np.ndarray, np.ndarray]]:
+    stats = {}
+    for station_name, group in df_train.groupby("Estacao"):
+        numeric_group = group[numeric_cols].astype(float)
+        mean_vals = numeric_group.mean(axis=0).values
+        std_vals = numeric_group.std(axis=0).values
+        stats[station_name] = (mean_vals, std_vals)
+    return stats
+
+
 def load_and_pivot_raw_data(
         data_root: str,
         raw_csv_name: str,
@@ -43,7 +50,6 @@ def load_and_pivot_raw_data(
     df_raw = pd.read_csv(raw_csv_path, index_col=0, parse_dates=True)
     df_raw.reset_index(inplace=True)
     df_raw.rename(columns={'index': 'Data e Hora'}, inplace=True)
-
     stubnames = [col for col in use_cols if col not in ['Data e Hora']]
     df_long = pd.wide_to_long(
         df_raw,
@@ -53,17 +59,13 @@ def load_and_pivot_raw_data(
         sep="_",
         suffix='\\w+'
     ).reset_index()
-
     df_filtered_stations = df_long[df_long['Estacao'].isin(estacoes)].copy()
-
-    # <<< MUDANÇA PRINCIPAL AQUI: Chamando a função auxiliar >>>
     df_final = filter_dataframe_by_period(
         df=df_filtered_stations,
         start_date=start_date,
         end_date=end_date,
         exclude_covid=exclude_covid
     )
-
     return df_final
 
 
