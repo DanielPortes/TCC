@@ -1,29 +1,16 @@
-# File: requirements.txt
-
-# Core ML Libraries
-torch
-lightning
-optuna
-mlflow
-optuna-integration[pytorch_lightning]
-
-# Orchestration
-prefect
-prefect-docker
-
-# Data Handling
-pandas
-numpy
-scikit-learn
-plotly
-tabulate
-
-# Configuration & Utilities
-hydra-core
-matplotlib
-
-# Database Drivers
-asyncpg
-
-# Testing
-pytest
+torch==2.9.0
+lightning==2.5.5
+optuna==4.5.0
+mlflow==3.5.1
+optuna-integration[pytorch_lightning]==4.5.0
+prefect==3.4.25
+prefect-docker==0.6.6
+pandas==2.3.3
+numpy==2.3.4
+scikit-learn==1.7.2
+plotly==6.3.1
+tabulate==0.9.0
+hydra-core==1.3.2
+matplotlib==3.10.7
+asyncpg==0.30.0
+pytest==8.4.2
