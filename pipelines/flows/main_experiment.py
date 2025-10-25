@@ -1,13 +1,9 @@
-# Arquivo: pipelines/flows/main_experiment.py
-
 import itertools
 import mlflow
 from copy import deepcopy
-from pathlib import Path
 from omegaconf import DictConfig, OmegaConf
 from prefect import flow, task, get_run_logger, serve
 from prefect.futures import wait
-from prefect.runner.storage import LocalStorage
 from pipelines.flows.data_preparation import data_preparation_flow
 from pipelines.flows.model_training import model_training_flow
 from pipelines.flows.baseline_flow import baseline_flow
@@ -55,16 +51,13 @@ def set_or_create_mlflow_experiment(experiment_name: str):
 def run_single_experiment_task(cfg_full: DictConfig):
     logger = get_run_logger()
 
-    # --- CORREÇÃO 2: Garantir que a task possa adicionar novas chaves ---
-    # Desabilita o modo struct para permitir a adição da chave 'run_name_tag',
-    # que não existe na configuração original.
     OmegaConf.set_struct(cfg_full, False)
 
     run_name_tag = (
         f"{cfg_full.model.name}_{cfg_full.imputation.name}_"
         f"{cfg_full.feature_set.name}_{cfg_full.experiment.name}_{cfg_full.period.name}"
     )
-    # Agora esta linha funciona sem erro
+
     OmegaConf.update(cfg_full, "run_name_tag", run_name_tag)
 
     logger.info(f"Iniciando campanha de experimento para a configuração: {run_name_tag}")
@@ -133,9 +126,8 @@ def main_experiment_flow(config_name: str = "config"):
 
     set_or_create_mlflow_experiment(base_cfg.mlflow.experiment_name)
 
-    # Lógica de decisão entre Campanha e Execução Única
     if "pipeline" in base_cfg and base_cfg.pipeline:
-        # MODO CAMPANHA (executa todas as combinações)
+
         logger.info("MODO CAMPANHA: Iniciando...")
         pipeline_cfg = base_cfg.pipeline
         experiment_combinations = list(
@@ -179,13 +171,11 @@ def main_experiment_flow(config_name: str = "config"):
             logger.warning("Nenhuma combinação de experimento foi gerada.")
 
     else:
-        # MODO EXECUÇÃO ÚNICA (executa apenas a configuração fornecida)
+
         logger.info("MODO EXECUÇÃO ÚNICA: Rodando com a configuração especificada.")
-        # A configuração 'base_cfg' já é a configuração final que queremos rodar.
-        # Não precisamos reconstruir nada.
+
         run_single_experiment_task(cfg_full=base_cfg)
 
-    # O relatório final é gerado após a conclusão de qualquer um dos modos
     generate_final_report_flow(base_cfg.mlflow.experiment_name)
     logger.info("Fluxo principal concluído!")
 

@@ -1,6 +1,3 @@
-# Arquivo Refatorado: pipelines/flows/data_preparation.py
-
-import os
 from prefect import flow, get_run_logger
 from omegaconf import DictConfig, OmegaConf
 from pipelines.tasks.data_tasks import (
@@ -24,7 +21,7 @@ def data_preparation_flow(cfg_full: DictConfig) -> str:
         output_filename=cfg_full.data_source.consolidated_raw_name
     )
 
-    # Criar um dicionário Python puro para o hash
+
     data_config_dict = {
         "data_source": OmegaConf.to_container(cfg_full.data_source, resolve=True),
         "imputation": OmegaConf.to_container(cfg_full.imputation, resolve=True),
@@ -32,7 +29,7 @@ def data_preparation_flow(cfg_full: DictConfig) -> str:
     }
     config_hash = get_data_config_hash_task(data_config_dict, consolidated_data_path)
 
-    # Passar os objetos DictConfig diretamente para as tarefas com cache
+
     df_imputed = impute_data_task(
         consolidated_data_path=consolidated_data_path,
         cfg_imputation=cfg_full.imputation,
