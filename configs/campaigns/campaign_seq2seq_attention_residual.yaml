@@ -1,0 +1,58 @@
+# configs/campaigns/campaign_seq2seq_attention_residual.yaml
+# Campaign config for Seq2Seq Attention Residual model only (64 experiments)
+# 4 imputation × 4 features × 2 seq_lens × 2 periods = 64 total
+
+defaults:
+  - ../base_config
+  - _self_
+
+pipeline:
+  # Métodos de imputação: Usando apenas métodos temporalmente seguros
+  imputation_methods:
+    - linear   # Interpolação linear (forward) - RECOMENDADO
+    - ffill    # Forward fill - RECOMENDADO
+    - median   # Mediana global - aceitável
+    - mean     # Média global - aceitável (baseline)
+
+  feature_sets:
+    - fs_base_meteo  # Apenas features meteorológicas
+    - fs_time        # + features temporais
+    - fs_lag         # + lags de 24h
+    - fs_fourier     # + Fourier harmonics
+
+  deep_learning_models:
+    - seq2seq_attention_residual  # Com residual connections (ablation)
+
+  seq_lens:
+    - seq_len_24h   # Janela de 24h (input) → 24h (output)
+    - seq_len_168h  # Janela de 168h (1 semana) → 24h (output)
+
+  periods:
+    - full_period_with_covid    # 2016-2022 incluindo período COVID
+    - full_period_no_covid      # 2016-2022 excluindo período COVID (ablation)
+
+# Experimento específico para Seq2Seq Attention Residual
+mlflow:
+  experiment_name: "TCC_PM25_Campaign_Seq2Seq_Attention_Residual"
+
+# Mantém configurações do data_source
+data_source:
+  data_root: "data/"
+  raw_files:
+    Cascata: "Cascata_tratado_combinado.csv"
+    Piratininga: "Piratininga_tratado_combinado.csv"
+  consolidated_raw_name: "dados_brutos_consolidados.csv"
+  imputed_csv_name: "dataset_imputado_final_desde_2016.csv"
+  estacoes: ['Piratininga', 'Cascata']
+  use_cols:
+    - 'Data e Hora'
+    - 'PM2.5'
+    - 'PM10'
+    - 'Monóxido de Carbono'
+    - 'Temperatura'
+    - 'Velocidade do Vento'
+    - 'Umidade Relativa'
+  target_col: "PM2.5"
+  start_date: "2016-01-01"
+  end_date: "2022-12-20"
+  exclude_covid_period: False

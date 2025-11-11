@@ -1,0 +1,6 @@
+# File: configs/imputation/median.yaml
+# Median imputation - Usa mediana de cada coluna
+# Mais robusto a outliers que a média
+
+name: "median"
+params: {}

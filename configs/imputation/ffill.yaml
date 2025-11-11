@@ -1,0 +1,6 @@
+# File: configs/imputation/ffill.yaml
+# Forward fill imputation - Temporalmente seguro
+# Preenche valores faltantes com o último valor observado (propaga para frente)
+
+name: "ffill"
+params: {}

@@ -1,0 +1,79 @@
+# File: configs/quick_run_seq2seq_basic.yaml
+defaults:
+  - _self_
+  - override hydra/job_logging: default
+  - override hydra/hydra_logging: default
+
+imputation:
+  name: "knn"
+  params:
+    n_neighbors: 5
+    weights: "uniform"
+
+feature_set:
+  name: "lag"
+  use_time_features: true
+  fourier_order: 2
+  use_lag_24: true
+
+model:
+  name: "seq2seq_basic"
+  hidden_dim: 113
+  num_layers: 1
+  dropout: 0.168
+  lr: 0.0019
+  weight_decay: 0.01
+
+experiment:
+  name: "seq_len_short"
+  in_seq_len: 24
+  out_seq_len: 6
+
+period:
+  name: "pre_covid_only"
+  data_source:
+    start_date: "2016-01-01"
+    end_date: "2020-02-29"
+    exclude_covid_period: False
+
+pipeline: null
+
+data_source:
+  name: "default_source"
+  data_root: "data/"
+  raw_files:
+    Cascata: "Cascata_tratado_combinado.csv"
+    Piratininga: "Piratininga_tratado_combinado.csv"
+  consolidated_raw_name: "dados_brutos_consolidados.csv"
+  imputed_csv_name: "dataset_imputado_final_desde_2016.csv"
+  estacoes: ['Cascata']
+  start_date: "2019-01-01"
+  end_date: "2019-03-31"
+  exclude_covid_period: False
+  use_cols:
+    - 'Data e Hora'
+    - 'PM2.5'
+    - 'Temperatura'
+  target_col: "PM2.5"
+
+training:
+  batch_size_train: 128
+  batch_size_val: 256
+  batch_size_test: 256
+  max_epochs_final: 3
+  patience_final: 2
+  n_splits_validation: 2
+  num_workers: 0
+  scheduler:
+    enabled: true
+    warmup_epochs: 1
+
+optimization:
+  n_trials: 2
+  max_epochs: 3
+  timeout_seconds: null
+
+mlflow:
+  experiment_name: "TCC_PM25_Quick_Runs"
+
+seed: 42
