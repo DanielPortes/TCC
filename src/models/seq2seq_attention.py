@@ -183,11 +183,13 @@ class Seq2SeqAttnScheduledLightningModule(BaseLightningModule):
             teacher_forcing_ratio
         )
 
-        if self.trainer and self.trainer.validating:
-            self.val_attention_weights_last_batch = attention_weights.detach().cpu()
-        elif self.trainer and self.trainer.testing:
-            for i in range(attention_weights.shape[0]):
-                self.test_attention_weights.append(attention_weights[i].detach().cpu())
+        # Verifica se trainer existe antes de acessá-lo (importante para testes unitários)
+        if hasattr(self, '_trainer') and self._trainer is not None:
+            if self.trainer.validating:
+                self.val_attention_weights_last_batch = attention_weights.detach().cpu()
+            elif self.trainer.testing:
+                for i in range(attention_weights.shape[0]):
+                    self.test_attention_weights.append(attention_weights[i].detach().cpu())
 
         return means_norm, stds_norm
 
