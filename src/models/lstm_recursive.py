@@ -27,7 +27,7 @@ class RecursiveLSTM(nn.Module):
 
 
 class RecursiveLSTMLightningModule(BaseLightningModule):
-    def __init__(self):
+    def __init__(self, input_dim, hidden_dim, num_layers, dropout, lr, out_seq_len, target_idx_in_numeric, **kwargs):
         super().__init__()
         self.save_hyperparameters()
         self.model = RecursiveLSTM(
