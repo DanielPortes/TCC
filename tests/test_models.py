@@ -95,7 +95,7 @@ def test_seq2seq_basic_smoke():
         "decoder_input": torch.randn(BATCH_SIZE, OUT_SEQ_LEN, DECODER_INPUT_DIM_FULL)
     }
     # Simula modo de inferência (sem teacher forcing)
-    model.trainer = type('Trainer', (), {'training': False})
+    model.eval()
     means, stds = model.predict_step(batch)
     assert means.shape == (BATCH_SIZE, OUT_SEQ_LEN)
     assert stds.shape == (BATCH_SIZE, OUT_SEQ_LEN)
@@ -118,7 +118,7 @@ def test_seq2seq_attention_smoke():
         "decoder_input": torch.randn(BATCH_SIZE, OUT_SEQ_LEN, DECODER_INPUT_DIM_FULL)
     }
     # Simula modo de inferência
-    model.trainer = type('Trainer', (), {'training': False})
+    model.eval()
     means, stds = model.predict_step(batch)
     assert means.shape == (BATCH_SIZE, OUT_SEQ_LEN)
     assert stds.shape == (BATCH_SIZE, OUT_SEQ_LEN)
