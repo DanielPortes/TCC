@@ -130,14 +130,12 @@ def test_dataset_with_nan_values(dataframe_with_nan):
     in_seq_len = 24
     out_seq_len = 12
     window_size = in_seq_len + out_seq_len
-    # O dataset original tem 100 pontos. O dropna() o dividirá em duas partes:
-    # 1. Índices 0-49 (50 pontos)
-    # 2. Índices 55-99 (45 pontos)
-    len_part1 = 50
-    len_part2 = 45
-    expected_samples_part1 = max(0, len_part1 - window_size + 1)
-    expected_samples_part2 = max(0, len_part2 - window_size + 1)
-    expected_total_samples = expected_samples_part1 + expected_samples_part2
+    # O dataset original tem 100 pontos com NaN nas linhas 50-54 (5 linhas).
+    # O dropna() interno do LSTMDataset remove essas linhas, resultando em 95 pontos válidos.
+    # Com window_size=36: 95 - 36 + 1 = 60 amostras
+    num_nan_rows = 5
+    valid_rows = 100 - num_nan_rows
+    expected_total_samples = valid_rows - window_size + 1
 
     # Calcular estatísticas nos dados sem NaN
     df_clean = dataframe_with_nan.dropna()
