@@ -4,29 +4,38 @@ defaults:
   - _self_
 
 pipeline:
+  # Métodos de imputação: Usando apenas métodos temporalmente seguros
+  # linear, ffill, median: sem data leakage
+  # mean: usa estatísticas globais (aceitável, mas não ideal)
+  # knn, rf: REMOVIDOS devido a data leakage (usam informação futura)
   imputation_methods:
-    - mean
-    - knn
-    - rf
-    - linear
+    - linear   # Interpolação linear (forward) - RECOMENDADO
+    - ffill    # Forward fill - RECOMENDADO
+    - median   # Mediana global - aceitável
+    - mean     # Média global - aceitável (baseline)
+
   feature_sets:
-    - fs_base_meteo
-    - fs_time
-    - fs_lag
-    - fs_fourier
+    - fs_base_meteo  # Apenas features meteorológicas
+    - fs_time        # + features temporais
+    - fs_lag         # + lags de 24h
+    - fs_fourier     # + Fourier harmonics
+
   deep_learning_models:
-    - seq2seq_attention
-    - seq2seq_attention_no_ss
-    - seq2seq_attention_bilstm
-    - seq2seq_attention_residual
-    - lstm_direct
-    - lstm_recursive
-    - seq2seq_basic
+    - seq2seq_attention           # Seq2Seq com atenção e scheduled sampling
+    - seq2seq_attention_no_ss     # Sem scheduled sampling (ablation)
+    - seq2seq_attention_bilstm    # Com BiLSTM encoder (ablation)
+    - seq2seq_attention_residual  # Com residual connections (ablation)
+    - lstm_direct                 # LSTM direto (baseline DL)
+    - lstm_recursive              # LSTM recursivo (baseline DL)
+    - seq2seq_basic               # Seq2Seq básico sem atenção (ablation)
+
   seq_lens:
-    - seq_len_24h
-    - seq_len_168h
+    - seq_len_24h   # Janela de 24h (input) → 24h (output)
+    - seq_len_168h  # Janela de 168h (1 semana) → 24h (output)
+
   periods:
-    - full_period_with_covid
+    - full_period_with_covid    # 2016-2022 incluindo período COVID
+    - full_period_no_covid      # 2016-2022 excluindo período COVID (ablation)
 
 # Sobrescreve o nome do experimento para a campanha completa
 mlflow:

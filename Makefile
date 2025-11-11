@@ -1,103 +1,180 @@
-# Arquivo: Makefile
-# Versão refatorada para simplificar o fluxo de trabalho local no WSL.
-
+# ==== CONFIG BÁSICA ==========================================================
 SHELL := /bin/bash
-VENV ?= .venv
-PYTHON ?= $(VENV)/bin/python
-PIP ?= $(VENV)/bin/pip
+VENV  ?= .venv
+PY    ?= $(VENV)/bin/python
+PREFECT := $(VENV)/bin/prefect
 
-# --- Metas .PHONY ---
-.PHONY: help setup install deps test clean mlflow-up mlflow-down run-experiment dry-run quick-run-all quick-run-%
+# Variáveis de ambiente para os serviços.
+export PREFECT_API_URL := http://127.0.0.1:4200/api
+export MLFLOW_TRACKING_URI := http://127.0.0.1:5000
 
-# --- Ajuda e Comandos de Setup ---
+# Nome do Work Pool definido no prefect.yaml
+POOL_NAME := process-pool-local
 
-help: ## Mostra esta mensagem de ajuda com o fluxo de trabalho recomendado
-	@echo "Comandos disponíveis para o projeto de TCC (otimizado para WSL):"
-	@echo "-----------------------------------------------------------------"
-	@grep -E '^[a-zA-Z0-9_-%]+:.*?## .*$$' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  %-30s %s\n", $$1, $$2}'
+# Nome do fluxo principal, conforme definido no decorator @flow
+FLOW_NAME := Main TCC Experiment Flow
+
+
+# ==== AJUDA =================================================================
+.PHONY: help
+help:
+	@echo "=============== TCC PM2.5 Pipeline - Comandos Disponíveis ==============="
 	@echo ""
-	@echo "FLUXO DE TRABALHO RECOMENDADO (em terminais WSL separados):"
-	@echo "1. make setup              # Instala todas as dependências, incluindo PyTorch com CUDA."
-	@echo "2. make mlflow-up          # Inicia o servidor MLflow com Model Registry."
-	@echo "3. Escolha uma das opções de execução:"
-	@echo "   - 'make run-experiment'    # Dispara a campanha COMPLETA de experimentos."
-	@echo "   - 'make dry-run'           # Dispara uma versão de teste RÁPIDA da campanha."
-	@echo "   - 'make quick-run-lstm-direct' # Testa rapidamente UM modelo específico."
-	@echo "   - 'make quick-run-all'     # Testa rapidamente TODOS os modelos."
-	@echo "4. make analyze            # Após a execução, gera os gráficos comparativos."
+	@echo "  Gerenciamento de Serviços:"
+	@echo "    make start-services     -> Inicia os servidores do MLflow e Prefect em background."
+	@echo "    make stop-services      -> Para os servidores do MLflow e Prefect."
 	@echo ""
-	@echo "Para parar os serviços:"
-	@echo "- 'make mlflow-down'"
+	@echo "  Execução do Pipeline (requer serviços e worker rodando):"
+	@echo "    make start-worker       -> Aplica os deployments e inicia um worker do Prefect."
+	@echo "    make dry-run            -> Dispara uma execução de teste rápida do pipeline."
+	@echo "    make run-experiment     -> Dispara a campanha COMPLETA de experimentos."
+	@echo ""
+	@echo "  Execuções Rápidas (para depuração de modelos específicos):"
+	@echo "    make quick-run-lstm-direct"
+	@echo "    make quick-run-lstm-recursive"
+	@echo "    make quick-run-seq2seq-basic"
+	@echo "    make quick-run-seq2seq-attention"
+	@echo "    make quick-run-seq2seq-attention-residual"
+	@echo ""
+	@echo "  Campanhas Completas por Modelo (64 experimentos cada):"
+	@echo "    make run-campaign-lstm-direct"
+	@echo "    make run-campaign-lstm-recursive"
+	@echo "    make run-campaign-seq2seq-basic"
+	@echo "    make run-campaign-seq2seq-attention"
+	@echo "    make run-campaign-seq2seq-attention-no-ss"
+	@echo "    make run-campaign-seq2seq-attention-bilstm"
+	@echo "    make run-campaign-seq2seq-attention-residual"
+	@echo ""
+	@echo "  Utilitários:"
+	@echo "    make status             -> Mostra o status dos deployments e work pools do Prefect."
+	@echo "    make clean              -> Remove arquivos temporários (.pids, .logs, __pycache__)."
+	@echo "==========================================================================="
 
-setup: deps ## Comando principal de setup: instala todas as dependências.
 
-install: deps ## Alias para 'deps'.
-
-deps: venv ## Instala as dependências, incluindo PyTorch com suporte a CUDA.
-	@echo "--> Instalando PyTorch com suporte a CUDA 12.1..."
-	$(PIP) install torch torchvision torchaudio --index-url https://download.pytorch.org/whl/cu121
-	@echo "--> Instalando as demais dependências de requirements.txt..."
-	$(PIP) install -r requirements.txt
-	@echo "--> Instalação concluída."
-
-venv:
-	@echo "--> Criando ambiente virtual em $(VENV)..."
-	python3 -m venv $(VENV)
-	$(PIP) install --upgrade pip
-
-# --- Gerenciamento de Serviços ---
-
-mlflow-up: ## Inicia o servidor MLflow com backend SQLite para suportar o Model Registry.
+# ==== GERENCIAMENTO DE SERVIÇOS ==============================================
+.PHONY: start-services
+start-services:
+	@echo "--> Criando diretórios .logs e .pids..."
+	@mkdir -p .logs .pids
 	@echo "--> Iniciando servidor MLflow em http://127.0.0.1:5000..."
-	@mkdir -p .logs .pids mlruns
-	@nohup $(PYTHON) -m mlflow server \
-	  --backend-store-uri sqlite:///mlflow.db \
-	  --default-artifact-root ./mlruns \
-	  --host 0.0.0.0 --port 5000 \
-	  > .logs/mlflow.log 2>&1 & echo $$! > .pids/mlflow.pid
-	@echo "    Servidor iniciado em background. Logs em .logs/mlflow.log"
+	@nohup $(VENV)/bin/mlflow server --host 127.0.0.1 --port 5000 > .logs/mlflow.log 2>&1 & echo $$! > .pids/mlflow.pid
+	@echo "    Servidor MLflow iniciado (PID: $$(cat .pids/mlflow.pid)). Logs em .logs/mlflow.log"
+	@echo "--> Iniciando servidor Prefect em http://127.0.0.1:4200..."
+	@nohup $(PREFECT) server start --host 127.0.0.1 --port 4200 > .logs/prefect.log 2>&1 & echo $$! > .pids/prefect.pid
+	@echo "    Servidor Prefect iniciado (PID: $$(cat .pids/prefect.pid)). Logs em .logs/prefect.log"
 
-mlflow-down: ## Para o servidor MLflow.
-	@echo "--> Parando o servidor MLflow..."
-	@- kill `cat .pids/mlflow.pid` 2>/dev/null || echo "Servidor não estava em execução."
-	@rm -f .pids/mlflow.pid
+.PHONY: stop-services
+stop-services:
+	@echo "--> Parando servidores..."
+	@if [ -f .pids/mlflow.pid ]; then kill $$(cat .pids/mlflow.pid) 2>/dev/null || true; rm .pids/mlflow.pid; echo "    Servidor MLflow parado."; fi
+	@if [ -f .pids/prefect.pid ]; then kill $$(cat .pids/prefect.pid) 2>/dev/null || true; rm .pids/prefect.pid; echo "    Servidor Prefect parado."; fi
+	@echo "    Concluído."
 
-# --- Execução de Experimentos (via Prefect) ---
 
-# Define a variável de ambiente para que todos os fluxos se conectem ao servidor MLflow
-export MLFLOW_TRACKING_URI=http://127.0.0.1:5000
+# ==== INFRAESTRUTURA E WORKER PREFECT ========================================
+.PHONY: apply-deployments
+apply-deployments:
+	@echo "--> Garantindo que o work pool '$(POOL_NAME)' existe..."
+	@$(PREFECT) work-pool inspect $(POOL_NAME) >/dev/null 2>&1 || \
+		$(PREFECT) work-pool create $(POOL_NAME) --type process >/dev/null
+	@echo "--> Aplicando deployments do prefect.yaml..."
+	@# CORREÇÃO: Removida a flag --non-interactive, que não existe no Prefect 3.
+	@$(PREFECT) deploy --all --pool $(POOL_NAME)
 
-run-experiment: ## Dispara a execução da campanha COMPLETA de experimentos.
-	@echo "--> Disparando o Experimento COMPLETO..."
-	$(PYTHON) pipelines/flows/main_experiment.py --config-name config
+.PHONY: start-worker
+start-worker: apply-deployments
+	@echo "--> Iniciando worker no pool '$(POOL_NAME)'. Deixe este terminal aberto."
+	@$(PREFECT) worker start --pool $(POOL_NAME)
 
-dry-run: ## Dispara uma execução RÁPIDA (dry-run) de teste da campanha.
-	@echo "--> Disparando o Dry-Run (teste rápido)..."
-	$(PYTHON) pipelines/flows/main_experiment.py --config-name dry_run_config
 
-quick-run-all: ## Executa todos os testes rápidos de modelo em sequência.
-	@$(MAKE) quick-run-lstm-direct
-	@$(MAKE) quick-run-lstm-recursive
-	@$(MAKE) quick-run-seq2seq-basic
-	@$(MAKE) quick-run-seq2seq-attention
-	@$(MAKE) quick-run-seq2seq-attention-residual
-	@echo "--> Todos os testes rápidos foram executados."
+# ==== EXECUÇÃO DOS EXPERIMENTOS ==============================================
+.PHONY: dry-run
+dry-run:
+	@echo "--> Disparando o Dry-Run (teste rápido) para o worker..."
+	@$(PREFECT) deployment run "$(FLOW_NAME)/dry-run-flow"
 
-quick-run-%: ## Executa um teste rápido para um modelo (ex: make quick-run-lstm-direct).
-	@echo "--> Disparando teste rápido para o modelo: $*..."
-	$(PYTHON) pipelines/flows/main_experiment.py --config-name "quick_run_$(subst -,_,$*)"
+.PHONY: run-experiment
+run-experiment:
+	@echo "--> Disparando o Experimento COMPLETO para o worker..."
+	@$(PREFECT) deployment run "$(FLOW_NAME)/main-experiment-flow"
 
-# --- Análise e Limpeza ---
+# Atalhos para os quick runs definidos nos arquivos de configuração
+.PHONY: quick-run-lstm-direct
+quick-run-lstm-direct:
+	@echo "--> Disparando teste rápido para lstm_direct..."
+	@$(PREFECT) deployment run "$(FLOW_NAME)/run-single-config" --param config_name="quick_run_lstm_direct"
 
-analyze: ## Executa o script de análise comparativa dos resultados do MLflow.
-	$(PYTHON) analysis/compare_runs.py
+.PHONY: quick-run-lstm-recursive
+quick-run-lstm-recursive:
+	@echo "--> Disparando teste rápido para lstm_recursive..."
+	@$(PREFECT) deployment run "$(FLOW_NAME)/run-single-config" --param config_name="quick_run_lstm_recursive"
 
-test: ## Executa a suite de testes com pytest.
-	$(PYTHON) -m pytest
+.PHONY: quick-run-seq2seq-basic
+quick-run-seq2seq-basic:
+	@echo "--> Disparando teste rápido para seq2seq_basic..."
+	@$(PREFECT) deployment run "$(FLOW_NAME)/run-single-config" --param config_name="quick_run_seq2seq_basic"
 
-clean: ## Remove arquivos temporários e caches.
-	@find . -type f -name "*.pyc" -delete
-	@find . -type d -name "__pycache__" -exec rm -rf {} +
-	@find . -type d -name ".pytest_cache" -exec rm -rf {} +
-	@rm -rf .logs .pids
-	@echo "--> Limpeza de caches e logs concluída."
+.PHONY: quick-run-seq2seq-attention
+quick-run-seq2seq-attention:
+	@echo "--> Disparando teste rápido para seq2seq_attention..."
+	@$(PREFECT) deployment run "$(FLOW_NAME)/run-single-config" --param config_name="quick_run_seq2seq_attention"
+
+.PHONY: quick-run-seq2seq-attention-residual
+quick-run-seq2seq-attention-residual:
+	@echo "--> Disparando teste rápido para seq2seq_attention_residual..."
+	@$(PREFECT) deployment run "$(FLOW_NAME)/run-single-config" --param config_name="quick_run_seq2seq_attention_residual"
+
+
+# ==== CAMPANHAS COMPLETAS POR MODELO (64 experimentos cada) =================
+.PHONY: run-campaign-lstm-direct
+run-campaign-lstm-direct:
+	@echo "--> Disparando campanha completa para LSTM Direct (64 experimentos)..."
+	@$(PREFECT) deployment run "$(FLOW_NAME)/run-single-config" --param config_name="campaigns/campaign_lstm_direct"
+
+.PHONY: run-campaign-lstm-recursive
+run-campaign-lstm-recursive:
+	@echo "--> Disparando campanha completa para LSTM Recursive (64 experimentos)..."
+	@$(PREFECT) deployment run "$(FLOW_NAME)/run-single-config" --param config_name="campaigns/campaign_lstm_recursive"
+
+.PHONY: run-campaign-seq2seq-basic
+run-campaign-seq2seq-basic:
+	@echo "--> Disparando campanha completa para Seq2Seq Basic (64 experimentos)..."
+	@$(PREFECT) deployment run "$(FLOW_NAME)/run-single-config" --param config_name="campaigns/campaign_seq2seq_basic"
+
+.PHONY: run-campaign-seq2seq-attention
+run-campaign-seq2seq-attention:
+	@echo "--> Disparando campanha completa para Seq2Seq Attention (64 experimentos)..."
+	@$(PREFECT) deployment run "$(FLOW_NAME)/run-single-config" --param config_name="campaigns/campaign_seq2seq_attention"
+
+.PHONY: run-campaign-seq2seq-attention-no-ss
+run-campaign-seq2seq-attention-no-ss:
+	@echo "--> Disparando campanha completa para Seq2Seq Attention No SS (64 experimentos)..."
+	@$(PREFECT) deployment run "$(FLOW_NAME)/run-single-config" --param config_name="campaigns/campaign_seq2seq_attention_no_ss"
+
+.PHONY: run-campaign-seq2seq-attention-bilstm
+run-campaign-seq2seq-attention-bilstm:
+	@echo "--> Disparando campanha completa para Seq2Seq Attention BiLSTM (64 experimentos)..."
+	@$(PREFECT) deployment run "$(FLOW_NAME)/run-single-config" --param config_name="campaigns/campaign_seq2seq_attention_bilstm"
+
+.PHONY: run-campaign-seq2seq-attention-residual
+run-campaign-seq2seq-attention-residual:
+	@echo "--> Disparando campanha completa para Seq2Seq Attention Residual (64 experimentos)..."
+	@$(PREFECT) deployment run "$(FLOW_NAME)/run-single-config" --param config_name="campaigns/campaign_seq2seq_attention_residual"
+
+
+# ==== UTILITÁRIOS E LIMPEZA ==================================================
+.PHONY: status
+status:
+	@echo "== Deployments =="
+	@$(PREFECT) deployment ls || true
+	@echo ""
+	@echo "== Work Pools =="
+	@$(PREFECT) work-pool ls || true
+
+.PHONY: clean
+clean: stop-services
+	@echo "--> Removendo arquivos temporários..."
+	@rm -rf .pids .logs
+	@find . -type d -name "__pycache__" -exec rm -r {} +
+	@find . -type d -name ".pytest_cache" -exec rm -r {} +
+	@echo "    Limpeza concluída."

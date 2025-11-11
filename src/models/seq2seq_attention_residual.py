@@ -6,8 +6,6 @@ from .base import BaseLightningModule
 from src.training.callbacks import TeacherForcingScheduler
 
 
-
-
 class Attention(nn.Module):
     def __init__(self, hidden_dim_encoder: int, hidden_dim_decoder: int):
         super().__init__()

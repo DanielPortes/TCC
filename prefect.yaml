@@ -1,27 +1,34 @@
-name: tcc-pm25-pipeline
-prefect-version: 3.4.25
-build: null
-push: null
-pull:
-  - prefect.deployments.steps.set_working_directory:
-      directory: .
+# prefect.yaml
+
+version: 3
+name: tcc
+prefect-version: "3.*"
 
 deployments:
   - name: main-experiment-flow
-    description: "Executa a campanha completa de experimentos de TCC."
     entrypoint: pipelines/flows/main_experiment.py:main_experiment_flow
+    work_pool:
+      name: process-pool-local
     parameters:
-      config_name: "config"  # Aponta para configs/config.yaml
+      # CORREÇÃO: O nome do arquivo principal da campanha é 'config'
+      config_name: "config"
+    pull: []
+    schedule: null
 
   - name: dry-run-flow
-    description: "Executa uma versão rápida (dry-run) da campanha de experimentos."
     entrypoint: pipelines/flows/main_experiment.py:main_experiment_flow
+    work_pool:
+      name: process-pool-local
     parameters:
-      config_name: "dry_run_config" # Aponta para configs/dry_run_config.yaml
+      config_name: "dry_run_config"
+    pull: []
+    schedule: null
 
-  # Deployment genérico que pode ser usado pelo Makefile
   - name: run-single-config
-    description: "Executa um único experimento baseado no config_name fornecido."
     entrypoint: pipelines/flows/main_experiment.py:main_experiment_flow
+    work_pool:
+      name: process-pool-local
     parameters:
-      config_name: "config" # Default, será sobrescrito pelo Makefile
+      config_name: "quick_run_lstm_direct"
+    pull: []
+    schedule: null

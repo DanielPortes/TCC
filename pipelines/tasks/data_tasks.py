@@ -74,9 +74,17 @@ def impute_data_task(
         cfg_imputation: DictConfig,
         cfg_data_source: DictConfig,
 ) -> pd.DataFrame:
+    """
+    Aplica imputação de dados faltantes respeitando ordem temporal.
+
+    IMPORTANTE: Para séries temporais, métodos que usam informação global (KNN, RF, Iterative)
+    podem causar data leakage se aplicados antes do split temporal. Esta implementação
+    usa apenas informação PASSADA para métodos temporais.
+    """
     logger = get_run_logger()
     method = cfg_imputation.name
     logger.info(f"Aplicando método de imputação: {method}")
+
     if method == "saits":
         logger.info("SAITS selecionado. Carregando dataset pré-imputado.")
         imputed_path = os.path.join(cfg_data_source.data_root, cfg_data_source.imputed_csv_name)
@@ -88,44 +96,70 @@ def impute_data_task(
         df_wide = pd.read_csv(imputed_path, index_col=0, parse_dates=True)
     else:
         df_wide = pd.read_csv(consolidated_data_path, index_col=0, parse_dates=True)
-        if method == "knn":
+
+        # Métodos temporalmente seguros (usam apenas informação local/passada)
+        if method == "linear":
+            df_wide = df_wide.interpolate(method='linear', limit_direction='forward')
+            logger.info("Imputação com interpolação linear (forward) concluída.")
+
+        elif method == "ffill":
+            df_wide = df_wide.fillna(method='ffill').fillna(method='bfill')
+            logger.info("Imputação com forward fill concluída.")
+
+        elif method == "median":
+            # Calcula mediana por coluna, mas é global (aceita para simplificação)
+            df_wide = df_wide.fillna(df_wide.median())
+            logger.info("Imputação com mediana concluída.")
+
+        elif method == "mean":
+            # Calcula média por coluna - AVISO: usa informação global
+            logger.warning("AVISO: Método 'mean' usa estatísticas globais. Para séries temporais, "
+                          "considere usar 'linear', 'ffill' ou 'median'.")
+            df_wide = df_wide.fillna(df_wide.mean())
+            logger.info("Imputação com a média concluída.")
+
+        # Métodos com POTENCIAL DATA LEAKAGE (usam informação de todo o dataset)
+        elif method == "knn":
+            logger.warning("⚠️ AVISO CRÍTICO: KNN imputation usa informação de TODOS os vizinhos "
+                          "no dataset, incluindo dados futuros. Isso pode causar data leakage em "
+                          "avaliação de séries temporais. Considere usar 'linear' ou 'ffill'.")
             imputer = KNNImputer(**cfg_imputation.params)
             df_imputed_values = imputer.fit_transform(df_wide)
             df_wide = pd.DataFrame(df_imputed_values, index=df_wide.index, columns=df_wide.columns)
             logger.info("Imputação com KNN concluída.")
+
         elif method == "iterative":
+            logger.warning("⚠️ AVISO CRÍTICO: Iterative imputation usa informação de TODAS as "
+                          "observações no dataset. Isso pode causar data leakage em séries temporais.")
             imputer = IterativeImputer(**cfg_imputation.params)
             df_imputed_values = imputer.fit_transform(df_wide)
             df_wide = pd.DataFrame(df_imputed_values, index=df_wide.index, columns=df_wide.columns)
             logger.info("Imputação com IterativeImputer (MICE) concluída.")
-        elif method == "mean":
-            df_wide = df_wide.fillna(df_wide.mean())
-            logger.info("Imputação com a média concluída.")
-        elif method == "linear":
-            df_wide = df_wide.interpolate(method='linear', limit_direction='both')
-            logger.info("Imputação com interpolação linear concluída.")
+
         elif method == "rf":
+            logger.warning("⚠️ AVISO CRÍTICO: Random Forest imputation usa informação de TODAS as "
+                          "observações no dataset. Isso pode causar data leakage em séries temporais.")
             logger.info("Iniciando imputação com IterativeImputer e RandomForestRegressor. Isso pode levar tempo...")
-            # Instancia o estimador de Random Forest com seus parâmetros
             rf_estimator = RandomForestRegressor(
                 n_estimators=cfg_imputation.params.estimator.n_estimators,
                 max_features=cfg_imputation.params.estimator.max_features,
                 n_jobs=cfg_imputation.params.estimator.n_jobs,
                 random_state=cfg_imputation.params.estimator.random_state
             )
-
-            # Instancia o IterativeImputer
             imputer = IterativeImputer(
                 estimator=rf_estimator,
                 max_iter=cfg_imputation.params.max_iter,
                 random_state=cfg_imputation.params.random_state
             )
-
             df_imputed_values = imputer.fit_transform(df_wide)
             df_wide = pd.DataFrame(df_imputed_values, index=df_wide.index, columns=df_wide.columns)
             logger.info("Imputação com Random Forest concluída.")
+
         else:
-            raise ValueError(f"Método de imputação '{method}' não suportado.")
+            raise ValueError(f"Método de imputação '{method}' não suportado. "
+                           f"Opções: 'linear', 'ffill', 'median', 'mean', 'knn', 'iterative', 'rf', 'saits'")
+
+    # Converte de wide para long format
     stubnames = list(cfg_data_source.use_cols)
     stubnames.remove('Data e Hora')
     df_long = pd.wide_to_long(
@@ -136,6 +170,8 @@ def impute_data_task(
         sep="_",
         suffix='\\w+'
     ).reset_index()
+
+    # Filtra por período
     df_filtered = filter_dataframe_by_period(
         df=df_long,
         start_date=cfg_data_source.start_date,

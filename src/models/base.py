@@ -95,9 +95,28 @@ class BaseLightningModule(pl.LightningModule, ABC):
         mae_overall = mean_absolute_error(y_true_overall, y_pred_overall)
         rmse_overall = np.sqrt(mean_squared_error(y_true_overall, y_pred_overall))
         r2_overall = r2_score(y_true_overall, y_pred_overall)
+        mbe_overall = np.mean(y_pred_overall - y_true_overall)  # Mean Bias Error
+
         self.log('test/overall_mae', mae_overall, sync_dist=True)
         self.log('test/overall_rmse', rmse_overall, sync_dist=True)
         self.log('test/overall_r2', r2_overall, sync_dist=True)
+        self.log('test/overall_mbe', mbe_overall, sync_dist=True)  # Detecta viés (super/subestimação)
+
+        # Métricas por estação (Piratininga vs Cascata)
+        for station in final_results_df['Estacao'].unique():
+            station_data = final_results_df[final_results_df['Estacao'] == station]
+            y_true_station = station_data['y_true'].values
+            y_pred_station = station_data['y_pred'].values.clip(min=0)
+
+            mae_station = mean_absolute_error(y_true_station, y_pred_station)
+            rmse_station = np.sqrt(mean_squared_error(y_true_station, y_pred_station))
+            r2_station = r2_score(y_true_station, y_pred_station)
+            mbe_station = np.mean(y_pred_station - y_true_station)
+
+            self.log(f'test/{station}_mae', mae_station, sync_dist=True)
+            self.log(f'test/{station}_rmse', rmse_station, sync_dist=True)
+            self.log(f'test/{station}_r2', r2_station, sync_dist=True)
+            self.log(f'test/{station}_mbe', mbe_station, sync_dist=True)
         all_y_true = np.array([item['y_true'] for item in self._test_outputs])
         all_y_pred = np.array([item['y_pred_mean'] for item in self._test_outputs])
         if all_y_true.ndim == 2 and all_y_true.shape[0] > 0:
