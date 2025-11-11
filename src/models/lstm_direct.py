@@ -47,7 +47,7 @@ class DirectLSTM(nn.Module):
         return means, stds
 
 class DirectLSTMLightningModule(BaseLightningModule):
-    def __init__(self):
+    def __init__(self, input_dim, hidden_dim, num_layers, dropout, lr, out_seq_len, pooling="last", **kwargs):
         super().__init__()
         self.save_hyperparameters()
         self.model = DirectLSTM(

@@ -4,6 +4,24 @@ import numpy as np
 import torch
 from src.data.datasets import LSTMDataset, Seq2SeqDataset
 
+
+def compute_station_stats(df: pd.DataFrame):
+    """Calcula estatísticas (média e std) por estação para os testes."""
+    numeric_cols = [
+        c for c in df.columns
+        if c not in ["Data e Hora", "Estacao"] and pd.api.types.is_numeric_dtype(df[c])
+    ]
+
+    station_stats = {}
+    for station in df["Estacao"].unique():
+        station_df = df[df["Estacao"] == station]
+        mean_values = station_df[numeric_cols].mean().values.astype(np.float32)
+        std_values = station_df[numeric_cols].std().values.astype(np.float32)
+        station_stats[station] = (mean_values, std_values)
+
+    return station_stats
+
+
 @pytest.fixture
 def sample_dataframe():
     dates = pd.to_datetime(pd.date_range(start="2023-01-01", periods=100, freq="H"))
@@ -34,11 +52,13 @@ def test_lstm_dataset_creation_and_shape(sample_dataframe):
     in_seq_len = 24
     out_seq_len = 12
     target_col = "PM2.5"
+    station_stats = compute_station_stats(sample_dataframe)
     dataset = LSTMDataset(
         df=sample_dataframe,
         in_seq_len=in_seq_len,
         out_seq_len=out_seq_len,
-        target_col=target_col
+        target_col=target_col,
+        station_stats=station_stats
     )
     assert len(dataset) == 100 - (in_seq_len + out_seq_len) + 1
 
@@ -60,11 +80,13 @@ def test_seq2seq_dataset_creation_and_shape(sample_dataframe):
     in_seq_len = 24
     out_seq_len = 12
     target_col = "PM2.5"
+    station_stats = compute_station_stats(sample_dataframe)
     dataset = Seq2SeqDataset(
         df=sample_dataframe,
         in_seq_len=in_seq_len,
         out_seq_len=out_seq_len,
-        target_col=target_col
+        target_col=target_col,
+        station_stats=station_stats
     )
     assert len(dataset) == 100 - (in_seq_len + out_seq_len) + 1
 
@@ -91,7 +113,8 @@ def test_dataset_with_multiple_stations():
     data2 = {'Data e Hora': dates, 'PM2.5': np.random.rand(100), 'Estacao': ['Piratininga'] * 100}
     df = pd.concat([pd.DataFrame(data1), pd.DataFrame(data2)], ignore_index=True)
 
-    dataset = LSTMDataset(df, in_seq_len=10, out_seq_len=5, target_col="PM2.5")
+    station_stats = compute_station_stats(df)
+    dataset = LSTMDataset(df, in_seq_len=10, out_seq_len=5, target_col="PM2.5", station_stats=station_stats)
     total_samples_per_station = 100 - (10 + 5) + 1
     assert len(dataset) == 2 * total_samples_per_station
 
@@ -116,11 +139,16 @@ def test_dataset_with_nan_values(dataframe_with_nan):
     expected_samples_part2 = max(0, len_part2 - window_size + 1)
     expected_total_samples = expected_samples_part1 + expected_samples_part2
 
+    # Calcular estatísticas nos dados sem NaN
+    df_clean = dataframe_with_nan.dropna()
+    station_stats = compute_station_stats(df_clean)
+
     dataset = LSTMDataset(
         df=dataframe_with_nan,
         in_seq_len=in_seq_len,
         out_seq_len=out_seq_len,
-        target_col="PM2.5"
+        target_col="PM2.5",
+        station_stats=station_stats
     )
 
     assert len(dataset) == expected_total_samples
