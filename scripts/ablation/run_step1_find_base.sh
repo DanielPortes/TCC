@@ -30,7 +30,7 @@ echo "✅ Serviços verificados (MLflow e Prefect worker ativos)"
 echo ""
 
 # Diretório base
-PROJECT_DIR="/home/user/TCC"
+PROJECT_DIR="/home/portes/TCC-wsl"
 cd "$PROJECT_DIR"
 
 # Criar diretório para logs

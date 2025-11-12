@@ -14,7 +14,7 @@ import seaborn as sns
 import mlflow
 from typing import Dict
 
-PROJECT_DIR = Path("/home/user/TCC")
+PROJECT_DIR = Path("/home/portes/TCC-wsl")
 RESULTS_DIR = PROJECT_DIR / "results" / "ablation"
 RESULTS_DIR.mkdir(parents=True, exist_ok=True)
 

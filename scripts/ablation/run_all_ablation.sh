@@ -24,7 +24,7 @@ if [[ ! $REPLY == "yes" ]]; then
     exit 0
 fi
 
-PROJECT_DIR="/home/user/TCC"
+PROJECT_DIR="/home/portes/TCC-wsl"
 cd "$PROJECT_DIR"
 
 ABLATION_DIR="$PROJECT_DIR/scripts/ablation"

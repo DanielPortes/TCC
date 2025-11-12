@@ -46,7 +46,7 @@ fi
 echo "✅ Serviços verificados"
 echo ""
 
-PROJECT_DIR="/home/user/TCC"
+PROJECT_DIR="/home/portes/TCC-wsl"
 cd "$PROJECT_DIR"
 
 LOGS_DIR="$PROJECT_DIR/logs/ablation"

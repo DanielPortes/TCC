@@ -11,7 +11,7 @@ import pandas as pd
 import yaml
 from datetime import datetime
 
-PROJECT_DIR = Path("/home/user/TCC")
+PROJECT_DIR = Path("/home/portes/TCC-wsl")
 RESULTS_DIR = PROJECT_DIR / "results" / "ablation"
 
 def load_step_config(step_num: int) -> dict:
