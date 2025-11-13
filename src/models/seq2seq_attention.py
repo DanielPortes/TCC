@@ -91,11 +91,9 @@ class Seq2SeqAttention(nn.Module):
                 cell = torch.cat((cell[:, 0, :, :], cell[:, 1, :, :]), dim=2)
             hidden = self.fc_transform_hidden(hidden)
             cell = self.fc_transform_cell(cell)
-
         means_norm = []
         logvars_norm = []
         current_step_input = decoder_input[:, 0, :].unsqueeze(1)
-
         for t in range(self.out_seq_len):
             mean_t, logvar_t, hidden, cell, attn_weights_t = self.decoder(
                 current_step_input, hidden, cell, encoder_outputs
@@ -103,17 +101,14 @@ class Seq2SeqAttention(nn.Module):
             means_norm.append(mean_t)
             logvars_norm.append(logvar_t)
             attention_weights_list.append(attn_weights_t)
-
             if t < self.out_seq_len - 1:
                 use_teacher_force = torch.rand(1).item() < teacher_forcing_ratio
                 if use_teacher_force and target_normalized is not None:
                     next_target = target_normalized[:, t].unsqueeze(1)
                 else:
                     next_target = mean_t.detach().unsqueeze(1)
-
                 next_exog = decoder_input[:, t + 1, self.decoder_input_dim_target_only:]
                 current_step_input = torch.cat([next_target, next_exog], dim=1).unsqueeze(1)
-
         means_norm = torch.stack(means_norm, dim=1)
         stds_norm = torch.sqrt(torch.exp(torch.stack(logvars_norm, dim=1)))
         attention_weights_tensor = torch.stack(attention_weights_list).permute(1, 0, 2)
@@ -126,33 +121,27 @@ class Seq2SeqAttnScheduledLightningModule(BaseLightningModule):
                  scheduled_sampling_params, bidirectional_encoder=False, **kwargs):
         super().__init__()
         self.save_hyperparameters()
-
         encoder = EncoderWithAttention(
             encoder_input_dim, hidden_dim_encoder, num_layers, dropout,
             bidirectional=self.hparams.bidirectional_encoder
         )
-
         input_dim_decoder_step = decoder_input_dim_target_only + decoder_exog_dim
         decoder = DecoderWithAttention(
             input_dim_decoder_step, hidden_dim_decoder, hidden_dim_encoder, num_layers, dropout,
             bidirectional_encoder=self.hparams.bidirectional_encoder
         )
-
         fc_transform_hidden = None
         fc_transform_cell = None
         encoder_hidden_dim_for_transform = hidden_dim_encoder * 2 if self.hparams.bidirectional_encoder else hidden_dim_encoder
         if encoder_hidden_dim_for_transform != hidden_dim_decoder:
             fc_transform_hidden = nn.Linear(encoder_hidden_dim_for_transform, hidden_dim_decoder)
             fc_transform_cell = nn.Linear(encoder_hidden_dim_for_transform, hidden_dim_decoder)
-
         self.model = Seq2SeqAttention(
             encoder, decoder, fc_transform_hidden, fc_transform_cell, out_seq_len, decoder_input_dim_target_only
         )
-
         self.use_scheduled_sampling = scheduled_sampling_params.get('enabled', False)
         if self.use_scheduled_sampling:
             self.teacher_forcing_scheduler = TeacherForcingScheduler(**scheduled_sampling_params)
-
         self.val_attention_weights_last_batch = None
         self.test_attention_weights = []
 
@@ -167,30 +156,31 @@ class Seq2SeqAttnScheduledLightningModule(BaseLightningModule):
     def predict_step(self, batch):
         encoder_input = batch["encoder_input"]
         decoder_input = batch["decoder_input"]
-
         teacher_forcing_ratio = 0.0
         if self.training and self.use_scheduled_sampling:
             teacher_forcing_ratio = self.teacher_forcing_scheduler.get_ratio(self.current_epoch)
-        elif self.training:  # Teacher forcing total se SS estiver desabilitado
+        elif self.training:
             teacher_forcing_ratio = 1.0
-
         target_normalized = batch["target_normalized"] if self.training else None
-
         means_norm, stds_norm, attention_weights = self.model(
             encoder_input,
             decoder_input,
             target_normalized,
             teacher_forcing_ratio
         )
-
-        # Verifica se trainer existe antes de acessá-lo (importante para testes unitários)
-        if hasattr(self, '_trainer') and self._trainer is not None:
-            if self.trainer.validating:
-                self.val_attention_weights_last_batch = attention_weights.detach().cpu()
-            elif self.trainer.testing:
-                for i in range(attention_weights.shape[0]):
-                    self.test_attention_weights.append(attention_weights[i].detach().cpu())
-
+        try:
+            # This block will only run if the model is attached to a Trainer.
+            # It will raise a RuntimeError otherwise, which is caught below.
+            if self.trainer:
+                if self.trainer.validating:
+                    self.val_attention_weights_last_batch = attention_weights.detach().cpu()
+                elif self.trainer.testing:
+                    for i in range(attention_weights.shape[0]):
+                        self.test_attention_weights.append(attention_weights[i].detach().cpu())
+        except RuntimeError:
+            # This handles the case where predict_step is called outside of a Trainer
+            # context, such as in a unit test.
+            pass
         return means_norm, stds_norm
 
     def on_test_start(self):
@@ -211,9 +201,7 @@ class Seq2SeqAttnScheduledLightningModule(BaseLightningModule):
                 ax.set_xlabel("Encoder Timesteps (Input History)")
                 ax.set_ylabel("Decoder Timesteps (Output Forecast)")
                 ax.set_title(f"Attention Weights - Val Epoch {self.current_epoch}")
-
                 run_id = self.logger.run_id
-                # CORREÇÃO: Nome do arquivo agora inclui a época para evitar sobrescrita
                 artifact_filename = f"plots/validation_attention_epoch_{self.current_epoch:03d}.png"
                 self.logger.experiment.log_figure(run_id, fig, artifact_filename)
                 plt.close(fig)
