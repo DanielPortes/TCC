@@ -18,23 +18,13 @@ from prefect.artifacts import create_markdown_artifact
 import base64
 from mlflow.tracking import MlflowClient
 import tempfile
-
-
-# Imports adicionados para a correção
 from prefect.settings import PREFECT_HOME
-
-# Imports para a refatoração de cache
 from prefect.cache_policies import INPUTS, TASK_SOURCE
 from prefect.transactions import IsolationLevel
 from prefect.locking.filesystem import FileSystemLockManager
 
-# --- CORREÇÃO APLICADA AQUI ---
-# Caminho para os arquivos de lock
 locks_dir = PREFECT_HOME.value() / "locks"
 os.makedirs(locks_dir, exist_ok=True)
-
-# Política de cache moderna, declarativa e robusta
-# O argumento obrigatório 'lock_files_directory' foi adicionado.
 robust_cache_policy = (INPUTS + TASK_SOURCE).configure(
     isolation_level=IsolationLevel.SERIALIZABLE,
     lock_manager=FileSystemLockManager(lock_files_directory=locks_dir),
@@ -46,6 +36,7 @@ def _stable_dict_to_str(d: Dict[str, Any]) -> str:
         raise TypeError(f"Input must be a dict, but got {type(d)}")
     return json.dumps(d, sort_keys=True)
 
+
 def _get_file_hash(file_path: str) -> str:
     sha256_hash = hashlib.sha256()
     try:
@@ -55,6 +46,7 @@ def _get_file_hash(file_path: str) -> str:
         return sha256_hash.hexdigest()
     except FileNotFoundError:
         return "file_not_found"
+
 
 @task(name="Get Data Config Hash")
 def get_data_config_hash_task(config: Dict[str, Any], data_path: str) -> str:
@@ -68,23 +60,16 @@ def get_data_config_hash_task(config: Dict[str, Any], data_path: str) -> str:
     logger.info(f"Gerado hash combinado para dados e configuração: {config_hash}")
     return config_hash
 
+
 @task(name="Impute Data", cache_policy=robust_cache_policy, persist_result=True)
 def impute_data_task(
         consolidated_data_path: str,
         cfg_imputation: DictConfig,
         cfg_data_source: DictConfig,
 ) -> pd.DataFrame:
-    """
-    Aplica imputação de dados faltantes respeitando ordem temporal.
-
-    IMPORTANTE: Para séries temporais, métodos que usam informação global (KNN, RF, Iterative)
-    podem causar data leakage se aplicados antes do split temporal. Esta implementação
-    usa apenas informação PASSADA para métodos temporais.
-    """
     logger = get_run_logger()
     method = cfg_imputation.name
     logger.info(f"Aplicando método de imputação: {method}")
-
     if method == "saits":
         logger.info("SAITS selecionado. Carregando dataset pré-imputado.")
         imputed_path = os.path.join(cfg_data_source.data_root, cfg_data_source.imputed_csv_name)
@@ -96,49 +81,43 @@ def impute_data_task(
         df_wide = pd.read_csv(imputed_path, index_col=0, parse_dates=True)
     else:
         df_wide = pd.read_csv(consolidated_data_path, index_col=0, parse_dates=True)
-
-        # Métodos temporalmente seguros (usam apenas informação local/passada)
         if method == "linear":
             df_wide = df_wide.interpolate(method='linear', limit_direction='forward')
             logger.info("Imputação com interpolação linear (forward) concluída.")
-
         elif method == "ffill":
             df_wide = df_wide.fillna(method='ffill').fillna(method='bfill')
             logger.info("Imputação com forward fill concluída.")
-
-        elif method == "median":
-            # Calcula mediana por coluna, mas é global (aceita para simplificação)
-            df_wide = df_wide.fillna(df_wide.median())
-            logger.info("Imputação com mediana concluída.")
-
-        elif method == "mean":
-            # Calcula média por coluna - AVISO: usa informação global
-            logger.warning("AVISO: Método 'mean' usa estatísticas globais. Para séries temporais, "
-                          "considere usar 'linear', 'ffill' ou 'median'.")
-            df_wide = df_wide.fillna(df_wide.mean())
-            logger.info("Imputação com a média concluída.")
-
-        # Métodos com POTENCIAL DATA LEAKAGE (usam informação de todo o dataset)
+        elif method == "median" or method == "mean":
+            logger.info(f"Iniciando imputação com '{method}' (temporalmente segura)...")
+            n_total = len(df_wide)
+            n_train = int(n_total * 0.7)
+            df_train_part = df_wide.iloc[:n_train]
+            if method == "median":
+                fill_values = df_train_part.median()
+                logger.info("Valores de preenchimento (mediana) calculados usando os primeiros 70% dos dados.")
+            else:  # mean
+                fill_values = df_train_part.mean()
+                logger.info("Valores de preenchimento (média) calculados usando os primeiros 70% dos dados.")
+            df_wide = df_wide.fillna(fill_values)
+            logger.info(f"Imputação com '{method}' (temporalmente segura) concluída.")
         elif method == "knn":
             logger.warning("⚠️ AVISO CRÍTICO: KNN imputation usa informação de TODOS os vizinhos "
-                          "no dataset, incluindo dados futuros. Isso pode causar data leakage em "
-                          "avaliação de séries temporais. Considere usar 'linear' ou 'ffill'.")
+                           "no dataset, incluindo dados futuros. Isso pode causar data leakage em "
+                           "avaliação de séries temporais. Considere usar 'linear' ou 'ffill'.")
             imputer = KNNImputer(**cfg_imputation.params)
             df_imputed_values = imputer.fit_transform(df_wide)
             df_wide = pd.DataFrame(df_imputed_values, index=df_wide.index, columns=df_wide.columns)
             logger.info("Imputação com KNN concluída.")
-
         elif method == "iterative":
             logger.warning("⚠️ AVISO CRÍTICO: Iterative imputation usa informação de TODAS as "
-                          "observações no dataset. Isso pode causar data leakage em séries temporais.")
+                           "observações no dataset. Isso pode causar data leakage em séries temporais.")
             imputer = IterativeImputer(**cfg_imputation.params)
             df_imputed_values = imputer.fit_transform(df_wide)
             df_wide = pd.DataFrame(df_imputed_values, index=df_wide.index, columns=df_wide.columns)
             logger.info("Imputação com IterativeImputer (MICE) concluída.")
-
         elif method == "rf":
             logger.warning("⚠️ AVISO CRÍTICO: Random Forest imputation usa informação de TODAS as "
-                          "observações no dataset. Isso pode causar data leakage em séries temporais.")
+                           "observações no dataset. Isso pode causar data leakage em séries temporais.")
             logger.info("Iniciando imputação com IterativeImputer e RandomForestRegressor. Isso pode levar tempo...")
             rf_estimator = RandomForestRegressor(
                 n_estimators=cfg_imputation.params.estimator.n_estimators,
@@ -154,12 +133,9 @@ def impute_data_task(
             df_imputed_values = imputer.fit_transform(df_wide)
             df_wide = pd.DataFrame(df_imputed_values, index=df_wide.index, columns=df_wide.columns)
             logger.info("Imputação com Random Forest concluída.")
-
         else:
             raise ValueError(f"Método de imputação '{method}' não suportado. "
-                           f"Opções: 'linear', 'ffill', 'median', 'mean', 'knn', 'iterative', 'rf', 'saits'")
-
-    # Converte de wide para long format
+                             f"Opções: 'linear', 'ffill', 'median', 'mean', 'knn', 'iterative', 'rf', 'saits'")
     stubnames = list(cfg_data_source.use_cols)
     stubnames.remove('Data e Hora')
     df_long = pd.wide_to_long(
@@ -170,8 +146,6 @@ def impute_data_task(
         sep="_",
         suffix='\\w+'
     ).reset_index()
-
-    # Filtra por período
     df_filtered = filter_dataframe_by_period(
         df=df_long,
         start_date=cfg_data_source.start_date,
@@ -179,6 +153,7 @@ def impute_data_task(
         exclude_covid=cfg_data_source.exclude_covid_period
     )
     return df_filtered.reset_index(drop=True)
+
 
 @task(name="Create Features", cache_policy=robust_cache_policy, persist_result=True)
 def create_features_task(df: pd.DataFrame, cfg_features: DictConfig, cfg_data_source: DictConfig) -> pd.DataFrame:
@@ -200,6 +175,7 @@ def create_features_task(df: pd.DataFrame, cfg_features: DictConfig, cfg_data_so
     logger.info(f"Criação de features concluída. Shape final do dataset: {df_final.shape}")
     return df_final
 
+
 @task(
     name="Save Processed Dataset",
     cache_key_fn=lambda context, params: params["config_hash"],
@@ -216,6 +192,7 @@ def save_processed_dataset_task(df: pd.DataFrame, config_hash: str) -> str:
     logger.info(f"Dataset processado salvo em: {file_path}")
     return file_path
 
+
 def _get_image_artifact_as_base64(run_id: str, artifact_path: str) -> str:
     client = MlflowClient()
     with tempfile.TemporaryDirectory() as tmpdir:
@@ -226,6 +203,8 @@ def _get_image_artifact_as_base64(run_id: str, artifact_path: str) -> str:
             return f"data:image/png;base64,{encoded_string}"
         except Exception:
             return None
+
+
 @task(name="Create Consolidated Report")
 def create_consolidated_report_task(experiment_name: str) -> str:
     logger = get_run_logger()
