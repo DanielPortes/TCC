@@ -78,8 +78,8 @@ apply-deployments:
 	@$(PREFECT) work-pool inspect $(POOL_NAME) >/dev/null 2>&1 || \
 		$(PREFECT) work-pool create $(POOL_NAME) --type process >/dev/null
 	@echo "--> Aplicando deployments do prefect.yaml..."
-	@# CORREÇÃO: Removida a flag --non-interactive, que não existe no Prefect 3.
-	@$(PREFECT) deploy --all --pool $(POOL_NAME)
+	@# CORREÇÃO: Usando 'yes n' para responder automaticamente 'n' às perguntas sobre schedules
+	@yes n 2>/dev/null | $(PREFECT) deploy --all --pool $(POOL_NAME) || true
 
 .PHONY: start-worker
 start-worker: apply-deployments
@@ -98,83 +98,82 @@ run-experiment:
 	@echo "--> Disparando o Experimento COMPLETO para o worker..."
 	@$(PREFECT) deployment run "$(FLOW_NAME)/main-experiment-flow"
 
-# Atalhos para os quick runs definidos nos arquivos de configuração
+
+# ==== EXECUÇÕES RÁPIDAS POR MODELO (para depuração) ========================
 .PHONY: quick-run-lstm-direct
 quick-run-lstm-direct:
-	@echo "--> Disparando teste rápido para lstm_direct..."
-	@$(PREFECT) deployment run "$(FLOW_NAME)/run-single-config" --param config_name="quick_run_lstm_direct"
+	@echo "--> Disparando Quick Run para LSTM Direct..."
+	@$(PREFECT) deployment run "$(FLOW_NAME)/run-single-config" --param config_name=quick_run_lstm_direct
 
 .PHONY: quick-run-lstm-recursive
 quick-run-lstm-recursive:
-	@echo "--> Disparando teste rápido para lstm_recursive..."
-	@$(PREFECT) deployment run "$(FLOW_NAME)/run-single-config" --param config_name="quick_run_lstm_recursive"
+	@echo "--> Disparando Quick Run para LSTM Recursive..."
+	@$(PREFECT) deployment run "$(FLOW_NAME)/run-single-config" --param config_name=quick_run_lstm_recursive
 
 .PHONY: quick-run-seq2seq-basic
 quick-run-seq2seq-basic:
-	@echo "--> Disparando teste rápido para seq2seq_basic..."
-	@$(PREFECT) deployment run "$(FLOW_NAME)/run-single-config" --param config_name="quick_run_seq2seq_basic"
+	@echo "--> Disparando Quick Run para Seq2Seq Basic..."
+	@$(PREFECT) deployment run "$(FLOW_NAME)/run-single-config" --param config_name=quick_run_seq2seq_basic
 
 .PHONY: quick-run-seq2seq-attention
 quick-run-seq2seq-attention:
-	@echo "--> Disparando teste rápido para seq2seq_attention..."
-	@$(PREFECT) deployment run "$(FLOW_NAME)/run-single-config" --param config_name="quick_run_seq2seq_attention"
+	@echo "--> Disparando Quick Run para Seq2Seq Attention..."
+	@$(PREFECT) deployment run "$(FLOW_NAME)/run-single-config" --param config_name=quick_run_seq2seq_attention
 
 .PHONY: quick-run-seq2seq-attention-residual
 quick-run-seq2seq-attention-residual:
-	@echo "--> Disparando teste rápido para seq2seq_attention_residual..."
-	@$(PREFECT) deployment run "$(FLOW_NAME)/run-single-config" --param config_name="quick_run_seq2seq_attention_residual"
+	@echo "--> Disparando Quick Run para Seq2Seq Attention + Residual..."
+	@$(PREFECT) deployment run "$(FLOW_NAME)/run-single-config" --param config_name=quick_run_seq2seq_attention_residual
 
 
 # ==== CAMPANHAS COMPLETAS POR MODELO (64 experimentos cada) =================
 .PHONY: run-campaign-lstm-direct
 run-campaign-lstm-direct:
-	@echo "--> Disparando campanha completa para LSTM Direct (64 experimentos)..."
-	@$(PREFECT) deployment run "$(FLOW_NAME)/run-single-config" --param config_name="campaigns/campaign_lstm_direct"
+	@echo "--> Disparando campanha COMPLETA para LSTM Direct (64 experimentos)..."
+	@$(PREFECT) deployment run "$(FLOW_NAME)/run-single-config" --param config_name=campaign_lstm_direct
 
 .PHONY: run-campaign-lstm-recursive
 run-campaign-lstm-recursive:
-	@echo "--> Disparando campanha completa para LSTM Recursive (64 experimentos)..."
-	@$(PREFECT) deployment run "$(FLOW_NAME)/run-single-config" --param config_name="campaigns/campaign_lstm_recursive"
+	@echo "--> Disparando campanha COMPLETA para LSTM Recursive (64 experimentos)..."
+	@$(PREFECT) deployment run "$(FLOW_NAME)/run-single-config" --param config_name=campaign_lstm_recursive
 
 .PHONY: run-campaign-seq2seq-basic
 run-campaign-seq2seq-basic:
-	@echo "--> Disparando campanha completa para Seq2Seq Basic (64 experimentos)..."
-	@$(PREFECT) deployment run "$(FLOW_NAME)/run-single-config" --param config_name="campaigns/campaign_seq2seq_basic"
+	@echo "--> Disparando campanha COMPLETA para Seq2Seq Basic (64 experimentos)..."
+	@$(PREFECT) deployment run "$(FLOW_NAME)/run-single-config" --param config_name=campaign_seq2seq_basic
 
 .PHONY: run-campaign-seq2seq-attention
 run-campaign-seq2seq-attention:
-	@echo "--> Disparando campanha completa para Seq2Seq Attention (64 experimentos)..."
-	@$(PREFECT) deployment run "$(FLOW_NAME)/run-single-config" --param config_name="campaigns/campaign_seq2seq_attention"
+	@echo "--> Disparando campanha COMPLETA para Seq2Seq Attention (64 experimentos)..."
+	@$(PREFECT) deployment run "$(FLOW_NAME)/run-single-config" --param config_name=campaign_seq2seq_attention
 
 .PHONY: run-campaign-seq2seq-attention-no-ss
 run-campaign-seq2seq-attention-no-ss:
-	@echo "--> Disparando campanha completa para Seq2Seq Attention No SS (64 experimentos)..."
-	@$(PREFECT) deployment run "$(FLOW_NAME)/run-single-config" --param config_name="campaigns/campaign_seq2seq_attention_no_ss"
+	@echo "--> Disparando campanha COMPLETA para Seq2Seq Attention (sem SS) (64 experimentos)..."
+	@$(PREFECT) deployment run "$(FLOW_NAME)/run-single-config" --param config_name=campaign_seq2seq_attention_no_ss
 
 .PHONY: run-campaign-seq2seq-attention-bilstm
 run-campaign-seq2seq-attention-bilstm:
-	@echo "--> Disparando campanha completa para Seq2Seq Attention BiLSTM (64 experimentos)..."
-	@$(PREFECT) deployment run "$(FLOW_NAME)/run-single-config" --param config_name="campaigns/campaign_seq2seq_attention_bilstm"
+	@echo "--> Disparando campanha COMPLETA para Seq2Seq Attention + BiLSTM (64 experimentos)..."
+	@$(PREFECT) deployment run "$(FLOW_NAME)/run-single-config" --param config_name=campaign_seq2seq_attention_bilstm
 
 .PHONY: run-campaign-seq2seq-attention-residual
 run-campaign-seq2seq-attention-residual:
-	@echo "--> Disparando campanha completa para Seq2Seq Attention Residual (64 experimentos)..."
-	@$(PREFECT) deployment run "$(FLOW_NAME)/run-single-config" --param config_name="campaigns/campaign_seq2seq_attention_residual"
+	@echo "--> Disparando campanha COMPLETA para Seq2Seq Attention + Residual (64 experimentos)..."
+	@$(PREFECT) deployment run "$(FLOW_NAME)/run-single-config" --param config_name=campaign_seq2seq_attention_residual
 
 
-# ==== UTILITÁRIOS E LIMPEZA ==================================================
+# ==== UTILITÁRIOS ===========================================================
 .PHONY: status
 status:
-	@echo "== Deployments =="
-	@$(PREFECT) deployment ls || true
+	@echo "--> Status dos deployments e work pools do Prefect:"
+	@$(PREFECT) deployment ls
 	@echo ""
-	@echo "== Work Pools =="
-	@$(PREFECT) work-pool ls || true
+	@$(PREFECT) work-pool ls
 
 .PHONY: clean
-clean: stop-services
+clean:
 	@echo "--> Removendo arquivos temporários..."
-	@rm -rf .pids .logs
-	@find . -type d -name "__pycache__" -exec rm -r {} +
-	@find . -type d -name ".pytest_cache" -exec rm -r {} +
-	@echo "    Limpeza concluída."
+	@rm -rf .pids .logs __pycache__ .pytest_cache
+	@find . -type d -name "__pycache__" -exec rm -rf {} + 2>/dev/null || true
+	@echo "    Concluído."
