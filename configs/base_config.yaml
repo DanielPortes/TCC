@@ -6,10 +6,11 @@ defaults:
   - model: seq2seq_attention
   - experiment: seq_len_12h
   - period: full_period_no_covid
-  - override hydra/job_logging: default
-  - override hydra/hydra_logging: default
+  # Removendo os overrides de hydra que causam problema
+
 normalization:
   strategy: "station_train_only"
+
 training:
   batch_size_train: 96
   batch_size_val: 256
@@ -26,11 +27,14 @@ training:
   scheduler:
     enabled: true
     warmup_epochs: 5
+
 optimization:
-  n_trials: 30  # Aumentado de 7 para 30 (mínimo recomendado para busca adequada)
+  n_trials: 30
   max_epochs: 50
   timeout_seconds: null
+
 mlflow:
   experiment_name: "TCC_PM25_Default_Experiment"
   tcc_suite_run_name: "TCC_Ablation_Study_Full"
+
 seed: 42
