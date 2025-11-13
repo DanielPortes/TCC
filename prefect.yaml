@@ -1,5 +1,3 @@
-# prefect.yaml
-
 version: 3
 name: tcc
 prefect-version: "3.*"
@@ -10,9 +8,10 @@ deployments:
     work_pool:
       name: process-pool-local
     parameters:
-      # CORREÇÃO: O nome do arquivo principal da campanha é 'config'
       config_name: "config"
-    pull: []
+    pull:
+      - prefect.deployments.steps.set_working_directory:
+          directory: "{{ $PREFECT_HOME }}"
     schedule: null
 
   - name: dry-run-flow
@@ -21,7 +20,9 @@ deployments:
       name: process-pool-local
     parameters:
       config_name: "dry_run_config"
-    pull: []
+    pull:
+      - prefect.deployments.steps.set_working_directory:
+          directory: "{{ $PREFECT_HOME }}"
     schedule: null
 
   - name: run-single-config
@@ -30,5 +31,7 @@ deployments:
       name: process-pool-local
     parameters:
       config_name: "quick_run_lstm_direct"
-    pull: []
+    pull:
+      - prefect.deployments.steps.set_working_directory:
+          directory: "{{ $PREFECT_HOME }}"
     schedule: null
