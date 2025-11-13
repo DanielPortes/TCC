@@ -1,8 +1,8 @@
 defaults:
   - _self_
   - data_source: default_source
-  - override hydra/job_logging: default
-  - override hydra/hydra_logging: default
+  # Removendo overrides de hydra que causam problema
+
 pipeline:
   imputation_methods:
     - mean
@@ -16,6 +16,7 @@ pipeline:
     - seq_len_6h
   periods:
     - pre_covid_only
+
 data_source:
   data_root: "data/"
   raw_files:
@@ -32,10 +33,12 @@ data_source:
   start_date: "2019-01-01"
   end_date: "2019-03-31"
   exclude_covid_period: False
+
 imputation:
   name: "knn"
   params:
     n_neighbors: 2
+
 training:
   batch_size_train: 128
   batch_size_val: 256
@@ -47,10 +50,13 @@ training:
   scheduler:
     enabled: true
     warmup_epochs: 1
+
 optimization:
   n_trials: 1
   max_epochs: 2
   timeout_seconds: null
+
 mlflow:
   experiment_name: "TCC_PM25_DryRun_Test_v4"
+
 seed: 42

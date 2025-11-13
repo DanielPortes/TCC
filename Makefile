@@ -8,6 +8,9 @@ PREFECT := $(VENV)/bin/prefect
 export PREFECT_API_URL := http://127.0.0.1:4200/api
 export MLFLOW_TRACKING_URI := http://127.0.0.1:5000
 
+# Define PREFECT_HOME como o diretório atual
+export PREFECT_HOME := $(shell pwd)
+
 # Nome do Work Pool definido no prefect.yaml
 POOL_NAME := process-pool-local
 
@@ -78,12 +81,14 @@ apply-deployments:
 	@$(PREFECT) work-pool inspect $(POOL_NAME) >/dev/null 2>&1 || \
 		$(PREFECT) work-pool create $(POOL_NAME) --type process >/dev/null
 	@echo "--> Aplicando deployments do prefect.yaml..."
+	@echo "--> PREFECT_HOME está definido como: $(PREFECT_HOME)"
 	@# CORREÇÃO: Usando 'yes n' para responder automaticamente 'n' às perguntas sobre schedules
 	@yes n 2>/dev/null | $(PREFECT) deploy --all --pool $(POOL_NAME) || true
 
 .PHONY: start-worker
 start-worker: apply-deployments
 	@echo "--> Iniciando worker no pool '$(POOL_NAME)'. Deixe este terminal aberto."
+	@echo "--> Trabalhando no diretório: $(PREFECT_HOME)"
 	@$(PREFECT) worker start --pool $(POOL_NAME)
 
 
