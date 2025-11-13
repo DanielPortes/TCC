@@ -49,9 +49,8 @@ echo "🚀 Iniciando Passo 1..."
 echo "Config: configs/ablation/step1_find_base.yaml"
 echo ""
 
-python pipelines/flows/main_experiment.py \
-    --config-path ../configs/ablation \
-    --config-name step1_find_base \
+prefect deployment run "Main TCC Experiment Flow/main-experiment-flow" \
+    --param config_name="ablation/step1_find_base" \
     2>&1 | tee "$LOG_FILE"
 
 EXIT_CODE=${PIPESTATUS[0]}
