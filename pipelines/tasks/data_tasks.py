@@ -1,7 +1,7 @@
 import os
 import hashlib
 import json
-from typing import Dict, Any
+from typing import Dict, Any, List, Tuple
 import pandas as pd
 from prefect import task, get_run_logger
 from omegaconf import DictConfig
@@ -29,6 +29,66 @@ robust_cache_policy = (INPUTS + TASK_SOURCE).configure(
     isolation_level=IsolationLevel.SERIALIZABLE,
     lock_manager=FileSystemLockManager(lock_files_directory=locks_dir),
 )
+
+
+def _parse_wide_columns(columns: List[str]) -> Tuple[List[str], List[Tuple[str, str]]]:
+    """
+    Returns a list of usable column names and their (variable, station) tuples.
+    Columns that do not follow the <variable>_<station> convention are ignored.
+    """
+    parsed = []
+    usable_cols = []
+    for col in columns:
+        if "_" not in col:
+            continue
+        variable, station = col.rsplit("_", 1)
+        if not variable:
+            continue
+        usable_cols.append(col)
+        parsed.append((variable, station))
+    return usable_cols, parsed
+
+
+def _wide_to_station_long(df_wide: pd.DataFrame, logger) -> pd.DataFrame:
+    """
+    Converts a pivoted wide dataframe (columns formatted as '<variavel>_<estacao>')
+    back to a long format with explicit 'Estacao' column.
+    """
+    df_reset = df_wide.reset_index()
+    if "Data e Hora" not in df_reset.columns:
+        df_reset = df_reset.rename(columns={'index': 'Data e Hora'})
+    df_reset["Data e Hora"] = pd.to_datetime(df_reset["Data e Hora"])
+
+    value_cols = [col for col in df_reset.columns if col != "Data e Hora"]
+    usable_cols, parsed = _parse_wide_columns(value_cols)
+    if not parsed:
+        raise ValueError(
+            "Nenhuma coluna no formato '<variavel>_<estacao>' foi encontrada no dataset consolidado."
+        )
+    if len(usable_cols) != len(value_cols):
+        skipped = sorted(set(value_cols) - set(usable_cols))
+        if skipped:
+            logger.warning(
+                "Algumas colunas foram ignoradas por não seguirem o padrão '<variavel>_<estacao>': %s",
+                skipped
+            )
+
+    multi_cols = pd.MultiIndex.from_tuples(parsed, names=["Variavel", "Estacao"])
+    df_values = df_reset[usable_cols].copy()
+    df_values.columns = multi_cols
+    df_values.index = df_reset["Data e Hora"]
+    df_values.index.name = "Data e Hora"
+
+    df_long = (
+        df_values
+        .stack(level="Estacao", future_stack=True)
+        .reset_index()
+    )
+    df_long.columns.name = None
+    df_long = df_long.sort_values(["Data e Hora", "Estacao"]).drop_duplicates(
+        subset=["Data e Hora", "Estacao"], keep="last"
+    )
+    return df_long
 
 
 def _stable_dict_to_str(d: Dict[str, Any]) -> str:
@@ -136,16 +196,7 @@ def impute_data_task(
         else:
             raise ValueError(f"Método de imputação '{method}' não suportado. "
                              f"Opções: 'linear', 'ffill', 'median', 'mean', 'knn', 'iterative', 'rf', 'saits'")
-    stubnames = list(cfg_data_source.use_cols)
-    stubnames.remove('Data e Hora')
-    df_long = pd.wide_to_long(
-        df_wide.reset_index().rename(columns={'index': 'Data e Hora'}),
-        stubnames=stubnames,
-        i="Data e Hora",
-        j="Estacao",
-        sep="_",
-        suffix='\\w+'
-    ).reset_index()
+    df_long = _wide_to_station_long(df_wide, logger)
     df_filtered = filter_dataframe_by_period(
         df=df_long,
         start_date=cfg_data_source.start_date,

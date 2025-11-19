@@ -1,5 +1,6 @@
 # File: configs/quick_run_seq2seq_basic.yaml
 defaults:
+  - base_config
   - _self_
   - override hydra/job_logging: default
   - override hydra/hydra_logging: default
