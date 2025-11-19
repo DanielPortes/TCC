@@ -1,26 +1,26 @@
 defaults:
   - _self_
-  - data_source
+  - data_source: default_source
   - imputation: linear
   - feature_set: fs_lag
   - model: seq2seq_attention
   - experiment: seq_len_12h
   - period: full_period_no_covid
-  # Removendo os overrides de hydra que causam problema
 
 normalization:
   strategy: "station_train_only"
 
 training:
-  batch_size_train: 96
+  batch_size_train: 128 # Aumentei para aproveitar a 3070, LSTM é leve
   batch_size_val: 256
   batch_size_test: 256
   max_epochs_final: 100
   patience_final: 10
   n_splits_validation: 3
-  num_workers: 8
-  precision: "16-mixed"
-  accumulate_grad_batches: 2
+  # CRÍTICO PARA WSL: 0 para evitar travar, 2 se quiser arriscar velocidade
+  num_workers: 0
+  precision: "16-mixed" # Ótimo para RTX 3070
+  accumulate_grad_batches: 1 # 1 é suficiente com batch 128
   gradient_clip_val: 1.0
   deterministic: true
   pin_memory: true
@@ -29,8 +29,8 @@ training:
     warmup_epochs: 5
 
 optimization:
-  n_trials: 30
-  max_epochs: 50
+  n_trials: 20
+  max_epochs: 30
   timeout_seconds: null
 
 mlflow:

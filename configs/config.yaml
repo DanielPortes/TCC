@@ -9,10 +9,10 @@ pipeline:
   # mean: usa estatísticas globais (aceitável, mas não ideal)
   # knn, rf: REMOVIDOS devido a data leakage (usam informação futura)
   imputation_methods:
-    - linear   # Interpolação linear (forward) - RECOMENDADO
-    - ffill    # Forward fill - RECOMENDADO
-    - median   # Mediana global - aceitável
-    - mean     # Média global - aceitável (baseline)
+    - linear
+    - ffill
+    - pchip
+    - akima
 
   feature_sets:
     - fs_base_meteo  # Apenas features meteorológicas

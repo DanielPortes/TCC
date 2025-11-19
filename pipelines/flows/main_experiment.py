@@ -3,19 +3,38 @@ import mlflow
 from pathlib import Path
 from copy import deepcopy
 from omegaconf import DictConfig, OmegaConf
-from prefect import flow, task, get_run_logger, serve
-from prefect.futures import wait
+from prefect import flow, task, get_run_logger
 from pipelines.flows.data_preparation import data_preparation_flow
 from pipelines.flows.model_training import model_training_flow
 from pipelines.flows.baseline_flow import baseline_flow
 from pipelines.tasks.data_tasks import create_consolidated_report_task
 import subprocess
 from hydra import compose, initialize_config_dir
+from hydra.core.global_hydra import GlobalHydra
 from hydra.errors import MissingConfigException
-
 import os
+import sys
+
+# Configuração determinística para reprodutibilidade (importante pro TCC)
 os.environ["CUBLAS_WORKSPACE_CONFIG"] = ":4096:8"
 
+# --- FIX: Resolução Robusta de Caminhos ---
+# Tenta pegar do ENV (definido no prefect.yaml), senão calcula relativo
+env_root = os.getenv("PROJECT_ROOT")
+if env_root:
+    BASE_DIR = Path(env_root)
+else:
+    # Fallback seguro: resolve o arquivo e sobe 2 níveis (pipelines/flows/ -> root)
+    BASE_DIR = Path(__file__).resolve().parents[2]
+
+CONFIGS_DIR = BASE_DIR / "configs"
+
+# Garante que o root está no path para imports funcionarem
+if str(BASE_DIR) not in sys.path:
+    sys.path.append(str(BASE_DIR))
+
+
+# ------------------------------------------
 
 def _flatten_dict(d, parent_key='', sep='.'):
     items = []
@@ -31,245 +50,201 @@ def _flatten_dict(d, parent_key='', sep='.'):
 def set_or_create_mlflow_experiment(experiment_name: str):
     try:
         mlflow.set_experiment(experiment_name)
-    except mlflow.exceptions.MlflowException as e:
-        if "a deleted experiment" in str(e):
-            logger = get_run_logger()
-            logger.warning(f"Experimento '{experiment_name}' foi deletado. Tentando restaurar ou recriar.")
-            client = mlflow.tracking.MlflowClient()
-            try:
-                experiment = client.get_experiment_by_name(experiment_name)
-                if experiment and experiment.lifecycle_stage == 'deleted':
-                    client.restore_experiment(experiment.experiment_id)
-                    logger.info(f"Experimento '{experiment_name}' restaurado com sucesso.")
-                    mlflow.set_experiment(experiment_name)
-                else:
-                    raise e
-            except Exception as restore_e:
-                logger.error(
-                    f"Falha ao restaurar o experimento. Erro: {restore_e}. Será necessário limpar a pasta 'mlruns' manualmente.")
-                raise
-        else:
-            raise e
+    except Exception:
+        try:
+            mlflow.create_experiment(experiment_name)
+            mlflow.set_experiment(experiment_name)
+        except Exception as e:
+            print(f"Warning: Could not create/set experiment {experiment_name}: {e}")
 
 
-@task(name="Run Single Experiment", log_prints=True, retries=1, retry_delay_seconds=10)
-def run_single_experiment_task(cfg_full: DictConfig):
+@task(name="Run Single Experiment", log_prints=True, retries=0)
+def run_single_experiment_task(cfg_full_dict: dict):
     logger = get_run_logger()
 
+    # Reconstruindo Config object
+    cfg_full = OmegaConf.create(cfg_full_dict)
     OmegaConf.set_struct(cfg_full, False)
 
+    # Criar tag única para o run
     run_name_tag = (
         f"{cfg_full.model.name}_{cfg_full.imputation.name}_"
         f"{cfg_full.feature_set.name}_{cfg_full.experiment.name}_{cfg_full.period.name}"
     )
-
     OmegaConf.update(cfg_full, "run_name_tag", run_name_tag)
 
-    logger.info(f"Iniciando campanha de experimento para a configuração: {run_name_tag}")
+    logger.info(f"🚀 Iniciando Run: {run_name_tag}")
+
+    # Setup MLflow
+    set_or_create_mlflow_experiment(cfg_full.mlflow.experiment_name)
+
     with mlflow.start_run(run_name=run_name_tag) as parent_run:
         parent_run_id = parent_run.info.run_id
-        logger.info(f"Criado Parent Run no MLflow: {run_name_tag} (ID: {parent_run_id})")
+
+        # Log Git Commit (Rastreabilidade de TCC)
         try:
             git_commit = subprocess.check_output(['git', 'rev-parse', '--short', 'HEAD']).strip().decode('utf-8')
             mlflow.set_tag("git_commit", git_commit)
-        except Exception:
+        except:
             mlflow.set_tag("git_commit", "unknown")
-        is_dry_run = "DryRun" in cfg_full.mlflow.experiment_name
+
+        # Log Parameters (Flattened para facilitar busca no UI)
         params_to_log = {
             "model": OmegaConf.to_container(cfg_full.model, resolve=True),
             "imputation": OmegaConf.to_container(cfg_full.imputation, resolve=True),
-            "feature_set": OmegaConf.to_container(cfg_full.feature_set, resolve=True),
             "experiment": OmegaConf.to_container(cfg_full.experiment, resolve=True),
             "period": OmegaConf.to_container(cfg_full.period, resolve=True),
         }
         mlflow.log_params(_flatten_dict(params_to_log))
-        logger.info("Parâmetros da configuração registrados no MLflow.")
-        mlflow.set_tag("dry_run", is_dry_run)
-        mlflow.set_tag("run_type", "Parent Experiment")
-        config_content = OmegaConf.to_yaml(cfg_full)
-        mlflow.log_text(config_content, "full_config.yaml")
+
+        # --- PIPELINE EXECUTION ---
+        # 1. Data Prep
         dataset_path = data_preparation_flow(cfg_full=cfg_full)
-        logger.info("--> Disparando fluxos de treinamento (Deep Learning e Baseline)...")
+
+        # 2. Deep Learning Model
         model_metrics = model_training_flow(
-            dataset_path=dataset_path, cfg_full=cfg_full, parent_run_id=parent_run_id
+            dataset_path=dataset_path,
+            cfg_full=cfg_full,
+            parent_run_id=parent_run_id
         )
+
+        # 3. XGBoost Baseline
         baseline_metrics = baseline_flow(
             dataset_path=dataset_path,
             cfg_full=cfg_full,
             parent_run_id=parent_run_id
         )
-        logger.info("Fluxos de treinamento concluídos. Processando e logando resultados...")
+
+        # Logging Metrics
         if model_metrics:
             mlflow.log_metrics(model_metrics)
-            logger.info(f"Métricas do modelo de Deep Learning registradas: {model_metrics}")
-        else:
-            logger.warning("O fluxo de treinamento do modelo não retornou métricas.")
+
         if baseline_metrics:
-            metrics_to_log = {f"baseline_{key.replace('test/', '')}": value for key, value in baseline_metrics.items()}
+            # Prefixo para diferenciar do DL
+            metrics_to_log = {f"baseline_{k.replace('test/', '')}": v for k, v in baseline_metrics.items()}
             mlflow.log_metrics(metrics_to_log)
-            logger.info(f"Métricas do Baseline registradas: {metrics_to_log}")
-        else:
-            logger.warning("O fluxo do baseline não retornou métricas.")
-    logger.info(f"Campanha para a configuração '{run_name_tag}' concluída.")
+
+    logger.info(f"✅ Run concluído: {run_name_tag}")
 
 
 @flow(name="Generate Final Report Flow", log_prints=True)
 def generate_final_report_flow(experiment_name: str) -> str:
     logger = get_run_logger()
-    logger.info("Gerando relatório final de TCC com os resultados de todos os experimentos...")
+    logger.info("Gerando relatório final de TCC...")
+    # Tarefa que gera markdown e consolida resultados
     markdown_content = create_consolidated_report_task(experiment_name)
-    logger.info("Relatório final gerado e salvo como um Artefato do Prefect!")
     return markdown_content
 
 
-CONFIGS_DIR = Path(__file__).resolve().parents[2] / "configs"
+def _resolve_config_name(config_name: str) -> str:
+    """Resolve o nome da config, permitindo passar caminho parcial ou completo."""
+    # Se for caminho absoluto ou relativo exato
+    if (CONFIGS_DIR / f"{config_name}.yaml").exists():
+        return config_name
+
+    # Se for apenas o nome do arquivo, busca recursivamente
+    matches = list(CONFIGS_DIR.rglob(f"{config_name}.yaml"))
+    if matches:
+        # Retorna relativo ao CONFIGS_DIR (ex: 'ablation/step1_find_base')
+        return matches[0].relative_to(CONFIGS_DIR).with_suffix("").as_posix()
+
+    raise MissingConfigException(f"Config '{config_name}' não encontrado em {CONFIGS_DIR}")
 
 
-def _resolve_config_name(config_name: str, logger) -> str:
-    """
-    Hydra expects config names relative to the root config directory. We locate the
-    requested YAML anywhere inside `configs/` and return the normalized relative path
-    (without the .yaml suffix) so that includes/overrides keep working.
-    """
-    normalized = config_name.replace("\\", "/")
-    candidate = CONFIGS_DIR / normalized
-    if candidate.suffix != ".yaml":
-        candidate = candidate.with_suffix(".yaml")
-    if candidate.exists():
-        resolved = candidate.relative_to(CONFIGS_DIR).with_suffix("").as_posix()
-        if resolved != normalized.rstrip(".yaml"):
-            logger.info(
-                f"Config '{config_name}' localizado em subdiretório '{resolved}'."
-            )
-        return resolved
+def _get_pipeline_list(pipeline_cfg, key_new, key_old, base_cfg_obj):
+    """Helper para extrair lista de configurações para Ablation Study."""
+    # Prioridade: dimensions > key_new > key_old > base_default
+    if "dimensions" in pipeline_cfg:
+        dims = pipeline_cfg.dimensions
+        if key_new in dims: return dims[key_new]
+        if key_old in dims: return dims[key_old]
 
-    for match in CONFIGS_DIR.rglob(f"{config_name}.yaml"):
-        resolved = match.relative_to(CONFIGS_DIR).with_suffix("").as_posix()
-        logger.info(
-            f"Config '{config_name}' localizado em subdiretório '{resolved}'."
-        )
-        return resolved
+    if key_new in pipeline_cfg: return pipeline_cfg[key_new]
+    if key_old in pipeline_cfg: return pipeline_cfg[key_old]
 
-    raise MissingConfigException(
-        f"Não foi possível localizar o config '{config_name}'. "
-        f"Verifique se o arquivo existe dentro de {CONFIGS_DIR}."
-    )
-
-
-def _unwrap_grouped_config(cfg: DictConfig, config_name: str) -> DictConfig:
-    """
-    When loading configs from subdirectories, Hydra will namespace them using the folder
-    structure (e.g., campaigns/my_cfg -> cfg.campaigns.my_cfg). This helper unwraps that
-    namespace so the rest of the pipeline can continue to expect the flattened schema.
-    """
-    if "/" not in config_name:
-        return cfg
-    parts = config_name.split("/")
-    root_key = parts[0]
-    if root_key not in cfg:
-        return cfg
-    group_cfg = cfg[root_key]
-    if not isinstance(group_cfg, DictConfig):
-        return cfg
-
-    nested_cfg = group_cfg
-    while isinstance(nested_cfg, DictConfig) and "" in nested_cfg:
-        nested_cfg = nested_cfg[""]
-
-    if not isinstance(nested_cfg, DictConfig):
-        return cfg
-
-    extra_keys = [key for key in group_cfg.keys() if key != ""]
-    extras = OmegaConf.masked_copy(group_cfg, extra_keys) if extra_keys else None
-    base_copy = OmegaConf.create(OmegaConf.to_container(nested_cfg, resolve=False))
-    flat_cfg = OmegaConf.merge(base_copy, extras) if extras else base_copy
-
-    if isinstance(flat_cfg, DictConfig) and "" in flat_cfg:
-        OmegaConf.set_struct(flat_cfg, False)
-        del flat_cfg[""]
-        OmegaConf.set_struct(flat_cfg, True)
-
-    return flat_cfg
+    # Fallback: usa o que está definido no base config como lista unitária
+    return [base_cfg_obj.name]
 
 
 @flow(name="Main TCC Experiment Flow", log_prints=True)
 def main_experiment_flow(config_name: str = "config"):
     logger = get_run_logger()
-    resolved_config_name = _resolve_config_name(config_name, logger)
-    logger.info(f"Iniciando fluxo com a configuração: '{resolved_config_name}'")
-    with initialize_config_dir(config_dir=str(CONFIGS_DIR), version_base=None):
-        raw_cfg = compose(config_name=resolved_config_name)
-    base_cfg = _unwrap_grouped_config(raw_cfg, resolved_config_name)
 
-    set_or_create_mlflow_experiment(base_cfg.mlflow.experiment_name)
+    try:
+        resolved_config_name = _resolve_config_name(config_name)
+        logger.info(f"Carregando configuração: '{resolved_config_name}' a partir de {CONFIGS_DIR}")
 
+        # Limpa Hydra para evitar conflitos em re-execuções
+        GlobalHydra.instance().clear()
+
+        with initialize_config_dir(config_dir=str(CONFIGS_DIR), version_base=None):
+            raw_cfg = compose(config_name=resolved_config_name)
+
+    except Exception as e:
+        logger.error(f"Erro crítico ao carregar Hydra: {e}")
+        # Fail fast: se não carregar config, aborta tudo
+        raise e
+
+    base_cfg = raw_cfg
+
+    # Lógica de Ablation / Grid Search
     if "pipeline" in base_cfg and base_cfg.pipeline:
-
-        logger.info("MODO CAMPANHA: Iniciando...")
+        logger.info("📦 MODO CAMPANHA/ABLATION DETECTADO")
         pipeline_cfg = base_cfg.pipeline
+
+        # Extrai dimensões do ablation
+        imputations = _get_pipeline_list(pipeline_cfg, "imputation", "imputation_methods", base_cfg.imputation)
+        features = _get_pipeline_list(pipeline_cfg, "feature_set", "feature_sets", base_cfg.feature_set)
+        models = _get_pipeline_list(pipeline_cfg, "model", "deep_learning_models", base_cfg.model)
+        seq_lens = _get_pipeline_list(pipeline_cfg, "experiment", "seq_lens", base_cfg.experiment)
+        periods = _get_pipeline_list(pipeline_cfg, "period", "periods", base_cfg.period)
+
+        # Produto Cartesiano
         experiment_combinations = list(
-            itertools.product(
-                pipeline_cfg.imputation_methods,
-                pipeline_cfg.feature_sets,
-                pipeline_cfg.deep_learning_models,
-                pipeline_cfg.seq_lens,
-                pipeline_cfg.periods,
-            )
+            itertools.product(imputations, features, models, seq_lens, periods)
         )
-        total_experiments = len(experiment_combinations)
-        logger.info(f"MODO CAMPANHA: {total_experiments} experimentos a serem submetidos.")
+
+        logger.info(f"Preparando {len(experiment_combinations)} configurações de experimento...")
 
         configs_to_run = []
-        for (imputation, features, model, seq_len, period) in experiment_combinations:
-            run_cfg = deepcopy(base_cfg)
-            OmegaConf.set_struct(run_cfg, False)
-            imputation_cfg = OmegaConf.load(f"configs/imputation/{imputation}.yaml")
-            feature_set_cfg = OmegaConf.load(f"configs/feature_set/{features}.yaml")
-            model_cfg = OmegaConf.load(f"configs/model/{model}.yaml")
-            experiment_cfg = OmegaConf.load(f"configs/experiment/{seq_len}.yaml")
-            period_cfg = OmegaConf.load(f"configs/period/{period}.yaml")
-            run_cfg_final = OmegaConf.merge(
-                run_cfg,
-                {"model": model_cfg},
-                {"imputation": imputation_cfg},
-                {"feature_set": feature_set_cfg},
-                {"experiment": experiment_cfg},
-                {"period": period_cfg}
-            )
-            OmegaConf.set_struct(run_cfg_final, True)
-            configs_to_run.append(run_cfg_final)
 
-        if configs_to_run:
-            logger.info(f"Submetendo {len(configs_to_run)} experimento(s) para o work pool...")
-            futures = run_single_experiment_task.map(cfg_full=configs_to_run)
-            wait(futures)
-            logger.info("Todos os experimentos submetidos foram concluídos.")
-        else:
-            logger.warning("Nenhuma combinação de experimento foi gerada.")
+        # Pré-processa todas as configs para não depender do Hydra dentro da Task (Serialização)
+        GlobalHydra.instance().clear()
+        with initialize_config_dir(config_dir=str(CONFIGS_DIR), version_base=None):
+            for (imputation, feat, model, seq_len, period) in experiment_combinations:
+                # Deepcopy para não sujar a base
+                run_cfg = deepcopy(base_cfg)
+                OmegaConf.set_struct(run_cfg, False)  # Permite edição
+
+                # Helper interno
+                def load_yaml_block(path):
+                    return OmegaConf.load(CONFIGS_DIR / path)
+
+                # Montagem dinâmica da config (Composition)
+                run_cfg.imputation = load_yaml_block(f"imputation/{imputation}.yaml")
+                run_cfg.feature_set = load_yaml_block(f"feature_set/{feat}.yaml")
+                run_cfg.model = load_yaml_block(f"model/{model}.yaml")
+                run_cfg.experiment = load_yaml_block(f"experiment/{seq_len}.yaml")
+                run_cfg.period = load_yaml_block(f"period/{period}.yaml")
+
+                OmegaConf.set_struct(run_cfg, True)
+
+                # Converte para dict primitivo para o Prefect conseguir serializar JSON
+                configs_to_run.append(OmegaConf.to_container(run_cfg, resolve=True))
+
+        logger.info(f"Submetendo {len(configs_to_run)} tarefas ao worker.")
+        # Mapeia a task para execução paralela (controlada pelo worker concurrency)
+        run_single_experiment_task.map(cfg_full_dict=configs_to_run)
 
     else:
+        logger.info("🎯 MODO EXECUÇÃO ÚNICA")
+        cfg_dict = OmegaConf.to_container(base_cfg, resolve=True)
+        run_single_experiment_task(cfg_full_dict=cfg_dict)
 
-        logger.info("MODO EXECUÇÃO ÚNICA: Rodando com a configuração especificada.")
-
-        run_single_experiment_task(cfg_full=base_cfg)
-
+    # Ao final de tudo, gera o relatório
     generate_final_report_flow(base_cfg.mlflow.experiment_name)
-    logger.info("Fluxo principal concluído!")
 
 
 if __name__ == "__main__":
-    main_deployment = main_experiment_flow.to_deployment(
-        name="main-experiment-flow",
-        parameters={"config_name": "config"},
-        description="Executa a campanha completa de experimentos de TCC.",
-    )
-    dry_run_deployment = main_experiment_flow.to_deployment(
-        name="dry-run-flow",
-        parameters={"config_name": "dry_run_config"},
-        description="Executa uma versão rápida (dry-run) da campanha de experimentos.",
-    )
-    single_run_deployment = main_experiment_flow.to_deployment(
-        name="run-single-config",
-        description="Executa um único experimento baseado no config_name fornecido.",
-    )
-    serve(main_deployment, dry_run_deployment, single_run_deployment)
+    # Fallback para execução local direta sem Prefect agent (debug)
+    main_experiment_flow(config_name="dry_run_config")

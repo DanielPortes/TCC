@@ -17,3 +17,6 @@ use_cols:
   - 'Dióxido de Enxofre'
   - 'Dióxido de Nitrogênio'
 target_col: "PM2.5"
+start_date: "2016-01-01"
+end_date: "2021-12-31"
+exclude_covid_period: False

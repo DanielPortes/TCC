@@ -1,7 +1,0 @@
-# configs/imputation/saits.yaml
-name: "saits"
-
-# Este método é um caso especial.
-# A task de preparação de dados verá este nome e, em vez de
-# imputar, carregará o arquivo 'imputed_csv_name' de 'config.yaml'
-params: {}

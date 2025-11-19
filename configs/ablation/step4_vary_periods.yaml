@@ -1,54 +1,29 @@
-# ABLATION STUDY - PASSO 4: Variar Períodos (Ablation COVID)
-# Objetivo: Avaliar impacto de treinar com/sem dados de COVID
-# Fixado: melhor_imputação, melhor_feature_set, melhor_modelo, melhor_janela
-# Variando: 3 períodos (com COVID, sem COVID, apenas pré-COVID)
-
 defaults:
-  - /base_config
-  - _self_
+- / base_config
+- _self_
 
-# Experimento MLflow
 mlflow:
-  experiment_name: "TCC_PM25_Ablation_Step4_VaryPeriods"
+experiment_name: "TCC_PM25_Ablation_Step4_VaryPeriods"
 
-# ⚠️ PLACEHOLDER: Substituir pelos resultados dos Passos anteriores
-# Após rodar analyze_step3_vary_windows.py, ele irá gerar:
-# - BEST_WINDOW (ex: "seq_len_24h")
-#
-# INSTRUÇÕES:
-# 1. Rode scripts/ablation/run_step3_vary_windows.sh
-# 2. Rode analysis/ablation/analyze_step3_vary_windows.py
-# 3. Copie os valores abaixo
-# 4. Rode scripts/ablation/run_step4_vary_periods.sh
-
-# Pipeline: Variar apenas períodos
 pipeline:
-  dimensions:
-    imputation:
-      - linear  # ← PLACEHOLDER: Copiar de step1
-    feature_set:
-      - fs_lag  # ← PLACEHOLDER: Copiar de step1
-    model:
-      - seq2seq_attention  # ← PLACEHOLDER: Copiar de step2
-    experiment:
-      - seq_len_24h  # ← PLACEHOLDER: Substituir por BEST_WINDOW
-    period:
-      - full_period_with_covid    # Treina com dados de COVID (2016-2022)
-      - full_period_no_covid      # Exclui COVID do treino (2016-2022 menos 2020-03 a 2021-06)
-      - pre_covid_only            # Apenas pré-COVID (2016 a 2020-02)
+imputation_methods:
+- linear
+feature_sets:
+- fs_lag
+deep_learning_models:
+- seq2seq_attention
+seq_lens:
+- seq_len_24h
+
+periods:
+- full_period_with_covid
+- full_period_no_covid
+- pre_covid_only
 
 optimization:
-  n_trials: 30
+n_trials: 30
 
 training:
-  max_epochs_final: 100
-  patience_final: 10
-  batch_size_train: 128
-
-# Total de experimentos: 1 × 1 × 1 × 1 × 3 = 3 experimentos
-# Tempo estimado (RTX 3070): ~6-9 horas
-
-# ⚠️ IMPORTANTE: Análise Esperada
-# - Comparar MAE/RMSE no conjunto de teste (pós-COVID)
-# - Hipótese: Excluir COVID pode melhorar generalização se teste for "normal"
-# - Verificar se pre_covid_only generaliza mal para dados pós-2020
+max_epochs_final: 100
+patience_final: 10
+batch_size_train: 128

@@ -1,47 +1,35 @@
-# ABLATION STUDY - PASSO 1: Encontrar Melhor Base
-# Objetivo: Identificar a melhor combinação de (imputação, feature_set)
-# Fixado: 3 modelos principais, 1 janela, 1 período
-# Variando: 4 imputações × 4 feature_sets = 16 experimentos
-
 defaults:
-  - /base_config
+  - / base_config
   - _self_
 
-# Experimento MLflow
 mlflow:
-  experiment_name: "TCC_PM25_Ablation_Step1_FindBase"
+experiment_name: "TCC_PM25_Ablation_Step1_FindBase"
 
-# Pipeline: Produto cartesiano de imputação e feature_set
 pipeline:
-  dimensions:
-    imputation:
-      - linear
-      - ffill
-      - median
-      - mean
-    feature_set:
-      - fs_base_meteo
-      - fs_time
-      - fs_fourier
-      - fs_lag
-    model:
-      - seq2seq_attention      # Modelo principal
-      - lstm_direct            # Baseline LSTM
-      - seq2seq_basic          # Baseline Seq2Seq sem atenção
-    experiment:
-      - seq_len_24h            # Fixado: janela intermediária
-    period:
-      - full_period_no_covid   # Fixado: sem COVID
+# Usando nomes explicitos para compatibilidade
+imputation_methods:
+  - linear
+  - ffill
+  - pchip
+  - akima
+feature_sets:
+  - fs_base_meteo
+  - fs_time
+  - fs_fourier
+  - fs_lag
+deep_learning_models:
+  - seq2seq_attention
+  - lstm_direct
+  - seq2seq_basic
+seq_lens:
+  - seq_len_24h
+periods:
+  - full_period_no_covid
 
-# Otimização reduzida para economia de tempo
 optimization:
-  n_trials: 20  # Reduzido de 30 para acelerar (ainda robusto)
+n_trials: 20
 
-# Treinamento com early stopping agressivo
 training:
-  max_epochs_final: 80  # Reduzido de 100
-  patience_final: 8     # Reduzido de 10
-  batch_size_train: 128  # Aumentado de 96 para acelerar
-
-# Total de experimentos: 4 × 4 × 3 = 48 experimentos
-# Tempo estimado (RTX 3070): ~6-8 horas (com paralelização sequencial)
+max_epochs_final: 80
+patience_final: 8
+batch_size_train: 128

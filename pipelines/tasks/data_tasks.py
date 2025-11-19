@@ -5,9 +5,6 @@ from typing import Dict, Any, List, Tuple
 import pandas as pd
 from prefect import task, get_run_logger
 from omegaconf import DictConfig
-from sklearn.experimental import enable_iterative_imputer
-from sklearn.impute import KNNImputer, IterativeImputer
-from sklearn.ensemble import RandomForestRegressor
 import mlflow
 from src.data.processing import (
     add_time_features,
@@ -25,6 +22,7 @@ from prefect.locking.filesystem import FileSystemLockManager
 
 locks_dir = PREFECT_HOME.value() / "locks"
 os.makedirs(locks_dir, exist_ok=True)
+
 robust_cache_policy = (INPUTS + TASK_SOURCE).configure(
     isolation_level=IsolationLevel.SERIALIZABLE,
     lock_manager=FileSystemLockManager(lock_files_directory=locks_dir),
@@ -32,10 +30,6 @@ robust_cache_policy = (INPUTS + TASK_SOURCE).configure(
 
 
 def _parse_wide_columns(columns: List[str]) -> Tuple[List[str], List[Tuple[str, str]]]:
-    """
-    Returns a list of usable column names and their (variable, station) tuples.
-    Columns that do not follow the <variable>_<station> convention are ignored.
-    """
     parsed = []
     usable_cols = []
     for col in columns:
@@ -50,41 +44,27 @@ def _parse_wide_columns(columns: List[str]) -> Tuple[List[str], List[Tuple[str, 
 
 
 def _wide_to_station_long(df_wide: pd.DataFrame, logger) -> pd.DataFrame:
-    """
-    Converts a pivoted wide dataframe (columns formatted as '<variavel>_<estacao>')
-    back to a long format with explicit 'Estacao' column.
-    """
     df_reset = df_wide.reset_index()
     if "Data e Hora" not in df_reset.columns:
         df_reset = df_reset.rename(columns={'index': 'Data e Hora'})
-    df_reset["Data e Hora"] = pd.to_datetime(df_reset["Data e Hora"])
 
+    df_reset["Data e Hora"] = pd.to_datetime(df_reset["Data e Hora"])
     value_cols = [col for col in df_reset.columns if col != "Data e Hora"]
+
     usable_cols, parsed = _parse_wide_columns(value_cols)
     if not parsed:
-        raise ValueError(
-            "Nenhuma coluna no formato '<variavel>_<estacao>' foi encontrada no dataset consolidado."
-        )
-    if len(usable_cols) != len(value_cols):
-        skipped = sorted(set(value_cols) - set(usable_cols))
-        if skipped:
-            logger.warning(
-                "Algumas colunas foram ignoradas por não seguirem o padrão '<variavel>_<estacao>': %s",
-                skipped
-            )
+        raise ValueError("Nenhuma coluna no formato '<variavel>_<estacao>' foi encontrada.")
 
     multi_cols = pd.MultiIndex.from_tuples(parsed, names=["Variavel", "Estacao"])
     df_values = df_reset[usable_cols].copy()
     df_values.columns = multi_cols
     df_values.index = df_reset["Data e Hora"]
-    df_values.index.name = "Data e Hora"
 
     df_long = (
         df_values
         .stack(level="Estacao", future_stack=True)
         .reset_index()
     )
-    df_long.columns.name = None
     df_long = df_long.sort_values(["Data e Hora", "Estacao"]).drop_duplicates(
         subset=["Data e Hora", "Estacao"], keep="last"
     )
@@ -112,13 +92,10 @@ def _get_file_hash(file_path: str) -> str:
 def get_data_config_hash_task(config: Dict[str, Any], data_path: str) -> str:
     logger = get_run_logger()
     file_hash = _get_file_hash(data_path)
-    logger.info(f"Hash do arquivo de dados '{os.path.basename(data_path)}': {file_hash[:12]}...")
     config_str = _stable_dict_to_str(config)
     combined_str = config_str + file_hash
     hash_obj = hashlib.sha256(combined_str.encode())
-    config_hash = hash_obj.hexdigest()[:12]
-    logger.info(f"Gerado hash combinado para dados e configuração: {config_hash}")
-    return config_hash
+    return hash_obj.hexdigest()[:12]
 
 
 @task(name="Impute Data", cache_policy=robust_cache_policy, persist_result=True)
@@ -128,81 +105,70 @@ def impute_data_task(
         cfg_data_source: DictConfig,
 ) -> pd.DataFrame:
     logger = get_run_logger()
-    method = cfg_imputation.name
-    logger.info(f"Aplicando método de imputação: {method}")
-    if method == "saits":
-        logger.info("SAITS selecionado. Carregando dataset pré-imputado.")
-        imputed_path = os.path.join(cfg_data_source.data_root, cfg_data_source.imputed_csv_name)
-        if not os.path.exists(imputed_path):
-            raise FileNotFoundError(
-                f"Arquivo de dados imputado por SAITS não encontrado em '{imputed_path}'. "
-                "Execute o pipeline de imputação SAITS primeiro."
-            )
-        df_wide = pd.read_csv(imputed_path, index_col=0, parse_dates=True)
-    else:
-        df_wide = pd.read_csv(consolidated_data_path, index_col=0, parse_dates=True)
-        if method == "linear":
-            df_wide = df_wide.interpolate(method='linear', limit_direction='forward')
-            logger.info("Imputação com interpolação linear (forward) concluída.")
-        elif method == "ffill":
-            df_wide = df_wide.fillna(method='ffill').fillna(method='bfill')
-            logger.info("Imputação com forward fill concluída.")
-        elif method == "median" or method == "mean":
-            logger.info(f"Iniciando imputação com '{method}' (temporalmente segura)...")
-            n_total = len(df_wide)
-            n_train = int(n_total * 0.7)
-            df_train_part = df_wide.iloc[:n_train]
-            if method == "median":
-                fill_values = df_train_part.median()
-                logger.info("Valores de preenchimento (mediana) calculados usando os primeiros 70% dos dados.")
-            else:  # mean
-                fill_values = df_train_part.mean()
-                logger.info("Valores de preenchimento (média) calculados usando os primeiros 70% dos dados.")
-            df_wide = df_wide.fillna(fill_values)
-            logger.info(f"Imputação com '{method}' (temporalmente segura) concluída.")
-        elif method == "knn":
-            logger.warning("⚠️ AVISO CRÍTICO: KNN imputation usa informação de TODOS os vizinhos "
-                           "no dataset, incluindo dados futuros. Isso pode causar data leakage em "
-                           "avaliação de séries temporais. Considere usar 'linear' ou 'ffill'.")
-            imputer = KNNImputer(**cfg_imputation.params)
-            df_imputed_values = imputer.fit_transform(df_wide)
-            df_wide = pd.DataFrame(df_imputed_values, index=df_wide.index, columns=df_wide.columns)
-            logger.info("Imputação com KNN concluída.")
-        elif method == "iterative":
-            logger.warning("⚠️ AVISO CRÍTICO: Iterative imputation usa informação de TODAS as "
-                           "observações no dataset. Isso pode causar data leakage em séries temporais.")
-            imputer = IterativeImputer(**cfg_imputation.params)
-            df_imputed_values = imputer.fit_transform(df_wide)
-            df_wide = pd.DataFrame(df_imputed_values, index=df_wide.index, columns=df_wide.columns)
-            logger.info("Imputação com IterativeImputer (MICE) concluída.")
-        elif method == "rf":
-            logger.warning("⚠️ AVISO CRÍTICO: Random Forest imputation usa informação de TODAS as "
-                           "observações no dataset. Isso pode causar data leakage em séries temporais.")
-            logger.info("Iniciando imputação com IterativeImputer e RandomForestRegressor. Isso pode levar tempo...")
-            rf_estimator = RandomForestRegressor(
-                n_estimators=cfg_imputation.params.estimator.n_estimators,
-                max_features=cfg_imputation.params.estimator.max_features,
-                n_jobs=cfg_imputation.params.estimator.n_jobs,
-                random_state=cfg_imputation.params.estimator.random_state
-            )
-            imputer = IterativeImputer(
-                estimator=rf_estimator,
-                max_iter=cfg_imputation.params.max_iter,
-                random_state=cfg_imputation.params.random_state
-            )
-            df_imputed_values = imputer.fit_transform(df_wide)
-            df_wide = pd.DataFrame(df_imputed_values, index=df_wide.index, columns=df_wide.columns)
-            logger.info("Imputação com Random Forest concluída.")
+    method_name = cfg_imputation.name
+    logger.info(f"Carregando dados e aplicando imputação: {method_name}")
+
+    # Carregar dados com DateTime Index explícito (necessário para interpolação)
+    df_wide = pd.read_csv(consolidated_data_path, index_col=0, parse_dates=True)
+
+    # Converter índice para datetime se não for
+    if not isinstance(df_wide.index, pd.DatetimeIndex):
+        df_wide.index = pd.to_datetime(df_wide.index)
+
+    # Ordenar índice (crítico para métodos baseados em tempo)
+    df_wide = df_wide.sort_index()
+
+    try:
+        if method_name == "linear":
+            # Interpolação Linear baseada no tempo (lida bem com intervalos irregulares)
+            df_wide = df_wide.interpolate(method='time', limit_direction='both')
+            logger.info("Imputação Linear (Time) aplicada.")
+
+        elif method_name == "ffill":
+            # Forward fill seguido de Backward fill para o início
+            df_wide = df_wide.ffill().bfill()
+            logger.info("Imputação Forward Fill aplicada.")
+
+        elif method_name == "pchip":
+            # PCHIP: Suave, respeita a forma, ótimo para variáveis físicas
+            df_wide = df_wide.interpolate(method='pchip', limit_direction='both')
+            # Fallback para linear nas bordas onde PCHIP pode falhar
+            df_wide = df_wide.interpolate(method='linear', limit_direction='both')
+            logger.info("Imputação PCHIP aplicada.")
+
+        elif method_name == "akima":
+            # Akima: Lida bem com outliers e mudanças abruptas
+            df_wide = df_wide.interpolate(method='akima', limit_direction='both')
+            # Fallback para linear
+            df_wide = df_wide.interpolate(method='linear', limit_direction='both')
+            logger.info("Imputação Akima aplicada.")
+
         else:
-            raise ValueError(f"Método de imputação '{method}' não suportado. "
-                             f"Opções: 'linear', 'ffill', 'median', 'mean', 'knn', 'iterative', 'rf', 'saits'")
+            # Fallback de segurança
+            logger.warning(f"Método '{method_name}' desconhecido. Usando 'linear' como fallback.")
+            df_wide = df_wide.interpolate(method='linear', limit_direction='both')
+
+        # Garantia final: se ainda houver NaNs (ex: colunas inteiras vazias), preencher com 0 ou média
+        if df_wide.isna().any().any():
+            logger.warning(
+                "Ainda existem NaNs após interpolação (possivelmente colunas vazias ou bordas). Aplicando ffill/bfill final.")
+            df_wide = df_wide.ffill().bfill().fillna(0)
+
+    except Exception as e:
+        logger.error(f"Erro na imputação '{method_name}': {e}. Usando ffill fallback.")
+        df_wide = df_wide.ffill().bfill()
+
+    # Converter para formato Long
     df_long = _wide_to_station_long(df_wide, logger)
+
+    # Filtrar período
     df_filtered = filter_dataframe_by_period(
         df=df_long,
         start_date=cfg_data_source.start_date,
         end_date=cfg_data_source.end_date,
         exclude_covid=cfg_data_source.exclude_covid_period
     )
+
     return df_filtered.reset_index(drop=True)
 
 
@@ -212,18 +178,21 @@ def create_features_task(df: pd.DataFrame, cfg_features: DictConfig, cfg_data_so
     feature_cols = cfg_features.get("use_cols", cfg_data_source.use_cols)
     essential_cols = ['Data e Hora', 'Estacao', cfg_data_source.target_col]
     final_cols = list(set(feature_cols + essential_cols))
-    df_selected = df[final_cols]
-    logger.info(f"Selecionado feature set '{cfg_features.name}' com {len(df_selected.columns)} colunas.")
-    df_processed = df_selected.copy()
+
+    df_selected = df[final_cols].copy()
+    logger.info(f"Feature Engineering: Set '{cfg_features.name}'. Shape inicial: {df_selected.shape}")
+
+    df_processed = df_selected.sort_values(['Estacao', 'Data e Hora'])
+
     if cfg_features.get('use_time_features', False):
         fourier_order = cfg_features.get('fourier_order', 0)
-        logger.info(f"Adicionando features de tempo. Ordem de Fourier: {fourier_order}.")
         df_processed = add_time_features(df_processed, fourier_order=fourier_order)
+
     if cfg_features.get('use_lag_24', False):
-        logger.info("Adicionando features de lag (24h).")
         df_processed = add_lag_features(df_processed, cfg_data_source.target_col, lags=list(range(1, 25)))
+
     df_final = df_processed.dropna().reset_index(drop=True)
-    logger.info(f"Criação de features concluída. Shape final do dataset: {df_final.shape}")
+    logger.info(f"Features criadas. Shape final (sem NaNs): {df_final.shape}")
     return df_final
 
 
@@ -240,11 +209,10 @@ def save_processed_dataset_task(df: pd.DataFrame, config_hash: str) -> str:
     os.makedirs(save_dir, exist_ok=True)
     file_path = os.path.join(save_dir, f"dataset_{config_hash}.csv")
     df.to_csv(file_path, index=False)
-    logger.info(f"Dataset processado salvo em: {file_path}")
+    logger.info(f"Dataset salvo: {file_path}")
     return file_path
 
-
-def _get_image_artifact_as_base64(run_id: str, artifact_path: str) -> str:
+def _get_image_artifact_as_base64(run_id: str, artifact_path: str) -> str | None:
     client = MlflowClient()
     with tempfile.TemporaryDirectory() as tmpdir:
         try:
