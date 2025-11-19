@@ -53,8 +53,16 @@ def _objective(trial: optuna.Trial, cfg: DictConfig, df_train_val, splits, data_
     numeric_cols = [c for c in df_train_val.columns if
                     c not in ["Data e Hora", "Estacao"] and pd.api.types.is_numeric_dtype(df_train_val[c])]
 
+    normalization_cfg = temp_cfg.get("normalization")
+    if normalization_cfg is None:
+        warnings.warn("Config is missing `normalization` block. Defaulting to station-level stats.")
+        normalization_cfg = OmegaConf.create({"strategy": "station_train_only"})
+    normalization_strategy = normalization_cfg.get("strategy", "station_train_only")
+    if "strategy" not in normalization_cfg:
+        warnings.warn("Config is missing `normalization.strategy`. Defaulting to 'station_train_only'.")
+
     station_stats_global = None
-    if temp_cfg.normalization.strategy == "global_train_only":
+    if normalization_strategy == "global_train_only":
         station_stats_global = processing.compute_station_stats(df_train_val, numeric_cols)
 
     split_val_losses = []

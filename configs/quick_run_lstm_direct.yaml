@@ -1,3 +1,9 @@
+defaults:
+  - base_config
+  - _self_
+  - override hydra/job_logging: default
+  - override hydra/hydra_logging: default
+
 data_source:
   name: "default_source"
   data_root: "data/"

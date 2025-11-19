@@ -1,5 +1,6 @@
 import itertools
 import mlflow
+from pathlib import Path
 from copy import deepcopy
 from omegaconf import DictConfig, OmegaConf
 from prefect import flow, task, get_run_logger, serve
@@ -9,7 +10,11 @@ from pipelines.flows.model_training import model_training_flow
 from pipelines.flows.baseline_flow import baseline_flow
 from pipelines.tasks.data_tasks import create_consolidated_report_task
 import subprocess
-from hydra import initialize, compose
+from hydra import compose, initialize_config_dir
+from hydra.errors import MissingConfigException
+
+import os
+os.environ["CUBLAS_WORKSPACE_CONFIG"] = ":4096:8"
 
 
 def _flatten_dict(d, parent_key='', sep='.'):
@@ -117,12 +122,84 @@ def generate_final_report_flow(experiment_name: str) -> str:
     return markdown_content
 
 
+CONFIGS_DIR = Path(__file__).resolve().parents[2] / "configs"
+
+
+def _resolve_config_name(config_name: str, logger) -> str:
+    """
+    Hydra expects config names relative to the root config directory. We locate the
+    requested YAML anywhere inside `configs/` and return the normalized relative path
+    (without the .yaml suffix) so that includes/overrides keep working.
+    """
+    normalized = config_name.replace("\\", "/")
+    candidate = CONFIGS_DIR / normalized
+    if candidate.suffix != ".yaml":
+        candidate = candidate.with_suffix(".yaml")
+    if candidate.exists():
+        resolved = candidate.relative_to(CONFIGS_DIR).with_suffix("").as_posix()
+        if resolved != normalized.rstrip(".yaml"):
+            logger.info(
+                f"Config '{config_name}' localizado em subdiretório '{resolved}'."
+            )
+        return resolved
+
+    for match in CONFIGS_DIR.rglob(f"{config_name}.yaml"):
+        resolved = match.relative_to(CONFIGS_DIR).with_suffix("").as_posix()
+        logger.info(
+            f"Config '{config_name}' localizado em subdiretório '{resolved}'."
+        )
+        return resolved
+
+    raise MissingConfigException(
+        f"Não foi possível localizar o config '{config_name}'. "
+        f"Verifique se o arquivo existe dentro de {CONFIGS_DIR}."
+    )
+
+
+def _unwrap_grouped_config(cfg: DictConfig, config_name: str) -> DictConfig:
+    """
+    When loading configs from subdirectories, Hydra will namespace them using the folder
+    structure (e.g., campaigns/my_cfg -> cfg.campaigns.my_cfg). This helper unwraps that
+    namespace so the rest of the pipeline can continue to expect the flattened schema.
+    """
+    if "/" not in config_name:
+        return cfg
+    parts = config_name.split("/")
+    root_key = parts[0]
+    if root_key not in cfg:
+        return cfg
+    group_cfg = cfg[root_key]
+    if not isinstance(group_cfg, DictConfig):
+        return cfg
+
+    nested_cfg = group_cfg
+    while isinstance(nested_cfg, DictConfig) and "" in nested_cfg:
+        nested_cfg = nested_cfg[""]
+
+    if not isinstance(nested_cfg, DictConfig):
+        return cfg
+
+    extra_keys = [key for key in group_cfg.keys() if key != ""]
+    extras = OmegaConf.masked_copy(group_cfg, extra_keys) if extra_keys else None
+    base_copy = OmegaConf.create(OmegaConf.to_container(nested_cfg, resolve=False))
+    flat_cfg = OmegaConf.merge(base_copy, extras) if extras else base_copy
+
+    if isinstance(flat_cfg, DictConfig) and "" in flat_cfg:
+        OmegaConf.set_struct(flat_cfg, False)
+        del flat_cfg[""]
+        OmegaConf.set_struct(flat_cfg, True)
+
+    return flat_cfg
+
+
 @flow(name="Main TCC Experiment Flow", log_prints=True)
 def main_experiment_flow(config_name: str = "config"):
     logger = get_run_logger()
-    logger.info(f"Iniciando fluxo com a configuração: '{config_name}'")
-    with initialize(config_path="../../configs", version_base=None):
-        base_cfg = compose(config_name=config_name)
+    resolved_config_name = _resolve_config_name(config_name, logger)
+    logger.info(f"Iniciando fluxo com a configuração: '{resolved_config_name}'")
+    with initialize_config_dir(config_dir=str(CONFIGS_DIR), version_base=None):
+        raw_cfg = compose(config_name=resolved_config_name)
+    base_cfg = _unwrap_grouped_config(raw_cfg, resolved_config_name)
 
     set_or_create_mlflow_experiment(base_cfg.mlflow.experiment_name)
 

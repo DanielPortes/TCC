@@ -1,5 +1,6 @@
 # File: configs/quick_run_lstm_recursive.yaml
 defaults:
+  - base_config
   - _self_
   - override hydra/job_logging: default
   - override hydra/hydra_logging: default
