@@ -5,8 +5,7 @@ defaults:
 
 pipeline:
   imputation_methods:
-    - mean
-    - knn
+    - linear
   feature_sets:
     - fs_base_meteo
   deep_learning_models:

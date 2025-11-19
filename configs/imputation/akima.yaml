@@ -1,0 +1,3 @@
+name: "akima"
+params:
+  method: "akima"

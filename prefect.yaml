@@ -2,30 +2,52 @@ version: 3
 name: tcc
 prefect-version: "3.*"
 
+# Definições de build (vazio pois rodamos local script)
+build: null
+push: null
+
+# AQUI ESTA O PULO DO GATO:
+# Forçamos o worker a ir para a pasta exata do projeto no seu WSL.
+pull:
+  - prefect.deployments.steps.set_working_directory:
+      directory: /home/portes/TCC-wsl
+
 deployments:
   - name: main-experiment-flow
     entrypoint: pipelines/flows/main_experiment.py:main_experiment_flow
     work_pool:
       name: process-pool-local
+      job_variables:
+        env:
+          PYTHONPATH: "/home/portes/TCC-wsl"  # Garante imports absolutos
+          PROJECT_ROOT: "/home/portes/TCC-wsl" # Usaremos isso no Python
+          HYDRA_FULL_ERROR: "1"
+          # Otimização para sua RTX 3070 (evita fragmentação de memória no Pytorch)
+          PYTORCH_CUDA_ALLOC_CONF: "max_split_size_mb:128"
     parameters:
       config_name: "config"
-
-    schedule: null
+    schedules: []
 
   - name: dry-run-flow
     entrypoint: pipelines/flows/main_experiment.py:main_experiment_flow
     work_pool:
       name: process-pool-local
+      job_variables:
+        env:
+          PYTHONPATH: "/home/portes/TCC-wsl"
+          PROJECT_ROOT: "/home/portes/TCC-wsl"
     parameters:
       config_name: "dry_run_config"
-
-    schedule: null
+    schedules: []
 
   - name: run-single-config
     entrypoint: pipelines/flows/main_experiment.py:main_experiment_flow
     work_pool:
       name: process-pool-local
+      job_variables:
+        env:
+          PYTHONPATH: "/home/portes/TCC-wsl"
+          PROJECT_ROOT: "/home/portes/TCC-wsl"
     parameters:
       config_name: "quick_run_lstm_direct"
-
-    schedule: null
+    schedules: []

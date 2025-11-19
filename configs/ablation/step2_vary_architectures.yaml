@@ -1,55 +1,35 @@
-# ABLATION STUDY - PASSO 2: Variar Arquiteturas
-# Objetivo: Comparar todos os 7 modelos usando a melhor base
-# Fixado: melhor_imputação, melhor_feature_set, 1 janela, 1 período
-# Variando: 7 modelos
-
 defaults:
-  - /base_config
-  - _self_
+- / base_config
+- _self_
 
-# Experimento MLflow
 mlflow:
-  experiment_name: "TCC_PM25_Ablation_Step2_VaryArchitectures"
+experiment_name: "TCC_PM25_Ablation_Step2_VaryArchitectures"
 
-# ⚠️ PLACEHOLDER: Substituir pelos resultados do Passo 1
-# Após rodar analyze_step1_find_base.py, ele irá gerar:
-# - BEST_IMPUTATION (ex: "linear")
-# - BEST_FEATURE_SET (ex: "fs_lag")
-#
-# INSTRUÇÕES:
-# 1. Rode scripts/ablation/run_step1_find_base.sh
-# 2. Rode analysis/ablation/analyze_step1_find_base.py
-# 3. Copie os valores de best_imputation e best_feature_set abaixo
-# 4. Rode scripts/ablation/run_step2_vary_architectures.sh
-
-# Pipeline: Variar apenas modelos
 pipeline:
-  dimensions:
-    imputation:
-      - linear  # ← PLACEHOLDER: Substituir por BEST_IMPUTATION
-    feature_set:
-      - fs_lag  # ← PLACEHOLDER: Substituir por BEST_FEATURE_SET
-    model:
-      - lstm_direct
-      - lstm_recursive
-      - seq2seq_basic
-      - seq2seq_attention
-      - seq2seq_attention_no_ss        # Ablation: sem scheduled sampling
-      - seq2seq_attention_bilstm       # Ablation: encoder bidirecional
-      - seq2seq_attention_residual     # Ablation: conexões residuais
-    experiment:
-      - seq_len_24h
-    period:
-      - full_period_no_covid
+# Substitua os valores abaixo após rodar Step 1
+imputation_methods:
+- linear
+feature_sets:
+- fs_lag
 
-# Otimização completa para modelos finais
+deep_learning_models:
+- lstm_direct
+- lstm_recursive
+- seq2seq_basic
+- seq2seq_attention
+- seq2seq_attention_no_ss
+- seq2seq_attention_bilstm
+- seq2seq_attention_residual
+
+seq_lens:
+- seq_len_24h
+periods:
+- full_period_no_covid
+
 optimization:
-  n_trials: 30  # Volta para 30 trials (queremos hiperparâmetros ótimos)
+n_trials: 30
 
 training:
-  max_epochs_final: 100
-  patience_final: 10
-  batch_size_train: 128
-
-# Total de experimentos: 1 × 1 × 7 = 7 experimentos
-# Tempo estimado (RTX 3070): ~14-20 horas
+max_epochs_final: 100
+patience_final: 10
+batch_size_train: 128

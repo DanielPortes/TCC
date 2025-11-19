@@ -1,4 +1,0 @@
-name: "iterative"
-params:
-  max_iter: 10
-  random_state: 42
