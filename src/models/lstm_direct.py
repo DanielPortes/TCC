@@ -32,6 +32,7 @@ class DirectLSTM(nn.Module):
         self.output_layer = nn.Linear(hidden_dim, output_seq_len * 2)
 
     def forward(self, x):
+        x = x.float()  # Garantir float32 para LayerNorm
         x_norm = self.layernorm(x)
         lstm_out, _ = self.lstm(x_norm)
         if self.pooling == "last":

@@ -14,9 +14,14 @@ from hydra.core.global_hydra import GlobalHydra
 from hydra.errors import MissingConfigException
 import os
 import sys
+import torch  # <--- Adicionado
 
-# Configuração determinística para reprodutibilidade (importante pro TCC)
+# Configurações de ambiente para performance
 os.environ["CUBLAS_WORKSPACE_CONFIG"] = ":4096:8"
+
+# Otimização para RTX 30xx+ (Tensor Cores)
+# 'medium' perde precisão insignificante para ganho massivo de performance
+torch.set_float32_matmul_precision('medium')
 
 # --- FIX: Resolução Robusta de Caminhos ---
 # Tenta pegar do ENV (definido no prefect.yaml), senão calcula relativo
@@ -35,6 +40,16 @@ if str(BASE_DIR) not in sys.path:
 
 
 # ------------------------------------------
+
+# Cache global para baselines - evita retreinar XGBoost para configs de dados idênticas
+# Chave: (imputation, feature_set, experiment, period) -> baseline_metrics
+_BASELINE_CACHE = {}
+
+
+def _get_data_config_key(cfg) -> str:
+    """Gera chave única baseada na configuração de dados (não inclui modelo DL)."""
+    return f"{cfg.imputation.name}_{cfg.feature_set.name}_{cfg.experiment.name}_{cfg.period.name}"
+
 
 def _flatten_dict(d, parent_key='', sep='.'):
     items = []
@@ -58,35 +73,69 @@ def set_or_create_mlflow_experiment(experiment_name: str):
             print(f"Warning: Could not create/set experiment {experiment_name}: {e}")
 
 
-@task(name="Run Single Experiment", log_prints=True, retries=0)
+@task(name="Experiment Run", task_run_name="run-{cfg_full_dict[run_name_tag]}", log_prints=True, retries=0)
 def run_single_experiment_task(cfg_full_dict: dict):
+    """
+    Task principal que executa um experimento completo:
+    1. Preparação de dados
+    2. Treinamento do modelo DL com HPO
+    3. Baseline XGBoost
+    """
     logger = get_run_logger()
 
     # Reconstruindo Config object
     cfg_full = OmegaConf.create(cfg_full_dict)
     OmegaConf.set_struct(cfg_full, False)
 
-    # Criar tag única para o run
-    run_name_tag = (
-        f"{cfg_full.model.name}_{cfg_full.imputation.name}_"
-        f"{cfg_full.feature_set.name}_{cfg_full.experiment.name}_{cfg_full.period.name}"
-    )
-    OmegaConf.update(cfg_full, "run_name_tag", run_name_tag)
+    # Recupera tag única já definida no flow
+    run_name_tag = cfg_full.run_name_tag
 
-    logger.info(f"🚀 Iniciando Run: {run_name_tag}")
+    # Log estruturado do início do experimento
+    logger.info("=" * 70)
+    logger.info("🔬 INÍCIO DO EXPERIMENTO")
+    logger.info("=" * 70)
+    logger.info(f"📋 Identificador: {run_name_tag}")
+    logger.info("")
+    logger.info("📊 CONFIGURAÇÃO DO EXPERIMENTO:")
+    logger.info("-" * 40)
+    logger.info(f"   🧠 Modelo:       {cfg_full.model.name}")
+    logger.info(f"   📈 Imputação:    {cfg_full.imputation.name}")
+    logger.info(f"   📦 Features:     {cfg_full.feature_set.name}")
+    logger.info(f"   ⏱️  Janela:       in={cfg_full.experiment.in_seq_len}h → out={cfg_full.experiment.out_seq_len}h")
+    logger.info(f"   📅 Período:      {cfg_full.period.name}")
+    logger.info(f"   🎲 Seed:         {cfg_full.seed}")
+    logger.info("")
+    logger.info("🔧 PARÂMETROS DE TREINAMENTO:")
+    logger.info("-" * 40)
+    logger.info(f"   - Trials Optuna:     {cfg_full.optimization.n_trials}")
+    logger.info(f"   - Épocas/Trial:      {cfg_full.optimization.max_epochs}")
+    logger.info(f"   - Épocas Final:      {cfg_full.training.max_epochs_final}")
+    logger.info(f"   - Batch Train:       {cfg_full.training.batch_size_train}")
+    logger.info(f"   - CV Splits:         {cfg_full.training.n_splits_validation}")
+    logger.info("=" * 70)
 
     # Setup MLflow
     set_or_create_mlflow_experiment(cfg_full.mlflow.experiment_name)
 
     with mlflow.start_run(run_name=run_name_tag) as parent_run:
         parent_run_id = parent_run.info.run_id
+        logger.info(f"📍 MLflow Run ID: {parent_run_id}")
 
         # Log Git Commit (Rastreabilidade de TCC)
         try:
             git_commit = subprocess.check_output(['git', 'rev-parse', '--short', 'HEAD']).strip().decode('utf-8')
             mlflow.set_tag("git_commit", git_commit)
+            logger.info(f"📝 Git Commit: {git_commit}")
         except:
             mlflow.set_tag("git_commit", "unknown")
+
+        # Tags adicionais para facilitar buscas
+        mlflow.set_tag("model_type", cfg_full.model.name)
+        mlflow.set_tag("imputation_method", cfg_full.imputation.name)
+        mlflow.set_tag("feature_set", cfg_full.feature_set.name)
+        mlflow.set_tag("experiment_window", f"in{cfg_full.experiment.in_seq_len}_out{cfg_full.experiment.out_seq_len}")
+        mlflow.set_tag("period", cfg_full.period.name)
+        mlflow.set_tag("run_name_tag", run_name_tag)
 
         # Log Parameters (Flattened para facilitar busca no UI)
         params_to_log = {
@@ -94,28 +143,53 @@ def run_single_experiment_task(cfg_full_dict: dict):
             "imputation": OmegaConf.to_container(cfg_full.imputation, resolve=True),
             "experiment": OmegaConf.to_container(cfg_full.experiment, resolve=True),
             "period": OmegaConf.to_container(cfg_full.period, resolve=True),
+            "feature_set": OmegaConf.to_container(cfg_full.feature_set, resolve=True),
         }
         mlflow.log_params(_flatten_dict(params_to_log))
 
-        # --- PIPELINE EXECUTION ---
-        # 1. Data Prep
+        # --- FASE 1: PREPARAÇÃO DE DADOS ---
+        logger.info("")
+        logger.info("📁 FASE 1: Preparação de Dados")
+        logger.info("-" * 40)
         dataset_path = data_preparation_flow(cfg_full=cfg_full)
+        logger.info(f"   ✅ Dataset pronto: {dataset_path}")
 
-        # 2. Deep Learning Model
+        # --- FASE 2: MODELO DEEP LEARNING ---
+        logger.info("")
+        logger.info("🧠 FASE 2: Treinamento Deep Learning")
+        logger.info("-" * 40)
         model_metrics = model_training_flow(
             dataset_path=dataset_path,
             cfg_full=cfg_full,
             parent_run_id=parent_run_id
         )
 
-        # 3. XGBoost Baseline
-        baseline_metrics = baseline_flow(
-            dataset_path=dataset_path,
-            cfg_full=cfg_full,
-            parent_run_id=parent_run_id
-        )
+        # --- FASE 3: BASELINE XGBOOST (com cache) ---
+        logger.info("")
+        logger.info("🌲 FASE 3: Baseline XGBoost")
+        logger.info("-" * 40)
 
-        # Logging Metrics
+        # Gera chave única para config de dados (não inclui modelo DL)
+        data_config_key = _get_data_config_key(cfg_full)
+
+        if data_config_key in _BASELINE_CACHE:
+            # Reutiliza baseline já treinado para esta config de dados
+            baseline_metrics = _BASELINE_CACHE[data_config_key]
+            logger.info(f"   ♻️  Reutilizando baseline cacheado: {data_config_key}")
+            logger.info(f"   📊 MAE do cache: {baseline_metrics.get('test/overall_mae', 'N/A'):.4f}" if baseline_metrics.get('test/overall_mae') else "")
+        else:
+            # Treina novo baseline e adiciona ao cache
+            logger.info(f"   🆕 Treinando novo baseline para: {data_config_key}")
+            baseline_metrics = baseline_flow(
+                dataset_path=dataset_path,
+                cfg_full=cfg_full,
+                parent_run_id=parent_run_id
+            )
+            if baseline_metrics:
+                _BASELINE_CACHE[data_config_key] = baseline_metrics
+                logger.info(f"   💾 Baseline salvo no cache")
+
+        # Logging Metrics no MLflow
         if model_metrics:
             mlflow.log_metrics(model_metrics)
 
@@ -124,7 +198,38 @@ def run_single_experiment_task(cfg_full_dict: dict):
             metrics_to_log = {f"baseline_{k.replace('test/', '')}": v for k, v in baseline_metrics.items()}
             mlflow.log_metrics(metrics_to_log)
 
-    logger.info(f"✅ Run concluído: {run_name_tag}")
+        # --- RESUMO FINAL ---
+        logger.info("")
+        logger.info("=" * 70)
+        logger.info("✅ EXPERIMENTO CONCLUÍDO")
+        logger.info("=" * 70)
+        logger.info(f"📋 Run: {run_name_tag}")
+        logger.info("")
+        if model_metrics:
+            logger.info("📈 MÉTRICAS DO MODELO DL:")
+            logger.info(f"   - MAE:  {model_metrics.get('test/overall_mae', 'N/A'):.4f}" if model_metrics.get('test/overall_mae') else "   - MAE: N/A")
+            logger.info(f"   - RMSE: {model_metrics.get('test/overall_rmse', 'N/A'):.4f}" if model_metrics.get('test/overall_rmse') else "   - RMSE: N/A")
+            logger.info(f"   - R²:   {model_metrics.get('test/overall_r2', 'N/A'):.4f}" if model_metrics.get('test/overall_r2') else "   - R²: N/A")
+
+        if baseline_metrics:
+            logger.info("")
+            logger.info("🌲 MÉTRICAS DO BASELINE XGBOOST:")
+            logger.info(f"   - MAE:  {baseline_metrics.get('test/overall_mae', 'N/A'):.4f}" if baseline_metrics.get('test/overall_mae') else "   - MAE: N/A")
+            logger.info(f"   - RMSE: {baseline_metrics.get('test/overall_rmse', 'N/A'):.4f}" if baseline_metrics.get('test/overall_rmse') else "   - RMSE: N/A")
+
+        # Comparação
+        if model_metrics and baseline_metrics:
+            dl_mae = model_metrics.get('test/overall_mae', float('inf'))
+            xgb_mae = baseline_metrics.get('test/overall_mae', float('inf'))
+            if dl_mae < xgb_mae:
+                improvement = ((xgb_mae - dl_mae) / xgb_mae) * 100
+                logger.info("")
+                logger.info(f"🏆 Modelo DL superou XGBoost por {improvement:.1f}% em MAE!")
+            else:
+                logger.info("")
+                logger.info(f"⚠️ XGBoost teve melhor desempenho nesta configuração")
+
+        logger.info("=" * 70)
 
 
 @flow(name="Generate Final Report Flow", log_prints=True)
@@ -227,17 +332,41 @@ def main_experiment_flow(config_name: str = "config"):
                 run_cfg.experiment = load_yaml_block(f"experiment/{seq_len}.yaml")
                 run_cfg.period = load_yaml_block(f"period/{period}.yaml")
 
+                # Gera tag única para identificação (usada no nome da Task e MLflow)
+                run_name_tag = (
+                    f"{run_cfg.model.name}_{run_cfg.imputation.name}_"
+                    f"{run_cfg.feature_set.name}_{run_cfg.experiment.name}_{run_cfg.period.name}"
+                )
+                OmegaConf.update(run_cfg, "run_name_tag", run_name_tag)
+
                 OmegaConf.set_struct(run_cfg, True)
 
                 # Converte para dict primitivo para o Prefect conseguir serializar JSON
                 configs_to_run.append(OmegaConf.to_container(run_cfg, resolve=True))
 
         logger.info(f"Submetendo {len(configs_to_run)} tarefas ao worker.")
-        # Mapeia a task para execução paralela (controlada pelo worker concurrency)
-        run_single_experiment_task.map(cfg_full_dict=configs_to_run)
+        
+        # Verifica se há limitação de concorrência configurada
+        concurrency = pipeline_cfg.get("concurrency", None)
+        
+        if concurrency == 1:
+            logger.info("🔒 Modo Sequencial Ativado (concurrency=1)")
+            for cfg in configs_to_run:
+                run_single_experiment_task(cfg_full_dict=cfg)
+        else:
+            # Mapeia a task para execução paralela (controlada pelo worker concurrency)
+            run_single_experiment_task.map(cfg_full_dict=configs_to_run)
 
     else:
         logger.info("🎯 MODO EXECUÇÃO ÚNICA")
+        OmegaConf.set_struct(base_cfg, False)
+        run_name_tag = (
+            f"{base_cfg.model.name}_{base_cfg.imputation.name}_"
+            f"{base_cfg.feature_set.name}_{base_cfg.experiment.name}_{base_cfg.period.name}"
+        )
+        OmegaConf.update(base_cfg, "run_name_tag", run_name_tag)
+        OmegaConf.set_struct(base_cfg, True)
+
         cfg_dict = OmegaConf.to_container(base_cfg, resolve=True)
         run_single_experiment_task(cfg_full_dict=cfg_dict)
 
@@ -247,4 +376,10 @@ def main_experiment_flow(config_name: str = "config"):
 
 if __name__ == "__main__":
     # Fallback para execução local direta sem Prefect agent (debug)
-    main_experiment_flow(config_name="dry_run_config")
+    # Tenta pegar config_name dos argumentos (ex: python script.py config_name=smoke_test_config)
+    cfg_name = "dry_run_config"
+    for arg in sys.argv:
+        if arg.startswith("config_name="):
+            cfg_name = arg.split("=")[1]
+            
+    main_experiment_flow(config_name=cfg_name)

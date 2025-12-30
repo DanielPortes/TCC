@@ -1,35 +1,37 @@
+# @package _global_
 defaults:
-  - / base_config
+  - /base_config
   - _self_
 
 mlflow:
-experiment_name: "TCC_PM25_Ablation_Step1_FindBase"
+  experiment_name: "TCC_Ablation_Step1_v2"
 
 pipeline:
-# Usando nomes explicitos para compatibilidade
-imputation_methods:
-  - linear
-  - ffill
-  - pchip
-  - akima
-feature_sets:
-  - fs_base_meteo
-  - fs_time
-  - fs_fourier
-  - fs_lag
-deep_learning_models:
-  - seq2seq_attention
-  - lstm_direct
-  - seq2seq_basic
-seq_lens:
-  - seq_len_24h
-periods:
-  - full_period_no_covid
+  concurrency: 1
+  # Usando nomes explicitos para compatibilidade
+  imputation_methods:
+    - linear
+    - ffill
+    - knn
+    - iterative_rf
+  feature_sets:
+    - fs_base_meteo
+    - fs_time
+    - fs_fourier
+    - fs_lag
+  deep_learning_models:
+    - seq2seq_attention
+    - lstm_direct
+    - seq2seq_basic
+  seq_lens:
+    - seq_len_24h
+  periods:
+    - full_period_no_covid
 
 optimization:
-n_trials: 20
+  n_trials: 7  # Reduzido de 20 para ~45-60min por modelo
 
 training:
-max_epochs_final: 80
-patience_final: 8
-batch_size_train: 128
+  max_epochs_final: 50  # Reduzido de 80, early stopping cuida do resto
+  patience_final: 5     # Early stopping mais agressivo
+  batch_size_train: 512

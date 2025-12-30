@@ -1,31 +1,33 @@
+# @package _global_
 defaults:
-- / base_config
-- _self_
+  - /base_config
+  - _self_
 
 mlflow:
-experiment_name: "TCC_PM25_Ablation_Step3_VaryWindows"
+  experiment_name: "TCC_PM25_Ablation_Step3_VaryWindows"
 
 pipeline:
-imputation_methods:
-- linear
-feature_sets:
-- fs_lag
-deep_learning_models:
-- seq2seq_attention
+  concurrency: 1
+  imputation_methods:
+    - linear
+  feature_sets:
+    - fs_lag
+  deep_learning_models:
+    - seq2seq_attention
 
-seq_lens:
-- seq_len_6h
-- seq_len_12h
-- seq_len_24h
-- seq_len_168h
+  seq_lens:
+    - seq_len_6h
+    - seq_len_12h
+    - seq_len_24h
+    - seq_len_168h
 
-periods:
-- full_period_no_covid
+  periods:
+    - full_period_no_covid
 
 optimization:
-n_trials: 30
+  n_trials: 10  # Reduzido de 30
 
 training:
-max_epochs_final: 100
-patience_final: 10
-batch_size_train: 128
+  max_epochs_final: 50  # Reduzido de 100
+  patience_final: 5     # Early stopping mais agressivo
+  batch_size_train: 512

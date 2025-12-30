@@ -4,15 +4,13 @@ defaults:
   - _self_
 
 pipeline:
-  # Métodos de imputação: Usando apenas métodos temporalmente seguros
-  # linear, ffill, median: sem data leakage
-  # mean: usa estatísticas globais (aceitável, mas não ideal)
-  # knn, rf: REMOVIDOS devido a data leakage (usam informação futura)
+  concurrency: 1
+  # Métodos de imputação: apenas métodos com split interno (fit no treino, transform no futuro)
   imputation_methods:
     - linear
     - ffill
-    - pchip
-    - akima
+    - knn
+    - iterative_rf
 
   feature_sets:
     - fs_base_meteo  # Apenas features meteorológicas
@@ -61,4 +59,5 @@ data_source:
   target_col: "PM2.5"
   start_date: "2016-01-01"
   end_date: "2022-12-20"
+  end_training_date: "2021-12-31"
   exclude_covid_period: False

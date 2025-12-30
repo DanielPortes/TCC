@@ -1,0 +1,3 @@
+coluna,ADF Statistic,p-value,Lags Used,Critical Value (5%),Estacionaria (p<0.05)
+PM2.5_Cascata,-5.902804111285068,2.7526300828184804e-07,20,-2.862770160859186,True
+PM2.5_Piratininga,-4.888968224236591,3.664032793382699e-05,26,-2.8627099107344347,True

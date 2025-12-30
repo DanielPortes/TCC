@@ -45,6 +45,18 @@ setup-prefect-profile:
 	@$(PREFECT) config set PREFECT_API_URL=$(API_URL) >/dev/null
 	@$(PREFECT) config set PREFECT_UI_URL=http://127.0.0.1:4200 >/dev/null
 
+.PHONY: mlflow-server
+mlflow-server:
+	@echo "--> 📊 Iniciando MLflow Server..."
+	@mkdir -p .logs .pids
+	$(VENV)/bin/mlflow server --host 127.0.0.1 --port 5000 --backend-store-uri sqlite:///mlflow.db --default-artifact-root ./mlartifacts
+
+.PHONY: prefect-server
+prefect-server: setup-prefect-profile
+	@echo "--> 🌪️  Iniciando Prefect Server..."
+	@mkdir -p .logs .pids
+	$(PREFECT) server start --host $(SERVER_HOST) --port $(SERVER_PORT)
+
 .PHONY: start-services
 start-services: setup-prefect-profile
 	@echo "--> Criando logs..."
@@ -81,11 +93,14 @@ nuke-db:
 	@-pkill -f "prefect" || true
 	@-pkill -f "mlflow" || true
 	@sleep 2
-	@echo "--> Deletando bancos de dados..."
+	@echo "--> Deletando bancos de dados e artefatos..."
 	@rm -rf prefect.db prefect.db-shm prefect.db-wal
 	@rm -rf ~/.prefect/prefect.db
-	@rm -rf .pids .logs
-	@echo "    ✅ Limpeza concluída."
+	@rm -rf mlflow.db optuna_studies.db
+	@rm -rf mlruns mlartifacts checkpoints locks
+	@rm -rf 0 1 2 3 4 5 6 7 8 9
+	@$(MAKE) clean
+	@echo "    ✅ Limpeza COMPLETA concluída."
 
 .PHONY: stop-services
 stop-services:
@@ -118,7 +133,15 @@ start-worker:
 	@echo "--> 🔒 Configurando limite de concorrência..."
 	@$(PREFECT) work-pool update $(POOL_NAME) --concurrency-limit 1 >/dev/null 2>&1 || true
 	@echo "--> 👷 INICIANDO WORKER..."
-	@$(PREFECT) worker start --pool $(POOL_NAME)
+	$(PREFECT) worker start --pool $(POOL_NAME)
+
+.PHONY: restart-worker
+restart-worker:
+	@echo "--> 🔄 Reiniciando Worker..."
+	@-pkill -f "prefect worker" || true
+	@sleep 1
+	@$(MAKE) apply-deployments
+	$(PREFECT) worker start --pool $(POOL_NAME)
 
 # ==== DISPARADORES ===========================================================
 .PHONY: dry-run
