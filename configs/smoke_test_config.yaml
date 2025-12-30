@@ -62,7 +62,7 @@ training:
   max_epochs_final: 1       # Apenas 1 época
   patience_final: 0         # Sem paciência (roda 1 e para)
   n_splits_validation: 2    
-  num_workers: 6            # Otimizado levemente
+  num_workers: 4            # Otimizado levemente
   precision: "16-mixed"     
   gradient_clip_val: 1.0
   accumulate_grad_batches: 1

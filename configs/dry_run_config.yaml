@@ -47,7 +47,7 @@ training:
   max_epochs_final: 2       # Apenas 2 épocas no treinamento final
   patience_final: 1         # Early stop agressivo
   n_splits_validation: 2    # Apenas 2 splits de CV
-  num_workers: 6            # Otimizado para Ryzen 5700x
+  num_workers: 4            # Otimizado para Ryzen 5700x
   precision: "16-mixed"     # Mixed precision para acelerar
   gradient_clip_val: 1.0
   accumulate_grad_batches: 1

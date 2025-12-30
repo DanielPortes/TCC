@@ -60,7 +60,7 @@ training:
   max_epochs_final: 100
   patience_final: 10
   n_splits_validation: 3
-  num_workers: 6
+  num_workers: 4
   precision: "16-mixed"
   pin_memory: true
   scheduler:
