@@ -11,26 +11,33 @@ normalization:
   strategy: "station_train_only"
 
 training:
-  batch_size_train: 128 # Aumentei para aproveitar a 3070, LSTM é leve
-  batch_size_val: 256
-  batch_size_test: 256
-  max_epochs_final: 100
-  patience_final: 10
-  n_splits_validation: 3
-  # CRÍTICO PARA WSL: 0 para evitar travar, 2 se quiser arriscar velocidade
-  num_workers: 0
-  precision: "16-mixed" # Ótimo para RTX 3070
-  accumulate_grad_batches: 1 # 1 é suficiente com batch 128
+  # Aumentei o batch size para saturar mais a GPU (teste 256 ou 512 se a VRAM deixar)
+  batch_size_train: 512
+  batch_size_val: 2048
+  batch_size_test: 2048
+
+  max_epochs_final: 50   # Reduzido de 100
+  patience_final: 5      # Reduzido de 10
+  n_splits_validation: 2  # Reduzido de 3 (economiza 33% do tempo Optuna)
+
+  # AQUI ESTÁ O PULO DO GATO
+  num_workers: 6
+
+  precision: "16-mixed"
+  accumulate_grad_batches: 1
   gradient_clip_val: 1.0
   deterministic: true
+
+  # Pin memory ajuda a transferir dados da RAM pra VRAM mais rápido
   pin_memory: true
+
   scheduler:
     enabled: true
     warmup_epochs: 5
 
 optimization:
-  n_trials: 20
-  max_epochs: 30
+  n_trials: 7            # Reduzido de 20
+  max_epochs: 15         # Reduzido de 30 (épocas por trial Optuna)
   timeout_seconds: null
 
 mlflow:

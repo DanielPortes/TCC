@@ -1,3 +1,4 @@
 name: "linear"
 params:
-  method: "linear"
+  method: "time"
+  limit_direction: "forward"

@@ -30,9 +30,9 @@ def compute_station_stats(
 ) -> Dict[str, Tuple[np.ndarray, np.ndarray]]:
     stats = {}
     for station_name, group in df_train.groupby("Estacao"):
-        numeric_group = group[numeric_cols].astype(float)
-        mean_vals = numeric_group.mean(axis=0).values
-        std_vals = numeric_group.std(axis=0).values
+        numeric_group = group[numeric_cols].astype(np.float32)
+        mean_vals = numeric_group.mean(axis=0).values.astype(np.float32)
+        std_vals = numeric_group.std(axis=0).values.astype(np.float32)
         stats[station_name] = (mean_vals, std_vals)
     return stats
 
@@ -124,3 +124,57 @@ def create_walk_forward_splits(
         splits.append((train_dates, val_dates))
         train_end_idx = val_end_idx
     return splits
+
+
+def prepare_features(
+        df: pd.DataFrame,
+        target_col: str,
+        feature_cols: List[str],
+        use_time_features: bool = False,
+        fourier_order: int = 0,
+        use_lag_24: bool = False,
+        lags: List[int] = None
+) -> pd.DataFrame:
+    """
+    Applies feature engineering (time features, lags) and ensures no NaNs remain.
+    """
+    essential_cols = ['Data e Hora', 'Estacao', target_col]
+    # Ensure all essential columns are in the list, then add requested feature_cols
+    # Use set to avoid duplicates, but convert back to list for indexing
+    final_cols_set = set(essential_cols + feature_cols)
+    
+    # Check if columns exist
+    missing_cols = [c for c in final_cols_set if c not in df.columns]
+    # We will only select columns that exist in df, assuming feature_cols might be created later?
+    # No, typically feature_cols come from the source or are created. 
+    # The original task logic selected cols first.
+    # But wait, 'add_time_features' creates columns. 
+    # 'add_lag_features' creates columns.
+    # So we should start with available columns from feature_cols + essential.
+    
+    # Original logic was:
+    # feature_cols = cfg_features.get("use_cols", cfg_data_source.use_cols)
+    # essential_cols = ['Data e Hora', 'Estacao', cfg_data_source.target_col]
+    # final_cols = list(set(feature_cols + essential_cols))
+    # df_selected = df[final_cols].copy()
+    
+    # We'll follow that, but we must be careful if feature_cols includes columns NOT yet created.
+    # For safety, let's select essential + intersection of feature_cols and df.columns
+    
+    cols_to_keep = [c for c in final_cols_set if c in df.columns]
+    df_processed = df[cols_to_keep].copy()
+    
+    df_processed = df_processed.sort_values(['Estacao', 'Data e Hora'])
+
+    if use_time_features:
+        df_processed = add_time_features(df_processed, fourier_order=fourier_order)
+
+    if use_lag_24:
+        # Implicit list(range(1, 25)) from original code if not provided
+        # But allow overriding via 'lags' arg if we want generic usage
+        actual_lags = lags if lags is not None else list(range(1, 25))
+        df_processed = add_lag_features(df_processed, target_col, lags=actual_lags)
+
+    # Final cleanup
+    df_final = df_processed.dropna().reset_index(drop=True)
+    return df_final

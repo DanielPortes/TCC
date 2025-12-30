@@ -4,13 +4,25 @@ from pipelines.tasks.model_tasks import train_evaluate_xgboost_baseline_task
 from typing import Dict, Optional
 
 
-@flow(name="Baseline Experiment Sub-Flow", log_prints=True)
+@flow(flow_run_name="baseline-{cfg_full.run_name_tag}", log_prints=True)
 def baseline_flow(dataset_path: str, cfg_full: DictConfig, parent_run_id: str) -> Optional[Dict[str, float]]:
+    """
+    Subflow de treinamento do baseline XGBoost.
+    Treina um modelo XGBoost separado para cada horizonte de previsão.
+    """
     logger = get_run_logger()
-    logger.info("Iniciando sub-fluxo de treinamento do baseline XGBoost.")
+    run_tag = cfg_full.get("run_name_tag", "baseline")
+
+    logger.info("=" * 50)
+    logger.info("🌲 BASELINE XGBOOST")
+    logger.info("=" * 50)
+    logger.info(f"📋 Run: {run_tag}")
+    logger.info(f"📁 Dataset: {dataset_path}")
+    logger.info(f"📊 Horizontes: {cfg_full.experiment.out_seq_len}")
+    logger.info("-" * 50)
 
     if not parent_run_id:
-        logger.error("ID do Parent Run não foi fornecido. O baseline não será executado.")
+        logger.error("❌ ID do Parent Run não foi fornecido. O baseline não será executado.")
         return None
 
     baseline_metrics_future = train_evaluate_xgboost_baseline_task.submit(
@@ -20,5 +32,14 @@ def baseline_flow(dataset_path: str, cfg_full: DictConfig, parent_run_id: str) -
     )
 
     result = baseline_metrics_future.result()
-    logger.info(f"Sub-fluxo do baseline concluído. Métricas retornadas: {result}")
+
+    if result:
+        logger.info("=" * 50)
+        logger.info("✅ BASELINE CONCLUÍDO")
+        logger.info("=" * 50)
+        logger.info("📈 Métricas:")
+        for k, v in sorted(result.items()):
+            if isinstance(v, float):
+                logger.info(f"   - {k}: {v:.4f}")
+
     return result

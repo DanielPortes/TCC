@@ -1,20 +1,26 @@
+###############################################################################
+# DRY RUN CONFIG - Configuração rápida para teste do pipeline
+#
+# Este config executa APENAS 1 modelo (lstm_direct - mais rápido) com:
+# - 1 trial Optuna (sem otimização real)
+# - 2 épocas por trial
+# - 2 épocas no treinamento final
+# - Dataset reduzido (2 meses)
+#
+# Tempo estimado: ~3-5 minutos
+###############################################################################
+
 defaults:
   - _self_
   - data_source: default_source
-  # Removendo overrides de hydra que causam problema
+  - imputation: linear
+  - feature_set: fs_base_meteo
+  - model: lstm_direct  # Modelo mais rápido para dry-run
+  - experiment: seq_len_6h
+  - period: pre_covid_only
 
-pipeline:
-  imputation_methods:
-    - linear
-  feature_sets:
-    - fs_base_meteo
-  deep_learning_models:
-    - seq2seq_attention
-    - lstm_direct
-  seq_lens:
-    - seq_len_6h
-  periods:
-    - pre_covid_only
+# SEM pipeline = Execução única (não campaign/ablation)
+# Isso executa apenas 1 modelo definido acima
 
 data_source:
   data_root: "data/"
@@ -23,39 +29,39 @@ data_source:
     Piratininga: "Piratininga_tratado_combinado.csv"
   consolidated_raw_name: "dados_brutos_consolidados.csv"
   imputed_csv_name: "dataset_imputado_final_desde_2016.csv"
-  estacoes: ['Cascata']
+  estacoes: ['Cascata']  # Apenas 1 estação para acelerar
   use_cols:
     - 'Data e Hora'
     - 'PM2.5'
     - 'Temperatura'
   target_col: "PM2.5"
+  # Dataset reduzido: apenas 2 meses
   start_date: "2019-01-01"
-  end_date: "2019-03-31"
+  end_date: "2019-02-28"
   exclude_covid_period: False
 
-imputation:
-  name: "knn"
-  params:
-    n_neighbors: 2
-
 training:
-  batch_size_train: 128
-  batch_size_val: 256
-  batch_size_test: 256
-  max_epochs_final: 2
-  patience_final: 1
-  n_splits_validation: 2
-  num_workers: 0
+  batch_size_train: 512
+  batch_size_val: 2048
+  batch_size_test: 2048
+  max_epochs_final: 2       # Apenas 2 épocas no treinamento final
+  patience_final: 1         # Early stop agressivo
+  n_splits_validation: 2    # Apenas 2 splits de CV
+  num_workers: 6            # Otimizado para Ryzen 5700x
+  precision: "16-mixed"     # Mixed precision para acelerar
+  gradient_clip_val: 1.0
+  accumulate_grad_batches: 1
+  pin_memory: true          # Adicionado para performance
   scheduler:
     enabled: true
     warmup_epochs: 1
 
 optimization:
-  n_trials: 1
-  max_epochs: 2
+  n_trials: 1               # Apenas 1 trial (sem otimização real)
+  max_epochs: 2             # Apenas 2 épocas por trial
   timeout_seconds: null
 
 mlflow:
-  experiment_name: "TCC_PM25_DryRun_Test_v4"
+  experiment_name: "TCC_DryRun_Refactored"  # Novo experimento para teste limpo
 
 seed: 42

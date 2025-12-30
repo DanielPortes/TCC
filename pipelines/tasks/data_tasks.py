@@ -9,9 +9,14 @@ import mlflow
 from src.data.processing import (
     add_time_features,
     add_lag_features,
-    filter_dataframe_by_period
+    filter_dataframe_by_period,
+    prepare_features
 )
-from prefect.artifacts import create_markdown_artifact
+from src.data.imputation import (
+    filter_wide_by_period,
+    impute_wide_fit_train_transform_all,
+)
+from pipelines.utils.prefect_artifacts import create_markdown_artifact_on_root_flow
 import base64
 from mlflow.tracking import MlflowClient
 import tempfile
@@ -118,45 +123,36 @@ def impute_data_task(
     # Ordenar índice (crítico para métodos baseados em tempo)
     df_wide = df_wide.sort_index()
 
-    try:
-        if method_name == "linear":
-            # Interpolação Linear baseada no tempo (lida bem com intervalos irregulares)
-            df_wide = df_wide.interpolate(method='time', limit_direction='both')
-            logger.info("Imputação Linear (Time) aplicada.")
+    # Filtra por período ANTES do fit, para evitar que o imputador "aprenda" fora do recorte experimental
+    df_wide = filter_wide_by_period(
+        df_wide=df_wide,
+        start_date=cfg_data_source.get("start_date"),
+        end_date=cfg_data_source.get("end_date"),
+        exclude_covid=bool(cfg_data_source.get("exclude_covid_period", False)),
+    )
 
-        elif method_name == "ffill":
-            # Forward fill seguido de Backward fill para o início
-            df_wide = df_wide.ffill().bfill()
-            logger.info("Imputação Forward Fill aplicada.")
+    end_training_date = cfg_data_source.get("end_training_date", None)
+    if end_training_date is None:
+        # Fallback compatível com o split do treinamento (últimos 15% para teste)
+        unique_dates = sorted(df_wide.index.unique())
+        n_test_dates = int(len(unique_dates) * 0.15)
+        if n_test_dates <= 0 or len(unique_dates) <= n_test_dates:
+            raise ValueError("Não foi possível inferir end_training_date (dataset muito pequeno).")
+        end_training_date = unique_dates[-(n_test_dates + 1)]
+        logger.warning(
+            "cfg_data_source.end_training_date ausente; inferindo automaticamente como "
+            f"{pd.to_datetime(end_training_date).date()} (últimos 15% reservados ao futuro)."
+        )
 
-        elif method_name == "pchip":
-            # PCHIP: Suave, respeita a forma, ótimo para variáveis físicas
-            df_wide = df_wide.interpolate(method='pchip', limit_direction='both')
-            # Fallback para linear nas bordas onde PCHIP pode falhar
-            df_wide = df_wide.interpolate(method='linear', limit_direction='both')
-            logger.info("Imputação PCHIP aplicada.")
-
-        elif method_name == "akima":
-            # Akima: Lida bem com outliers e mudanças abruptas
-            df_wide = df_wide.interpolate(method='akima', limit_direction='both')
-            # Fallback para linear
-            df_wide = df_wide.interpolate(method='linear', limit_direction='both')
-            logger.info("Imputação Akima aplicada.")
-
-        else:
-            # Fallback de segurança
-            logger.warning(f"Método '{method_name}' desconhecido. Usando 'linear' como fallback.")
-            df_wide = df_wide.interpolate(method='linear', limit_direction='both')
-
-        # Garantia final: se ainda houver NaNs (ex: colunas inteiras vazias), preencher com 0 ou média
-        if df_wide.isna().any().any():
-            logger.warning(
-                "Ainda existem NaNs após interpolação (possivelmente colunas vazias ou bordas). Aplicando ffill/bfill final.")
-            df_wide = df_wide.ffill().bfill().fillna(0)
-
-    except Exception as e:
-        logger.error(f"Erro na imputação '{method_name}': {e}. Usando ffill fallback.")
-        df_wide = df_wide.ffill().bfill()
+    params = cfg_imputation.get("params", {}) or {}
+    result = impute_wide_fit_train_transform_all(
+        df_wide=df_wide,
+        method_name=method_name,
+        end_training_date=end_training_date,
+        params=params,
+    )
+    df_wide = result.df_imputed
+    logger.info(f"Imputação aplicada com split interno (train_end={result.train_end.date()}).")
 
     # Converter para formato Long
     df_long = _wide_to_station_long(df_wide, logger)
@@ -175,23 +171,19 @@ def impute_data_task(
 @task(name="Create Features", cache_policy=robust_cache_policy, persist_result=True)
 def create_features_task(df: pd.DataFrame, cfg_features: DictConfig, cfg_data_source: DictConfig) -> pd.DataFrame:
     logger = get_run_logger()
-    feature_cols = cfg_features.get("use_cols", cfg_data_source.use_cols)
-    essential_cols = ['Data e Hora', 'Estacao', cfg_data_source.target_col]
-    final_cols = list(set(feature_cols + essential_cols))
+    feature_cols = list(cfg_features.get("use_cols", cfg_data_source.use_cols))
+    
+    logger.info(f"Feature Engineering: Set '{cfg_features.name}'. Shape inicial: {df.shape}")
 
-    df_selected = df[final_cols].copy()
-    logger.info(f"Feature Engineering: Set '{cfg_features.name}'. Shape inicial: {df_selected.shape}")
+    df_final = prepare_features(
+        df=df,
+        target_col=cfg_data_source.target_col,
+        feature_cols=feature_cols,
+        use_time_features=cfg_features.get('use_time_features', False),
+        fourier_order=cfg_features.get('fourier_order', 0),
+        use_lag_24=cfg_features.get('use_lag_24', False)
+    )
 
-    df_processed = df_selected.sort_values(['Estacao', 'Data e Hora'])
-
-    if cfg_features.get('use_time_features', False):
-        fourier_order = cfg_features.get('fourier_order', 0)
-        df_processed = add_time_features(df_processed, fourier_order=fourier_order)
-
-    if cfg_features.get('use_lag_24', False):
-        df_processed = add_lag_features(df_processed, cfg_data_source.target_col, lags=list(range(1, 25)))
-
-    df_final = df_processed.dropna().reset_index(drop=True)
     logger.info(f"Features criadas. Shape final (sem NaNs): {df_final.shape}")
     return df_final
 
@@ -232,7 +224,7 @@ def create_consolidated_report_task(experiment_name: str) -> str:
         experiment = mlflow.get_experiment_by_name(experiment_name)
         if not experiment:
             error_md = f"# Erro no Relatório\n\nExperimento '{experiment_name}' não encontrado."
-            create_markdown_artifact(
+            create_markdown_artifact_on_root_flow(
                 key="relatorio-consolidado-tcc",
                 markdown=error_md,
                 description="Falha na geração do relatório."
@@ -241,7 +233,7 @@ def create_consolidated_report_task(experiment_name: str) -> str:
         all_runs_df = mlflow.search_runs(experiment_ids=[experiment.experiment_id])
         if all_runs_df.empty:
             empty_md = f"# Relatório de Experimentos\n\nNenhuma execução (run) encontrada para análise no experimento '{experiment_name}'."
-            create_markdown_artifact(
+            create_markdown_artifact_on_root_flow(
                 key="relatorio-consolidado-tcc",
                 markdown=empty_md,
                 description="Relatório de campanha de experimentos."
@@ -328,7 +320,7 @@ A tabela a seguir mostra o desempenho de todas as configurações testadas, orde
 A imagem abaixo mostra o heatmap dos pesos de atenção para a melhor previsão do modelo campeão, indicando quais passos de tempo de entrada foram mais importantes para cada passo de tempo de saída.
 ![Attention Heatmap]({attention_plot_base64})
 """
-        create_markdown_artifact(
+        create_markdown_artifact_on_root_flow(
             key="relatorio-consolidado-tcc",
             markdown=markdown_content,
             description="Relatório consolidado da campanha de experimentos para o TCC.",
@@ -339,7 +331,7 @@ A imagem abaixo mostra o heatmap dos pesos de atenção para a melhor previsão 
         msg = f"Ocorreu um erro grave ao gerar o relatório: {e}"
         logger.error(msg, exc_info=True)
         error_md = f"# Erro no Relatório\n\n{msg}"
-        create_markdown_artifact(
+        create_markdown_artifact_on_root_flow(
             key="relatorio-consolidado-tcc",
             markdown=error_md,
             description="Falha na geração do relatório."

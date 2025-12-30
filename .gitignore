@@ -1,8 +1,12 @@
-# Python
+# Python bytecode
 __pycache__/
 *.py[cod]
 *$py.class
+
+# C extensions
 *.so
+
+# Packaging / builds
 .Python
 build/
 develop-eggs/
@@ -22,12 +26,12 @@ wheels/
 MANIFEST
 
 # Virtual environments
+.venv/
 venv/
 ENV/
 env/
-.venv/
 
-# IDEs
+# IDEs / editors
 .vscode/
 .idea/
 *.swp
@@ -35,39 +39,63 @@ env/
 *~
 .DS_Store
 
-# Jupyter Notebook
-.ipynb_checkpoints
+# Jupyter
+.ipynb_checkpoints/
 
-# pytest
+# Tests / coverage / tooling
 .pytest_cache/
 .coverage
+coverage.xml
 htmlcov/
-
-# MLflow
-mlruns/
-mlartifacts/
+.tox/
+.nox/
+.mypy_cache/
+.ruff_cache/
 
 # Environment variables
 .env
-.env.local
+.env.*
 
-# Logs
+# Logs / runtime
 *.log
 logs/
+.logs/
+.pids/
+locks/
 
-# Data (se necessário, ajuste conforme o projeto)
-*.csv
-*.parquet
-data/raw/*
-!data/raw/.gitkeep
-
-# Model checkpoints
+# Experiment artifacts
+mlruns/
+mlartifacts/
+lightning_logs/
+wandb/
+checkpoints/
 *.ckpt
 *.pth
 *.pt
-checkpoints/
+*.onnx
+*.tfevents.*
+
+# Prefect / MLflow / Optuna local state
+prefect.db*
+mlflow.db*
+optuna_studies.db*
+profiles.toml
 
 # Hydra
 outputs/
 multirun/
 .hydra/
+
+# Data files (keeps code/metadata)
+data/**/*.csv
+data/**/*.tsv
+data/**/*.parquet
+data/**/*.feather
+data/**/*.npy
+data/**/*.npz
+data/**/*.pkl
+data/**/*.h5
+data/**/*.hdf5
+data/**/*.zip
+data/**/*.tar
+data/**/*.gz

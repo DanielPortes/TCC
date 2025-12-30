@@ -1,0 +1,4 @@
+name: "smoke_test_period"
+start_date: "2019-01-01"
+end_date: "2019-01-14" # Apenas 2 semanas
+exclude_covid_period: False

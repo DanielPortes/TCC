@@ -15,6 +15,7 @@ class Encoder(nn.Module):
         )
 
     def forward(self, x):
+        x = x.float()  # Garantir float32 para LayerNorm
         x_norm = self.layernorm(x)
         _, (hidden, cell) = self.lstm(x_norm)
         return hidden, cell
@@ -34,6 +35,7 @@ class Decoder(nn.Module):
         self.fc_out = nn.Linear(hidden_dim, 2)
 
     def forward(self, x_step, hidden, cell):
+        x_step = x_step.float()  # Garantir float32 para LayerNorm
         x_step_norm = self.layernorm(x_step)
         output, (hidden, cell) = self.lstm(x_step_norm, (hidden, cell))
         params = self.fc_out(output.squeeze(1))

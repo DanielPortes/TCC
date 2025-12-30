@@ -105,24 +105,6 @@ class TestImputationTemporalSafety:
         assert df_imputed.iloc[2]['value'] == 1.0, "Deve usar valor anterior (1.0)"
         assert df_imputed.iloc[5]['value'] == 5.0, "Deve usar valor anterior (5.0)"
 
-    def test_mean_median_imputation_no_leakage(self):
-        values = list(range(10)) + [np.nan] * 5 + list(range(100, 115))
-        df = pd.DataFrame({'value': values})
-
-        # A lógica correta a ser testada é se o valor de preenchimento
-        # vem da média dos primeiros 70% dos dados.
-        train_part_for_stats = df.iloc[:int(len(df) * 0.7)]
-        expected_mean = train_part_for_stats['value'].mean()
-
-        df_imputed = df.copy()
-        fill_values = df.iloc[:int(len(df) * 0.7)].mean()
-        df_imputed = df_imputed.fillna(fill_values)
-
-        imputed_value = df_imputed.iloc[10]['value']
-        assert imputed_value == expected_mean, "Valor imputado deve ser a média da parte de treino"
-        assert imputed_value != df['value'].mean(), "Valor imputado não deve ser a média global"
-
-
 class TestCovidPeriodFiltering:
     def test_exclude_covid_period(self):
         dates = pd.date_range('2019-01-01', '2022-12-31', freq='D')

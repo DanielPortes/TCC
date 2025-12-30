@@ -33,6 +33,7 @@ class EncoderWithAttention(nn.Module):
         self.layernorm = nn.LayerNorm(input_dim)
 
     def forward(self, x: torch.Tensor) -> tuple[torch.Tensor, torch.Tensor, torch.Tensor]:
+        x = x.float()  # Garantir float32 para LayerNorm
         x_norm = self.layernorm(x)
         encoder_outputs, (hidden, cell) = self.lstm(x_norm)
         return encoder_outputs, hidden, cell
@@ -59,7 +60,7 @@ class DecoderWithAttention(nn.Module):
         query_hidden = prev_decoder_hidden[-1]
         attention_weights = self.attention(query_hidden, encoder_outputs)
         context_vector = torch.bmm(attention_weights.unsqueeze(1), encoder_outputs)
-        lstm_input = torch.cat((x_step_full, context_vector), dim=2)
+        lstm_input = torch.cat((x_step_full.float(), context_vector), dim=2)  # Garantir float32
         lstm_input_norm = self.layernorm_input(lstm_input)
         decoder_output, (hidden, cell) = self.lstm(lstm_input_norm, (prev_decoder_hidden, prev_decoder_cell))
         output_fc_input = torch.cat((decoder_output.squeeze(1), context_vector.squeeze(1)), dim=1)

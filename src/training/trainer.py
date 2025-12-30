@@ -1,4 +1,6 @@
 # File: src/training/trainer.py
+import os
+import json
 import warnings
 from typing import Dict, Any
 import lightning.pytorch as pl
@@ -35,23 +37,31 @@ MODEL_CLASSES = {
 
 
 def get_search_space(trial: optuna.Trial, model_name: str) -> Dict[str, Any]:
-    # Otimização de espaço de busca para TCC
+    # Aumentei o range de dropout pois redes profundas precisam de mais regularização
     params = {
-        "lr": trial.suggest_float("lr", 1e-4, 5e-3, log=True),
-        "dropout": trial.suggest_float("dropout", 0.1, 0.4)
+        "lr": trial.suggest_float("lr", 1e-4, 1e-2, log=True),
+        "dropout": trial.suggest_float("dropout", 0.1, 0.5)
     }
 
+    # Range unificado e justo, mas seguro para 8GB VRAM
+    # LSTMs convencionais raramente passam de 3 camadas sem residual
+    # Com residual, podem ir a 4 ou 5, mas vamos testar até 3 ou 4 para ser viável.
+    MAX_LAYERS = 5  # Sugestão segura. Se quiser arriscar, ponha 4.
+
     if "lstm" in model_name or "seq2seq_basic" in model_name:
-        params["hidden_dim"] = trial.suggest_int("hidden_dim", 48, 128, step=16)
-        params["num_layers"] = trial.suggest_int("num_layers", 1, 2)
+        params["hidden_dim"] = trial.suggest_int("hidden_dim", 64, 128, step=16)
+        params["num_layers"] = trial.suggest_int("num_layers", 1, MAX_LAYERS)
+
     elif "seq2seq_attention" in model_name:
-        # Atenção costuma ser mais pesada, limitando um pouco para a 3070
-        params["hidden_dim_encoder"] = trial.suggest_int("hidden_dim_encoder", 48, 112, step=16)
-        params["hidden_dim_decoder"] = trial.suggest_int("hidden_dim_decoder", 32, 96, step=16)
-        # Bidirectional hardcoded no config ou testado aqui? Vamos deixar pelo config
+        # Modelos com attention gastam mais memória, cuidado ao aumentar muito
+        params["hidden_dim_encoder"] = trial.suggest_int("hidden_dim_encoder", 64, 128, step=16)
+        params["hidden_dim_decoder"] = trial.suggest_int("hidden_dim_decoder", 64, 128, step=16)
+
+        # Aqui está o pulo do gato: Se for residual, damos uma colher de chá a mais?
+        # Cientificamente melhor: Igualdade.
+        params["num_layers"] = trial.suggest_int("num_layers", 1, MAX_LAYERS)
 
     return params
-
 
 def _objective(trial: optuna.Trial, cfg: DictConfig, df_train_val, splits, data_dims, parent_run_id):
     hparams_to_tune = get_search_space(trial, cfg.model.name)
@@ -59,6 +69,21 @@ def _objective(trial: optuna.Trial, cfg: DictConfig, df_train_val, splits, data_
     OmegaConf.update(temp_cfg, "model", {**temp_cfg.model, **hparams_to_tune})
 
     model_class, dataset_class = MODEL_CLASSES[temp_cfg.model.name]
+
+    # Guardrail: falhar cedo com erro claro se faltar dimensão obrigatória.
+    if temp_cfg.model.name == "seq2seq_basic":
+        required_keys = ("encoder_input_dim", "decoder_input_dim", "out_seq_len")
+    elif "seq2seq_attention" in temp_cfg.model.name:
+        required_keys = ("encoder_input_dim", "decoder_input_dim_target_only", "decoder_exog_dim", "out_seq_len")
+    else:
+        required_keys = ("input_dim", "out_seq_len")
+
+    missing_keys = [k for k in required_keys if k not in data_dims]
+    if missing_keys:
+        raise ValueError(
+            f"Dimensões faltando para o modelo '{temp_cfg.model.name}': {missing_keys}. "
+            f"data_dims={sorted(list(data_dims.keys()))}"
+        )
 
     # IMPORTANTE: Ordenar colunas numéricas igual ao Dataset para calcular estatísticas corretamente
     numeric_cols = sorted([c for c in df_train_val.columns if
@@ -74,13 +99,9 @@ def _objective(trial: optuna.Trial, cfg: DictConfig, df_train_val, splits, data_
 
     split_val_losses = []
 
-    # Logger por trial
-    mlf_logger = MLFlowLogger(
-        experiment_name=temp_cfg.mlflow.experiment_name,
-        run_name=f"trial_{trial.number}",
-        tags={"mlflow.parentRunId": parent_run_id, "trial_number": str(trial.number)}
-    )
-    mlf_logger.log_hyperparams(hparams_to_tune)
+    # Use CSVLogger/None instead of MLFlowLogger to avoid run spam in UI
+    # We will log the optimization progress to the parent run manually
+    logger_internal = False # or pl.loggers.CSVLogger("logs", name=f"trial_{trial.number}")
 
     # Cross-Validation loop
     for i, (train_dates, val_dates) in enumerate(splits):
@@ -100,24 +121,40 @@ def _objective(trial: optuna.Trial, cfg: DictConfig, df_train_val, splits, data_
         ds_val = dataset_class(df_val_split, temp_cfg.experiment.in_seq_len, temp_cfg.experiment.out_seq_len,
                                temp_cfg.data_source.target_col, station_stats)
 
-        dl_train = DataLoader(ds_train, batch_size=temp_cfg.training.batch_size_train, shuffle=True,
-                              num_workers=temp_cfg.training.num_workers,
-                              persistent_workers=True if temp_cfg.training.num_workers > 0 else False)
-        dl_val = DataLoader(ds_val, batch_size=temp_cfg.training.batch_size_val, shuffle=False,
-                            num_workers=temp_cfg.training.num_workers,
-                            persistent_workers=True if temp_cfg.training.num_workers > 0 else False)
+        # MELHORIA AQUI: Configuração robusta do DataLoader
+        # Se temos workers, usamos persistent_workers para não recriar processos a cada epoch
+        use_persistent_workers = True if temp_cfg.training.num_workers > 0 else False
+
+        dl_train = DataLoader(
+            ds_train,
+            batch_size=temp_cfg.training.batch_size_train,
+            shuffle=True,
+            num_workers=temp_cfg.training.num_workers,
+            persistent_workers=use_persistent_workers,
+            pin_memory=True  # Força pin_memory para transferência rápida CPU->GPU
+        )
+        dl_val = DataLoader(
+            ds_val,
+            batch_size=temp_cfg.training.batch_size_val,
+            shuffle=False,
+            num_workers=temp_cfg.training.num_workers,
+            persistent_workers=use_persistent_workers,
+            pin_memory=True
+        )
 
         trainer = pl.Trainer(
             max_epochs=temp_cfg.optimization.max_epochs,
-            logger=mlf_logger,
+            logger=logger_internal,
             callbacks=[
-                EarlyStopping(monitor="val/loss", patience=3, mode="min"),  # Fail fast na otimização
+                EarlyStopping(monitor="val/loss", patience=3, mode="min"),
             ],
             accelerator="gpu",
             devices=1,
             enable_progress_bar=False,
-            enable_model_summary=False,  # Reduz log
-            gradient_clip_val=temp_cfg.training.get("gradient_clip_val", 1.0)
+            enable_model_summary=False,
+            gradient_clip_val=temp_cfg.training.get("gradient_clip_val", 1.0),
+            # Desabilitar check de sanidade no Optuna economiza tempo
+            num_sanity_val_steps=0
         )
 
         trainer.fit(model, train_dataloaders=dl_train, val_dataloaders=dl_val)
@@ -132,8 +169,13 @@ def _objective(trial: optuna.Trial, cfg: DictConfig, df_train_val, splits, data_
     final_metric = np.mean([loss for loss in split_val_losses if not np.isinf(loss)]) if split_val_losses else float(
         "inf")
 
-    # Log manual da métrica final no MLflow para facilitar comparação
-    mlf_logger.log_metrics({"cv_val_loss_mean": final_metric})
+    # Log manual da métrica final no MLflow Parent Run (Visualization of HPO progress)
+    try:
+        mlflow.log_metric("optuna_trial_val_loss", final_metric, step=trial.number)
+        # Also log params for this step if desired, but might be too much.
+        # Instead, Optuna stores this. We just want to see the curve improving.
+    except Exception:
+        pass
 
     return final_metric
 
@@ -162,6 +204,9 @@ def run_optuna_study(cfg: DictConfig, dataset_path: str, parent_run_id: str) -> 
     data_dims = {
         "input_dim": num_numeric + num_stations,
         "encoder_input_dim": num_numeric + num_stations,
+        # Para Seq2Seq básico, o decoder recebe [target_t, exógenas_t] em cada passo.
+        # Para modelos com atenção, usamos a decomposição target-only + exógenas.
+        "decoder_input_dim": (1 + (num_numeric - 1) + num_stations),
         "decoder_input_dim_target_only": 1,
         "decoder_exog_dim": (num_numeric - 1) + num_stations,  # -1 remove o target
         "out_seq_len": cfg.experiment.out_seq_len,
@@ -180,12 +225,15 @@ def run_optuna_study(cfg: DictConfig, dataset_path: str, parent_run_id: str) -> 
         # Sem Pruner para garantir estabilidade no CV
     )
 
-    study.optimize(
-        lambda trial: _objective(trial, cfg, df_train_val, splits, data_dims, parent_run_id),
-        n_trials=cfg.optimization.n_trials,
-        timeout=cfg.optimization.timeout_seconds,
-        gc_after_trial=True
-    )
+    # Ensure we are in the parent context for the lambda logging
+    # Note: Optuna runs sequentially by default so this is safe
+    with mlflow.start_run(run_id=parent_run_id):
+        study.optimize(
+            lambda trial: _objective(trial, cfg, df_train_val, splits, data_dims, parent_run_id),
+            n_trials=cfg.optimization.n_trials,
+            timeout=cfg.optimization.timeout_seconds,
+            gc_after_trial=True
+        )
 
     return study.best_trial.params
 
@@ -227,6 +275,7 @@ Dict[str, float]:
     model_hparams = {
         "input_dim": num_numeric + num_stations,
         "encoder_input_dim": num_numeric + num_stations,
+        "decoder_input_dim": (1 + (num_numeric - 1) + num_stations),
         "decoder_input_dim_target_only": 1,
         "decoder_exog_dim": (num_numeric - 1) + num_stations,
         "out_seq_len": final_cfg.experiment.out_seq_len,
@@ -257,7 +306,9 @@ Dict[str, float]:
         precision=final_cfg.training.precision,
         gradient_clip_val=final_cfg.training.get("gradient_clip_val", 1.0),
         deterministic=final_cfg.training.get("deterministic", False),
-        accumulate_grad_batches=final_cfg.training.accumulate_grad_batches
+        accumulate_grad_batches=final_cfg.training.accumulate_grad_batches,
+        # Benchmark ajuda a encontrar o melhor algoritmo de convolução/RNN para o hardware
+        benchmark=True
     )
 
     # DataLoaders
@@ -277,8 +328,15 @@ Dict[str, float]:
     dl_val = DataLoader(ds_val, batch_size=final_cfg.training.batch_size_val, shuffle=False,
                         num_workers=final_cfg.training.num_workers, persistent_workers=use_persistent_workers,
                         pin_memory=True)
-    dl_test = DataLoader(ds_test, batch_size=final_cfg.training.batch_size_test,
-                         num_workers=final_cfg.training.num_workers, collate_fn=datasets.test_collate_fn)
+    dl_test = DataLoader(
+        ds_test,
+        batch_size=final_cfg.training.batch_size_test,
+        num_workers=final_cfg.training.num_workers,
+        collate_fn=datasets.test_collate_fn,
+        # Test loader geralmente não precisa de persistent workers se rodar uma vez só
+        persistent_workers=use_persistent_workers,
+        pin_memory=True
+    )
 
     # Fit & Test
     trainer.fit(model, train_dataloaders=dl_train, val_dataloaders=dl_val)
@@ -289,7 +347,45 @@ Dict[str, float]:
     # Salva modelo final no MLflow
     if trainer.checkpoint_callback.best_model_path:
         best_model = model_class.load_from_checkpoint(trainer.checkpoint_callback.best_model_path)
-        # Remover log de modelo pesado se espaço for problema, mas bom para TCC
-        # mlflow.pytorch.log_model(pytorch_model=best_model, artifact_path="model_artifact")
+
+        # Log do modelo PyTorch no MLflow (importante para reprodutibilidade)
+        try:
+            # Garante que estamos no contexto do run correto para logar artefatos via MLflow API puro
+            with mlflow.start_run(run_id=parent_run_id):
+                # Log da configuração completa como artefato JSON
+                config_dict = OmegaConf.to_container(final_cfg, resolve=True)
+                config_path = "model_config.json"
+                with open(config_path, 'w') as f:
+                    json.dump(config_dict, f, indent=2, default=str)
+                mlflow.log_artifact(config_path, artifact_path="config")
+                os.remove(config_path)
+
+                # Log dos hiperparâmetros finais usados
+                mlflow.log_params({
+                    "final_hidden_dim": best_params.get("hidden_dim", best_params.get("hidden_dim_encoder", "N/A")),
+                    "final_lr": best_params.get("lr", "N/A"),
+                    "final_dropout": best_params.get("dropout", "N/A"),
+                    "final_num_layers": best_params.get("num_layers", "N/A"),
+                })
+
+                # Log informações de treinamento
+                mlflow.log_metrics({
+                    "epochs_trained": trainer.current_epoch,
+                    "best_val_loss": float(trainer.callback_metrics.get("val/loss", 0)),
+                })
+
+                # ---------------------------------------------------------
+                # CORREÇÃO: Usar log_model para registro correto no MLflow
+                # ---------------------------------------------------------
+                print("Salvando modelo completo com mlflow.pytorch.log_model...")
+                mlflow.pytorch.log_model(
+                    pytorch_model=best_model,
+                    artifact_path="model",
+                    registered_model_name=final_cfg.run_name_tag  # Opcional: já registra no Registry
+                )
+                # ---------------------------------------------------------
+
+        except Exception as e:
+            print(f"AVISO: Falha ao salvar artefatos do modelo no MLflow: {e}")
 
     return test_metrics

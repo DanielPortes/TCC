@@ -17,6 +17,7 @@ class RecursiveLSTM(nn.Module):
         self.output_layer = nn.Linear(hidden_dim, 2)
 
     def forward(self, x, hidden_cell=None):
+        x = x.float()  # Garantir float32 para LayerNorm
         x_norm = self.layernorm(x)
         lstm_out, (hidden, cell) = self.lstm(x_norm, hidden_cell)
         last_time_step_out = lstm_out[:, -1, :]

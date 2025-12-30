@@ -78,7 +78,7 @@ Log: $LOG_FILE
 Status: Concluído com sucesso
 
 Experimentos executados:
-- 4 imputações: linear, ffill, median, mean
+- 4 imputações: linear, ffill, knn, iterative_rf
 - 4 feature_sets: fs_base_meteo, fs_time, fs_fourier, fs_lag
 - 3 modelos: seq2seq_attention, lstm_direct, seq2seq_basic
 - Total: 48 experimentos

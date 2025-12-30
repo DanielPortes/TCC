@@ -39,6 +39,7 @@ class EncoderWithAttentionResidual(nn.Module):
         self.post_residual_norm = nn.LayerNorm(encoder_output_dim)
 
     def forward(self, x: torch.Tensor) -> tuple[torch.Tensor, torch.Tensor, torch.Tensor]:
+        x = x.float()  # Garantir float32 para LayerNorm
         x_norm = self.layernorm(x)
         encoder_outputs, (hidden, cell) = self.lstm(x_norm)
         residual = self.residual_projection(x_norm)
@@ -72,7 +73,7 @@ class DecoderWithAttentionResidual(nn.Module):
         query_hidden = prev_decoder_hidden[-1]
         attention_weights = self.attention(query_hidden, encoder_outputs)
         context_vector = torch.bmm(attention_weights.unsqueeze(1), encoder_outputs)
-        lstm_input = torch.cat((x_step_full, context_vector), dim=2)
+        lstm_input = torch.cat((x_step_full.float(), context_vector), dim=2)  # Garantir float32
         lstm_input_norm = self.layernorm_input(lstm_input)
         decoder_output, (hidden, cell) = self.lstm(lstm_input_norm, (prev_decoder_hidden, prev_decoder_cell))
         residual = self.residual_projection(lstm_input_norm)
@@ -198,11 +199,19 @@ class Seq2SeqAttnResidualLightningModule(BaseLightningModule):
             teacher_forcing_ratio
         )
 
-        if self.trainer and self.trainer.validating:
-            self.val_attention_weights_last_batch = attention_weights.detach().cpu()
-        elif self.trainer and self.trainer.testing:
-            for i in range(attention_weights.shape[0]):
-                self.test_attention_weights.append(attention_weights[i].detach().cpu())
+        try:
+            # This block will only run if the model is attached to a Trainer.
+            # It will raise a RuntimeError otherwise, which is caught below.
+            if self.trainer:
+                if self.trainer.validating:
+                    self.val_attention_weights_last_batch = attention_weights.detach().cpu()
+                elif self.trainer.testing:
+                    for i in range(attention_weights.shape[0]):
+                        self.test_attention_weights.append(attention_weights[i].detach().cpu())
+        except RuntimeError:
+            # This handles the case where predict_step is called outside of a Trainer
+            # context, such as in a unit test.
+            pass
 
         return means_norm, stds_norm
 
