@@ -23,6 +23,8 @@ os.environ["CUBLAS_WORKSPACE_CONFIG"] = ":4096:8"
 # 'medium' perde precisão insignificante para ganho massivo de performance
 torch.set_float32_matmul_precision('medium')
 
+os.environ["PYTORCH_CUDA_ALLOC_CONF"] = "max_split_size_mb:128"
+
 # --- FIX: Resolução Robusta de Caminhos ---
 # Tenta pegar do ENV (definido no prefect.yaml), senão calcula relativo
 env_root = os.getenv("PROJECT_ROOT")
