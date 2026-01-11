@@ -15,7 +15,7 @@ echo "========================================================"
 export PROJECT_ROOT=$(pwd)
 
 # Executa o fluxo principal apontando para o config de smoke test
-python pipelines/flows/main_experiment.py config_name=smoke_test_config
+.venv/bin/python pipelines/flows/main_experiment.py config_name=smoke_test_config
 
 if [ $? -eq 0 ]; then
     echo "========================================================"

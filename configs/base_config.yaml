@@ -10,35 +10,81 @@ defaults:
 normalization:
   strategy: "station_train_only"
 
+data_storage:
+  format: "auto"           # auto|parquet|csv|pickle
+  compression: null
+
 training:
-  # Aumentei o batch size para saturar mais a GPU (teste 256 ou 512 se a VRAM deixar)
-  batch_size_train: 512
-  batch_size_val: 2048
-  batch_size_test: 2048
+  # Batch sizes agressivos para RTX 3070 (8GB)
+  batch_size_train: 4096
+  batch_size_val: 8192
+  batch_size_test: 8192
 
-  max_epochs_final: 50   # Reduzido de 100
-  patience_final: 5      # Reduzido de 10
-  n_splits_validation: 2  # Reduzido de 3 (economiza 33% do tempo Optuna)
+  max_epochs_final: 40    # Reduzido de 50 - análise de logs mostra convergência ~25 épocas
+  patience_final: 7       # Aumentado de 5 - mais tolerante para melhoras tardias
+  n_splits_validation: 1  # Aumenta throughput ao reduzir folds de validação
 
-  # AQUI ESTÁ O PULO DO GATO
-  num_workers: 4
+  num_workers: "auto"
+  dataset_device: "auto"
+  dataset_device_auto_max_mem_fraction: "auto"
+  fast_indexing: "auto"
 
-  precision: "16-mixed"
+  # "auto" escolhe bf16/16 com base no hardware
+  precision: "auto"
+  enable_tf32: true
+  matmul_precision: "medium" # 'medium' é mais rápido que 'high' e suficiente para PM2.5
   accumulate_grad_batches: 1
   gradient_clip_val: 1.0
-  deterministic: true
+  deterministic: false
 
-  # Pin memory ajuda a transferir dados da RAM pra VRAM mais rápido
+  # Pin memory ajuda se houver qualquer fallback para CPU
   pin_memory: true
+  prefetch_factor: 4
+  log_train_metrics: false
+  cuda_alloc_conf: "auto"
+  enable_rich_progress: false
+  enable_lr_monitor: false
+  log_attention: false
+  log_attention_every_n_epochs: 0
+  log_test_artifacts: "auto"
+  log_test_artifacts_max_rows: 2000000
+
+  # Politica de torch.compile durante HPO
+  # true/false ou "auto" (baseado em max_epochs/n_trials)
+  compile_for_hpo: "auto"
+  compile_hpo_min_epochs: 25
+  compile_hpo_min_total_steps: 2000
+  compile_hpo_max_trials: 5
+
+  # Guardrails de leakage (opcionais)
+  leakage_checks: false
+  embargo_size: 0
 
   scheduler:
     enabled: true
     warmup_epochs: 5
 
 optimization:
-  n_trials: 7            # Reduzido de 20
-  max_epochs: 15         # Reduzido de 30 (épocas por trial Optuna)
+  n_trials: 7            # Equilibrado para TCC - suficiente para convergência HPO
+  max_epochs: 12         # Reduzido de 15 - análise mostra que maioria converge antes
   timeout_seconds: null
+
+baseline:
+  enabled: true
+  mode: "per_experiment"  # per_experiment | campaign_end
+  use_gpu: "auto"
+  horizons: null          # Lista 1-based (ex: [1, 6, 12, 24])
+  max_horizons: null      # Treina apenas os N primeiros horizontes
+  horizon_stride: 1       # Pula horizontes (ex: 2 treina t+1, t+3,...)
+  parallel_horizons: true
+  max_parallel_horizons: "auto"
+  n_jobs: "auto"
+  n_estimators: 500
+  learning_rate: 0.05
+  max_depth: 5
+  subsample: 0.8
+  colsample_bytree: 0.8
+  early_stopping_rounds: 20
 
 mlflow:
   experiment_name: "TCC_PM25_Default_Experiment"

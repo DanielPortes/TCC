@@ -7,7 +7,7 @@ from pipelines.tasks.model_tasks import (
 from typing import Dict
 from pipelines.utils.prefect_artifacts import create_markdown_artifact_on_root_flow
 
-@flow(flow_run_name="model-training-{cfg_full.run_name_tag}", log_prints=True)
+@flow(name="Deep Learning Training", flow_run_name="model-training-{cfg_full.run_name_tag}", log_prints=True)
 def model_training_flow(dataset_path: str, cfg_full: DictConfig, parent_run_id: str) -> Dict[str, float]:
     """
     Subflow de treinamento de modelo com Optuna HPO + treinamento final.

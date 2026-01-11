@@ -2,25 +2,43 @@
 import os
 import json
 import warnings
-from typing import Dict, Any
+from typing import Dict, Any, List
 import lightning.pytorch as pl
 import mlflow
 import numpy as np
 import optuna
+from optuna.integration import PyTorchLightningPruningCallback  # <--- NEW IMPORT
 import pandas as pd
 import torch
 from lightning.pytorch.callbacks import (EarlyStopping, ModelCheckpoint,
                                          RichProgressBar, LearningRateMonitor)
 from lightning.pytorch.loggers import MLFlowLogger
-from omegaconf import DictConfig, OmegaConf
-# Removido PruningCallback para evitar problemas com CV
+from omegaconf import DictConfig, OmegaConf, ListConfig
 from torch.utils.data import DataLoader
 from src.data import datasets, processing
-from src.models import (lstm_direct, lstm_recursive, seq2seq_attention, seq2seq_attention_residual,
-                        seq2seq_basic)
+from src.models import (
+    lstm_direct,
+    lstm_recursive,
+    seq2seq_attention,
+    seq2seq_attention_residual,
+    seq2seq_basic,
+)
 from src.training.callbacks import TeacherForcingRatioLogger
+from src.visualization import LearningCurveCallback
 
-warnings.filterwarnings("ignore", "Trying to infer the `batch_size` from an ambiguous collection.*")
+warnings.filterwarnings("ignore", r"Trying to infer the `batch_size` from an ambiguous collection.*\)")
+
+def _allowlist_torch_checkpoint_globals() -> None:
+    try:
+        from torch.serialization import add_safe_globals
+    except Exception:
+        return
+    try:
+        add_safe_globals([DictConfig, ListConfig])
+    except Exception:
+        return
+
+_allowlist_torch_checkpoint_globals()
 
 MODEL_CLASSES = {
     "lstm_recursive": (lstm_recursive.RecursiveLSTMLightningModule, datasets.LSTMDataset),
@@ -35,40 +53,292 @@ MODEL_CLASSES = {
                                    datasets.Seq2SeqDataset),
 }
 
-
-def get_search_space(trial: optuna.Trial, model_name: str) -> Dict[str, Any]:
-    # Aumentei o range de dropout pois redes profundas precisam de mais regularização
-    params = {
-        "lr": trial.suggest_float("lr", 1e-4, 1e-2, log=True),
-        "dropout": trial.suggest_float("dropout", 0.1, 0.5)
+def _get_gpu_info() -> Dict[str, Any]:
+    if not torch.cuda.is_available():
+        return {}
+    props = torch.cuda.get_device_properties(0)
+    return {
+        "name": props.name,
+        "total_mem_gb": round(props.total_memory / (1024 ** 3), 2),
+        "cc_major": props.major,
+        "cc_minor": props.minor,
     }
 
-    # Range unificado e justo, mas seguro para 8GB VRAM
-    # LSTMs convencionais raramente passam de 3 camadas sem residual
-    # Com residual, podem ir a 4 ou 5, mas vamos testar até 3 ou 4 para ser viável.
-    MAX_LAYERS = 5  # Sugestão segura. Se quiser arriscar, ponha 4.
+def _supports_bf16(gpu_info: Dict[str, Any]) -> bool:
+    if not gpu_info:
+        return False
+    if hasattr(torch.cuda, "is_bf16_supported"):
+        try:
+            return bool(torch.cuda.is_bf16_supported())
+        except Exception:
+            return False
+    return gpu_info.get("cc_major", 0) >= 8
+
+
+def _resolve_dataset_auto_fraction(training_cfg: DictConfig, gpu_info: Dict[str, Any]) -> float:
+    fraction_cfg = training_cfg.get("dataset_device_auto_max_mem_fraction", "auto")
+    if isinstance(fraction_cfg, (int, float)):
+        return max(0.1, min(0.9, float(fraction_cfg)))
+    fraction_str = str(fraction_cfg).lower()
+    if fraction_str not in ("auto", "none", "null"):
+        try:
+            return max(0.1, min(0.9, float(fraction_str)))
+        except Exception:
+            return 0.4
+
+    total_mem_gb = float(gpu_info.get("total_mem_gb", 0) or 0)
+    if total_mem_gb <= 0:
+        return 0.4
+    if total_mem_gb <= 8:
+        return 0.6
+    if total_mem_gb <= 16:
+        return 0.5
+    return 0.4
+
+def _auto_select_precision(training_cfg: DictConfig, gpu_info: Dict[str, Any]) -> str:
+    precision = training_cfg.get("precision", "32-true")
+    precision_lower = str(precision).lower()
+    if precision_lower in ("auto", "auto-mixed", "mixed"):
+        if gpu_info:
+            return "bf16-mixed" if _supports_bf16(gpu_info) else "16-mixed"
+        return "32-true"
+    if precision_lower == "bf16-mixed" and not _supports_bf16(gpu_info):
+        return "16-mixed"
+    return precision
+
+def _auto_select_dataset_device(training_cfg: DictConfig, n_rows: int, feature_dim: int, gpu_info: Dict[str, Any]) -> str:
+    dataset_device = str(training_cfg.get("dataset_device", "cpu")).lower()
+    if dataset_device not in ("auto", "cpu", "cuda"):
+        dataset_device = "cpu"
+    if dataset_device == "cpu":
+        return "cpu"
+    if not torch.cuda.is_available():
+        return "cpu"
+    if dataset_device == "cuda":
+        return "cuda"
+
+    total_mem_bytes = (gpu_info.get("total_mem_gb", 0) or 0) * (1024 ** 3)
+    approx_bytes = int(n_rows * feature_dim * 4 * 1.3)
+    auto_fraction = _resolve_dataset_auto_fraction(training_cfg, gpu_info)
+    if total_mem_bytes <= 0:
+        return "cpu"
+    if approx_bytes < total_mem_bytes * auto_fraction:
+        return "cuda"
+    return "cpu"
+
+def _summarize_dataset(df: pd.DataFrame, numeric_cols: List[str]) -> Dict[str, Any]:
+    n_rows = len(df)
+    num_stations = df["Estacao"].nunique()
+    feature_dim = len(numeric_cols) + num_stations
+    approx_mem_mb = (n_rows * feature_dim * 4) / (1024 ** 2)
+    return {
+        "n_rows": n_rows,
+        "n_numeric": len(numeric_cols),
+        "n_stations": num_stations,
+        "feature_dim": feature_dim,
+        "approx_mem_mb": round(approx_mem_mb, 2),
+    }
+
+
+def _configure_hardware(training_cfg: DictConfig) -> None:
+    deterministic = training_cfg.get("deterministic", False)
+    cuda_alloc_conf = training_cfg.get("cuda_alloc_conf", "auto")
+    if str(cuda_alloc_conf).lower() == "auto":
+        gpu_info = _get_gpu_info()
+        total_mem_gb = float(gpu_info.get("total_mem_gb", 0) or 0)
+        if total_mem_gb <= 0:
+            cuda_alloc_conf = ""
+        elif total_mem_gb <= 8:
+            cuda_alloc_conf = "max_split_size_mb:64,expandable_segments:True"
+        elif total_mem_gb <= 16:
+            cuda_alloc_conf = "max_split_size_mb:128,expandable_segments:True"
+        else:
+            cuda_alloc_conf = "max_split_size_mb:256,expandable_segments:True"
+    if cuda_alloc_conf:
+        os.environ.setdefault("PYTORCH_CUDA_ALLOC_CONF", cuda_alloc_conf)
+    if deterministic and "CUBLAS_WORKSPACE_CONFIG" not in os.environ:
+        os.environ["CUBLAS_WORKSPACE_CONFIG"] = ":4096:8"
+    if not torch.cuda.is_available():
+        return
+    try:
+        cc_major, _ = torch.cuda.get_device_capability(0)
+    except Exception:
+        cc_major = 0
+    enable_tf32 = training_cfg.get("enable_tf32", None)
+    if enable_tf32 is None:
+        enable_tf32 = cc_major >= 8 and not deterministic
+    if enable_tf32:
+        torch.backends.cuda.matmul.allow_tf32 = True
+        torch.backends.cudnn.allow_tf32 = True
+    matmul_precision = training_cfg.get("matmul_precision", None)
+    if matmul_precision:
+        torch.set_float32_matmul_precision(matmul_precision)
+    elif enable_tf32:
+        torch.set_float32_matmul_precision("high")
+
+
+def _resolve_num_workers(training_cfg: DictConfig, dataset_len: int) -> int:
+    dataset_device = str(training_cfg.get("dataset_device", "cpu")).lower()
+    if dataset_device == "auto":
+        dataset_device = "cuda" if torch.cuda.is_available() else "cpu"
+    if dataset_device == "cuda":
+        return 0
+        
+    cfg_workers = training_cfg.get("num_workers", None)
+    cpu_count = os.cpu_count() or 1
+    max_workers = max(1, min(8, cpu_count // 2))
+    if cfg_workers is None or str(cfg_workers).lower() == "auto":
+        return 0 if dataset_len < 5000 else max_workers
+    cfg_workers = int(cfg_workers)
+    if dataset_len < 2000:
+        return 0
+    if cfg_workers <= 0:
+        return 0
+    return min(cfg_workers, max_workers)
+
+def _resolve_pin_memory(training_cfg: DictConfig) -> bool:
+    dataset_device = str(training_cfg.get("dataset_device", "cpu")).lower()
+    if dataset_device == "auto":
+        dataset_device = "cuda" if torch.cuda.is_available() else "cpu"
+    if dataset_device == "cuda":
+        return False
+    return bool(training_cfg.get("pin_memory", True))
+
+def _resolve_prefetch_factor(training_cfg: DictConfig) -> int:
+    cfg_prefetch = training_cfg.get("prefetch_factor", 4)
+    try:
+        return max(2, int(cfg_prefetch))
+    except Exception:
+        return 4
+
+
+def _resolve_fast_indexing(training_cfg: DictConfig, dataset_device: str) -> bool:
+    flag = training_cfg.get("fast_indexing", "auto")
+    if isinstance(flag, bool):
+        return flag
+    flag_lower = str(flag).lower()
+    if flag_lower in ("true", "yes", "1"):
+        return True
+    if flag_lower in ("false", "no", "0"):
+        return False
+    return dataset_device == "cuda"
+
+
+def _resolve_attention_logging(training_cfg: DictConfig, model_cfg: DictConfig, mode: str) -> tuple[bool, int]:
+    log_flag = training_cfg.get("log_attention", "auto")
+    if isinstance(log_flag, bool):
+        log_attention = log_flag
+    else:
+        log_flag_lower = str(log_flag).lower()
+        if log_flag_lower in ("true", "yes", "1"):
+            log_attention = True
+        elif log_flag_lower in ("false", "no", "0"):
+            log_attention = False
+        else:
+            log_attention = mode != "hpo" and bool(model_cfg.get("log_attention", True))
+
+    log_every_cfg = training_cfg.get("log_attention_every_n_epochs", "auto")
+    if isinstance(log_every_cfg, int):
+        log_every = log_every_cfg
+    else:
+        log_every_lower = str(log_every_cfg).lower()
+        if log_every_lower in ("auto", "none", "null"):
+            log_every = int(model_cfg.get("log_attention_every_n_epochs", 5))
+        else:
+            try:
+                log_every = int(log_every_cfg)
+            except Exception:
+                log_every = int(model_cfg.get("log_attention_every_n_epochs", 5))
+
+    if not log_attention:
+        log_every = 0
+    return log_attention, max(0, log_every)
+
+
+def _resolve_log_test_artifacts(training_cfg: DictConfig, data_summary: Dict[str, Any], out_seq_len: int) -> bool:
+    flag = training_cfg.get("log_test_artifacts", "auto")
+    if isinstance(flag, bool):
+        return flag
+    flag_lower = str(flag).lower()
+    if flag_lower in ("true", "yes", "1"):
+        return True
+    if flag_lower in ("false", "no", "0"):
+        return False
+    max_rows = int(training_cfg.get("log_test_artifacts_max_rows", 2_000_000))
+    approx_test_rows = int(data_summary.get("n_rows", 0) * 0.15) * max(1, int(out_seq_len))
+    return approx_test_rows <= max_rows
+
+def _should_compile_for_hpo(cfg: DictConfig, steps_per_epoch: int | None = None) -> bool:
+    flag = cfg.training.get("compile_for_hpo", "auto")
+    if isinstance(flag, bool):
+        return flag
+    if isinstance(flag, str):
+        flag_lower = flag.lower()
+        if flag_lower in ("true", "yes", "1"):
+            return True
+        if flag_lower in ("false", "no", "0"):
+            return False
+    if not hasattr(torch, "compile"):
+        return False
+    if cfg.training.get("dataset_device", "cpu") != "cuda":
+        return False
+
+    min_epochs = int(cfg.training.get("compile_hpo_min_epochs", 25))
+    min_total_steps = int(cfg.training.get("compile_hpo_min_total_steps", 0))
+    max_trials = int(cfg.training.get("compile_hpo_max_trials", 5))
+    max_epochs = int(cfg.optimization.get("max_epochs", 0) or 0)
+    n_trials = int(cfg.optimization.get("n_trials", 0) or 0)
+    if max_epochs <= 0 or n_trials <= 0:
+        return False
+    if max_epochs < min_epochs or n_trials > max_trials:
+        return False
+    if min_total_steps > 0 and steps_per_epoch:
+        total_steps = max_epochs * steps_per_epoch
+        if total_steps < min_total_steps:
+            return False
+    return True
+
+
+def get_search_space(trial: optuna.Trial, model_name: str) -> Dict[str, Any]:
+    # OTIMIZAÇÃO: Espaço de busca mais realista para o problema (State of the Art para Series Temporais)
+    params = {
+        "lr": trial.suggest_float("lr", 1e-4, 1e-2, log=True),  # Expanded range
+        "dropout": trial.suggest_float("dropout", 0.1, 0.5)     # Expanded range
+    }
+
+    # Para séries temporais tabulares, Deep LSTMs (>3 layers) raramente ajudam e são lentas.
+    MAX_LAYERS = 3  # Increased to 3
 
     if "lstm" in model_name or "seq2seq_basic" in model_name:
-        params["hidden_dim"] = trial.suggest_int("hidden_dim", 64, 128, step=16)
+        params["hidden_dim"] = trial.suggest_int("hidden_dim", 32, 256, step=32) # Expanded range
         params["num_layers"] = trial.suggest_int("num_layers", 1, MAX_LAYERS)
 
     elif "seq2seq_attention" in model_name:
-        # Modelos com attention gastam mais memória, cuidado ao aumentar muito
-        params["hidden_dim_encoder"] = trial.suggest_int("hidden_dim_encoder", 64, 128, step=16)
-        params["hidden_dim_decoder"] = trial.suggest_int("hidden_dim_decoder", 64, 128, step=16)
-
-        # Aqui está o pulo do gato: Se for residual, damos uma colher de chá a mais?
-        # Cientificamente melhor: Igualdade.
+        params["hidden_dim_encoder"] = trial.suggest_int("hidden_dim_encoder", 32, 256, step=32) # Expanded
+        params["hidden_dim_decoder"] = trial.suggest_int("hidden_dim_decoder", 32, 256, step=32) # Expanded
         params["num_layers"] = trial.suggest_int("num_layers", 1, MAX_LAYERS)
+        
+        # Optimize Asymmetric Loss Aggressiveness
+        params["loss_underestimate_weight"] = trial.suggest_float("loss_underestimate_weight", 2.0, 15.0)
 
     return params
 
-def _objective(trial: optuna.Trial, cfg: DictConfig, df_train_val, splits, data_dims, parent_run_id):
+
+def _objective(trial: optuna.Trial, cfg: DictConfig, cv_datasets, data_dims, parent_run_id):
     hparams_to_tune = get_search_space(trial, cfg.model.name)
+    
+    # Handle nested config updates manually
+    loss_weight = hparams_to_tune.pop("loss_underestimate_weight", None)
+    
     temp_cfg = cfg.copy()
     OmegaConf.update(temp_cfg, "model", {**temp_cfg.model, **hparams_to_tune})
+    
+    if loss_weight is not None:
+        OmegaConf.update(temp_cfg, "model.loss_config.underestimate_weight", loss_weight)
+        
+    _configure_hardware(temp_cfg.training)
 
-    model_class, dataset_class = MODEL_CLASSES[temp_cfg.model.name]
+    model_class, _ = MODEL_CLASSES[temp_cfg.model.name]
 
     # Guardrail: falhar cedo com erro claro se faltar dimensão obrigatória.
     if temp_cfg.model.name == "seq2seq_basic":
@@ -85,81 +355,90 @@ def _objective(trial: optuna.Trial, cfg: DictConfig, df_train_val, splits, data_
             f"data_dims={sorted(list(data_dims.keys()))}"
         )
 
-    # IMPORTANTE: Ordenar colunas numéricas igual ao Dataset para calcular estatísticas corretamente
-    numeric_cols = sorted([c for c in df_train_val.columns if
-                           c not in ["Data e Hora", "Estacao"] and pd.api.types.is_numeric_dtype(df_train_val[c])])
-
-    # Normalização
-    normalization_cfg = temp_cfg.get("normalization", OmegaConf.create({"strategy": "station_train_only"}))
-    normalization_strategy = normalization_cfg.get("strategy", "station_train_only")
-
-    station_stats_global = None
-    if normalization_strategy == "global_train_only":
-        station_stats_global = processing.compute_station_stats(df_train_val, numeric_cols)
-
     split_val_losses = []
 
     # Use CSVLogger/None instead of MLFlowLogger to avoid run spam in UI
-    # We will log the optimization progress to the parent run manually
-    logger_internal = False # or pl.loggers.CSVLogger("logs", name=f"trial_{trial.number}")
+    logger_internal = False 
 
-    # Cross-Validation loop
-    for i, (train_dates, val_dates) in enumerate(splits):
+    # Cross-Validation loop (Para HPO rápido, o config deve passar n_splits_validation=1)
+    for i, cv_data in enumerate(cv_datasets):
         # Reiniciar modelo a cada fold
-        model = model_class(**{**data_dims, **temp_cfg.model, "scheduler": temp_cfg.training.scheduler})
+        ds_train = cv_data["train"]
+        ds_val = cv_data["val"]
+        steps_per_epoch = max(1, int(np.ceil(len(ds_train) / temp_cfg.training.batch_size_train)))
+        model_kwargs = {**data_dims, **temp_cfg.model, "scheduler": temp_cfg.training.scheduler}
+        model_kwargs["compile_model"] = _should_compile_for_hpo(temp_cfg, steps_per_epoch=steps_per_epoch)
+        model_kwargs["log_train_metrics"] = temp_cfg.training.get("log_train_metrics", True)
+        log_attention, log_every = _resolve_attention_logging(temp_cfg.training, temp_cfg.model, mode="hpo")
+        model_kwargs["log_attention"] = log_attention
+        model_kwargs["log_attention_every_n_epochs"] = log_every
+        model = model_class(**model_kwargs)
 
-        df_train_split = df_train_val[df_train_val["Data e Hora"].isin(train_dates)]
-        df_val_split = df_train_val[df_train_val["Data e Hora"].isin(val_dates)]
+        # Otimização para FastTensorDataset (Dataset em memória)
+        optimal_workers = _resolve_num_workers(temp_cfg.training, len(ds_train))
+        pin_memory = _resolve_pin_memory(temp_cfg.training)
+        persistent_workers = optimal_workers > 0
+        worker_kwargs = {}
+        if persistent_workers:
+            worker_kwargs["persistent_workers"] = True
+            worker_kwargs["prefetch_factor"] = _resolve_prefetch_factor(temp_cfg.training)
 
-        if station_stats_global:
-            station_stats = station_stats_global
-        else:
-            station_stats = processing.compute_station_stats(df_train_split, numeric_cols)
-
-        ds_train = dataset_class(df_train_split, temp_cfg.experiment.in_seq_len, temp_cfg.experiment.out_seq_len,
-                                 temp_cfg.data_source.target_col, station_stats)
-        ds_val = dataset_class(df_val_split, temp_cfg.experiment.in_seq_len, temp_cfg.experiment.out_seq_len,
-                               temp_cfg.data_source.target_col, station_stats)
-
-        # MELHORIA AQUI: Configuração robusta do DataLoader
-        # Se temos workers, usamos persistent_workers para não recriar processos a cada epoch
-        use_persistent_workers = True if temp_cfg.training.num_workers > 0 else False
+        collate_fn = datasets.fast_collate_fn
+        if getattr(ds_train, "fast_indexing", False):
+            collate_fn = datasets.make_fast_collate_fn(ds_train)
 
         dl_train = DataLoader(
             ds_train,
             batch_size=temp_cfg.training.batch_size_train,
             shuffle=True,
-            num_workers=temp_cfg.training.num_workers,
-            persistent_workers=use_persistent_workers,
-            pin_memory=True  # Força pin_memory para transferência rápida CPU->GPU
+            num_workers=optimal_workers,
+            pin_memory=pin_memory,
+            collate_fn=collate_fn,
+            **worker_kwargs,
         )
         dl_val = DataLoader(
             ds_val,
             batch_size=temp_cfg.training.batch_size_val,
             shuffle=False,
-            num_workers=temp_cfg.training.num_workers,
-            persistent_workers=use_persistent_workers,
-            pin_memory=True
+            num_workers=optimal_workers,
+            pin_memory=pin_memory,
+            collate_fn=collate_fn,
+            **worker_kwargs,
         )
 
+        # OTIMIZAÇÃO: Callbacks com Pruning do Optuna
+        # Se a trial for ruim nas primeiras epochs, ela morre aqui e economiza tempo.
+        callbacks = [
+            EarlyStopping(monitor="val/loss", patience=3, mode="min"),
+            PyTorchLightningPruningCallback(trial, monitor="val/loss")
+        ]
+
+        deterministic = temp_cfg.training.get("deterministic", False)
         trainer = pl.Trainer(
             max_epochs=temp_cfg.optimization.max_epochs,
             logger=logger_internal,
-            callbacks=[
-                EarlyStopping(monitor="val/loss", patience=3, mode="min"),
-            ],
+            callbacks=callbacks,
             accelerator="gpu",
             devices=1,
+            precision=temp_cfg.training.get("precision", "32-true"),
+            deterministic=deterministic,
             enable_progress_bar=False,
             enable_model_summary=False,
+            enable_checkpointing=False,
             gradient_clip_val=temp_cfg.training.get("gradient_clip_val", 1.0),
-            # Desabilitar check de sanidade no Optuna economiza tempo
-            num_sanity_val_steps=0
+            num_sanity_val_steps=0,
+            benchmark=not deterministic
         )
 
-        trainer.fit(model, train_dataloaders=dl_train, val_dataloaders=dl_val)
+        try:
+            trainer.fit(model, train_dataloaders=dl_train, val_dataloaders=dl_val)
+            val_loss = trainer.callback_metrics.get("val/loss")
+        except optuna.exceptions.TrialPruned:
+            raise optuna.exceptions.TrialPruned()
+        except Exception as e:
+            print(f"ERRO NA TRIAL: {e}")
+            return float("inf")
 
-        val_loss = trainer.callback_metrics.get("val/loss")
         if val_loss is not None:
             split_val_losses.append(val_loss.item())
         else:
@@ -169,11 +448,9 @@ def _objective(trial: optuna.Trial, cfg: DictConfig, df_train_val, splits, data_
     final_metric = np.mean([loss for loss in split_val_losses if not np.isinf(loss)]) if split_val_losses else float(
         "inf")
 
-    # Log manual da métrica final no MLflow Parent Run (Visualization of HPO progress)
+    # Log manual da métrica final no MLflow Parent Run
     try:
         mlflow.log_metric("optuna_trial_val_loss", final_metric, step=trial.number)
-        # Also log params for this step if desired, but might be too much.
-        # Instead, Optuna stores this. We just want to see the curve improving.
     except Exception:
         pass
 
@@ -184,7 +461,23 @@ def run_optuna_study(cfg: DictConfig, dataset_path: str, parent_run_id: str) -> 
     pl.seed_everything(cfg.seed)
 
     # Leitura e Preparação
-    df_full = pd.read_csv(dataset_path, parse_dates=["Data e Hora"])
+    df_full = processing.load_dataset(dataset_path, parse_dates=["Data e Hora"])
+    if processing.leakage_checks_enabled(cfg.training.get("leakage_checks", None)):
+        processing.validate_no_future_features(df_full)
+    numeric_cols = sorted([c for c in df_full.columns if
+                           c not in ["Data e Hora", "Estacao"] and pd.api.types.is_numeric_dtype(df_full[c])])
+    data_summary = _summarize_dataset(df_full, numeric_cols)
+    gpu_info = _get_gpu_info()
+    dataset_device = _auto_select_dataset_device(
+        cfg.training,
+        data_summary["n_rows"],
+        data_summary["feature_dim"],
+        gpu_info
+    )
+    OmegaConf.update(cfg, "training.dataset_device", dataset_device)
+    precision = _auto_select_precision(cfg.training, gpu_info)
+    OmegaConf.update(cfg, "training.precision", precision)
+    fast_indexing = _resolve_fast_indexing(cfg.training, dataset_device)
     unique_dates = sorted(df_full["Data e Hora"].unique())
 
     # Hold-out Test set
@@ -193,11 +486,23 @@ def run_optuna_study(cfg: DictConfig, dataset_path: str, parent_run_id: str) -> 
     df_train_val = df_full[~df_full["Data e Hora"].isin(test_dates)]
 
     # TimeSeries CV splits
-    splits = processing.create_walk_forward_splits(df_train_val, cfg.training.n_splits_validation, 0.15, 0.5)
+    embargo_size = max(0, int(cfg.training.get("embargo_size", 0) or 0))
+    splits = processing.create_walk_forward_splits(
+        df_train_val,
+        cfg.training.n_splits_validation,
+        0.15,
+        0.5,
+        embargo_size=embargo_size
+    )
+    if processing.leakage_checks_enabled(cfg.training.get("leakage_checks", None)):
+        for train_dates, val_dates in splits:
+            processing.validate_temporal_split(
+                train_dates,
+                val_dates,
+                embargo_hours=embargo_size
+            )
 
     # Dimensões
-    numeric_cols = sorted([c for c in df_full.columns if
-                           c not in ["Data e Hora", "Estacao"] and pd.api.types.is_numeric_dtype(df_full[c])])
     num_numeric = len(numeric_cols)
     num_stations = df_full["Estacao"].nunique()
 
@@ -213,6 +518,36 @@ def run_optuna_study(cfg: DictConfig, dataset_path: str, parent_run_id: str) -> 
         "target_idx_in_numeric": numeric_cols.index(cfg.data_source.target_col)
     }
 
+    # Prepara datasets por fold para reduzir overhead de CPU entre trials
+    _, dataset_class = MODEL_CLASSES[cfg.model.name]
+    normalization_cfg = cfg.get("normalization", OmegaConf.create({"strategy": "station_train_only"}))
+    normalization_strategy = normalization_cfg.get("strategy", "station_train_only")
+    station_stats_global = None
+    if normalization_strategy == "global_train_only":
+        station_stats_global = processing.compute_station_stats(df_train_val, numeric_cols)
+
+    cv_datasets = []
+    for train_dates, val_dates in splits:
+        df_train_split = df_train_val[df_train_val["Data e Hora"].isin(train_dates)]
+        df_val_split = df_train_val[df_train_val["Data e Hora"].isin(val_dates)]
+
+        if station_stats_global:
+            station_stats = station_stats_global
+        else:
+            station_stats = processing.compute_station_stats(df_train_split, numeric_cols)
+
+        ds_train = dataset_class(df_train_split, cfg.experiment.in_seq_len, cfg.experiment.out_seq_len,
+                                 cfg.data_source.target_col, station_stats,
+                                 device=cfg.training.get("dataset_device", "cpu"),
+                                 fast_indexing=fast_indexing,
+                                 return_station=False)
+        ds_val = dataset_class(df_val_split, cfg.experiment.in_seq_len, cfg.experiment.out_seq_len,
+                               cfg.data_source.target_col, station_stats,
+                               device=cfg.training.get("dataset_device", "cpu"),
+                               fast_indexing=fast_indexing,
+                               return_station=False)
+        cv_datasets.append({"train": ds_train, "val": ds_val})
+
     # Optuna Setup
     storage_name = "sqlite:///optuna_studies.db"
     study_name = f"optuna_{cfg.run_name_tag}"
@@ -222,18 +557,71 @@ def run_optuna_study(cfg: DictConfig, dataset_path: str, parent_run_id: str) -> 
         study_name=study_name,
         storage=storage_name,
         load_if_exists=True,
-        # Sem Pruner para garantir estabilidade no CV
+        pruner=optuna.pruners.HyperbandPruner(
+            min_resource=1,
+            max_resource=cfg.optimization.max_epochs,
+            reduction_factor=3
+        )
     )
 
     # Ensure we are in the parent context for the lambda logging
-    # Note: Optuna runs sequentially by default so this is safe
-    with mlflow.start_run(run_id=parent_run_id):
+    # RTX 3070 (8GB) agüenta n_jobs=2 para modelos de TCC com batch sizes controlados
+    active_run = mlflow.active_run()
+    if active_run and active_run.info.run_id == parent_run_id:
+        # Run is already active (called from run_quick_experiment)
+        if gpu_info:
+            mlflow.set_tags({
+                "hardware_gpu": gpu_info.get("name", "unknown"),
+                "hardware_gpu_mem_gb": gpu_info.get("total_mem_gb", "unknown"),
+                "hardware_gpu_cc": f"{gpu_info.get('cc_major', 0)}.{gpu_info.get('cc_minor', 0)}",
+            })
+        dataset_auto_fraction = _resolve_dataset_auto_fraction(cfg.training, gpu_info)
+        mlflow.log_params({
+            "data_rows": data_summary["n_rows"],
+            "data_features": data_summary["feature_dim"],
+            "data_numeric_cols": data_summary["n_numeric"],
+            "data_stations": data_summary["n_stations"],
+            "data_mem_mb": data_summary["approx_mem_mb"],
+            "training_dataset_device": cfg.training.get("dataset_device"),
+            "training_precision_effective": cfg.training.get("precision"),
+            "training_dataset_auto_mem_fraction": dataset_auto_fraction,
+            "training_fast_indexing": fast_indexing,
+        })
         study.optimize(
-            lambda trial: _objective(trial, cfg, df_train_val, splits, data_dims, parent_run_id),
+            lambda trial: _objective(trial, cfg, cv_datasets, data_dims, parent_run_id),
             n_trials=cfg.optimization.n_trials,
             timeout=cfg.optimization.timeout_seconds,
-            gc_after_trial=True
+            gc_after_trial=True,
+            n_jobs=1
         )
+    else:
+        # Run needs to be activated (called standalone or differently)
+        with mlflow.start_run(run_id=parent_run_id):
+            if gpu_info:
+                mlflow.set_tags({
+                    "hardware_gpu": gpu_info.get("name", "unknown"),
+                    "hardware_gpu_mem_gb": gpu_info.get("total_mem_gb", "unknown"),
+                    "hardware_gpu_cc": f"{gpu_info.get('cc_major', 0)}.{gpu_info.get('cc_minor', 0)}",
+                })
+            dataset_auto_fraction = _resolve_dataset_auto_fraction(cfg.training, gpu_info)
+            mlflow.log_params({
+                "data_rows": data_summary["n_rows"],
+                "data_features": data_summary["feature_dim"],
+                "data_numeric_cols": data_summary["n_numeric"],
+                "data_stations": data_summary["n_stations"],
+                "data_mem_mb": data_summary["approx_mem_mb"],
+                "training_dataset_device": cfg.training.get("dataset_device"),
+                "training_precision_effective": cfg.training.get("precision"),
+                "training_dataset_auto_mem_fraction": dataset_auto_fraction,
+                "training_fast_indexing": fast_indexing,
+            })
+            study.optimize(
+                lambda trial: _objective(trial, cfg, cv_datasets, data_dims, parent_run_id),
+                n_trials=cfg.optimization.n_trials,
+                timeout=cfg.optimization.timeout_seconds,
+                gc_after_trial=True,
+                n_jobs=1
+            )
 
     return study.best_trial.params
 
@@ -242,9 +630,58 @@ def run_final_model_training(cfg: DictConfig, dataset_path: str, best_params: Di
 Dict[str, float]:
     pl.seed_everything(cfg.seed, workers=True)
     final_cfg = cfg.copy()
-    OmegaConf.update(final_cfg, "model", {**final_cfg.model, **best_params})
+    
+    # Handle nested params manually
+    # Copia para não modificar o dicionário original se for reutilizado
+    params_to_merge = best_params.copy()
+    loss_weight = params_to_merge.pop("loss_underestimate_weight", None)
+    
+    OmegaConf.update(final_cfg, "model", {**final_cfg.model, **params_to_merge})
+    
+    if loss_weight is not None:
+        OmegaConf.update(final_cfg, "model.loss_config.underestimate_weight", loss_weight)
+        
+    _configure_hardware(final_cfg.training)
 
-    df_full = pd.read_csv(dataset_path, parse_dates=["Data e Hora"])
+    df_full = processing.load_dataset(dataset_path, parse_dates=["Data e Hora"])
+    if processing.leakage_checks_enabled(final_cfg.training.get("leakage_checks", None)):
+        processing.validate_no_future_features(df_full)
+    numeric_cols = sorted([c for c in df_full.columns if
+                           c not in ["Data e Hora", "Estacao"] and pd.api.types.is_numeric_dtype(df_full[c])])
+    data_summary = _summarize_dataset(df_full, numeric_cols)
+    gpu_info = _get_gpu_info()
+    dataset_device = _auto_select_dataset_device(
+        final_cfg.training,
+        data_summary["n_rows"],
+        data_summary["feature_dim"],
+        gpu_info
+    )
+    OmegaConf.update(final_cfg, "training.dataset_device", dataset_device)
+    precision = _auto_select_precision(final_cfg.training, gpu_info)
+    OmegaConf.update(final_cfg, "training.precision", precision)
+    fast_indexing = _resolve_fast_indexing(final_cfg.training, dataset_device)
+    try:
+        with mlflow.start_run(run_id=parent_run_id):
+            if gpu_info:
+                mlflow.set_tags({
+                    "hardware_gpu": gpu_info.get("name", "unknown"),
+                    "hardware_gpu_mem_gb": gpu_info.get("total_mem_gb", "unknown"),
+                    "hardware_gpu_cc": f"{gpu_info.get('cc_major', 0)}.{gpu_info.get('cc_minor', 0)}",
+                })
+            dataset_auto_fraction = _resolve_dataset_auto_fraction(final_cfg.training, gpu_info)
+            mlflow.log_params({
+                "data_rows": data_summary["n_rows"],
+                "data_features": data_summary["feature_dim"],
+                "data_numeric_cols": data_summary["n_numeric"],
+                "data_stations": data_summary["n_stations"],
+                "data_mem_mb": data_summary["approx_mem_mb"],
+                "training_dataset_device": final_cfg.training.get("dataset_device"),
+                "training_precision_effective": final_cfg.training.get("precision"),
+                "training_dataset_auto_mem_fraction": dataset_auto_fraction,
+                "training_fast_indexing": fast_indexing,
+            })
+    except Exception:
+        pass
     unique_dates = sorted(df_full["Data e Hora"].unique())
 
     # Divisão Cronológica Estrita
@@ -256,14 +693,25 @@ Dict[str, float]:
     test_dates = unique_dates[-n_test:]
     val_dates = unique_dates[-(n_test + n_val):-n_test]
     train_dates = unique_dates[:-(n_test + n_val)]
+    embargo_size = max(0, int(final_cfg.training.get("embargo_size", 0) or 0))
+    if embargo_size > 0:
+        if len(val_dates) <= embargo_size or len(test_dates) <= embargo_size:
+            raise ValueError("Embargo muito grande para os splits de validacao/teste.")
+        val_dates = val_dates[embargo_size:]
+        test_dates = test_dates[embargo_size:]
+    if processing.leakage_checks_enabled(final_cfg.training.get("leakage_checks", None)):
+        processing.validate_temporal_split(
+            train_dates,
+            val_dates,
+            test_dates=test_dates,
+            embargo_hours=embargo_size
+        )
 
     df_train = df_full[df_full["Data e Hora"].isin(train_dates)]
     df_val = df_full[df_full["Data e Hora"].isin(val_dates)]
     df_test = df_full[df_full["Data e Hora"].isin(test_dates)]
 
     # Stats calculados APENAS no treino final
-    numeric_cols = sorted([c for c in df_full.columns if
-                           c not in ["Data e Hora", "Estacao"] and pd.api.types.is_numeric_dtype(df_full[c])])
     station_stats = processing.compute_station_stats(df_train, numeric_cols)
 
     # Configuração do Modelo
@@ -271,6 +719,11 @@ Dict[str, float]:
 
     num_numeric = len(numeric_cols)
     num_stations = df_full["Estacao"].nunique()
+
+    log_attention, log_every = _resolve_attention_logging(final_cfg.training, final_cfg.model, mode="final")
+    log_test_artifacts = _resolve_log_test_artifacts(
+        final_cfg.training, data_summary, final_cfg.experiment.out_seq_len
+    )
 
     model_hparams = {
         "input_dim": num_numeric + num_stations,
@@ -280,8 +733,13 @@ Dict[str, float]:
         "decoder_exog_dim": (num_numeric - 1) + num_stations,
         "out_seq_len": final_cfg.experiment.out_seq_len,
         "target_idx_in_numeric": numeric_cols.index(final_cfg.data_source.target_col),
+        "log_target": final_cfg.get("log_target", False),  # Explicitly pass log_target
         **final_cfg.model,
-        "scheduler": final_cfg.training.scheduler
+        "scheduler": final_cfg.training.scheduler,
+        "log_train_metrics": final_cfg.training.get("log_train_metrics", True),
+        "log_attention": log_attention,
+        "log_attention_every_n_epochs": log_every,
+        "log_test_artifacts": log_test_artifacts,
     }
 
     model = model_class(**model_hparams)
@@ -290,13 +748,17 @@ Dict[str, float]:
     callbacks = [
         ModelCheckpoint(monitor="val/loss", save_top_k=1, filename="best_model", mode="min"),
         EarlyStopping(monitor="val/loss", patience=final_cfg.training.patience_final, mode="min"),
-        RichProgressBar(),
-        LearningRateMonitor(logging_interval='epoch'),
-        TeacherForcingRatioLogger()
+        TeacherForcingRatioLogger(),
+        LearningCurveCallback(),  # Gera curvas de aprendizado automaticamente no final do treino
     ]
+    if final_cfg.training.get("enable_rich_progress", False):
+        callbacks.append(RichProgressBar())
+    if final_cfg.training.get("enable_lr_monitor", False):
+        callbacks.append(LearningRateMonitor(logging_interval='epoch'))
 
     mlf_logger = MLFlowLogger(experiment_name=final_cfg.mlflow.experiment_name, run_id=parent_run_id)
 
+    deterministic = final_cfg.training.get("deterministic", False)
     trainer = pl.Trainer(
         max_epochs=final_cfg.training.max_epochs_final,
         logger=mlf_logger,
@@ -305,53 +767,86 @@ Dict[str, float]:
         devices=1,
         precision=final_cfg.training.precision,
         gradient_clip_val=final_cfg.training.get("gradient_clip_val", 1.0),
-        deterministic=final_cfg.training.get("deterministic", False),
+        deterministic=deterministic,
         accumulate_grad_batches=final_cfg.training.accumulate_grad_batches,
         # Benchmark ajuda a encontrar o melhor algoritmo de convolução/RNN para o hardware
-        benchmark=True
+        benchmark=not deterministic
     )
 
     # DataLoaders
     ds_train = dataset_class(df_train, final_cfg.experiment.in_seq_len, final_cfg.experiment.out_seq_len,
-                             final_cfg.data_source.target_col, station_stats)
+                             final_cfg.data_source.target_col, station_stats,
+                             device=final_cfg.training.get("dataset_device", "cpu"),
+                             fast_indexing=fast_indexing,
+                             return_station=False)
     ds_val = dataset_class(df_val, final_cfg.experiment.in_seq_len, final_cfg.experiment.out_seq_len,
-                           final_cfg.data_source.target_col, station_stats)
+                           final_cfg.data_source.target_col, station_stats,
+                           device=final_cfg.training.get("dataset_device", "cpu"),
+                           fast_indexing=fast_indexing,
+                           return_station=False)
     ds_test = dataset_class(df_test, final_cfg.experiment.in_seq_len, final_cfg.experiment.out_seq_len,
-                            final_cfg.data_source.target_col, station_stats, return_dates=True)
+                            final_cfg.data_source.target_col, station_stats, return_dates=True,
+                            device=final_cfg.training.get("dataset_device", "cpu"),
+                            fast_indexing=fast_indexing,
+                            return_station=True)
 
-    # Otimização de Workers
-    use_persistent_workers = True if final_cfg.training.num_workers > 0 else False
+    # Otimização de Workers para Dataset em Memória
+    optimal_workers = _resolve_num_workers(final_cfg.training, len(ds_train))
+    pin_memory = _resolve_pin_memory(final_cfg.training)
+    worker_kwargs = {}
+    if optimal_workers > 0:
+        worker_kwargs["persistent_workers"] = True
+        worker_kwargs["prefetch_factor"] = _resolve_prefetch_factor(final_cfg.training)
 
-    dl_train = DataLoader(ds_train, batch_size=final_cfg.training.batch_size_train, shuffle=True,
-                          num_workers=final_cfg.training.num_workers, persistent_workers=use_persistent_workers,
-                          pin_memory=True)
-    dl_val = DataLoader(ds_val, batch_size=final_cfg.training.batch_size_val, shuffle=False,
-                        num_workers=final_cfg.training.num_workers, persistent_workers=use_persistent_workers,
-                        pin_memory=True)
+    collate_fn = datasets.fast_collate_fn
+    if getattr(ds_train, "fast_indexing", False):
+        collate_fn = datasets.make_fast_collate_fn(ds_train)
+
+    dl_train = DataLoader(
+        ds_train, 
+        batch_size=final_cfg.training.batch_size_train, 
+        shuffle=True,
+        num_workers=optimal_workers, 
+        pin_memory=pin_memory,
+        collate_fn=collate_fn,
+        **worker_kwargs,
+    )
+    dl_val = DataLoader(
+        ds_val, 
+        batch_size=final_cfg.training.batch_size_val, 
+        shuffle=False,
+        num_workers=optimal_workers, 
+        pin_memory=pin_memory,
+        collate_fn=collate_fn,
+        **worker_kwargs,
+    )
     dl_test = DataLoader(
         ds_test,
         batch_size=final_cfg.training.batch_size_test,
-        num_workers=final_cfg.training.num_workers,
-        collate_fn=datasets.test_collate_fn,
-        # Test loader geralmente não precisa de persistent workers se rodar uma vez só
-        persistent_workers=use_persistent_workers,
-        pin_memory=True
+        num_workers=optimal_workers,
+        collate_fn=collate_fn,
+        pin_memory=pin_memory,
+        **worker_kwargs,
     )
 
     # Fit & Test
     trainer.fit(model, train_dataloaders=dl_train, val_dataloaders=dl_val)
 
     # Avalia no melhor checkpoint
-    test_metrics = trainer.test(model, dataloaders=dl_test, ckpt_path="best")[0]
+    test_metrics = trainer.test(model, dataloaders=dl_test, ckpt_path="best", weights_only=False)[0]
 
     # Salva modelo final no MLflow
     if trainer.checkpoint_callback.best_model_path:
-        best_model = model_class.load_from_checkpoint(trainer.checkpoint_callback.best_model_path)
+        best_model = model_class.load_from_checkpoint(
+            trainer.checkpoint_callback.best_model_path,
+            weights_only=False,
+        )
 
         # Log do modelo PyTorch no MLflow (importante para reprodutibilidade)
         try:
             # Garante que estamos no contexto do run correto para logar artefatos via MLflow API puro
-            with mlflow.start_run(run_id=parent_run_id):
+            active_run = mlflow.active_run()
+            if active_run and active_run.info.run_id == parent_run_id:
                 # Log da configuração completa como artefato JSON
                 config_dict = OmegaConf.to_container(final_cfg, resolve=True)
                 config_path = "model_config.json"
@@ -384,6 +879,40 @@ Dict[str, float]:
                     registered_model_name=final_cfg.run_name_tag  # Opcional: já registra no Registry
                 )
                 # ---------------------------------------------------------
+            else:
+                with mlflow.start_run(run_id=parent_run_id):
+                    # Log da configuração completa como artefato JSON
+                    config_dict = OmegaConf.to_container(final_cfg, resolve=True)
+                    config_path = "model_config.json"
+                    with open(config_path, 'w') as f:
+                        json.dump(config_dict, f, indent=2, default=str)
+                    mlflow.log_artifact(config_path, artifact_path="config")
+                    os.remove(config_path)
+
+                    # Log dos hiperparâmetros finais usados
+                    mlflow.log_params({
+                        "final_hidden_dim": best_params.get("hidden_dim", best_params.get("hidden_dim_encoder", "N/A")),
+                        "final_lr": best_params.get("lr", "N/A"),
+                        "final_dropout": best_params.get("dropout", "N/A"),
+                        "final_num_layers": best_params.get("num_layers", "N/A"),
+                    })
+
+                    # Log informações de treinamento
+                    mlflow.log_metrics({
+                        "epochs_trained": trainer.current_epoch,
+                        "best_val_loss": float(trainer.callback_metrics.get("val/loss", 0)),
+                    })
+
+                    # ---------------------------------------------------------
+                    # CORREÇÃO: Usar log_model para registro correto no MLflow
+                    # ---------------------------------------------------------
+                    print("Salvando modelo completo com mlflow.pytorch.log_model...")
+                    mlflow.pytorch.log_model(
+                        pytorch_model=best_model,
+                        artifact_path="model",
+                        registered_model_name=final_cfg.run_name_tag  # Opcional: já registra no Registry
+                    )
+                    # ---------------------------------------------------------
 
         except Exception as e:
             print(f"AVISO: Falha ao salvar artefatos do modelo no MLflow: {e}")

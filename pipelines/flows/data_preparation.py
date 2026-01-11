@@ -1,3 +1,4 @@
+import os
 from prefect import flow, get_run_logger
 from omegaconf import DictConfig, OmegaConf
 from pipelines.tasks.data_tasks import (
@@ -8,9 +9,38 @@ from pipelines.tasks.data_tasks import (
 )
 from pipelines.tasks.data_preprocessing_tasks import consolidate_and_clean_data_task
 from pipelines.utils.prefect_artifacts import create_markdown_artifact_on_root_flow
+from pipelines.utils.disk_cache import get_file_content_hash, _stable_hash
 
 
-@flow(flow_run_name="data-prep-{cfg_full.run_name_tag}", log_prints=True)
+def _compute_dataset_path_early(
+    cfg_data_source: DictConfig,
+    cfg_imputation: DictConfig,
+    cfg_feature_set: DictConfig,
+    consolidated_data_path: str,
+) -> tuple[str, str]:
+    """
+    Computa o caminho do dataset processado antecipadamente para verificar cache.
+    Retorna (dataset_path, config_hash).
+    """
+    data_config_dict = {
+        "data_source": OmegaConf.to_container(cfg_data_source, resolve=True),
+        "imputation": OmegaConf.to_container(cfg_imputation, resolve=True),
+        "feature_set": OmegaConf.to_container(cfg_feature_set, resolve=True),
+    }
+    file_hash = get_file_content_hash(consolidated_data_path)
+    config_hash = _stable_hash(data_config_dict)[:12]
+    full_hash = _stable_hash({"file": file_hash, "config": config_hash})[:12]
+
+    # Tenta parquet primeiro, depois csv
+    for ext in [".parquet", ".csv"]:
+        path = f"data/processed/dataset_{full_hash}{ext}"
+        if os.path.exists(path):
+            return path, full_hash
+
+    return f"data/processed/dataset_{full_hash}.parquet", full_hash
+
+
+@flow(name="Data Preparation", flow_run_name="data-prep-{cfg_full.run_name_tag}", log_prints=True)
 def data_preparation_flow(cfg_full: DictConfig) -> str:
     """
     Subflow de preparação de dados:
@@ -53,7 +83,7 @@ def data_preparation_flow(cfg_full: DictConfig) -> str:
     logger.info(f"   - Feature set: {cfg_full.feature_set.name}")
     logger.info("-" * 50)
 
-    # Etapa 1: Consolidação
+    # Etapa 1: Consolidação (com cache em disco)
     logger.info("📥 Etapa 1: Consolidando dados brutos...")
     consolidated_data_path = consolidate_and_clean_data_task(
         data_root=cfg_full.data_source.data_root,
@@ -72,6 +102,27 @@ def data_preparation_flow(cfg_full: DictConfig) -> str:
     config_hash = get_data_config_hash_task(data_config_dict, consolidated_data_path)
     logger.info(f"   ✓ Config hash: {config_hash}")
 
+    # ========================================
+    # VERIFICAÇÃO DE CACHE ANTECIPADA
+    # Se o dataset processado já existe, pular todas as etapas
+    # ========================================
+    for ext in [".parquet", ".csv"]:
+        cached_path = f"data/processed/dataset_{config_hash}{ext}"
+        if os.path.exists(cached_path):
+            try:
+                # Validar que o arquivo não está corrompido
+                import pandas as pd
+                df_check = pd.read_parquet(cached_path) if ext == ".parquet" else pd.read_csv(cached_path, nrows=5)
+                if len(df_check) > 0:
+                    logger.info("=" * 50)
+                    logger.info("♻️  CACHE HIT: Dataset processado já existe!")
+                    logger.info("=" * 50)
+                    logger.info(f"📁 Usando cache: {cached_path}")
+                    logger.info("⏭️  Pulando etapas 2, 3 e 4...")
+                    return cached_path
+            except Exception as e:
+                logger.warning(f"⚠️  Arquivo cache existe mas falhou validação: {e}")
+
     # Etapa 2: Imputação
     logger.info(f"🔧 Etapa 2: Aplicando imputação ({cfg_full.imputation.name})...")
     df_imputed = impute_data_task(
@@ -83,6 +134,12 @@ def data_preparation_flow(cfg_full: DictConfig) -> str:
 
     # Etapa 3: Feature Engineering
     logger.info(f"⚙️ Etapa 3: Criando features ({cfg_full.feature_set.name})...")
+    
+    # Injetar log_target no cfg_features temporariamente se estiver no root config
+    log_target = cfg_full.get("log_target", False)
+    if log_target:
+        OmegaConf.update(cfg_full.feature_set, "log_target", True)
+
     df_featured = create_features_task(
         df=df_imputed,
         cfg_features=cfg_full.feature_set,
@@ -95,7 +152,8 @@ def data_preparation_flow(cfg_full: DictConfig) -> str:
     logger.info("💾 Etapa 4: Salvando dataset processado...")
     dataset_path = save_processed_dataset_task(
         df=df_featured,
-        config_hash=config_hash
+        config_hash=config_hash,
+        storage_cfg=cfg_full.get("data_storage", None)
     )
 
     logger.info("=" * 50)

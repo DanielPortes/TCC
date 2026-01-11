@@ -14,9 +14,9 @@ defaults:
   - _self_
   - data_source: default_source
   - imputation: linear
-  - feature_set: fs_base_meteo
-  - model: lstm_direct  # Modelo mais rápido para dry-run
-  - experiment: seq_len_6h
+  - feature_set: fs_lag
+  - model: seq2seq_attention  # Modelo focado na melhoria
+  - experiment: seq_len_24h
   - period: pre_covid_only
 
 # SEM pipeline = Execução única (não campaign/ablation)
@@ -35,33 +35,41 @@ data_source:
     - 'PM2.5'
     - 'Temperatura'
   target_col: "PM2.5"
-  # Dataset reduzido: apenas 2 meses
-  start_date: "2019-01-01"
-  end_date: "2019-02-28"
+  # Dataset reduzido: 4 meses (inverno)
+  start_date: "2019-05-01"
+  end_date: "2019-08-31"
   exclude_covid_period: False
 
 training:
   batch_size_train: 512
   batch_size_val: 2048
   batch_size_test: 2048
-  max_epochs_final: 2       # Apenas 2 épocas no treinamento final
-  patience_final: 1         # Early stop agressivo
+  max_epochs_final: 50      # Increased to match serious experiments
+  patience_final: 10        # More patience for convergence
   n_splits_validation: 2    # Apenas 2 splits de CV
-  num_workers: 4            # Otimizado para Ryzen 5700x
-  precision: "16-mixed"     # Mixed precision para acelerar
+  num_workers: "auto"
+  dataset_device: "auto"
+  precision: "auto"
+  enable_tf32: true
+  matmul_precision: "high"
   gradient_clip_val: 1.0
   accumulate_grad_batches: 1
   pin_memory: true          # Adicionado para performance
+  prefetch_factor: 4
+  log_train_metrics: false
+  cuda_alloc_conf: "auto"
+  enable_rich_progress: false
+  enable_lr_monitor: false
   scheduler:
     enabled: true
-    warmup_epochs: 1
+    warmup_epochs: 2
 
 optimization:
   n_trials: 1               # Apenas 1 trial (sem otimização real)
-  max_epochs: 2             # Apenas 2 épocas por trial
+  max_epochs: 5             # Apenas 5 épocas por trial
   timeout_seconds: null
 
 mlflow:
-  experiment_name: "TCC_DryRun_Refactored"  # Novo experimento para teste limpo
+  experiment_name: "TCC_DryRun_AsymmetricLoss"  # Novo experimento para teste limpo
 
 seed: 42

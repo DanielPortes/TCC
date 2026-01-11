@@ -4,7 +4,7 @@ from pipelines.tasks.model_tasks import train_evaluate_xgboost_baseline_task
 from typing import Dict, Optional
 
 
-@flow(flow_run_name="baseline-{cfg_full.run_name_tag}", log_prints=True)
+@flow(name="Baseline XGBoost", flow_run_name="baseline-{cfg_full.run_name_tag}", log_prints=True)
 def baseline_flow(dataset_path: str, cfg_full: DictConfig, parent_run_id: str) -> Optional[Dict[str, float]]:
     """
     Subflow de treinamento do baseline XGBoost.
@@ -18,7 +18,12 @@ def baseline_flow(dataset_path: str, cfg_full: DictConfig, parent_run_id: str) -
     logger.info("=" * 50)
     logger.info(f"📋 Run: {run_tag}")
     logger.info(f"📁 Dataset: {dataset_path}")
-    logger.info(f"📊 Horizontes: {cfg_full.experiment.out_seq_len}")
+    baseline_cfg = cfg_full.get("baseline", {})
+    horizons = baseline_cfg.get("horizons") if baseline_cfg else None
+    if horizons:
+        logger.info(f"📊 Horizontes: {sorted(horizons)}")
+    else:
+        logger.info(f"📊 Horizontes: {cfg_full.experiment.out_seq_len}")
     logger.info("-" * 50)
 
     if not parent_run_id:

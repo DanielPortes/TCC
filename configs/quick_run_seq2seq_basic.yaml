@@ -19,6 +19,8 @@ feature_set:
 
 model:
   name: "seq2seq_basic"
+  compile_model: true
+  compile_mode: "default"
   hidden_dim: 113
   num_layers: 1
   dropout: 0.168
@@ -64,9 +66,17 @@ training:
   max_epochs_final: 3
   patience_final: 2
   n_splits_validation: 2
-  num_workers: 4
-  precision: "16-mixed"
+  num_workers: "auto"
+  dataset_device: "auto"
+  precision: "auto"
+  enable_tf32: true
+  matmul_precision: "high"
   pin_memory: true
+  prefetch_factor: 4
+  log_train_metrics: false
+  cuda_alloc_conf: "auto"
+  enable_rich_progress: false
+  enable_lr_monitor: false
   scheduler:
     enabled: true
     warmup_epochs: 1

@@ -99,3 +99,7 @@ data/**/*.hdf5
 data/**/*.zip
 data/**/*.tar
 data/**/*.gz
+
+
+
+!mlartifacts/**

@@ -4,34 +4,47 @@ defaults:
   - _self_
 
 mlflow:
-  experiment_name: "TCC_Ablation_Step1_v2"
+  experiment_name: "TCC_Ablation_Step1_Optimized"
 
 pipeline:
   concurrency: 1
-  # Usando nomes explicitos para compatibilidade
   imputation_methods:
     - linear
     - ffill
     - knn
-    - iterative_rf
+
   feature_sets:
     - fs_base_meteo
     - fs_time
-    - fs_fourier
     - fs_lag
+
   deep_learning_models:
-    - seq2seq_attention
+    # Inverti a ordem: LSTM Direct é 10x mais rápido, vai te dar feedback visual logo
     - lstm_direct
-    - seq2seq_basic
+    - seq2seq_attention
+
   seq_lens:
     - seq_len_24h
   periods:
     - full_period_no_covid
 
 optimization:
-  n_trials: 7  # Reduzido de 20 para ~45-60min por modelo
+  n_trials: 7              # Reduzido de 10 - suficiente para convergência HPO
+  max_epochs: 12           # Reduzido de 15 - maioria converge antes
+  timeout_seconds: 300
 
 training:
-  max_epochs_final: 50  # Reduzido de 80, early stopping cuida do resto
-  patience_final: 5     # Early stopping mais agressivo
-  batch_size_train: 512
+  n_splits_validation: 1
+  max_epochs_final: 40     # Reduzido de 50 - dados mostram convergência ~25 épocas
+  patience_final: 7        # Aumentado de 5 - mais tolerante para melhoras tardias
+  # AUMENTO AGRESSIVO: De 1024 para 4096
+  # Isso compensa o loop lento do Seq2Seq usando paralelismo massivo da GPU
+  batch_size_train: 4096
+
+baseline:
+  enabled: true
+  mode: "campaign_end"
+  use_gpu: "auto"
+  horizons: [1, 6, 12, 24]  # Já otimizado - apenas 4 horizontes estratégicos
+  parallel_horizons: true
+  max_parallel_horizons: "auto"

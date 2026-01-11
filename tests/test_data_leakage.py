@@ -6,7 +6,10 @@ from src.data.processing import (
     compute_station_stats,
     add_lag_features,
     create_walk_forward_splits,
-    filter_dataframe_by_period
+    filter_dataframe_by_period,
+    detect_future_feature_columns,
+    validate_no_future_features,
+    validate_temporal_split
 )
 
 
@@ -40,6 +43,23 @@ class TestTemporalSplitIntegrity:
         for i, (train_dates, val_dates) in enumerate(splits):
             assert max(train_dates) < min(val_dates), f"Split {i}: treino deve ser anterior à validação"
             assert len(set(train_dates) & set(val_dates)) == 0, f"Split {i}: treino e validação se sobrepõem"
+    
+    def test_walk_forward_splits_with_embargo(self):
+        dates = pd.date_range('2020-01-01', '2020-12-31', freq='h')
+        df = pd.DataFrame({
+            'Data e Hora': dates,
+            'Estacao': ['A'] * len(dates),
+            'PM2.5': np.random.rand(len(dates)) * 50
+        })
+        splits = create_walk_forward_splits(
+            df,
+            n_splits=2,
+            val_size_ratio=0.1,
+            min_train_size_ratio=0.5,
+            embargo_size=24
+        )
+        for train_dates, val_dates in splits:
+            validate_temporal_split(train_dates, val_dates, embargo_hours=24)
 
 
 class TestNormalizationNoLeakage:
@@ -100,7 +120,7 @@ class TestImputationTemporalSafety:
         values = [1.0, np.nan, np.nan, 4.0, 5.0, np.nan, 7.0, 8.0, 9.0, 10.0]
         df = pd.DataFrame({'Data e Hora': dates, 'value': values})
         df_imputed = df.copy()
-        df_imputed['value'] = df_imputed['value'].fillna(method='ffill')
+        df_imputed['value'] = df_imputed['value'].ffill()
         assert df_imputed.iloc[1]['value'] == 1.0, "Deve usar valor anterior (1.0)"
         assert df_imputed.iloc[2]['value'] == 1.0, "Deve usar valor anterior (1.0)"
         assert df_imputed.iloc[5]['value'] == 5.0, "Deve usar valor anterior (5.0)"
@@ -124,6 +144,30 @@ class TestCovidPeriodFiltering:
         dates_in_filtered = df_filtered['Data e Hora'].unique()
         covid_dates_present = [d for d in dates_in_filtered if covid_start <= d <= covid_end]
         assert len(covid_dates_present) == 0, "Período COVID deve ser excluído"
+
+
+class TestFeatureLeakageGuards:
+    def test_detect_future_feature_columns(self):
+        cols = ["Data e Hora", "Estacao", "PM2.5", "PM2.5_lead_1", "target_t+1", "lag_-1"]
+        flagged = detect_future_feature_columns(cols)
+        assert "PM2.5_lead_1" in flagged
+        assert "target_t+1" in flagged
+        assert "lag_-1" in flagged
+
+    def test_validate_no_future_features_raises(self):
+        df = pd.DataFrame(columns=["Data e Hora", "Estacao", "future_pm25"])
+        with pytest.raises(ValueError):
+            validate_no_future_features(df)
+
+
+class TestEmbargoValidation:
+    def test_validate_temporal_split_embargo(self):
+        dates = pd.date_range("2020-01-01", periods=10, freq="h")
+        train_dates = dates[:5]
+        val_dates = dates[7:]
+        validate_temporal_split(train_dates, val_dates, embargo_hours=2)
+        with pytest.raises(ValueError):
+            validate_temporal_split(train_dates, dates[6:], embargo_hours=3)
 
 
 if __name__ == "__main__":

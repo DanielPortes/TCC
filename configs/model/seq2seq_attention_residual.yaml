@@ -1,6 +1,8 @@
 # File: configs/model/seq2seq_attention_residual.yaml
 
 name: "seq2seq_attention_residual" # Nome do novo modelo
+compile_model: true
+compile_mode: "default"
 bidirectional_encoder: false
 hidden_dim_encoder: 61
 hidden_dim_decoder: 37
@@ -8,6 +10,8 @@ num_layers: 2
 dropout: 0.24
 lr: 0.0032
 weight_decay: 0.01
+log_attention: true
+log_attention_every_n_epochs: 5
 scheduled_sampling_params:
   enabled: true
   initial_ratio: 1.0
