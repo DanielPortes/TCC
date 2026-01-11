@@ -1,10 +1,11 @@
 import os
 import hashlib
 import json
+import re
 from typing import Dict, Any, List, Tuple
 import pandas as pd
 from prefect import task, get_run_logger
-from omegaconf import DictConfig
+from omegaconf import DictConfig, OmegaConf
 import mlflow
 from src.data.processing import (
     add_time_features,
@@ -17,21 +18,101 @@ from src.data.imputation import (
     impute_wide_fit_train_transform_all,
 )
 from pipelines.utils.prefect_artifacts import create_markdown_artifact_on_root_flow
+from pipelines.utils.disk_cache import (
+    DiskCache,
+    get_file_content_hash,
+    _stable_hash,
+)
 import base64
 from mlflow.tracking import MlflowClient
 import tempfile
 from prefect.settings import PREFECT_HOME
-from prefect.cache_policies import INPUTS, TASK_SOURCE
-from prefect.transactions import IsolationLevel
-from prefect.locking.filesystem import FileSystemLockManager
+from pathlib import Path
 
-locks_dir = PREFECT_HOME.value() / "locks"
-os.makedirs(locks_dir, exist_ok=True)
+# ============================================================================
+# ESTRATÉGIA DE CACHE HÍBRIDA (Prefect 3.x + Disco)
+# ============================================================================
+# 1. cache_key_fn: Gera chave determinística para cache do Prefect
+# 2. persist_result=True: Persiste resultado no storage do Prefect
+# 3. Disco (backup): Para datasets processados finais (data/processed/)
+#
+# O cache_key_fn resolve o problema do DictConfig ter hash instável
+# convertendo para dict Python puro antes de serializar.
+# ============================================================================
 
-robust_cache_policy = (INPUTS + TASK_SOURCE).configure(
-    isolation_level=IsolationLevel.SERIALIZABLE,
-    lock_manager=FileSystemLockManager(lock_files_directory=locks_dir),
-)
+# Cache em disco robusto (sobrevive a reinícios do worker)
+_imputation_cache = DiskCache(namespace="imputation")
+_features_cache = DiskCache(namespace="features")
+
+
+def _make_stable_cache_key(context, params: Dict[str, Any]) -> str:
+    """
+    Gera chave de cache determinística para Prefect 3.x.
+
+    Resolve o problema do DictConfig convertendo para dict Python
+    e serializando com JSON ordenado.
+    """
+    task_name = context.task.name if hasattr(context, 'task') else "unknown"
+
+    relevant = {}
+    for key, value in params.items():
+        # Pula campos não-determinísticos
+        if key.startswith('_') or key in ('logger', 'context'):
+            continue
+
+        # Converte DictConfig para dict
+        if isinstance(value, DictConfig):
+            value = OmegaConf.to_container(value, resolve=True)
+        elif isinstance(value, pd.DataFrame):
+            # Hash do DataFrame baseado em conteúdo
+            value = {
+                'shape': value.shape,
+                'columns': sorted(value.columns.tolist()),
+                'hash': hashlib.sha256(
+                    value.head(10).to_json().encode()
+                ).hexdigest()[:12] if len(value) > 0 else 'empty'
+            }
+        elif isinstance(value, Path):
+            value = str(value)
+
+        relevant[key] = value
+
+    # Serialização determinística
+    serialized = json.dumps(relevant, sort_keys=True, default=str)
+    digest = hashlib.sha256(serialized.encode()).hexdigest()[:20]
+
+    return f"{task_name}_{digest}"
+
+
+def _parquet_available() -> bool:
+    try:
+        import pyarrow  # noqa: F401
+        return True
+    except Exception:
+        try:
+            import fastparquet  # noqa: F401
+            return True
+        except Exception:
+            return False
+
+
+def _resolve_storage_cfg(storage_cfg: Dict[str, Any] | DictConfig | None) -> Dict[str, Any]:
+    if storage_cfg is None:
+        return {}
+    if isinstance(storage_cfg, DictConfig):
+        return OmegaConf.to_container(storage_cfg, resolve=True) or {}
+    if isinstance(storage_cfg, dict):
+        return storage_cfg
+    return {}
+
+
+def _resolve_dataset_format(storage_cfg: Dict[str, Any]) -> str:
+    fmt = str(storage_cfg.get("format", "auto")).lower()
+    if fmt == "auto":
+        return "parquet" if _parquet_available() else "csv"
+    if fmt in ("parquet", "csv", "pickle"):
+        return fmt
+    return "csv"
 
 
 def _parse_wide_columns(columns: List[str]) -> Tuple[List[str], List[Tuple[str, str]]]:
@@ -103,15 +184,68 @@ def get_data_config_hash_task(config: Dict[str, Any], data_path: str) -> str:
     return hash_obj.hexdigest()[:12]
 
 
-@task(name="Impute Data", cache_policy=robust_cache_policy, persist_result=True)
+def _imputation_cache_key_fn(context, params: Dict[str, Any]) -> str:
+    """
+    Cache key para imputação usando Prefect 3.x cache_key_fn.
+
+    Inclui:
+    - Hash do arquivo consolidado (conteúdo)
+    - Hash da configuração de imputação
+    - Hash dos campos relevantes de data_source
+    """
+    consolidated_path = params.get("consolidated_data_path", "")
+    cfg_imputation = params.get("cfg_imputation", {})
+    cfg_data_source = params.get("cfg_data_source", {})
+
+    # Hash do arquivo
+    file_hash = get_file_content_hash(consolidated_path)
+
+    # Converter DictConfig para dict
+    if isinstance(cfg_imputation, DictConfig):
+        cfg_imputation = OmegaConf.to_container(cfg_imputation, resolve=True)
+    if isinstance(cfg_data_source, DictConfig):
+        cfg_data_source = OmegaConf.to_container(cfg_data_source, resolve=True)
+
+    # Apenas campos relevantes para imputação
+    relevant = {
+        "file_hash": file_hash[:12],
+        "imputation": cfg_imputation,
+        "data_source": {
+            "start_date": cfg_data_source.get("start_date"),
+            "end_date": cfg_data_source.get("end_date"),
+            "exclude_covid_period": cfg_data_source.get("exclude_covid_period"),
+            "end_training_date": cfg_data_source.get("end_training_date"),
+        }
+    }
+
+    serialized = json.dumps(relevant, sort_keys=True, default=str)
+    digest = hashlib.sha256(serialized.encode()).hexdigest()[:20]
+
+    return f"Impute_Data_{digest}"
+
+
+@task(
+    name="Impute Data",
+    cache_key_fn=_imputation_cache_key_fn,
+    persist_result=True,
+)
 def impute_data_task(
         consolidated_data_path: str,
         cfg_imputation: DictConfig,
         cfg_data_source: DictConfig,
 ) -> pd.DataFrame:
+    """
+    Task de imputação com cache nativo do Prefect 3.x.
+
+    Estratégia de cache:
+    1. cache_key_fn: Gera chave determinística baseada no conteúdo do arquivo + config
+    2. persist_result: Persiste DataFrame no storage do Prefect
+    3. Backup em disco: Via _imputation_cache para robustez extra
+    """
     logger = get_run_logger()
     method_name = cfg_imputation.name
-    logger.info(f"Carregando dados e aplicando imputação: {method_name}")
+
+    logger.info(f"🔧 Processando imputação: {method_name}")
 
     # Carregar dados com DateTime Index explícito (necessário para interpolação)
     df_wide = pd.read_csv(consolidated_data_path, index_col=0, parse_dates=True)
@@ -165,15 +299,76 @@ def impute_data_task(
         exclude_covid=cfg_data_source.exclude_covid_period
     )
 
-    return df_filtered.reset_index(drop=True)
+    df_result = df_filtered.reset_index(drop=True)
+    logger.info(f"✓ Imputação concluída: shape={df_result.shape}")
+
+    return df_result
 
 
-@task(name="Create Features", cache_policy=robust_cache_policy, persist_result=True)
+def _features_cache_key_fn(context, params: Dict[str, Any]) -> str:
+    """
+    Cache key para features usando Prefect 3.x cache_key_fn.
+
+    Inclui:
+    - Hash do DataFrame de entrada (shape + primeiras linhas)
+    - Hash da configuração de features
+    - Hash dos campos relevantes de data_source
+    """
+    df = params.get("df")
+    cfg_features = params.get("cfg_features", {})
+    cfg_data_source = params.get("cfg_data_source", {})
+
+    # Hash do DataFrame
+    if isinstance(df, pd.DataFrame) and len(df) > 0:
+        df_signature = f"{df.shape}:{sorted(df.columns.tolist())}:{df.iloc[:5].to_json()}"
+        df_hash = hashlib.sha256(df_signature.encode()).hexdigest()[:12]
+    else:
+        df_hash = "empty"
+
+    # Converter DictConfig para dict
+    if isinstance(cfg_features, DictConfig):
+        cfg_features = OmegaConf.to_container(cfg_features, resolve=True)
+    if isinstance(cfg_data_source, DictConfig):
+        cfg_data_source = OmegaConf.to_container(cfg_data_source, resolve=True)
+
+    relevant = {
+        "df_hash": df_hash,
+        "features": cfg_features,
+        "data_source": {
+            "target_col": cfg_data_source.get("target_col"),
+            "use_cols": list(cfg_data_source.get("use_cols", [])),
+        }
+    }
+
+    serialized = json.dumps(relevant, sort_keys=True, default=str)
+    digest = hashlib.sha256(serialized.encode()).hexdigest()[:20]
+
+    return f"Create_Features_{digest}"
+
+
+@task(
+    name="Create Features",
+    cache_key_fn=_features_cache_key_fn,
+    persist_result=True,
+)
 def create_features_task(df: pd.DataFrame, cfg_features: DictConfig, cfg_data_source: DictConfig) -> pd.DataFrame:
+    """
+    Task de feature engineering com cache nativo do Prefect 3.x.
+
+    Estratégia de cache:
+    1. cache_key_fn: Gera chave determinística baseada no DataFrame + config
+    2. persist_result: Persiste DataFrame no storage do Prefect
+    """
     logger = get_run_logger()
+    feature_set_name = cfg_features.name
+
+    logger.info(f"⚙️ Feature Engineering: Set '{feature_set_name}'. Shape inicial: {df.shape}")
+
     feature_cols = list(cfg_features.get("use_cols", cfg_data_source.use_cols))
-    
-    logger.info(f"Feature Engineering: Set '{cfg_features.name}'. Shape inicial: {df.shape}")
+
+    # FIX: A task recebe config, mas o log_target geralmente é definido no nível do experimento.
+    # Vamos extrair de cfg_features se existir, senão default False.
+    log_target = cfg_features.get("log_target", False)
 
     df_final = prepare_features(
         df=df,
@@ -181,27 +376,48 @@ def create_features_task(df: pd.DataFrame, cfg_features: DictConfig, cfg_data_so
         feature_cols=feature_cols,
         use_time_features=cfg_features.get('use_time_features', False),
         fourier_order=cfg_features.get('fourier_order', 0),
-        use_lag_24=cfg_features.get('use_lag_24', False)
+        use_lag_24=cfg_features.get('use_lag_24', False),
+        log_target=log_target
     )
 
-    logger.info(f"Features criadas. Shape final (sem NaNs): {df_final.shape}")
+    logger.info(f"✓ Features criadas. Shape final: {df_final.shape}")
+
     return df_final
 
 
 @task(
     name="Save Processed Dataset",
-    cache_key_fn=lambda context, params: params["config_hash"],
+    cache_key_fn=lambda context, params: f"{params['config_hash']}_{_resolve_dataset_format(_resolve_storage_cfg(params.get('storage_cfg')))}",
     retries=1,
     retry_delay_seconds=5,
     persist_result=True,
 )
-def save_processed_dataset_task(df: pd.DataFrame, config_hash: str) -> str:
+def save_processed_dataset_task(
+        df: pd.DataFrame,
+        config_hash: str,
+        storage_cfg: Dict[str, Any] | DictConfig | None = None
+) -> str:
     logger = get_run_logger()
     save_dir = "data/processed"
     os.makedirs(save_dir, exist_ok=True)
-    file_path = os.path.join(save_dir, f"dataset_{config_hash}.csv")
-    df.to_csv(file_path, index=False)
-    logger.info(f"Dataset salvo: {file_path}")
+    storage_cfg = _resolve_storage_cfg(storage_cfg)
+    fmt = _resolve_dataset_format(storage_cfg)
+    compression = storage_cfg.get("compression", None)
+
+    file_stem = f"dataset_{config_hash}"
+    if fmt == "parquet":
+        if not _parquet_available():
+            raise RuntimeError("Formato parquet solicitado, mas pyarrow/fastparquet não está instalado.")
+        file_path = os.path.join(save_dir, f"{file_stem}.parquet")
+        df.to_parquet(file_path, index=False, compression=compression)
+    elif fmt == "pickle":
+        file_path = os.path.join(save_dir, f"{file_stem}.pkl")
+        df.to_pickle(file_path)
+    else:
+        file_path = os.path.join(save_dir, f"{file_stem}.csv")
+        df.to_csv(file_path, index=False)
+
+    logger.info(f"Dataset salvo: {file_path} (format={fmt})")
     return file_path
 
 def _get_image_artifact_as_base64(run_id: str, artifact_path: str) -> str | None:
@@ -214,6 +430,83 @@ def _get_image_artifact_as_base64(run_id: str, artifact_path: str) -> str | None
             return f"data:image/png;base64,{encoded_string}"
         except Exception:
             return None
+
+
+def _format_metric_value(value: Any) -> str:
+    if value is None or pd.isna(value):
+        return "N/A"
+    try:
+        return f"{float(value):.4f}"
+    except Exception:
+        return "N/A"
+
+
+def _sanitize_model_name(name: str) -> str:
+    sanitized = re.sub(r"[^A-Za-z0-9_-]+", "_", name).strip("_")
+    return sanitized or "tcc_pm25_champion"
+
+
+def _register_champion_model(
+    client: MlflowClient,
+    experiment_name: str,
+    run_id: str,
+) -> Dict[str, Any]:
+    info = {"model_name": None, "model_version": None, "alias": None}
+    model_name = _sanitize_model_name(f"{experiment_name}_champion")
+    model_uri = f"runs:/{run_id}/model"
+
+    try:
+        client.list_artifacts(run_id, "model")
+    except Exception:
+        return info
+
+    try:
+        client.get_registered_model(model_name)
+    except Exception:
+        try:
+            client.create_registered_model(model_name)
+        except Exception:
+            pass
+
+    existing_version = None
+    try:
+        versions = client.search_model_versions(f"name='{model_name}'")
+        for mv in versions:
+            if mv.run_id == run_id:
+                existing_version = mv.version
+                break
+    except Exception:
+        versions = []
+
+    if existing_version is None:
+        try:
+            mv = client.create_model_version(
+                name=model_name,
+                source=model_uri,
+                run_id=run_id,
+            )
+            existing_version = mv.version
+        except Exception:
+            return info
+
+    info.update({"model_name": model_name, "model_version": str(existing_version)})
+
+    try:
+        client.set_registered_model_alias(model_name, "champion", str(existing_version))
+        info["alias"] = "champion"
+    except Exception:
+        try:
+            client.transition_model_version_stage(
+                name=model_name,
+                version=str(existing_version),
+                stage="Production",
+                archive_existing_versions=False,
+            )
+            info["alias"] = "Production"
+        except Exception:
+            pass
+
+    return info
 
 
 @task(name="Create Consolidated Report")
@@ -263,8 +556,15 @@ def create_consolidated_report_task(experiment_name: str) -> str:
             "metrics.test/overall_mae": "MAE Modelo",
             "metrics.test/overall_rmse": "RMSE Modelo",
             "metrics.test/overall_r2": "R² Modelo",
-            "metrics.baseline_test/overall_mae": "MAE Baseline",
         }
+        baseline_metric_col = None
+        for candidate in ("metrics.baseline_overall_mae", "metrics.baseline_test/overall_mae"):
+            if candidate in runs_df.columns:
+                baseline_metric_col = candidate
+                break
+        if baseline_metric_col is None:
+            baseline_metric_col = "metrics.baseline_overall_mae"
+        metric_cols[baseline_metric_col] = "MAE Baseline"
         all_expected_cols = ["run_id", "tags.mlflow.runName"] + list(param_cols.keys()) + list(metric_cols.keys())
         for col in all_expected_cols:
             if col not in runs_df.columns:
@@ -281,17 +581,43 @@ def create_consolidated_report_task(experiment_name: str) -> str:
         best_run_row_original = runs_df[runs_df['run_id'] == best_run_id].iloc[0]
         best_run_name = best_run_row_original['tags.mlflow.runName']
         best_mae_model = best_run_row_report['MAE Modelo']
-        best_mae_baseline = best_run_row_report['MAE Baseline']
+        best_mae_baseline = best_run_row_report.get('MAE Baseline')
         tracking_uri = mlflow.get_tracking_uri()
         mlflow_url = tracking_uri if tracking_uri.startswith("http") else "http://127.0.0.1:5000"
         champion_run_link = f"{mlflow_url}/#/experiments/{experiment.experiment_id}/runs/{best_run_id}"
+        champion_registry_info = {}
+        try:
+            client = MlflowClient()
+            if "tags.tcc_champion" in runs_df.columns:
+                previous = runs_df[runs_df["tags.tcc_champion"] == "true"]["run_id"].tolist()
+                for run_id in previous:
+                    if run_id != best_run_id:
+                        client.set_tag(run_id, "tcc_champion", "false")
+            client.set_tag(best_run_id, "tcc_champion", "true")
+            client.set_tag(best_run_id, "tcc_champion_metric", "test/overall_mae")
+            client.set_tag(best_run_id, "tcc_champion_metric_value", f"{float(best_mae_model):.6f}")
+            champion_registry_info = _register_champion_model(client, experiment_name, best_run_id)
+        except Exception:
+            champion_registry_info = {}
+
+        best_mae_model_display = _format_metric_value(best_mae_model)
+        best_mae_baseline_display = _format_metric_value(best_mae_baseline)
         markdown_content = f"""
 # Relatório Final de TCC - Campanha de Experimentos
 ## 🏆 **Melhor Modelo (Champion)**
 - **Configuração:** `{best_run_name}`
-- **MAE Médio (Modelo):** **{best_mae_model:.4f}**
-- **MAE Geral (Baseline):** {best_mae_baseline:.4f}
+- **MAE Médio (Modelo):** **{best_mae_model_display}**
+- **MAE Geral (Baseline):** {best_mae_baseline_display}
 - **Link para a melhor execução:** [Ver Run no MLflow]({champion_run_link})
+"""
+        if champion_registry_info.get("model_name"):
+            alias_label = champion_registry_info.get("alias")
+            alias_text = f" (alias: {alias_label})" if alias_label else ""
+            markdown_content += (
+                f"- **Modelo registrado:** `{champion_registry_info['model_name']}` "
+                f"(versão {champion_registry_info.get('model_version', '-')}){alias_text}\n"
+            )
+        markdown_content += """
 ---
 ## 📊 **Tabela Comparativa de Resultados**
 A tabela a seguir mostra o desempenho de todas as configurações testadas, ordenadas pelo melhor MAE (Mean Absolute Error) médio entre as estações.
@@ -307,12 +633,15 @@ A tabela a seguir mostra o desempenho de todas as configurações testadas, orde
         numeric_cols_to_format = ["MAE Modelo", "RMSE Modelo", "R² Modelo", "MAE Baseline"]
         for col in numeric_cols_to_format:
             if col in report_df_for_md.columns:
-                report_df_for_md[col] = pd.to_numeric(report_df_for_md[col], errors='coerce').map('{:.4f}'.format)
+                report_df_for_md[col] = (
+                    pd.to_numeric(report_df_for_md[col], errors='coerce')
+                    .apply(lambda x: f"{x:.4f}" if pd.notna(x) else "-")
+                )
         report_df_for_md.fillna('-', inplace=True)
         final_cols_for_table = [col for col in cols_for_table if col in report_df_for_md.columns]
         markdown_table = report_df_for_md[final_cols_for_table].to_markdown(index=False)
         markdown_content += f"\n\n{markdown_table}\n\n"
-        attention_plot_base64 = _get_image_artifact_as_base64(best_run_id, "attention_heatmap_best_case.png")
+        attention_plot_base64 = _get_image_artifact_as_base64(best_run_id, "plots/attention_heatmap_best_case.png")
         if attention_plot_base64:
             markdown_content += f"""
 ---
@@ -320,6 +649,11 @@ A tabela a seguir mostra o desempenho de todas as configurações testadas, orde
 A imagem abaixo mostra o heatmap dos pesos de atenção para a melhor previsão do modelo campeão, indicando quais passos de tempo de entrada foram mais importantes para cada passo de tempo de saída.
 ![Attention Heatmap]({attention_plot_base64})
 """
+        report_dir = os.path.join("results", "reports")
+        os.makedirs(report_dir, exist_ok=True)
+        csv_path = os.path.join(report_dir, f"{_sanitize_model_name(experiment_name)}_summary.csv")
+        report_df.to_csv(csv_path, index=False)
+        markdown_content += f"\n\n---\n## 📄 **Saída Tabelada**\nCSV salvo em `{csv_path}`\n"
         create_markdown_artifact_on_root_flow(
             key="relatorio-consolidado-tcc",
             markdown=markdown_content,

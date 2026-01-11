@@ -191,38 +191,83 @@ class TCCAnalyzer:
             T = 1.0 / 24.0  # Sample rate: 1 amostra por hora, queremos frequência em ciclos/dia?
             # Melhor: T = 1 hora. Frequencia será 1/hora.
 
+    def analyze_frequency_domain(self):
+        print("\n📡 Realizando análise espectral (Fourier)...")
+        pm25_cols = [c for c in self.df.columns if "PM2.5" in c]
+
+        for col in pm25_cols:
+            # Precisamos interpolar para o FFT funcionar (não aceita NaNs)
+            series = self.df[col].interpolate(method='linear', limit_direction='both')
+
+            N = len(series)
+            # T = 1 hora. Frequencia será 1/hora.
+
             yf = fft(series.values)
-            xf = fftfreq(N, 1)[:N // 2]  # Frequencias positivas
-
-            # Periodo em horas = 1 / frequencia
-            # Plotamos Amplitude vs Periodo (horas)
-
+            xf = fftfreq(N, 1)[:N // 2]
+            
+            # Amplitude normalizada
             amplitude = 2.0 / N * np.abs(yf[0:N // 2])
 
-            # Evitar divisão por zero
+            # Ignorar componente DC (frequencia 0) que distorce a escala
+            xf = xf[1:]
+            amplitude = amplitude[1:]
+
+            # Calcular períodos correspondentes (em horas)
             with np.errstate(divide='ignore'):
                 periods = 1 / xf
 
+            # --- PLOT 1: Espectro Completo (Log-Log para ver todas as escalas) ---
             plt.figure(figsize=(14, 6))
-            plt.plot(periods, amplitude)
-            plt.xlim(0, 8760)  # Limite até 1 ano (8760h)
-            plt.xscale('log')  # Log scale para ver 12h, 24h e 1 ano juntos
-
-            # Anotações de picos esperados
-            peaks = [12, 24, 168, 720, 8760]  # 12h, 24h, 1 sem, 1 mes, 1 ano
-            labels = ['12h', '24h (Diário)', '1 Sem', '1 Mês', '1 Ano']
+            plt.plot(periods, amplitude, linewidth=0.8, color='navy')
+            
+            plt.xscale('log')
+            # plt.yscale('log') # Opcional: amplitude em log se for muito discrepante
+            
+            plt.xlim(2, 8760*2) # De 2 horas até 2 anos
+            
+            # Anotações de picos principais
+            peaks = [12, 24, 168, 720, 4380, 8760]  # 12h, 24h, 1 sem, 1 mes, 6 meses, 1 ano
+            labels = ['12h', '24h', '1 Sem', '1 Mês', '6 Meses', '1 Ano']
 
             for p, l in zip(peaks, labels):
-                plt.axvline(x=p, color='red', linestyle='--', alpha=0.3)
-                plt.text(p, max(amplitude) * 0.8, l, rotation=90, verticalalignment='bottom')
+                plt.axvline(x=p, color='red', linestyle='--', alpha=0.5)
+                # Tenta pegar a amplitude próxima desse periodo para posicionar o texto
+                idx = (np.abs(periods - p)).argmin()
+                amp_at_peak = amplitude[idx]
+                plt.text(p, max(amplitude)*0.9, l, rotation=90, verticalalignment='top', color='red', fontweight='bold')
 
-            plt.title(f"Espectro de Frequência (FFT) - {col}")
+            plt.title(f"Espectro de Frequência (FFT) - Completo - {col}")
             plt.xlabel("Período (Horas) - Escala Log")
             plt.ylabel("Amplitude")
-            plt.grid(True, which="both", ls="-", alpha=0.3)
+            plt.grid(True, which="both", ls="-", alpha=0.2)
             plt.tight_layout()
-            plt.savefig(self.output_dir / "plots" / f"fourier_spectrum_{col}.png", dpi=300)
+            plt.savefig(self.output_dir / "plots" / f"fourier_spectrum_full_{col}.png", dpi=300)
             plt.close()
+
+            # --- PLOT 2: Zoom em Altas Frequências (Ciclos Diários/Semanais) ---
+            # Filtra apenas periodos entre 0 e 200 horas
+            mask = (periods <= 168 * 2) & (periods >= 2)
+            
+            if mask.any():
+                plt.figure(figsize=(14, 6))
+                plt.plot(periods[mask], amplitude[mask], linewidth=1.5, color='darkgreen')
+                
+                # Escala linear no X para ver melhor os espaçamentos
+                plt.xlim(0, 168) # Até 1 semana
+                plt.xticks(np.arange(0, 169, 12)) # Marcações a cada 12h
+                
+                # Marcar 24h e multiplos
+                for d in range(24, 169, 24):
+                    plt.axvline(x=d, color='orange', linestyle='--', alpha=0.6)
+                    plt.text(d, max(amplitude[mask])*0.95, f'{d}h', ha='center', color='darkorange')
+
+                plt.title(f"Espectro de Frequência (FFT) - Zoom Diário/Semanal - {col}")
+                plt.xlabel("Período (Horas)")
+                plt.ylabel("Amplitude")
+                plt.grid(True, alpha=0.3)
+                plt.tight_layout()
+                plt.savefig(self.output_dir / "plots" / f"fourier_spectrum_zoom_{col}.png", dpi=300)
+                plt.close()
 
     def analyze_correlations(self):
         print("\n🔗 Analisando correlações...")

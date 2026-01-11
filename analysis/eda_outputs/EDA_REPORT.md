@@ -1,5 +1,5 @@
 # Relatório de Análise Exploratória de Dados (EDA)
-**Data:** 2025-11-18 23:38:42.809036
+**Data:** 2026-01-10 19:54:52.551700
 
 ## 1. Visão Geral
 Os dados brutos consolidados foram analisados. Os gráficos e tabelas detalhados encontram-se nas pastas `plots/` e `stats/`.

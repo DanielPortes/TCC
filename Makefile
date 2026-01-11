@@ -24,15 +24,45 @@ export CUBLAS_WORKSPACE_CONFIG := :4096:8
 # Configurações do Prefect Worker
 POOL_NAME := process-pool-local
 FLOW_NAME := Main TCC Experiment Flow
+RUN_FLOW := $(FLOW_NAME)/run-single-config
+
+# Configs de execucao (run-single-config)
+RUN_CONFIGS := \
+	base_config \
+	config \
+	dry_run_config \
+	smoke_test_config \
+	quick_run_lstm_direct \
+	quick_run_lstm_recursive \
+	quick_run_seq2seq_basic \
+	quick_run_seq2seq_attention \
+	quick_run_seq2seq_attention_residual \
+	ablation/step1_find_base \
+	ablation/step2_vary_architectures \
+	ablation/step3_vary_windows \
+	ablation/step4_vary_periods \
+	campaigns/campaign_lstm_direct \
+	campaigns/campaign_lstm_recursive \
+	campaigns/campaign_seq2seq_basic \
+	campaigns/campaign_seq2seq_attention \
+	campaigns/campaign_seq2seq_attention_no_ss \
+	campaigns/campaign_seq2seq_attention_bilstm \
+	campaigns/campaign_seq2seq_attention_residual
 
 # ==== AJUDA =================================================================
 .PHONY: help
 help:
 	@echo "=============== TCC PM2.5 Pipeline ==============="
 	@echo "  make start-services   -> Inicia Infra (MLflow + Prefect)"
+	@echo "  make start-stack      -> Inicia Prefect, MLflow e Worker (bg)"
+	@echo "  make stop-stack       -> Para Prefect, MLflow e Worker"
+	@echo "  make restart-stack    -> Reinicia Prefect, MLflow e Worker"
 	@echo "  make nuke-db          -> 🧨 RESETA DB DO ZERO (Use se der erro 500)"
 	@echo "  make start-worker     -> Inicia Worker"
+	@echo "  make start-worker-bg  -> Inicia Worker em background"
 	@echo "  make dry-run          -> Roda teste rápido"
+	@echo "  make run-config       -> Roda config via run-single-config (CONFIG=...)"
+	@echo "  make list-run-configs -> Lista configs disponiveis"
 
 # ==== UTILITÁRIOS PYTHON ===================================================
 $(shell mkdir -p scripts/utils)
@@ -105,11 +135,24 @@ nuke-db:
 .PHONY: stop-services
 stop-services:
 	@echo "--> 🛑 Parando servidores..."
-	@-kill $$(cat .pids/mlflow.pid) 2>/dev/null || true
-	@-rm .pids/mlflow.pid 2>/dev/null || true
-	@-kill $$(cat .pids/prefect.pid) 2>/dev/null || true
-	@-rm .pids/prefect.pid 2>/dev/null || true
+	@if [ -f .pids/mlflow.pid ]; then \
+		kill $$(cat .pids/mlflow.pid) 2>/dev/null || true; \
+		rm -f .pids/mlflow.pid; \
+	fi
+	@if [ -f .pids/prefect.pid ]; then \
+		kill $$(cat .pids/prefect.pid) 2>/dev/null || true; \
+		rm -f .pids/prefect.pid; \
+	fi
 	@echo "    Servidores parados."
+
+.PHONY: start-stack
+start-stack: start-services start-worker-bg
+
+.PHONY: stop-stack
+stop-stack: stop-worker stop-services
+
+.PHONY: restart-stack
+restart-stack: stop-stack start-stack
 
 .PHONY: reset-queue
 reset-queue:
@@ -135,6 +178,34 @@ start-worker:
 	@echo "--> 👷 INICIANDO WORKER..."
 	$(PREFECT) worker start --pool $(POOL_NAME)
 
+.PHONY: start-worker-bg
+start-worker-bg:
+	@echo "--> Verificando deployments..."
+	@$(MAKE) apply-deployments
+	@echo "--> Configurando limite de concorrencia..."
+	@$(PREFECT) work-pool update $(POOL_NAME) --concurrency-limit 1 >/dev/null 2>&1 || true
+	@echo "--> Iniciando worker em background..."
+	@mkdir -p .logs .pids
+	@nohup $(PREFECT) worker start --pool $(POOL_NAME) > .logs/worker.log 2>&1 & echo $$! > .pids/worker.pid
+
+.PHONY: stop-worker
+stop-worker:
+	@echo "--> Parando worker..."
+	@self_pid=$$; \
+	if [ -f .pids/worker.pid ]; then \
+		pid=$$(cat .pids/worker.pid); \
+		if [ "$$pid" != "$$self_pid" ] && ps -p $$pid -o args= 2>/dev/null | grep -q "prefect worker"; then \
+			kill $$pid 2>/dev/null || true; \
+		else \
+			echo "    ⚠️  PID de worker stale (ignorando): $$pid"; \
+		fi; \
+		rm -f .pids/worker.pid; \
+	fi; \
+	pids=$$(pgrep -f "prefect worker start --pool $(POOL_NAME)" 2>/dev/null | grep -v $$self_pid || true); \
+	if [ -n "$$pids" ]; then \
+		kill $$pids 2>/dev/null || true; \
+	fi
+
 .PHONY: restart-worker
 restart-worker:
 	@echo "--> 🔄 Reiniciando Worker..."
@@ -142,6 +213,99 @@ restart-worker:
 	@sleep 1
 	@$(MAKE) apply-deployments
 	$(PREFECT) worker start --pool $(POOL_NAME)
+
+# ==== EXECUCAO DE CONFIGS ====================================================
+.PHONY: list-run-configs
+list-run-configs:
+	@printf "%s\n" $(RUN_CONFIGS)
+
+.PHONY: run-config
+run-config:
+	@if [ -z "$(CONFIG)" ]; then \
+		echo "Uso: make run-config CONFIG=smoke_test_config"; \
+		exit 1; \
+	fi
+	@$(PREFECT) deployment run "$(RUN_FLOW)" --param config_name=$(CONFIG)
+
+.PHONY: run-base-config
+run-base-config:
+	@$(MAKE) run-config CONFIG=base_config
+
+.PHONY: run-config-default
+run-config-default:
+	@$(MAKE) run-config CONFIG=config
+
+.PHONY: run-dry-run-config
+run-dry-run-config:
+	@$(MAKE) run-config CONFIG=dry_run_config
+
+.PHONY: run-smoke-test
+run-smoke-test:
+	@$(MAKE) run-config CONFIG=smoke_test_config
+
+.PHONY: run-quick-lstm-direct
+run-quick-lstm-direct:
+	@$(MAKE) run-config CONFIG=quick_run_lstm_direct
+
+.PHONY: run-quick-lstm-recursive
+run-quick-lstm-recursive:
+	@$(MAKE) run-config CONFIG=quick_run_lstm_recursive
+
+.PHONY: run-quick-seq2seq-basic
+run-quick-seq2seq-basic:
+	@$(MAKE) run-config CONFIG=quick_run_seq2seq_basic
+
+.PHONY: run-quick-seq2seq-attention
+run-quick-seq2seq-attention:
+	@$(MAKE) run-config CONFIG=quick_run_seq2seq_attention
+
+.PHONY: run-quick-seq2seq-attention-residual
+run-quick-seq2seq-attention-residual:
+	@$(MAKE) run-config CONFIG=quick_run_seq2seq_attention_residual
+
+.PHONY: run-ablation-step1-find-base
+run-ablation-step1-find-base:
+	@$(MAKE) run-config CONFIG=ablation/step1_find_base
+
+.PHONY: run-ablation-step2-vary-architectures
+run-ablation-step2-vary-architectures:
+	@$(MAKE) run-config CONFIG=ablation/step2_vary_architectures
+
+.PHONY: run-ablation-step3-vary-windows
+run-ablation-step3-vary-windows:
+	@$(MAKE) run-config CONFIG=ablation/step3_vary_windows
+
+.PHONY: run-ablation-step4-vary-periods
+run-ablation-step4-vary-periods:
+	@$(MAKE) run-config CONFIG=ablation/step4_vary_periods
+
+.PHONY: run-campaign-lstm-direct
+run-campaign-lstm-direct:
+	@$(MAKE) run-config CONFIG=campaigns/campaign_lstm_direct
+
+.PHONY: run-campaign-lstm-recursive
+run-campaign-lstm-recursive:
+	@$(MAKE) run-config CONFIG=campaigns/campaign_lstm_recursive
+
+.PHONY: run-campaign-seq2seq-basic
+run-campaign-seq2seq-basic:
+	@$(MAKE) run-config CONFIG=campaigns/campaign_seq2seq_basic
+
+.PHONY: run-campaign-seq2seq-attention
+run-campaign-seq2seq-attention:
+	@$(MAKE) run-config CONFIG=campaigns/campaign_seq2seq_attention
+
+.PHONY: run-campaign-seq2seq-attention-no-ss
+run-campaign-seq2seq-attention-no-ss:
+	@$(MAKE) run-config CONFIG=campaigns/campaign_seq2seq_attention_no_ss
+
+.PHONY: run-campaign-seq2seq-attention-bilstm
+run-campaign-seq2seq-attention-bilstm:
+	@$(MAKE) run-config CONFIG=campaigns/campaign_seq2seq_attention_bilstm
+
+.PHONY: run-campaign-seq2seq-attention-residual
+run-campaign-seq2seq-attention-residual:
+	@$(MAKE) run-config CONFIG=campaigns/campaign_seq2seq_attention_residual
 
 # ==== DISPARADORES ===========================================================
 .PHONY: dry-run

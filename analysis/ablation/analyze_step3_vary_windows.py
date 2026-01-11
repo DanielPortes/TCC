@@ -14,7 +14,7 @@ RESULTS_DIR = PROJECT_DIR / "results" / "ablation"
 RESULTS_DIR.mkdir(parents=True, exist_ok=True)
 
 MLFLOW_URI = "http://127.0.0.1:5000"
-EXPERIMENT_NAME = "TCC_PM25_Ablation_Step3_VaryWindows"
+EXPERIMENT_NAME = "TCC_PM25_Ablation_Step3_VaryHorizons"
 PRIMARY_METRIC = "test/overall_mae"
 
 def fetch_runs() -> pd.DataFrame:

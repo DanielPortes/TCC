@@ -7,17 +7,28 @@
 
 # --- AFTER ---
 name: "seq2seq_attention"
-bidirectional_encoder: false
-hidden_dim_encoder: 61
-hidden_dim_decoder: 37
+compile_model: true
+compile_mode: "default"
+bidirectional_encoder: true
+hidden_dim_encoder: 128
+hidden_dim_decoder: 128
 num_layers: 2
-dropout: 0.24
+dropout: 0.40
 lr: 0.0032
-weight_decay: 0.01
+weight_decay: 0.05
+residual_learning: true
+
+loss_config:
+  type: "asymmetric"
+  underestimate_weight: 10.0  # Penalize underestimation even more
+  overestimate_weight: 1.0
+  use_huber: true
+  huber_delta: 2.0
+
 scheduled_sampling_params:
   enabled: true
   initial_ratio: 1.0
-  min_ratio: 0.1
+  min_ratio: 0.0         # More teacher forcing support
   decay_type: 'exponential'
-  decay_rate: 0.05
+  decay_rate: 0.1       
   start_decay_epoch: 0

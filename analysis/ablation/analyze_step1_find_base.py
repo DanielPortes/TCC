@@ -20,7 +20,7 @@ RESULTS_DIR = PROJECT_DIR / "results" / "ablation"
 RESULTS_DIR.mkdir(parents=True, exist_ok=True)
 
 MLFLOW_URI = "http://127.0.0.1:5000"
-EXPERIMENT_NAME = "TCC_PM25_Ablation_Step1_FindBase"
+EXPERIMENT_NAME = "TCC_Ablation_Step1_Optimized"
 
 # Métrica principal para ranking
 PRIMARY_METRIC = "test/overall_mae"
@@ -41,14 +41,20 @@ def fetch_runs_from_mlflow() -> pd.DataFrame:
         experiment_id = experiment.experiment_id
         print(f"✅ Experimento encontrado (ID: {experiment_id})")
 
-        # Buscar apenas parent runs (não nested de Optuna)
+        # Buscar todos os runs e filtrar no pandas
         runs_df = mlflow.search_runs(
             experiment_ids=[experiment_id],
-            filter_string="tags.`mlflow.parentRunId` = ''",
             order_by=[f"metrics.`{PRIMARY_METRIC}` ASC"]
         )
 
-        print(f"✅ {len(runs_df)} runs encontrados")
+        # Filtrar apenas parent runs (parentRunId é NaN ou None ou string vazia)
+        if 'tags.mlflow.parentRunId' in runs_df.columns:
+            runs_df = runs_df[runs_df['tags.mlflow.parentRunId'].isna() | (runs_df['tags.mlflow.parentRunId'] == '')]
+        
+        # Filtrar apenas runs finalizados
+        runs_df = runs_df[runs_df['status'] == 'FINISHED']
+
+        print(f"✅ {len(runs_df)} runs encontrados (filtro: pais + finished)")
         return runs_df
 
     except Exception as e:

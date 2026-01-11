@@ -4,6 +4,7 @@ from src.models.lstm_recursive import RecursiveLSTMLightningModule
 from src.models.lstm_direct import DirectLSTMLightningModule
 from src.models.seq2seq_basic import Seq2SeqLightningModule
 from src.models.seq2seq_attention import Seq2SeqAttnScheduledLightningModule
+from src.models.seq2seq_attention_residual import Seq2SeqAttnResidualLightningModule
 
 # --- Parâmetros de Teste Comuns ---
 BATCH_SIZE = 4
@@ -122,3 +123,55 @@ def test_seq2seq_attention_smoke():
     means, stds = model.predict_step(batch)
     assert means.shape == (BATCH_SIZE, OUT_SEQ_LEN)
     assert stds.shape == (BATCH_SIZE, OUT_SEQ_LEN)
+
+def test_seq2seq_attention_teacher_forcing_shapes():
+    model = Seq2SeqAttnScheduledLightningModule(
+        encoder_input_dim=ENCODER_INPUT_DIM,
+        decoder_input_dim_target_only=DECODER_INPUT_DIM_TARGET_ONLY,
+        decoder_exog_dim=DECODER_EXOG_DIM,
+        hidden_dim_encoder=64,
+        hidden_dim_decoder=64,
+        num_layers=NUM_LAYERS,
+        dropout=DROPOUT,
+        lr=LR,
+        out_seq_len=OUT_SEQ_LEN,
+        scheduled_sampling_params={'enabled': False}
+    )
+    encoder_input = torch.randn(BATCH_SIZE, IN_SEQ_LEN, ENCODER_INPUT_DIM)
+    decoder_input = torch.randn(BATCH_SIZE, OUT_SEQ_LEN, DECODER_INPUT_DIM_FULL)
+    target_normalized = torch.randn(BATCH_SIZE, OUT_SEQ_LEN)
+    means, stds, attention = model.model(
+        encoder_input,
+        decoder_input,
+        target_normalized=target_normalized,
+        teacher_forcing_ratio=1.0
+    )
+    assert means.shape == (BATCH_SIZE, OUT_SEQ_LEN)
+    assert stds.shape == (BATCH_SIZE, OUT_SEQ_LEN)
+    assert attention.shape == (BATCH_SIZE, OUT_SEQ_LEN, IN_SEQ_LEN)
+
+def test_seq2seq_attention_residual_smoke():
+    model = Seq2SeqAttnResidualLightningModule(
+        encoder_input_dim=ENCODER_INPUT_DIM,
+        decoder_input_dim_target_only=DECODER_INPUT_DIM_TARGET_ONLY,
+        decoder_exog_dim=DECODER_EXOG_DIM,
+        hidden_dim_encoder=64,
+        hidden_dim_decoder=64,
+        num_layers=NUM_LAYERS,
+        dropout=DROPOUT,
+        lr=LR,
+        out_seq_len=OUT_SEQ_LEN,
+        scheduled_sampling_params={'enabled': False}
+    )
+    encoder_input = torch.randn(BATCH_SIZE, IN_SEQ_LEN, ENCODER_INPUT_DIM)
+    decoder_input = torch.randn(BATCH_SIZE, OUT_SEQ_LEN, DECODER_INPUT_DIM_FULL)
+    target_normalized = torch.randn(BATCH_SIZE, OUT_SEQ_LEN)
+    means, stds, attention = model.model(
+        encoder_input,
+        decoder_input,
+        target_normalized=target_normalized,
+        teacher_forcing_ratio=0.0
+    )
+    assert means.shape == (BATCH_SIZE, OUT_SEQ_LEN)
+    assert stds.shape == (BATCH_SIZE, OUT_SEQ_LEN)
+    assert attention.shape == (BATCH_SIZE, OUT_SEQ_LEN, IN_SEQ_LEN)

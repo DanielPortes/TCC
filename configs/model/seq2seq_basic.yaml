@@ -4,6 +4,8 @@
 
 # --- AFTER ---
 name: "seq2seq_basic"
+compile_model: true
+compile_mode: "default"
 hidden_dim: 113
 num_layers: 1
 dropout: 0.168

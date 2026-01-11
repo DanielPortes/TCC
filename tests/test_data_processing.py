@@ -18,7 +18,7 @@ def test_prepare_features_drops_nans():
     Test that prepare_features ensures the final dataframe has NO NaNs,
     even if lag features introduce them initially.
     """
-    dates = pd.date_range(start="2023-01-01", periods=50, freq="H")
+    dates = pd.date_range(start="2023-01-01", periods=50, freq="h")
     data = {
         'Data e Hora': dates,
         'Estacao': ['Cascata'] * 50,

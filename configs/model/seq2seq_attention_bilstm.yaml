@@ -1,6 +1,8 @@
 # File: configs/model/seq2seq_attention_bilstm.yaml (NOVO ARQUIVO)
 
 name: "seq2seq_attention_bilstm" # <<< Novo nome para fácil identificação
+compile_model: true
+compile_mode: "default"
 bidirectional_encoder: true # <<< MUDANÇA PRINCIPAL
 hidden_dim_encoder: 61       # Mantenha os mesmos hiperparâmetros para uma comparação justa
 hidden_dim_decoder: 37

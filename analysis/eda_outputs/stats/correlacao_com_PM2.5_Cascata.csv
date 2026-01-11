@@ -3,10 +3,16 @@ PM2.5_Cascata,1.0
 PM10_Cascata,0.5789481286505666
 PM2.5_Piratininga,0.5475227741529965
 Monóxido de Carbono_Cascata,0.4536926596446831
+Dióxido de Nitrogênio_Cascata,0.41988164907151343
 PM10_Piratininga,0.38067281890741883
+Dióxido de Nitrogênio_Piratininga,0.1637469174754937
 Monóxido de Carbono_Piratininga,0.15726926699390031
+Dióxido de Enxofre_Cascata,0.10086114713648524
+Dióxido de Enxofre_Piratininga,0.061658821139767714
+Ozônio_Piratininga,0.05285799503622512
 Umidade Relativa_Cascata,0.02670247162436856
 Temperatura_Piratininga,-0.03614187441644227
+Ozônio_Cascata,-0.1481947594847637
 Temperatura_Cascata,-0.17775768993908206
 Umidade Relativa_Piratininga,-0.19513084644264847
 Velocidade do Vento_Piratininga,-0.2172912228353837

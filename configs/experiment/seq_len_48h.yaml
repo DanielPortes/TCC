@@ -1,0 +1,4 @@
+# configs/experiment/seq_len_48h.yaml
+name: "seq_len_48h"
+in_seq_len: 72   # 72 horas de entrada (3 dias)
+out_seq_len: 48  # 48 horas de previsão (2 dias)

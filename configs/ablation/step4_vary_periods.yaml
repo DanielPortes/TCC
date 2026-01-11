@@ -1,4 +1,10 @@
 # @package _global_
+# ==============================================================================
+# ABLATION STEP 4: Impacto do Período COVID
+# ==============================================================================
+# Objetivo: Avaliar como o período COVID afeta a qualidade das previsões
+# Pré-requisito: Executar após Step 3 (melhor janela será definida após step 3)
+# ==============================================================================
 defaults:
   - /base_config
   - _self_
@@ -8,24 +14,28 @@ mlflow:
 
 pipeline:
   concurrency: 1
+  # Fixado pelos Steps anteriores
   imputation_methods:
-    - linear
+    - ffill
   feature_sets:
     - fs_lag
   deep_learning_models:
-    - seq2seq_attention
+    - seq2seq_attention_bilstm
+  # TODO: Atualizar com resultado do Step 3
   seq_lens:
     - seq_len_24h
 
+  # VARIÁVEL DESTE STEP: períodos de dados
   periods:
-    - full_period_with_covid
-    - full_period_no_covid
-    - pre_covid_only
+    - pre_covid_only         # 2016-01-01 a 2020-02-29 (antes do COVID)
+    - full_period_no_covid   # Todo período, excluindo mar/2020 a jun/2021
+    - full_period_with_covid # Todo período incluindo COVID
 
 optimization:
-  n_trials: 10  # Reduzido de 30
+  n_trials: 7           # Reduzido de 10 - suficiente para convergência HPO
+  max_epochs: 12        # Épocas por trial HPO
 
 training:
-  max_epochs_final: 50  # Reduzido de 100
-  patience_final: 5     # Early stopping mais agressivo
-  batch_size_train: 512
+  max_epochs_final: 40  # Reduzido de 50 - convergência típica ~25 épocas
+  patience_final: 7     # Aumentado de 5 - mais tolerante
+  batch_size_train: 4096  # Aumentado de 512 - melhor uso da GPU

@@ -1,5 +1,7 @@
 # configs/model/lstm_direct.yaml
 name: "lstm_direct"
+compile_model: true
+compile_mode: "default"
 hidden_dim: 104
 num_layers: 1
 dropout: 0.075

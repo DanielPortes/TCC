@@ -24,7 +24,7 @@ def compute_station_stats(df: pd.DataFrame):
 
 @pytest.fixture
 def sample_dataframe():
-    dates = pd.to_datetime(pd.date_range(start="2023-01-01", periods=100, freq="H"))
+    dates = pd.to_datetime(pd.date_range(start="2023-01-01", periods=100, freq="h"))
     data = {
         'Data e Hora': dates,
         'PM2.5': np.random.rand(100) * 20,
@@ -36,7 +36,7 @@ def sample_dataframe():
 
 @pytest.fixture
 def dataframe_with_nan():
-    dates = pd.to_datetime(pd.date_range(start="2023-01-01", periods=100, freq="H"))
+    dates = pd.to_datetime(pd.date_range(start="2023-01-01", periods=100, freq="h"))
     data = {
         'Data e Hora': dates,
         'PM2.5': np.random.rand(100) * 20,
@@ -108,7 +108,7 @@ def test_seq2seq_dataset_creation_and_shape(sample_dataframe):
     assert sample["encoder_input"].dtype == torch.float32
 
 def test_dataset_with_multiple_stations():
-    dates = pd.to_datetime(pd.date_range(start="2023-01-01", periods=100, freq="H"))
+    dates = pd.to_datetime(pd.date_range(start="2023-01-01", periods=100, freq="h"))
     data1 = {'Data e Hora': dates, 'PM2.5': np.random.rand(100), 'Estacao': ['Cascata'] * 100}
     data2 = {'Data e Hora': dates, 'PM2.5': np.random.rand(100), 'Estacao': ['Piratininga'] * 100}
     df = pd.concat([pd.DataFrame(data1), pd.DataFrame(data2)], ignore_index=True)

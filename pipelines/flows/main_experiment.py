@@ -1,4 +1,5 @@
 import itertools
+import json
 import mlflow
 from pathlib import Path
 from copy import deepcopy
@@ -8,6 +9,7 @@ from pipelines.flows.data_preparation import data_preparation_flow
 from pipelines.flows.model_training import model_training_flow
 from pipelines.flows.baseline_flow import baseline_flow
 from pipelines.tasks.data_tasks import create_consolidated_report_task
+from pipelines.utils.naming import generate_run_name, get_flow_run_name
 import subprocess
 from hydra import compose, initialize_config_dir
 from hydra.core.global_hydra import GlobalHydra
@@ -17,7 +19,7 @@ import sys
 import torch  # <--- Adicionado
 
 # Configurações de ambiente para performance
-os.environ["CUBLAS_WORKSPACE_CONFIG"] = ":4096:8"
+# CUBLAS_WORKSPACE_CONFIG deve ser definido apenas para determinismo estrito.
 
 # Otimização para RTX 30xx+ (Tensor Cores)
 # 'medium' perde precisão insignificante para ganho massivo de performance
@@ -46,11 +48,75 @@ if str(BASE_DIR) not in sys.path:
 # Cache global para baselines - evita retreinar XGBoost para configs de dados idênticas
 # Chave: (imputation, feature_set, experiment, period) -> baseline_metrics
 _BASELINE_CACHE = {}
+BASELINE_CACHE_DIR = BASE_DIR / "data" / "baseline_cache"
+BASELINE_CACHE_DIR.mkdir(parents=True, exist_ok=True)
+
+
+def _baseline_cache_path(key: str) -> Path:
+    return BASELINE_CACHE_DIR / f"{key}.json"
+
+
+def _load_baseline_cache_from_disk() -> None:
+    for path in BASELINE_CACHE_DIR.glob("*.json"):
+        try:
+            with open(path, "r") as f:
+                data = json.load(f)
+            if isinstance(data, dict):
+                _BASELINE_CACHE[path.stem] = data
+        except Exception:
+            continue
+
+
+def _read_baseline_cache(key: str):
+    if key in _BASELINE_CACHE:
+        return _BASELINE_CACHE[key]
+    path = _baseline_cache_path(key)
+    if not path.exists():
+        return None
+    try:
+        with open(path, "r") as f:
+            data = json.load(f)
+        if isinstance(data, dict):
+            _BASELINE_CACHE[key] = data
+            return data
+    except Exception:
+        return None
+    return None
+
+
+def _write_baseline_cache(key: str, metrics: dict) -> None:
+    if not metrics:
+        return
+    safe_metrics = {}
+    for k, v in metrics.items():
+        try:
+            safe_metrics[k] = float(v)
+        except Exception:
+            continue
+    _BASELINE_CACHE[key] = safe_metrics
+    path = _baseline_cache_path(key)
+    try:
+        with open(path, "w") as f:
+            json.dump(safe_metrics, f, indent=2)
+    except Exception:
+        pass
+
+
+_load_baseline_cache_from_disk()
 
 
 def _get_data_config_key(cfg) -> str:
     """Gera chave única baseada na configuração de dados (não inclui modelo DL)."""
     return f"{cfg.imputation.name}_{cfg.feature_set.name}_{cfg.experiment.name}_{cfg.period.name}"
+
+
+def _get_data_config_key_from_dict(cfg_dict: dict) -> str:
+    return (
+        f"{cfg_dict['imputation']['name']}_"
+        f"{cfg_dict['feature_set']['name']}_"
+        f"{cfg_dict['experiment']['name']}_"
+        f"{cfg_dict['period']['name']}"
+    )
 
 
 def _flatten_dict(d, parent_key='', sep='.'):
@@ -171,25 +237,33 @@ def run_single_experiment_task(cfg_full_dict: dict):
         logger.info("🌲 FASE 3: Baseline XGBoost")
         logger.info("-" * 40)
 
-        # Gera chave única para config de dados (não inclui modelo DL)
-        data_config_key = _get_data_config_key(cfg_full)
+        baseline_cfg = cfg_full.get("baseline", {})
+        baseline_enabled = baseline_cfg.get("enabled", True) if baseline_cfg else True
+        baseline_mode = baseline_cfg.get("mode", "per_experiment") if baseline_cfg else "per_experiment"
+        baseline_metrics = None
 
-        if data_config_key in _BASELINE_CACHE:
-            # Reutiliza baseline já treinado para esta config de dados
-            baseline_metrics = _BASELINE_CACHE[data_config_key]
-            logger.info(f"   ♻️  Reutilizando baseline cacheado: {data_config_key}")
-            logger.info(f"   📊 MAE do cache: {baseline_metrics.get('test/overall_mae', 'N/A'):.4f}" if baseline_metrics.get('test/overall_mae') else "")
+        if not baseline_enabled:
+            logger.info("   ⏭️  Baseline desativado via config.")
+        elif baseline_mode != "per_experiment":
+            logger.info(f"   ⏭️  Baseline adiado (mode={baseline_mode}).")
         else:
-            # Treina novo baseline e adiciona ao cache
-            logger.info(f"   🆕 Treinando novo baseline para: {data_config_key}")
-            baseline_metrics = baseline_flow(
-                dataset_path=dataset_path,
-                cfg_full=cfg_full,
-                parent_run_id=parent_run_id
-            )
+            # Gera chave única para config de dados (não inclui modelo DL)
+            data_config_key = _get_data_config_key(cfg_full)
+            baseline_metrics = _read_baseline_cache(data_config_key)
             if baseline_metrics:
-                _BASELINE_CACHE[data_config_key] = baseline_metrics
-                logger.info(f"   💾 Baseline salvo no cache")
+                logger.info(f"   ♻️  Reutilizando baseline cacheado: {data_config_key}")
+                logger.info(f"   📊 MAE do cache: {baseline_metrics.get('test/overall_mae', 'N/A'):.4f}" if baseline_metrics.get('test/overall_mae') else "")
+            else:
+                # Treina novo baseline e adiciona ao cache
+                logger.info(f"   🆕 Treinando novo baseline para: {data_config_key}")
+                baseline_metrics = baseline_flow(
+                    dataset_path=dataset_path,
+                    cfg_full=cfg_full,
+                    parent_run_id=parent_run_id
+                )
+                if baseline_metrics:
+                    _write_baseline_cache(data_config_key, baseline_metrics)
+                    logger.info(f"   💾 Baseline salvo no cache")
 
         # Logging Metrics no MLflow
         if model_metrics:
@@ -234,6 +308,52 @@ def run_single_experiment_task(cfg_full_dict: dict):
         logger.info("=" * 70)
 
 
+def _run_campaign_baselines(configs_to_run: list) -> None:
+    logger = get_run_logger()
+    unique_configs = {}
+    for cfg_dict in configs_to_run:
+        key = _get_data_config_key_from_dict(cfg_dict)
+        if key not in unique_configs:
+            unique_configs[key] = cfg_dict
+
+    logger.info(f"🌲 Baselines em modo campaign_end: {len(unique_configs)} configurações únicas.")
+    for key, cfg_dict in unique_configs.items():
+        cached_metrics = _read_baseline_cache(key)
+        if cached_metrics:
+            logger.info(f"   ♻️  Baseline cacheado detectado: {key} (sem re-treino)")
+        else:
+            logger.info(f"   🆕 Treinando baseline para: {key}")
+
+        cfg_full = OmegaConf.create(cfg_dict)
+        OmegaConf.set_struct(cfg_full, False)
+        run_name_tag = f"baseline_{key}"
+        OmegaConf.update(cfg_full, "run_name_tag", run_name_tag)
+        OmegaConf.set_struct(cfg_full, True)
+
+        set_or_create_mlflow_experiment(cfg_full.mlflow.experiment_name)
+        with mlflow.start_run(run_name=run_name_tag) as parent_run:
+            parent_run_id = parent_run.info.run_id
+            mlflow.set_tag("model_type", "xgboost_baseline")
+            mlflow.set_tag("baseline_mode", "campaign_end")
+            mlflow.set_tag("data_config_key", key)
+
+            if cached_metrics:
+                metrics_to_log = {f"baseline_{k.replace('test/', '')}": v for k, v in cached_metrics.items()}
+                mlflow.log_metrics(metrics_to_log)
+                continue
+
+            dataset_path = data_preparation_flow(cfg_full=cfg_full)
+            baseline_metrics = baseline_flow(
+                dataset_path=dataset_path,
+                cfg_full=cfg_full,
+                parent_run_id=parent_run_id
+            )
+            if baseline_metrics:
+                metrics_to_log = {f"baseline_{k.replace('test/', '')}": v for k, v in baseline_metrics.items()}
+                mlflow.log_metrics(metrics_to_log)
+                _write_baseline_cache(key, baseline_metrics)
+
+
 @flow(name="Generate Final Report Flow", log_prints=True)
 def generate_final_report_flow(experiment_name: str) -> str:
     logger = get_run_logger()
@@ -273,7 +393,7 @@ def _get_pipeline_list(pipeline_cfg, key_new, key_old, base_cfg_obj):
     return [base_cfg_obj.name]
 
 
-@flow(name="Main TCC Experiment Flow", log_prints=True)
+@flow(name="Main TCC Experiment Flow", flow_run_name="{config_name}", log_prints=True)
 def main_experiment_flow(config_name: str = "config"):
     logger = get_run_logger()
 
@@ -335,10 +455,7 @@ def main_experiment_flow(config_name: str = "config"):
                 run_cfg.period = load_yaml_block(f"period/{period}.yaml")
 
                 # Gera tag única para identificação (usada no nome da Task e MLflow)
-                run_name_tag = (
-                    f"{run_cfg.model.name}_{run_cfg.imputation.name}_"
-                    f"{run_cfg.feature_set.name}_{run_cfg.experiment.name}_{run_cfg.period.name}"
-                )
+                run_name_tag = generate_run_name(run_cfg)
                 OmegaConf.update(run_cfg, "run_name_tag", run_name_tag)
 
                 OmegaConf.set_struct(run_cfg, True)
@@ -350,6 +467,10 @@ def main_experiment_flow(config_name: str = "config"):
         
         # Verifica se há limitação de concorrência configurada
         concurrency = pipeline_cfg.get("concurrency", None)
+        baseline_cfg = base_cfg.get("baseline", {})
+        baseline_enabled = baseline_cfg.get("enabled", True) if baseline_cfg else True
+        baseline_mode = baseline_cfg.get("mode", "per_experiment") if baseline_cfg else "per_experiment"
+        experiment_futures = []
         
         if concurrency == 1:
             logger.info("🔒 Modo Sequencial Ativado (concurrency=1)")
@@ -357,20 +478,34 @@ def main_experiment_flow(config_name: str = "config"):
                 run_single_experiment_task(cfg_full_dict=cfg)
         else:
             # Mapeia a task para execução paralela (controlada pelo worker concurrency)
-            run_single_experiment_task.map(cfg_full_dict=configs_to_run)
+            experiment_futures = run_single_experiment_task.map(cfg_full_dict=configs_to_run)
+
+        for future in experiment_futures:
+            future.result()
+
+        if baseline_enabled and baseline_mode == "campaign_end":
+            _run_campaign_baselines(configs_to_run)
 
     else:
         logger.info("🎯 MODO EXECUÇÃO ÚNICA")
         OmegaConf.set_struct(base_cfg, False)
-        run_name_tag = (
-            f"{base_cfg.model.name}_{base_cfg.imputation.name}_"
-            f"{base_cfg.feature_set.name}_{base_cfg.experiment.name}_{base_cfg.period.name}"
-        )
+        run_name_tag = generate_run_name(base_cfg)
         OmegaConf.update(base_cfg, "run_name_tag", run_name_tag)
         OmegaConf.set_struct(base_cfg, True)
 
         cfg_dict = OmegaConf.to_container(base_cfg, resolve=True)
-        run_single_experiment_task(cfg_full_dict=cfg_dict)
+    # Executa o experimento principal (treinamento e teste)
+    future = run_single_experiment_task(cfg_full_dict=cfg_dict)
+    
+    # Aguarda conclusão se for um futuro
+    if future is not None and hasattr(future, "result"):
+        future.result()
+
+        baseline_cfg = base_cfg.get("baseline", {})
+        baseline_enabled = baseline_cfg.get("enabled", True) if baseline_cfg else True
+        baseline_mode = baseline_cfg.get("mode", "per_experiment") if baseline_cfg else "per_experiment"
+        if baseline_enabled and baseline_mode == "campaign_end":
+            _run_campaign_baselines([cfg_dict])
 
     # Ao final de tudo, gera o relatório
     generate_final_report_flow(base_cfg.mlflow.experiment_name)

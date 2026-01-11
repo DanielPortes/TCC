@@ -15,7 +15,8 @@ class Encoder(nn.Module):
         )
 
     def forward(self, x):
-        x = x.float()  # Garantir float32 para LayerNorm
+        if x.dtype == torch.float64:
+            x = x.float()  # Garantir float32 para LayerNorm
         x_norm = self.layernorm(x)
         _, (hidden, cell) = self.lstm(x_norm)
         return hidden, cell
@@ -35,7 +36,8 @@ class Decoder(nn.Module):
         self.fc_out = nn.Linear(hidden_dim, 2)
 
     def forward(self, x_step, hidden, cell):
-        x_step = x_step.float()  # Garantir float32 para LayerNorm
+        if x_step.dtype == torch.float64:
+            x_step = x_step.float()  # Garantir float32 para LayerNorm
         x_step_norm = self.layernorm(x_step)
         output, (hidden, cell) = self.lstm(x_step_norm, (hidden, cell))
         params = self.fc_out(output.squeeze(1))
@@ -54,33 +56,36 @@ class Seq2SeqBasic(nn.Module):
     def forward(self, encoder_input, decoder_input, target_normalized=None, teacher_forcing=False):
         hidden, cell = self.encoder(encoder_input)
 
-        means_norm = []
-        logvars_norm = []
+        batch_size = decoder_input.size(0)
+        device = decoder_input.device
+        dtype = decoder_input.dtype
+        means_norm = torch.empty(batch_size, self.out_seq_len, device=device, dtype=dtype)
+        logvars_norm = torch.empty(batch_size, self.out_seq_len, device=device, dtype=dtype)
+        use_teacher_force = teacher_forcing and target_normalized is not None
 
         current_step_input = decoder_input[:, 0, :].unsqueeze(1)
 
         for t in range(self.out_seq_len):
             mean_t, logvar_t, hidden, cell = self.decoder(current_step_input, hidden, cell)
-            means_norm.append(mean_t)
-            logvars_norm.append(logvar_t)
+            means_norm[:, t] = mean_t
+            logvars_norm[:, t] = logvar_t
 
             if t < self.out_seq_len - 1:
-                if teacher_forcing and target_normalized is not None:
-                    next_target = target_normalized[:, t].unsqueeze(1)
+                if use_teacher_force:
+                    next_target = target_normalized[:, t]
                 else:
-                    next_target = mean_t.detach().unsqueeze(1)
+                    next_target = mean_t.detach()
 
                 next_exog = decoder_input[:, t + 1, 1:]
-                current_step_input = torch.cat([next_target, next_exog], dim=1).unsqueeze(1)
+                current_step_input = torch.cat((next_target.unsqueeze(1), next_exog), dim=1).unsqueeze(1)
 
-        means_norm = torch.stack(means_norm, dim=1)
-        stds_norm = torch.sqrt(torch.exp(torch.stack(logvars_norm, dim=1)))
+        stds_norm = torch.sqrt(torch.exp(logvars_norm))
         return means_norm, stds_norm
 
 
 class Seq2SeqLightningModule(BaseLightningModule):
     def __init__(self, encoder_input_dim, decoder_input_dim, hidden_dim, num_layers, dropout, lr, out_seq_len,
-                 **kwargs):
+                 compile_model: bool = False, compile_mode: str = "reduce-overhead", **kwargs):
         super().__init__()
         self.save_hyperparameters()
 
@@ -97,6 +102,8 @@ class Seq2SeqLightningModule(BaseLightningModule):
             dropout=dropout
         )
         self.model = Seq2SeqBasic(encoder, decoder, out_seq_len)
+        if compile_model and hasattr(torch, "compile"):
+            self.model = torch.compile(self.model, mode=compile_mode)
 
     def forward(self, batch):
         """

@@ -27,10 +27,16 @@ def fetch_runs() -> pd.DataFrame:
             sys.exit(1)
         runs_df = mlflow.search_runs(
             experiment_ids=[experiment.experiment_id],
-            filter_string="tags.`mlflow.parentRunId` = ''",
             order_by=[f"metrics.`{PRIMARY_METRIC}` ASC"]
         )
-        print(f"✅ {len(runs_df)} runs encontrados")
+        
+        # Filtrar apenas parent runs e finalizados
+        if 'tags.mlflow.parentRunId' in runs_df.columns:
+            runs_df = runs_df[runs_df['tags.mlflow.parentRunId'].isna() | (runs_df['tags.mlflow.parentRunId'] == '')]
+        
+        runs_df = runs_df[runs_df['status'] == 'FINISHED']
+
+        print(f"✅ {len(runs_df)} runs encontrados (filtro: pais + finished)")
         return runs_df
     except Exception as e:
         print(f"❌ Erro: {e}")

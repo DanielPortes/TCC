@@ -32,7 +32,8 @@ class DirectLSTM(nn.Module):
         self.output_layer = nn.Linear(hidden_dim, output_seq_len * 2)
 
     def forward(self, x):
-        x = x.float()  # Garantir float32 para LayerNorm
+        if x.dtype == torch.float64:
+            x = x.float()  # Garantir float32 para LayerNorm
         x_norm = self.layernorm(x)
         lstm_out, _ = self.lstm(x_norm)
         if self.pooling == "last":
@@ -48,7 +49,8 @@ class DirectLSTM(nn.Module):
         return means, stds
 
 class DirectLSTMLightningModule(BaseLightningModule):
-    def __init__(self, input_dim, hidden_dim, num_layers, dropout, lr, out_seq_len, pooling="last", **kwargs):
+    def __init__(self, input_dim, hidden_dim, num_layers, dropout, lr, out_seq_len, pooling="last",
+                 compile_model: bool = False, compile_mode: str = "reduce-overhead", **kwargs):
         super().__init__()
         self.save_hyperparameters()
         self.model = DirectLSTM(
@@ -59,6 +61,9 @@ class DirectLSTMLightningModule(BaseLightningModule):
             dropout=self.hparams.dropout,
             pooling=self.hparams.pooling
         )
+        
+        if compile_model and hasattr(torch, "compile"):
+            self.model = torch.compile(self.model, mode=compile_mode)
 
     def forward(self, x):
         self.eval()

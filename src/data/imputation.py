@@ -191,10 +191,10 @@ def impute_wide_fit_train_transform_all(
 
     # 6. Pós-processamento e Limpeza
     # Remove colunas auxiliares
-    df_imputed = pd.concat([
-        train_imputed_aug[original_cols],
-        future_imputed_aug[original_cols]
-    ]).sort_index()
+    frames = [train_imputed_aug[original_cols]]
+    if not future_imputed_aug.empty:
+        frames.append(future_imputed_aug[original_cols])
+    df_imputed = pd.concat(frames).sort_index()
 
     # Clip de valores negativos (fisicamente impossíveis para concentração/vento)
     # Temperatura pode ser negativa, então filtramos as colunas

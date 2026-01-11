@@ -1,27 +1,54 @@
 import os
+import hashlib
+import json
 import pandas as pd
 from prefect import task, get_run_logger
-from typing import List, Dict
+from typing import List, Dict, Any
 
-# Importações necessárias para a política de cache
-from prefect.cache_policies import INPUTS, TASK_SOURCE
-from prefect.transactions import IsolationLevel
-from prefect.locking.filesystem import FileSystemLockManager
-from prefect.settings import PREFECT_HOME
 
-# Configuração da política de cache robusta para evitar race conditions
-locks_dir = PREFECT_HOME.value() / "locks"
-os.makedirs(locks_dir, exist_ok=True)
-robust_cache_policy = (INPUTS + TASK_SOURCE).configure(
-    isolation_level=IsolationLevel.SERIALIZABLE,
-    lock_manager=FileSystemLockManager(lock_files_directory=locks_dir),
-)
+def _consolidation_cache_key_fn(context, params: Dict[str, Any]) -> str:
+    """
+    Cache key para consolidação usando Prefect 3.x cache_key_fn.
+
+    Inclui:
+    - Hash dos arquivos brutos de entrada
+    - Hash das colunas selecionadas
+    - Nome do arquivo de saída
+    """
+    data_root = params.get("data_root", "")
+    raw_files = params.get("raw_files", {})
+    use_cols = params.get("use_cols", [])
+    output_filename = params.get("output_filename", "")
+
+    # Hash dos arquivos de entrada
+    file_hashes = []
+    for estacao, filename in sorted(raw_files.items()):
+        path = f"{data_root}/raw/{filename}"
+        if os.path.exists(path):
+            sha256 = hashlib.sha256()
+            with open(path, "rb") as f:
+                for chunk in iter(lambda: f.read(8192), b""):
+                    sha256.update(chunk)
+            file_hashes.append(f"{estacao}:{sha256.hexdigest()[:12]}")
+        else:
+            file_hashes.append(f"{estacao}:missing")
+
+    relevant = {
+        "files": file_hashes,
+        "use_cols": sorted(use_cols),
+        "output": output_filename,
+    }
+
+    serialized = json.dumps(relevant, sort_keys=True)
+    digest = hashlib.sha256(serialized.encode()).hexdigest()[:20]
+
+    return f"Consolidate_{digest}"
 
 
 @task(
     name="Consolidate and Clean Raw Data",
-    cache_policy=robust_cache_policy,
-    persist_result=True
+    cache_key_fn=_consolidation_cache_key_fn,
+    persist_result=True,
 )
 def consolidate_and_clean_data_task(
         data_root: str,
@@ -33,10 +60,26 @@ def consolidate_and_clean_data_task(
     Consolida múltiplos arquivos CSV brutos de estações de monitoramento em um
     único DataFrame pivotado (formato wide).
 
-    Esta tarefa é cacheada de forma robusta para evitar reprocessamento
-    desnecessário quando os mesmos arquivos de entrada e configurações são usados.
+    Cache nativo do Prefect 3.x:
+    - cache_key_fn: Gera chave baseada no conteúdo dos arquivos + config
+    - persist_result: Persiste o caminho do arquivo de saída
+    - Arquivo físico: Também verifica se já existe no disco
     """
     logger = get_run_logger()
+    output_path = f"{data_root}/{output_filename}"
+
+    # Verificar se arquivo consolidado já existe no disco (backup extra)
+    if os.path.exists(output_path):
+        try:
+            df_check = pd.read_csv(output_path, index_col=0, nrows=5)
+            if len(df_check) > 0:
+                logger.info(f"♻️  Arquivo consolidado já existe: {output_path}")
+                return output_path
+        except Exception:
+            logger.warning(f"⚠️  Arquivo corrompido. Reprocessando...")
+
+    logger.info("📦 Consolidando dados brutos...")
+
     all_dfs = []
 
     logger.info("Iniciando consolidação dos dados brutos de cada estação...")
