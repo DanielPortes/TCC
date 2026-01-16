@@ -299,42 +299,60 @@ def _should_compile_for_hpo(cfg: DictConfig, steps_per_epoch: int | None = None)
     return True
 
 
-def get_search_space(trial: optuna.Trial, model_name: str) -> Dict[str, Any]:
+def get_search_space(trial: optuna.Trial, cfg: DictConfig) -> Dict[str, Any]:
     # OTIMIZAÇÃO: Espaço de busca mais realista para o problema (State of the Art para Series Temporais)
+    model_name = cfg.model.name
     params = {
         "lr": trial.suggest_float("lr", 1e-4, 1e-2, log=True),  # Expanded range
         "dropout": trial.suggest_float("dropout", 0.1, 0.5)     # Expanded range
     }
 
     # Para séries temporais tabulares, Deep LSTMs (>3 layers) raramente ajudam e são lentas.
-    MAX_LAYERS = 3  # Increased to 3
+    # Mas com Residual Stack, podemos tentar mais fundo.
+    MAX_LAYERS = 6  # Increased to 6 for Deep Residual Research
 
     if "lstm" in model_name or "seq2seq_basic" in model_name:
-        params["hidden_dim"] = trial.suggest_int("hidden_dim", 32, 256, step=32) # Expanded range
+        params["hidden_dim"] = trial.suggest_int("hidden_dim", 32, 256, step=32)
         params["num_layers"] = trial.suggest_int("num_layers", 1, MAX_LAYERS)
 
     elif "seq2seq_attention" in model_name:
-        params["hidden_dim_encoder"] = trial.suggest_int("hidden_dim_encoder", 32, 256, step=32) # Expanded
-        params["hidden_dim_decoder"] = trial.suggest_int("hidden_dim_decoder", 32, 256, step=32) # Expanded
+        params["hidden_dim_encoder"] = trial.suggest_int("hidden_dim_encoder", 32, 256, step=32)
+        params["hidden_dim_decoder"] = trial.suggest_int("hidden_dim_decoder", 32, 256, step=32)
         params["num_layers"] = trial.suggest_int("num_layers", 1, MAX_LAYERS)
         
+        if cfg.model.get("use_moe", False):
+            params["num_experts"] = trial.suggest_int("num_experts", 2, 8)
+        
         # Optimize Asymmetric Loss Aggressiveness
-        params["loss_underestimate_weight"] = trial.suggest_float("loss_underestimate_weight", 2.0, 15.0)
+        loss_type = cfg.model.get("loss_config", {}).get("type", "default")
+        
+        if loss_type in ("asymmetric", "adaptive_asymmetric"):
+            params["loss_underestimate_weight"] = trial.suggest_float("loss_underestimate_weight", 2.0, 15.0)
+            
+        if loss_type == "adaptive_asymmetric":
+            params["loss_gamma"] = trial.suggest_float("loss_gamma", 0.5, 5.0)
+            params["loss_high_pollution_weight"] = trial.suggest_float("loss_high_pollution_weight", 1.0, 5.0)
 
     return params
 
 
 def _objective(trial: optuna.Trial, cfg: DictConfig, cv_datasets, data_dims, parent_run_id):
-    hparams_to_tune = get_search_space(trial, cfg.model.name)
+    hparams_to_tune = get_search_space(trial, cfg)
     
     # Handle nested config updates manually
     loss_weight = hparams_to_tune.pop("loss_underestimate_weight", None)
+    loss_gamma = hparams_to_tune.pop("loss_gamma", None)
+    loss_hp_weight = hparams_to_tune.pop("loss_high_pollution_weight", None)
     
     temp_cfg = cfg.copy()
     OmegaConf.update(temp_cfg, "model", {**temp_cfg.model, **hparams_to_tune})
     
     if loss_weight is not None:
         OmegaConf.update(temp_cfg, "model.loss_config.underestimate_weight", loss_weight)
+    if loss_gamma is not None:
+        OmegaConf.update(temp_cfg, "model.loss_config.gamma", loss_gamma)
+    if loss_hp_weight is not None:
+        OmegaConf.update(temp_cfg, "model.loss_config.high_pollution_weight", loss_hp_weight)
         
     _configure_hardware(temp_cfg.training)
 
@@ -635,11 +653,17 @@ Dict[str, float]:
     # Copia para não modificar o dicionário original se for reutilizado
     params_to_merge = best_params.copy()
     loss_weight = params_to_merge.pop("loss_underestimate_weight", None)
+    loss_gamma = params_to_merge.pop("loss_gamma", None)
+    loss_hp_weight = params_to_merge.pop("loss_high_pollution_weight", None)
     
     OmegaConf.update(final_cfg, "model", {**final_cfg.model, **params_to_merge})
     
     if loss_weight is not None:
         OmegaConf.update(final_cfg, "model.loss_config.underestimate_weight", loss_weight)
+    if loss_gamma is not None:
+        OmegaConf.update(final_cfg, "model.loss_config.gamma", loss_gamma)
+    if loss_hp_weight is not None:
+        OmegaConf.update(final_cfg, "model.loss_config.high_pollution_weight", loss_hp_weight)
         
     _configure_hardware(final_cfg.training)
 

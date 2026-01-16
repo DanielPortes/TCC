@@ -1,0 +1,9 @@
+Flow run: 445c3682-b4ed-4cab-b6d8-8672ea685171
+Runs resolved: 20
+Prefect report table rows: 20
+missing_metrics: {}
+missing_baseline: {}
+missing_artifacts: {'seq2seq_attention_linear_base_meteo_seq_len_short_smoke_test_period': ['/home/portes/TCC-wsl/mlartifacts/1/e9752abe55cc458b9dfe259b8885e2e5/artifacts/plots/attention_heatmap_best_case.png'], 'seq2seq_attention_residual_linear_base_meteo_seq_len_short_smoke_test_period': ['/home/portes/TCC-wsl/mlartifacts/1/b7e5a4420de94239b88300d691295b18/artifacts/plots/attention_heatmap_best_case.png'], 'seq2seq_attention_ffill_base_meteo_seq_len_short_smoke_test_period': ['/home/portes/TCC-wsl/mlartifacts/1/ef2c4dca5fa3497c883f34686b0366e6/artifacts/plots/attention_heatmap_best_case.png'], 'seq2seq_attention_residual_ffill_base_meteo_seq_len_short_smoke_test_period': ['/home/portes/TCC-wsl/mlartifacts/1/132c2a802f9e4c178a6b3aab60672f66/artifacts/plots/attention_heatmap_best_case.png'], 'seq2seq_attention_knn_base_meteo_seq_len_short_smoke_test_period': ['/home/portes/TCC-wsl/mlartifacts/1/8f517cc3d0764b9289f6396d8de6ba7a/artifacts/plots/attention_heatmap_best_case.png'], 'seq2seq_attention_residual_knn_base_meteo_seq_len_short_smoke_test_period': ['/home/portes/TCC-wsl/mlartifacts/1/b6a2717eea354a17b6a102debd646c1d/artifacts/plots/attention_heatmap_best_case.png'], 'seq2seq_attention_iterative_rf_base_meteo_seq_len_short_smoke_test_period': ['/home/portes/TCC-wsl/mlartifacts/1/0dc5818f612440708f9206e2769625f8/artifacts/plots/attention_heatmap_best_case.png'], 'seq2seq_attention_residual_iterative_rf_base_meteo_seq_len_short_smoke_test_period': ['/home/portes/TCC-wsl/mlartifacts/1/33f15902be31462a9634ca4dee71f6cd/artifacts/plots/attention_heatmap_best_case.png']}
+nan_predictions: {}
+empty_predictions: {}
+nan_horizon_metrics: {}

@@ -1,0 +1,33 @@
+# @package _global_
+defaults:
+  - /base_config
+  - _self_
+
+mlflow:
+  experiment_name: "TCC_Ablation_New_Step4_TemporalDynamics"
+
+pipeline:
+  # O coração do TCC: Comparar modelos simples vs complexos em diferentes janelas
+  
+  deep_learning_models:
+    - lstm_direct      # Simples
+    - seq2seq_attention # Complexo
+
+  seq_lens:
+    - seq_len_24h   # 1 dia de lookback
+    - seq_len_168h  # 1 semana de lookback
+
+  # Garantimos que todos usem o Delta para ser uma comparacao justa de arquitetura
+  model:
+    residual_learning: true
+
+  imputation_methods:
+    - linear
+  feature_sets:
+    - fs_lag
+  periods:
+    - consolidated
+
+training:
+  max_epochs_final: 40
+  batch_size_train: 4096

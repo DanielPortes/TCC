@@ -28,7 +28,9 @@ def filter_wide_by_period(
 ) -> pd.DataFrame:
     df = df_wide.copy()
     if not isinstance(df.index, pd.DatetimeIndex):
-        df.index = pd.to_datetime(df.index)
+        df.index = pd.to_datetime(df.index, errors='coerce', format='mixed')
+        if df.index.isna().any():
+            df = df[df.index.notna()]
     df = df.sort_index()
     if start_date is not None:
         df = df[df.index >= pd.to_datetime(start_date)]
@@ -53,7 +55,9 @@ def impute_wide_fit_train_transform_all(
     # 1. Preparação básica
     df = df_wide.copy()
     if not isinstance(df.index, pd.DatetimeIndex):
-        df.index = pd.to_datetime(df.index)
+        df.index = pd.to_datetime(df.index, errors='coerce', format='mixed')
+        if df.index.isna().any():
+            df = df[df.index.notna()]
     df = df.sort_index()
 
     train_end = _to_timestamp(end_training_date)

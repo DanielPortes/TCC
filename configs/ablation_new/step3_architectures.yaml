@@ -1,0 +1,32 @@
+# @package _global_
+defaults:
+  - /base_config
+  - _self_
+
+mlflow:
+  experiment_name: "TCC_Ablation_New_Step3_Architectures"
+
+pipeline:
+  # Comparando a evolucao da complexidade
+  deep_learning_models:
+    - lstm_direct
+    - lstm_recursive
+    - seq2seq_basic
+    - seq2seq_attention
+
+  # Fixamos o Delta como True e Imputacao Linear
+  model:
+    residual_learning: true
+
+  imputation_methods:
+    - linear
+  feature_sets:
+    - fs_lag
+  seq_lens:
+    - seq_len_24h
+  periods:
+    - consolidated
+
+training:
+  max_epochs_final: 30
+  batch_size_train: 4096

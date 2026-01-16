@@ -49,7 +49,7 @@ def _wide_to_station_long(df_wide: pd.DataFrame) -> pd.DataFrame:
     if "Data e Hora" not in df_reset.columns:
         df_reset = df_reset.rename(columns={'index': 'Data e Hora'})
 
-    df_reset["Data e Hora"] = pd.to_datetime(df_reset["Data e Hora"])
+    df_reset["Data e Hora"] = pd.to_datetime(df_reset["Data e Hora"], format='mixed', errors='coerce')
     value_cols = [col for col in df_reset.columns if col != "Data e Hora"]
 
     parsed = []
@@ -123,28 +123,34 @@ def prepare_dataset_simple(cfg: DictConfig) -> str:
     print("   📥 Consolidando dados brutos...")
     data_root = cfg.data_source.data_root
     raw_files = cfg.data_source.raw_files
-
-    dfs = []
-    for station, filename in raw_files.items():
-        filepath = os.path.join(data_root, filename)
-        if os.path.exists(filepath):
-            df_station = pd.read_csv(filepath, parse_dates=["Data e Hora"])
-            df_station = df_station.drop_duplicates(subset=["Data e Hora"], keep="last")
-            df_station = df_station.set_index("Data e Hora")
-            df_station.columns = [f"{col}_{station}" for col in df_station.columns]
-            dfs.append(df_station)
-
-    if not dfs:
-        raise ValueError("Nenhum arquivo de dados encontrado!")
-
-    df_wide = pd.concat(dfs, axis=1)
-    df_wide = df_wide.sort_index()
-
-    # Salvar consolidado
-    os.makedirs(data_root, exist_ok=True)
     consolidated_path = os.path.join(data_root, cfg.data_source.consolidated_raw_name)
-    df_wide.to_csv(consolidated_path)
-    print(f"   ✓ Dados consolidados: {consolidated_path}")
+
+    if os.path.exists(consolidated_path) and cfg.data_source.get("skip_consolidation", False):
+        print(f"   ℹ️  Pulando consolidação (arquivo já existe): {consolidated_path}")
+        df_wide = pd.read_csv(consolidated_path, parse_dates=["Data e Hora"])
+        if "Data e Hora" in df_wide.columns:
+            df_wide = df_wide.set_index("Data e Hora")
+    else:
+        dfs = []
+        for station, filename in raw_files.items():
+            filepath = os.path.join(data_root, filename)
+            if os.path.exists(filepath):
+                df_station = pd.read_csv(filepath, parse_dates=["Data e Hora"])
+                df_station = df_station.drop_duplicates(subset=["Data e Hora"], keep="last")
+                df_station = df_station.set_index("Data e Hora")
+                df_station.columns = [f"{col}_{station}" for col in df_station.columns]
+                dfs.append(df_station)
+
+        if not dfs:
+            raise ValueError("Nenhum arquivo de dados encontrado!")
+
+        df_wide = pd.concat(dfs, axis=1)
+        df_wide = df_wide.sort_index()
+
+        # Salvar consolidado
+        os.makedirs(data_root, exist_ok=True)
+        df_wide.to_csv(consolidated_path)
+        print(f"   ✓ Dados consolidados: {consolidated_path}")
 
     # Etapa 2: Imputação
     print(f"   🔧 Imputação ({cfg.imputation.name})...")
@@ -192,7 +198,8 @@ def prepare_dataset_simple(cfg: DictConfig) -> str:
         use_time_features=cfg.feature_set.get('use_time_features', False),
         fourier_order=cfg.feature_set.get('fourier_order', 0),
         use_lag_24=cfg.feature_set.get('use_lag_24', False),
-        log_target=cfg.get("log_target", False)
+        log_target=cfg.get("log_target", False),
+        use_physics_features=cfg.feature_set.get("use_physics_features", False)
     )
 
     # Salvar

@@ -1,5 +1,6 @@
 import os
 import re
+import warnings
 import pandas as pd
 import numpy as np
 from typing import List, Tuple, Dict, Iterable, Optional
@@ -29,7 +30,7 @@ def filter_dataframe_by_period(
         df: pd.DataFrame,
         start_date: str,
         end_date: str,
-        exclude_covid: bool,
+        exclude_covid: bool = False,
         datetime_col: str = "Data e Hora"
 ) -> pd.DataFrame:
     df_copy = df.copy()
@@ -39,11 +40,6 @@ def filter_dataframe_by_period(
         (df_copy[datetime_col] >= pd.to_datetime(start_date)) &
         (df_copy[datetime_col] <= pd.to_datetime(end_date))
         ].copy()
-    if exclude_covid:
-        covid_start = pd.to_datetime("2020-03-01")
-        covid_end = pd.to_datetime("2021-06-30")
-        mask = ~df_filtered[datetime_col].between(covid_start, covid_end)
-        df_filtered = df_filtered[mask]
     return df_filtered.reset_index(drop=True)
 
 
@@ -247,6 +243,59 @@ def validate_temporal_split(
             raise ValueError("Split invalido: embargo insuficiente entre validacao e teste.")
 
 
+def add_physics_features(df: pd.DataFrame) -> pd.DataFrame:
+    """
+    Adiciona features baseadas na física de dispersão de poluentes.
+    Requer colunas padronizadas: 'Velocidade do Vento', 'Direção do Vento', 'Precipitação', 'Temperatura'.
+    """
+    df_aug = df.copy()
+    
+    # 1. Decomposição Vetorial do Vento (Transporte)
+    # Direção costuma ser graus (0=Norte, 90=Leste). Converter para radianos.
+    if 'Velocidade do Vento' in df_aug.columns and 'Direção do Vento' in df_aug.columns:
+        # Converter graus para radianos
+        wind_dir_rad = np.deg2rad(df_aug['Direção do Vento'])
+        wind_speed = df_aug['Velocidade do Vento']
+        
+        # Componentes U (Leste-Oeste) e V (Norte-Sul)
+        # U = Speed * sin(Dir)
+        # V = Speed * cos(Dir)
+        df_aug['wind_u'] = wind_speed * np.sin(wind_dir_rad)
+        df_aug['wind_v'] = wind_speed * np.cos(wind_dir_rad)
+        
+        # Índice de Ventilação Simplificado (Proxy para dispersão)
+        # Vento alto = maior dispersão
+        df_aug['ventilation_index'] = wind_speed * df_aug.get('Temperatura', 1.0)
+
+    # 2. Washout (Limpeza pela chuva) - Apenas se a coluna existir e tiver dados
+    if 'Precipitação' in df_aug.columns and df_aug['Precipitação'].notnull().any():
+        # Chuva > 0.1mm geralmente limpa o ar
+        df_aug['is_raining'] = (df_aug['Precipitação'] > 0.1).astype(float)
+        
+        # Acúmulo de chuva nas últimas 3h (efeito persistente)
+        if 'Estacao' in df_aug.columns:
+            df_aug['rain_accum_3h'] = df_aug.groupby('Estacao')['Precipitação'].transform(
+                lambda x: x.rolling(3, min_periods=1).sum()
+            )
+        else:
+            df_aug['rain_accum_3h'] = df_aug['Precipitação'].rolling(3, min_periods=1).sum()
+    else:
+        # Criar colunas dummy com zeros para manter compatibilidade de arquitetura se necessario
+        df_aug['is_raining'] = 0.0
+        df_aug['rain_accum_3h'] = 0.0
+
+    # 3. Estabilidade Térmica (Variação de Temperatura)
+    if 'Temperatura' in df_aug.columns:
+        if 'Estacao' in df_aug.columns:
+            df_aug['temp_change_3h'] = df_aug.groupby('Estacao')['Temperatura'].transform(
+                lambda x: x.diff(3)
+            ).fillna(0)
+        else:
+            df_aug['temp_change_3h'] = df_aug['Temperatura'].diff(3).fillna(0)
+
+    return df_aug
+
+
 def prepare_features(
         df: pd.DataFrame,
         target_col: str,
@@ -256,7 +305,13 @@ def prepare_features(
         use_lag_24: bool = False,
         lags: List[int] = None,
         leakage_check: Optional[bool] = None,
-        log_target: bool = False  # New argument
+        log_target: bool = False,
+        use_physics_features: bool = False,
+        use_traffic_features: bool = False,
+        use_long_lags: bool = False,
+        use_chemical_features: bool = False,
+        use_rolling_stats: bool = False,
+        use_normalization_features: bool = False
 ) -> pd.DataFrame:
     """
     Applies feature engineering (time features, lags) and ensures no NaNs remain.
@@ -278,14 +333,30 @@ def prepare_features(
         if target_col in df_processed.columns:
             df_processed[target_col] = np.log1p(df_processed[target_col])
 
+    # Aplicar Física ANTES de lags (para podermos criar lags das features físicas se necessário)
+    if use_physics_features:
+        df_processed = add_physics_features(df_processed)
+
     if use_time_features:
         df_processed = add_time_features(df_processed, fourier_order=fourier_order)
 
+    extra_lags = []
     if use_lag_24:
-        # Implicit list(range(1, 25)) from original code if not provided
-        # But allow overriding via 'lags' arg if we want generic usage
-        actual_lags = lags if lags is not None else list(range(1, 25))
+        extra_lags.extend(range(1, 25))
+    if use_long_lags:
+        extra_lags.extend([24, 48, 168])
+    if lags is not None:
+        extra_lags.extend(lags)
+    actual_lags = sorted(set(extra_lags))
+    if actual_lags:
         df_processed = add_lag_features(df_processed, target_col, lags=actual_lags)
+
+    if any([use_traffic_features, use_chemical_features, use_rolling_stats, use_normalization_features]):
+        warnings.warn(
+            "Unsupported feature flags enabled (traffic/chemical/rolling/normalization). "
+            "No extra features were added.",
+            RuntimeWarning
+        )
 
     # Final cleanup
     df_final = df_processed.dropna().reset_index(drop=True)
