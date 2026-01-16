@@ -1,0 +1,112 @@
+# Config for Deep Residual MoE Experiment (Based on SOTA Focal Champion)
+# Use: python scripts/run_quick_experiment.py --config-name experiment_deep_moe
+
+defaults:
+  - base_config
+  - _self_
+  - override hydra/job_logging: default
+  - override hydra/hydra_logging: default
+
+run_name_tag: "deep_residual_moe_champion_base"
+log_target: true  # Keep Log-Space (Champion Feature)
+
+# --- DATA & PERIOD (Same as Champion) ---
+data_source:
+  name: "default_source"
+  data_root: "data/raw/"
+  raw_files:
+    Cascata: "Cascata_tratado_combinado.csv"
+    Piratininga: "Piratininga_tratado_combinado.csv"
+  consolidated_raw_name: "dados_brutos_consolidados.csv"
+  imputed_csv_name: "dataset_imputado_final_desde_2016.csv"
+  estacoes: ['Cascata', 'Piratininga']
+  start_date: "2015-11-10 09:00:00"
+  end_date: "2020-12-31 23:00:00"
+  exclude_covid_period: true
+  use_cols:
+    - 'Data e Hora'
+    - 'PM2.5'
+    - 'Temperatura'
+  target_col: "PM2.5"
+
+period:
+  name: "full_period_no_covid"
+  start_date: "2015-11-10 09:00:00"
+  end_date: "2020-12-31 23:00:00"
+  exclude_covid_period: true
+
+imputation:
+  name: "linear"
+
+feature_set:
+  name: "lag"
+  use_time_features: true
+  fourier_order: 2
+  use_lag_24: true
+
+experiment:
+  name: "seq_len_24h"
+  in_seq_len: 48
+  out_seq_len: 24
+
+model:
+  name: "seq2seq_attention"
+  compile_model: true
+  compile_mode: "default"
+  bidirectional_encoder: true
+  residual_learning: true
+  
+  # NEW: Architectural Upgrades
+  use_moe: true         # Enable Mixture of Experts Head
+  num_layers: 4         # Increased Depth (enabled by ResidualLSTMStack)
+  
+  # Champion Hyperparameters
+  hidden_dim_encoder: 256
+  hidden_dim_decoder: 96
+  dropout: 0.39
+  lr: 0.0004
+  weight_decay: 0.05
+  
+  # Champion Loss Config
+  loss_config:
+    type: "adaptive_asymmetric"
+    underestimate_weight: 8.75
+    overestimate_weight: 1.0
+    gamma: 3.32
+    high_pollution_threshold: 35.0
+    high_pollution_weight: 2.22
+    use_huber: true
+    huber_delta: 0.5
+
+  scheduled_sampling_params:
+    enabled: true
+    initial_ratio: 1.0
+    min_ratio: 0.0
+    decay_type: 'exponential'
+    decay_rate: 0.05
+    start_decay_epoch: 0
+
+training:
+  max_epochs_final: 50
+  patience_final: 15
+  batch_size_train: 1024
+  batch_size_val: 2048
+  batch_size_test: 2048
+  num_workers: 0
+  dataset_device: "cuda"
+  log_train_metrics: true
+  log_attention: true
+  log_test_artifacts: true
+  log_attention_every_n_epochs: 5
+  
+  scheduler:
+    enabled: true
+    warmup_epochs: 3
+
+optimization:
+  n_trials: 0
+
+mlflow:
+  experiment_name: "TCC_PM25_Deep_MoE_Research"
+  
+seed: 42

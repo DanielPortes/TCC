@@ -1,0 +1,19 @@
+# MELHOR CONFIGURAÇÃO DO PASSO 1 (Gerado automaticamente)
+# Use esses valores em configs/ablation/step2_vary_architectures.yaml
+
+best_imputation: ffill
+best_feature_set: lag
+
+# Métricas da melhor base (média de 3 modelos):
+metrics:
+  mae: 3.4285
+  rmse: 5.6663
+  r2: 0.5505
+  mbe: 0.0023
+
+# PRÓXIMO PASSO:
+# 1. Edite configs/ablation/step2_vary_architectures.yaml
+# 2. Substitua os placeholders:
+#    imputation: [ffill]
+#    feature_set: [lag]
+# 3. Execute: bash scripts/ablation/run_step2_vary_architectures.sh

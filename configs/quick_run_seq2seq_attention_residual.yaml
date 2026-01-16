@@ -44,7 +44,7 @@ experiment:
 period:
   name: "pre_covid_only"
   data_source:
-    start_date: "2016-01-01"
+    start_date: "2015-11-10 09:00:00"
     end_date: "2020-02-29"
     exclude_covid_period: False
 

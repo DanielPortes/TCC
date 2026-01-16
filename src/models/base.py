@@ -82,6 +82,83 @@ class AsymmetricLoss(nn.Module):
         return weighted_loss.mean()
 
 
+class AdaptiveAsymmetricFocalLoss(nn.Module):
+    """
+    Combina:
+    1. Assimetria: Penaliza subestimação mais que superestimação.
+    2. Focal: Penaliza exemplos onde o erro é grande (hard mining).
+    3. Weighted: Aplica peso maior se o valor alvo (y_true) for alto (picos de poluição).
+    """
+    def __init__(
+        self,
+        underestimate_weight: float = 4.0,
+        overestimate_weight: float = 1.0,
+        gamma: float = 2.0,  # Fator de focalização (igual focal loss)
+        high_pollution_threshold: float = 35.0, # Limite OMS/EPA
+        high_pollution_weight: float = 2.0, # Peso extra para picos
+        use_huber: bool = True,
+        huber_delta: float = 1.0,
+    ):
+        super().__init__()
+        self.underestimate_weight = underestimate_weight
+        self.overestimate_weight = overestimate_weight
+        self.gamma = gamma
+        self.high_pollution_threshold = high_pollution_threshold
+        self.high_pollution_weight = high_pollution_weight
+        self.use_huber = use_huber
+        self.huber_delta = huber_delta
+
+    def forward(self, y_pred: torch.Tensor, y_true: torch.Tensor, mean_target: torch.Tensor = None, std_target: torch.Tensor = None, y_true_real: torch.Tensor = None) -> torch.Tensor:
+        """
+        Espera y_pred e y_true NORMALIZADOS. 
+        Se y_true_real for passado, usa para identificar picos.
+        Caso contrário, tenta denormalizar usando mean_target/std_target (assumindo linear).
+        """
+        diff = y_pred - y_true
+        abs_diff = torch.abs(diff)
+
+        # 1. Base Loss (Huber ou MSE)
+        if self.use_huber:
+            quadratic = torch.clamp(abs_diff, max=self.huber_delta)
+            linear = abs_diff - quadratic
+            base_loss = 0.5 * quadratic.pow(2) + self.huber_delta * linear
+        else:
+            base_loss = diff.pow(2)
+
+        # 2. Asymmetric Weights (Direção do erro)
+        dir_weights = torch.where(
+            diff < 0,
+            torch.full_like(diff, self.underestimate_weight),
+            torch.full_like(diff, self.overestimate_weight),
+        )
+
+        # 3. Focal Component (Magnitude do erro)
+        focal_weight = (1 + abs_diff) ** self.gamma
+
+        # 4. Value-Based Weighting (Picos de Poluição)
+        y_check = None
+        if y_true_real is not None:
+            y_check = y_true_real
+        elif mean_target is not None and std_target is not None:
+            if mean_target.dim() == 1:
+                mean_target = mean_target.unsqueeze(1)
+                std_target = std_target.unsqueeze(1)
+            y_check = y_true * std_target + mean_target
+
+        if y_check is not None:
+            value_weights = torch.where(
+                y_check > self.high_pollution_threshold,
+                torch.full_like(diff, self.high_pollution_weight),
+                torch.ones_like(diff)
+            )
+        else:
+            value_weights = torch.ones_like(diff)
+
+        # Combinação Final
+        loss = base_loss * dir_weights * focal_weight * value_weights
+        return loss.mean()
+
+
 class QuantileLoss(nn.Module):
     """
     Quantile Loss para previsão de percentis específicos.
@@ -124,6 +201,7 @@ class BaseLightningModule(pl.LightningModule, ABC):
     Loss Functions disponíveis (configurável via hparams):
     - "default": L1 + GaussianNLL (original)
     - "asymmetric": Asymmetric Loss (penaliza subestimação)
+    - "adaptive_asymmetric": Adaptive Asymmetric Focal Loss (foca em picos e erros grandes)
     - "quantile": Quantile Loss (foca em percentil específico)
     - "combined": Asymmetric + L1 + GaussianNLL
     """
@@ -136,6 +214,7 @@ class BaseLightningModule(pl.LightningModule, ABC):
 
         # Novas losses (inicializadas sob demanda em _init_loss_functions)
         self._asymmetric_loss: Optional[AsymmetricLoss] = None
+        self._adaptive_loss: Optional[AdaptiveAsymmetricFocalLoss] = None
         self._quantile_loss: Optional[QuantileLoss] = None
         self._loss_initialized = False
 
@@ -155,6 +234,17 @@ class BaseLightningModule(pl.LightningModule, ABC):
             self._asymmetric_loss = AsymmetricLoss(
                 underestimate_weight=loss_cfg.get("underestimate_weight", 2.0),
                 overestimate_weight=loss_cfg.get("overestimate_weight", 1.0),
+                use_huber=loss_cfg.get("use_huber", True),
+                huber_delta=loss_cfg.get("huber_delta", 1.0),
+            )
+            
+        if loss_type == "adaptive_asymmetric":
+            self._adaptive_loss = AdaptiveAsymmetricFocalLoss(
+                underestimate_weight=loss_cfg.get("underestimate_weight", 4.0),
+                overestimate_weight=loss_cfg.get("overestimate_weight", 1.0),
+                gamma=loss_cfg.get("gamma", 2.0),
+                high_pollution_threshold=loss_cfg.get("high_pollution_threshold", 35.0),
+                high_pollution_weight=loss_cfg.get("high_pollution_weight", 2.0),
                 use_huber=loss_cfg.get("use_huber", True),
                 huber_delta=loss_cfg.get("huber_delta", 1.0),
             )
@@ -214,6 +304,25 @@ class BaseLightningModule(pl.LightningModule, ABC):
         if loss_type == "asymmetric" and self._asymmetric_loss is not None:
             # Apenas Asymmetric Loss
             total_loss = self._asymmetric_loss(means_norm, y_norm)
+            
+        elif loss_type == "adaptive_asymmetric" and self._adaptive_loss is not None:
+            # Calcular valor real para ponderação baseada em picos
+            if mean_target.dim() == 1:
+                mean_t = mean_target.unsqueeze(1)
+                std_t = std_target.unsqueeze(1)
+            else:
+                mean_t, std_t = mean_target, std_target
+                
+            y_true_real = y_norm * std_t + mean_t
+            
+            if self.hparams.get("log_target", False):
+                y_true_real = torch.expm1(y_true_real)
+                
+            total_loss = self._adaptive_loss(
+                means_norm, 
+                y_norm, 
+                y_true_real=y_true_real
+            )
 
         elif loss_type == "quantile" and self._quantile_loss is not None:
             # Apenas Quantile Loss

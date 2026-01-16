@@ -32,8 +32,7 @@ pipeline:
     - seq_len_168h  # Janela de 168h (1 semana) → 24h (output)
 
   periods:
-    - full_period_with_covid    # 2016-2022 incluindo período COVID
-    - full_period_no_covid      # 2016-2022 excluindo período COVID (ablation)
+    - consolidated
 
 # Sobrescreve o nome do experimento para a campanha completa
 mlflow:
@@ -46,7 +45,7 @@ data_source:
     Cascata: "Cascata_tratado_combinado.csv"
     Piratininga: "Piratininga_tratado_combinado.csv"
   consolidated_raw_name: "dados_brutos_consolidados.csv"
-  imputed_csv_name: "dataset_imputado_final_desde_2016.csv"
+  imputed_csv_name: "dataset_imputado_final.csv"
   estacoes: ['Piratininga', 'Cascata']
   use_cols:
     - 'Data e Hora'
@@ -57,7 +56,6 @@ data_source:
     - 'Velocidade do Vento'
     - 'Umidade Relativa'
   target_col: "PM2.5"
-  start_date: "2016-01-01"
-  end_date: "2022-12-20"
-  end_training_date: "2021-12-31"
+  start_date: "2015-11-10 09:00:00"
+  end_date: "2020-12-31 23:00:00"
   exclude_covid_period: False

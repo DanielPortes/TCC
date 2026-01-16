@@ -1,0 +1,19 @@
+name: "physics_extended"
+use_time_features: true
+fourier_order: 2
+use_lag_24: true
+use_physics_features: true
+use_traffic_features: true
+use_long_lags: true
+
+# Columns required for physics + target
+use_cols:
+  - 'Data e Hora'
+  - 'PM2.5'
+  - 'Temperatura'
+  - 'Velocidade do Vento'
+  - 'Direção do Vento'
+  - 'Precipitação'
+  - 'Umidade Relativa'
+  - 'Pressão Atmosférica'
+  - 'Radiação Solar'

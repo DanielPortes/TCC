@@ -5,7 +5,7 @@ defaults:
   - feature_set: fs_lag
   - model: seq2seq_attention
   - experiment: seq_len_12h
-  - period: full_period_no_covid
+  - period: consolidated
 
 normalization:
   strategy: "station_train_only"

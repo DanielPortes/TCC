@@ -369,6 +369,12 @@ def create_features_task(df: pd.DataFrame, cfg_features: DictConfig, cfg_data_so
     # FIX: A task recebe config, mas o log_target geralmente é definido no nível do experimento.
     # Vamos extrair de cfg_features se existir, senão default False.
     log_target = cfg_features.get("log_target", False)
+    use_physics = cfg_features.get("use_physics_features", False)
+    use_traffic = cfg_features.get("use_traffic_features", False)
+    use_long_lags = cfg_features.get("use_long_lags", False)
+    use_chemical = cfg_features.get("use_chemical_features", False)
+    use_rolling = cfg_features.get("use_rolling_stats", False)
+    use_norm = cfg_features.get("use_normalization_features", False)
 
     df_final = prepare_features(
         df=df,
@@ -377,7 +383,13 @@ def create_features_task(df: pd.DataFrame, cfg_features: DictConfig, cfg_data_so
         use_time_features=cfg_features.get('use_time_features', False),
         fourier_order=cfg_features.get('fourier_order', 0),
         use_lag_24=cfg_features.get('use_lag_24', False),
-        log_target=log_target
+        log_target=log_target,
+        use_physics_features=use_physics,
+        use_traffic_features=use_traffic,
+        use_long_lags=use_long_lags,
+        use_chemical_features=use_chemical,
+        use_rolling_stats=use_rolling,
+        use_normalization_features=use_norm
     )
 
     logger.info(f"✓ Features criadas. Shape final: {df_final.shape}")

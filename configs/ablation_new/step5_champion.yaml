@@ -1,0 +1,44 @@
+# @package _global_
+defaults:
+  - /base_config
+  - _self_
+
+mlflow:
+  experiment_name: "TCC_Ablation_New_Step5_Champion"
+
+pipeline:
+  # O confronto final: Modelo Base vs Physics + Log + Focal
+  
+  # Variante A: Base (o que ganhamos no Step 4)
+  # Variante B: Physics-Informed + Log + Focal
+  
+  feature_sets:
+    - fs_lag
+    - fs_physics
+
+  # Precisamos de uma forma de variar a Loss e o Log-Target
+  # Nota: Vou configurar isso para rodar como duas campanhas ou variacoes
+  log_target_variants:
+    - true
+    - false
+
+  loss_variants:
+    - mse
+    - focal_asymmetric
+
+  deep_learning_models:
+    - seq2seq_attention
+
+  model:
+    residual_learning: true
+
+  imputation_methods:
+    - linear
+  seq_lens:
+    - seq_len_168h  # Usando a melhor janela descoberta no Step 4
+  periods:
+    - consolidated
+
+training:
+  max_epochs_final: 50  # Mais epocas para o Champion convergir bem
+  batch_size_train: 4096

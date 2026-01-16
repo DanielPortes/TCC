@@ -21,17 +21,131 @@ class Attention(nn.Module):
         attention_scores = self.attn_v(energy).squeeze(2)
         return F.softmax(attention_scores, dim=1)
 
+class ResidualLSTMCell(nn.Module):
+    """LSTM Cell com conexão residual e LayerNorm (Pre-Norm architecture)."""
+    def __init__(self, hidden_dim, dropout):
+        super().__init__()
+        self.lstm = nn.LSTM(hidden_dim, hidden_dim, num_layers=1, batch_first=True)
+        self.norm = nn.LayerNorm(hidden_dim)
+        self.dropout = nn.Dropout(dropout)
+
+    def forward(self, x, hidden_state=None):
+        # Pre-Norm residual connection: x + F(Norm(x))
+        x_norm = self.norm(x)
+        output, new_hidden = self.lstm(x_norm, hidden_state)
+        output = self.dropout(output)
+        return x + output, new_hidden
+
+class ResidualLSTMStack(nn.Module):
+    """Pilha de LSTMs residuais."""
+    def __init__(self, input_dim, hidden_dim, num_layers, dropout, bidirectional=False):
+        super().__init__()
+        self.num_layers = num_layers
+        self.bidirectional = bidirectional
+        self.hidden_dim = hidden_dim
+        
+        # Primeira camada adapta input_dim -> hidden_dim
+        self.first_layer = nn.LSTM(input_dim, hidden_dim, num_layers=1, batch_first=True, bidirectional=bidirectional)
+        
+        # Se bidirecional, a saída é 2x hidden_dim. As camadas seguintes devem lidar com isso.
+        # Simplificação: Camadas residuais seguintes operam na dimensão projetada.
+        # Se Bidir: output layer 1 é [batch, seq, 2*hidden].
+        # Precisamos projetar de volta ou usar LSTM de entrada 2*hidden e saida 2*hidden.
+        
+        internal_dim = hidden_dim * 2 if bidirectional else hidden_dim
+        
+        self.res_layers = nn.ModuleList([
+            ResidualLSTMCell(internal_dim, dropout) for _ in range(num_layers - 1)
+        ])
+        
+    def forward(self, x, hidden_states=None):
+        # hidden_states: tuple (h_all, c_all) do formato padrão do PyTorch (num_layers*dir, batch, hidden)
+        
+        h_all, c_all = None, None
+        if hidden_states:
+            h_all, c_all = hidden_states
+        
+        # Primeira camada
+        h_0, c_0 = None, None
+        if h_all is not None:
+            # Extrair estados da primeira camada
+            dirs = 2 if self.bidirectional else 1
+            h_0 = h_all[:dirs]
+            c_0 = c_all[:dirs]
+            
+        out, (h_next_0, c_next_0) = self.first_layer(x, (h_0, c_0) if h_0 is not None else None)
+        
+        final_h_list = [h_next_0]
+        final_c_list = [c_next_0]
+        
+        # Camadas Residuais
+        dirs = 2 if self.bidirectional else 1
+        
+        for i, layer in enumerate(self.res_layers):
+            # Camadas residuais começam do índice 1 (segunda camada global)
+            # Para i=0 (primeira camada residual), queremos states da camada 1 global.
+            h_i, c_i = None, None
+            if h_all is not None:
+                # Slicing correto para num_layers > 1
+                # Assumindo unidirecional para camadas residuais (como definido no init)
+                # O índice no tensor h_all é (i + 1) * dirs (se fosse tudo bidir)
+                # Mas aqui ResidualStack é híbrido.
+                # Simplificação: Se ResidualStack for usado, h_all deve ter dimensão [num_layers, batch, hidden]
+                # Então apenas pegamos o índice i+1.
+                layer_idx = i + 1
+                if layer_idx < h_all.size(0):
+                    h_i = h_all[layer_idx:layer_idx+1]
+                    c_i = c_all[layer_idx:layer_idx+1]
+            
+            out, (h_next, c_next) = layer(out, (h_i, c_i) if h_i is not None else None)
+            final_h_list.append(h_next)
+            final_c_list.append(c_next)
+            
+        final_h = torch.cat(final_h_list, dim=0)
+        final_c = torch.cat(final_c_list, dim=0)
+        
+        return out, (final_h, final_c)
+
+class MoEHead(nn.Module):
+    """Mixture of Experts Head."""
+    def __init__(self, input_dim, output_dim, num_experts=3):
+        super().__init__()
+        self.num_experts = num_experts
+        self.gate = nn.Linear(input_dim, num_experts)
+        self.experts = nn.ModuleList([nn.Linear(input_dim, output_dim) for _ in range(num_experts)])
+        
+    def forward(self, x):
+        # x: [batch, features]
+        gate_logits = self.gate(x)
+        gate_weights = F.softmax(gate_logits, dim=-1) # [batch, num_experts]
+        
+        # [batch, num_experts, out_dim]
+        expert_outputs = torch.stack([exp(x) for exp in self.experts], dim=1)
+        
+        # [batch, num_experts, 1] * [batch, num_experts, out_dim] -> sum -> [batch, out_dim]
+        output = torch.sum(gate_weights.unsqueeze(-1) * expert_outputs, dim=1)
+        return output, gate_weights
+
 class EncoderWithAttention(nn.Module):
     def __init__(self, input_dim: int, hidden_dim: int, num_layers: int, dropout: float, bidirectional: bool):
         super().__init__()
-        self.lstm = nn.LSTM(
-            input_dim, hidden_dim, num_layers,
-            batch_first=True,
-            dropout=dropout if num_layers > 1 else 0,
-            bidirectional=bidirectional
-        )
-        self.layernorm = nn.LayerNorm(input_dim)
         self.bidirectional = bidirectional
+        self.layernorm = nn.LayerNorm(input_dim)
+        
+        # Se bidirecional, usar LSTM padrão (implementar residual bidirecional é complexo)
+        # Se unidirecional e profundo (>1), usar Residual Stack
+        if bidirectional or num_layers == 1:
+            self.lstm = nn.LSTM(
+                input_dim, hidden_dim, num_layers,
+                batch_first=True,
+                dropout=dropout if num_layers > 1 else 0,
+                bidirectional=bidirectional
+            )
+            self.is_residual = False
+        else:
+            self.lstm = ResidualLSTMStack(input_dim, hidden_dim, num_layers, dropout)
+            self.is_residual = True
+            
         self.num_layers = num_layers
         self.hidden_dim = hidden_dim
 
@@ -44,57 +158,79 @@ class EncoderWithAttention(nn.Module):
 
 class DecoderWithAttention(nn.Module):
     def __init__(self, input_dim_decoder_step: int, hidden_dim_decoder: int, hidden_dim_encoder: int, num_layers: int,
-                 dropout: float, bidirectional_encoder: bool):
+                 dropout: float, bidirectional_encoder: bool, use_moe: bool = True, num_experts: int = 4, 
+                 use_wide_connection: bool = False):
         super().__init__()
         encoder_output_dim = hidden_dim_encoder * 2 if bidirectional_encoder else hidden_dim_encoder
         self.attention = Attention(encoder_output_dim, hidden_dim_decoder)
         
-        # O input do decoder será: [target_anterior, exogenas] + context_vector
         lstm_input_dim = input_dim_decoder_step + encoder_output_dim
         
-        self.lstm = nn.LSTM(
-            lstm_input_dim, hidden_dim_decoder, num_layers,
-            batch_first=True,
-            dropout=dropout if num_layers > 1 else 0
-        )
+        # Decoder geralmente é unidirecional, então podemos usar Residual Stack tranquilo
+        if num_layers > 1:
+            self.lstm = ResidualLSTMStack(lstm_input_dim, hidden_dim_decoder, num_layers, dropout)
+        else:
+            self.lstm = nn.LSTM(
+                lstm_input_dim, hidden_dim_decoder, num_layers,
+                batch_first=True,
+                dropout=0
+            )
         
-        # Saída projeta apenas o "delta" ou "resíduo"
-        self.fc_out = nn.Linear(hidden_dim_decoder + encoder_output_dim, 2) 
         self.layernorm_input = nn.LayerNorm(lstm_input_dim)
         self.dropout_layer = nn.Dropout(dropout)
+        
+        final_input_dim = hidden_dim_decoder + encoder_output_dim
+        
+        self.use_moe = use_moe
+        if use_moe:
+            self.fc_out = MoEHead(final_input_dim, 2, num_experts=num_experts) 
+        else:
+            self.fc_out = nn.Linear(final_input_dim, 2)
+            
+        self.use_wide_connection = use_wide_connection
+        if use_wide_connection:
+            # Conexão direta da entrada para a saída (Wide part)
+            # Permite aprender correlações lineares diretas (ex: lag_24h -> target)
+            self.wide_linear = nn.Linear(lstm_input_dim, 2)
 
     def forward(self, x_step_full: torch.Tensor, prev_decoder_hidden: torch.Tensor,
                 prev_decoder_cell: torch.Tensor, encoder_outputs: torch.Tensor) -> Tuple:
         
-        # 1. Calcular Atenção
-        query_hidden = prev_decoder_hidden[-1] # Pega a última camada
+        query_hidden = prev_decoder_hidden[-1]
         attention_weights = self.attention(query_hidden, encoder_outputs)
         context_vector = torch.bmm(attention_weights.unsqueeze(1), encoder_outputs)
 
         if x_step_full.dtype == torch.float64:
             x_step_full = x_step_full.float()
 
-        # 2. Concatenar input + contexto
         lstm_input = torch.cat((x_step_full, context_vector), dim=2)
         lstm_input_norm = self.layernorm_input(lstm_input)
 
-        # 3. Passo LSTM
         decoder_output, (hidden, cell) = self.lstm(lstm_input_norm, (prev_decoder_hidden, prev_decoder_cell))
 
-        # 4. Predição (Delta)
         output_fc_input = torch.cat((decoder_output.squeeze(1), context_vector.squeeze(1)), dim=1)
         output_fc_input_dropout = self.dropout_layer(output_fc_input)
-        prediction_params = self.fc_out(output_fc_input_dropout)
+        
+        if self.use_moe:
+            prediction_params, gate_weights = self.fc_out(output_fc_input_dropout)
+        else:
+            prediction_params = self.fc_out(output_fc_input_dropout)
+            gate_weights = None
+            
+        # Wide Connection (Linear Residual)
+        if self.use_wide_connection:
+            wide_out = self.wide_linear(lstm_input_norm.squeeze(1)) # [batch, 2]
+            prediction_params = prediction_params + wide_out
         
         delta_mean, logvar = prediction_params[:, 0], prediction_params[:, 1]
         
-        return delta_mean, logvar, hidden, cell, attention_weights
+        return delta_mean, logvar, hidden, cell, attention_weights, gate_weights
 
 class Seq2SeqAttention(nn.Module):
     def __init__(self, encoder: EncoderWithAttention, decoder: DecoderWithAttention,
                  fc_transform_hidden: Optional[nn.Linear], fc_transform_cell: Optional[nn.Linear],
                  out_seq_len: int, decoder_input_dim_target_only: int, 
-                 residual_learning: bool = True): # Default True agora!
+                 residual_learning: bool = True):
         super().__init__()
         self.encoder = encoder
         self.decoder = decoder
@@ -118,11 +254,10 @@ class Seq2SeqAttention(nn.Module):
         # 1. Encode
         encoder_outputs, hidden, cell = self.encoder(encoder_input)
 
-        # Adaptar hidden state se bidirecional -> unidirecional (decoder)
+        # Adaptar hidden state se bidirecional -> unidirecional
         if self.fc_transform_hidden is not None and self.fc_transform_cell is not None:
             if self.encoder.bidirectional:
                 hidden = hidden.view(self.encoder.num_layers, 2, batch_size, self.encoder.hidden_dim)
-                # Concatena direções: (layers, batch, hidden*2)
                 hidden = torch.cat((hidden[:, 0, :, :], hidden[:, 1, :, :]), dim=2)
                 
                 cell = cell.view(self.encoder.num_layers, 2, batch_size, self.encoder.hidden_dim)
@@ -131,34 +266,25 @@ class Seq2SeqAttention(nn.Module):
             hidden = self.fc_transform_hidden(hidden)
             cell = self.fc_transform_cell(cell)
 
-        # Preparar tensores de saída
+        # Tensores de saída
         means = torch.empty(batch_size, self.out_seq_len, device=device)
         logvars = torch.empty(batch_size, self.out_seq_len, device=device)
         attn_weights_all = torch.empty(batch_size, self.out_seq_len, encoder_outputs.size(1), device=device)
+        
+        # Opcional: Coletar gate weights para análise
+        # gate_weights_all = [] 
 
-        # 2. Inicialização do Decoder
-        # O primeiro input do decoder é o ÚLTIMO valor do Target conhecido (no encoder input)
-        # Assumindo que a última coluna do encoder_input é algo que correlaciona ou o próprio target é feature
-        # Mas o jeito seguro é pegar do decoder_input[:, 0, :] que preparamos no Dataset
-        
         current_step_input = decoder_input[:, 0, :].unsqueeze(1)
-        
-        # Valor base para residual: O último valor real conhecido
-        # No dataset, decoder_input[:, 0, 0] contém o valor de t-1 (shiftado)
         last_prediction = current_step_input[:, 0, 0] 
 
         use_tf_votes = torch.rand((batch_size, self.out_seq_len), device=device) < teacher_forcing_ratio
 
         for t in range(self.out_seq_len):
-            # O decoder prevê o DELTA ou o valor absoluto?
-            # Se residual_learning=True, o decoder prevê o DELTA.
-            
-            delta_mean, logvar_t, hidden, cell, attn_weights = self.decoder(
+            delta_mean, logvar_t, hidden, cell, attn_weights, gate_weights = self.decoder(
                 current_step_input, hidden, cell, encoder_outputs
             )
             
             if self.residual_learning:
-                # Previsão final = Base anterior + Delta predito
                 step_prediction = last_prediction + delta_mean
             else:
                 step_prediction = delta_mean
@@ -167,24 +293,16 @@ class Seq2SeqAttention(nn.Module):
             logvars[:, t] = logvar_t
             attn_weights_all[:, t] = attn_weights
 
-            # Preparar input para o próximo passo (t+1)
             if t < self.out_seq_len - 1:
-                # Decide se usa Teacher Forcing
-                # Vectorized decision to avoid killing TF for batch > 1
-                next_val = step_prediction.detach()
-                
                 if target_normalized is not None:
                     use_teacher_force = use_tf_votes[:, t]
                     target_t = target_normalized[:, t]
-                    next_val = torch.where(use_teacher_force, target_t, next_val)
+                    next_val = torch.where(use_teacher_force, target_t, step_prediction.detach())
+                else:
+                    next_val = step_prediction.detach()
                 
-                # Atualiza a base para o próximo residual (sempre usa o valor efetivamente inputado)
                 last_prediction = next_val
-
-                # Pega as features exógenas futuras (tempo, clima previsto, etc)
                 next_exog = decoder_input[:, t + 1, self.decoder_input_dim_target_only:]
-                
-                # Monta o vetor de entrada: [valor_anterior, exogenas]
                 current_step_input = torch.cat((next_val.unsqueeze(1), next_exog), dim=1).unsqueeze(1)
 
         stds = torch.sqrt(torch.exp(logvars))
@@ -194,9 +312,12 @@ class Seq2SeqAttnScheduledLightningModule(BaseLightningModule):
     def __init__(self, encoder_input_dim, decoder_input_dim_target_only, decoder_exog_dim,
                  hidden_dim_encoder, hidden_dim_decoder, num_layers, dropout, lr, out_seq_len,
                  scheduled_sampling_params, bidirectional_encoder=False,
-                 residual_learning: bool = True, # Default para True!
+                 residual_learning: bool = True,
                  compile_model: bool = False, compile_mode: str = "reduce-overhead",
-                 log_attention: bool = True, log_attention_every_n_epochs: int = 5, **kwargs):
+                 log_attention: bool = True, log_attention_every_n_epochs: int = 5,
+                 use_moe: bool = False, num_experts: int = 4, 
+                 use_wide_connection: bool = False, # NEW
+                 **kwargs):
         super().__init__()
         self.save_hyperparameters()
         
@@ -209,7 +330,10 @@ class Seq2SeqAttnScheduledLightningModule(BaseLightningModule):
         
         decoder = DecoderWithAttention(
             input_dim_decoder_step, hidden_dim_decoder, hidden_dim_encoder, num_layers, dropout,
-            bidirectional_encoder=self.hparams.bidirectional_encoder
+            bidirectional_encoder=self.hparams.bidirectional_encoder,
+            use_moe=use_moe,
+            num_experts=num_experts,
+            use_wide_connection=use_wide_connection # Pass it down
         )
         
         fc_transform_hidden = None
@@ -255,7 +379,7 @@ class Seq2SeqAttnScheduledLightningModule(BaseLightningModule):
             if self.use_scheduled_sampling:
                 teacher_forcing_ratio = self.teacher_forcing_scheduler.get_ratio(self.current_epoch)
             else:
-                teacher_forcing_ratio = 1.0 # Full teacher forcing se não tiver schedule
+                teacher_forcing_ratio = 1.0
         
         means_norm, stds_norm, attention_weights = self.model(
             encoder_input,
@@ -264,7 +388,6 @@ class Seq2SeqAttnScheduledLightningModule(BaseLightningModule):
             teacher_forcing_ratio
         )
         
-        # Lógica de logging de atenção (mantida igual)
         try:
             if self.trainer:
                 if self.trainer.validating:
@@ -277,7 +400,6 @@ class Seq2SeqAttnScheduledLightningModule(BaseLightningModule):
             
         return means_norm, stds_norm
 
-    # Hooks de ciclo de vida (mantidos iguais)
     def on_test_start(self):
         super().on_test_start()
         self.test_attention_weights = []

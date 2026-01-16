@@ -4,7 +4,7 @@ raw_files:
   Cascata: "Cascata_tratado_combinado.csv"
   Piratininga: "Piratininga_tratado_combinado.csv"
 consolidated_raw_name: "dados_brutos_consolidados.csv"
-imputed_csv_name: "dataset_imputado_final_desde_2016.csv"
+imputed_csv_name: "dataset_imputado_final.csv"
 use_cols:
   - 'Data e Hora'
   - 'PM2.5'
@@ -13,6 +13,9 @@ use_cols:
   - 'Temperatura'
   - 'Umidade Relativa'
   - 'Velocidade do Vento'
+  - 'Direção do Vento'
+  - 'Pressão Atmosférica'
+  - 'Radiação Solar'
   - 'Ozônio'
   - 'Dióxido de Enxofre'
   - 'Dióxido de Nitrogênio'
@@ -20,7 +23,6 @@ target_col: "PM2.5"
 estacoes:
   - "Piratininga"
   - "Cascata"
-start_date: "2016-01-01"
-end_date: "2021-12-31"
-end_training_date: "2020-12-31"
+start_date: "2015-11-10 09:00:00"
+end_date: "2020-12-31 23:00:00"
 exclude_covid_period: False

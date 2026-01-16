@@ -1,4 +1,0 @@
-name: "full_period_with_covid"
-start_date: "2016-01-01"
-end_date: "2021-12-31"
-exclude_covid_period: False

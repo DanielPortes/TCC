@@ -20,7 +20,7 @@ data_source:
   imputed_csv_name: "dataset_imputado_final_desde_2016.csv"
   estacoes: ['Cascata', 'Piratininga']
   # Pre-Covid Only
-  start_date: "2016-01-01"
+  start_date: "2015-11-10 09:00:00"
   end_date: "2020-02-29"
   exclude_covid_period: false
   use_cols:
@@ -31,7 +31,7 @@ data_source:
 
 period:
   name: "pre_covid_only"
-  start_date: "2016-01-01"
+  start_date: "2015-11-10 09:00:00"
   end_date: "2020-02-29"
   exclude_covid_period: false
 

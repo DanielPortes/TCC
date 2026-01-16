@@ -1,0 +1,31 @@
+# @package _global_
+defaults:
+  - /base_config
+  - _self_
+
+mlflow:
+  experiment_name: "TCC_Ablation_New_Step2_Physics"
+
+pipeline:
+  # O que testar: Raw Meteo vs Physics Features
+  feature_sets:
+    - fs_base_meteo
+    - fs_physics
+
+  deep_learning_models:
+    - seq2seq_attention
+
+  # Fixamos o Delta como True pois ja provamos no passo anterior
+  model:
+    residual_learning: true
+
+  imputation_methods:
+    - linear
+  seq_lens:
+    - seq_len_24h
+  periods:
+    - consolidated
+
+training:
+  max_epochs_final: 30
+  batch_size_train: 4096

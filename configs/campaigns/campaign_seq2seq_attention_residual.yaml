@@ -54,7 +54,7 @@ data_source:
     - 'Velocidade do Vento'
     - 'Umidade Relativa'
   target_col: "PM2.5"
-  start_date: "2016-01-01"
-  end_date: "2021-12-31"
+  start_date: "2015-11-10 09:00:00"
+  end_date: "2020-12-31 23:00:00"
   end_training_date: "2020-12-31"
   exclude_covid_period: False
