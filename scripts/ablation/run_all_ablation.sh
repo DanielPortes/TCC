@@ -1,7 +1,7 @@
 #!/bin/bash
 # ABLATION STUDY - MASTER SCRIPT
-# Executa todos os 4 passos em sequência
-# ⚠️  ATENÇÃO: Isso pode levar 2-3 DIAS completos!
+# Executa todos os 6 passos em sequência
+# ⚠️  ATENÇÃO: Isso pode levar muitas horas/dias dependendo do hardware
 # Recomendado: Execute cada passo individualmente
 
 set -e
@@ -10,13 +10,15 @@ echo "=========================================="
 echo "ABLATION STUDY - EXECUÇÃO COMPLETA"
 echo "=========================================="
 echo ""
-echo "⚠️  AVISO: Isso irá executar TODOS os 4 passos:"
-echo "  - Passo 1: 48 experimentos (~6-8h)"
-echo "  - Passo 2: 7 experimentos (~14-20h)"
-echo "  - Passo 3: 4 experimentos (~8-12h)"
-echo "  - Passo 4: 3 experimentos (~6-9h)"
+echo "⚠️  AVISO: Isso irá executar TODOS os 6 passos:"
+echo "  - Passo 0: Mínimo Lookback"
+echo "  - Passo 1: Delta vs Absoluto"
+echo "  - Passo 2: Impacto da Imputação"
+echo "  - Passo 3: Arquiteturas"
+echo "  - Passo 4: Dinâmica Temporal"
+echo "  - Passo 5: Champion"
 echo ""
-echo "TOTAL: ~34-49 horas (1.5-2 dias completos)"
+echo "TOTAL: depende do hardware e dos parametros escolhidos"
 echo ""
 read -p "Você tem certeza? (yes/no): " -r
 if [[ ! $REPLY == "yes" ]]; then
@@ -29,55 +31,75 @@ cd "$PROJECT_DIR"
 
 ABLATION_DIR="$PROJECT_DIR/scripts/ablation"
 
-# PASSO 1
+# PASSO 0
 echo ""
 echo "============================================"
-echo "INICIANDO PASSO 1/4"
+echo "INICIANDO PASSO 0/6"
 echo "============================================"
-bash "$ABLATION_DIR/run_step1_find_base.sh"
+bash "$ABLATION_DIR/run_step0_min_lookback.sh"
 
 echo ""
 echo "⏸️  Pausando para análise..."
-echo "Execute: python analysis/ablation/analyze_step1_find_base.py"
-read -p "Pressione ENTER após atualizar step2_vary_architectures.yaml..."
+read -p "Pressione ENTER para continuar..."
+
+# PASSO 1
+echo ""
+echo "============================================"
+echo "INICIANDO PASSO 1/6"
+echo "============================================"
+bash "$ABLATION_DIR/run_step1_delta_impact.sh"
+
+echo ""
+echo "⏸️  Pausando para análise..."
+echo "Execute: python analysis/ablation_new/analyze_step1_delta.py"
+read -p "Pressione ENTER para continuar..."
 
 # PASSO 2
 echo ""
 echo "============================================"
-echo "INICIANDO PASSO 2/4"
+echo "INICIANDO PASSO 2/6"
 echo "============================================"
-bash "$ABLATION_DIR/run_step2_vary_architectures.sh"
+bash "$ABLATION_DIR/run_step2_imputation_impact.sh"
 
 echo ""
 echo "⏸️  Pausando para análise..."
-echo "Execute: python analysis/ablation/analyze_step2_vary_architectures.py"
-read -p "Pressione ENTER após atualizar step3_vary_windows.yaml..."
+read -p "Pressione ENTER para continuar..."
 
 # PASSO 3
 echo ""
 echo "============================================"
-echo "INICIANDO PASSO 3/4"
+echo "INICIANDO PASSO 3/6"
 echo "============================================"
-bash "$ABLATION_DIR/run_step3_vary_windows.sh"
+bash "$ABLATION_DIR/run_step3_architectures.sh"
 
 echo ""
 echo "⏸️  Pausando para análise..."
-echo "Execute: python analysis/ablation/analyze_step3_vary_windows.py"
-read -p "Pressione ENTER após atualizar step4_vary_periods.yaml..."
+read -p "Pressione ENTER para continuar..."
 
 # PASSO 4
 echo ""
 echo "============================================"
-echo "INICIANDO PASSO 4/4 (FINAL)"
+echo "INICIANDO PASSO 4/6"
 echo "============================================"
-bash "$ABLATION_DIR/run_step4_vary_periods.sh"
+bash "$ABLATION_DIR/run_step4_temporal_dynamics.sh"
+
+echo ""
+echo "⏸️  Pausando para análise..."
+read -p "Pressione ENTER para continuar..."
+
+# PASSO 5
+echo ""
+echo "============================================"
+echo "INICIANDO PASSO 5/6 (FINAL)"
+echo "============================================"
+bash "$ABLATION_DIR/run_step5_champion.sh"
 
 # ANÁLISE FINAL
 echo ""
 echo "============================================"
 echo "GERANDO RELATÓRIO FINAL"
 echo "============================================"
-python analysis/ablation/generate_final_report.py
+echo "⚠️  Gere o relatório final conforme sua análise (scripts personalizados)."
 
 echo ""
 echo "🎉 ABLATION STUDY COMPLETO!"

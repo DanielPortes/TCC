@@ -22,9 +22,9 @@ data_source:
   imputed_csv_name: "dataset_imputado_exp_A.csv"
   estacoes: ['Cascata', 'Piratininga', 'Puc_Barreiro']
   
-  start_date: "2018-01-01"
-  end_date: "2023-12-31"
-  exclude_covid_period: true # Consistent with previous successful runs
+  start_date: "2015-11-10 09:00:00"
+  end_date: "2020-12-31 23:00:00"
+  exclude_covid_period: false # Consistent with previous successful runs
   
   use_cols:
     - 'Data e Hora'
@@ -41,9 +41,9 @@ data_source:
 
 period:
   name: "period_2018_2023"
-  start_date: "2018-01-01"
-  end_date: "2023-12-31"
-  exclude_covid_period: true
+  start_date: "2015-11-10 09:00:00"
+  end_date: "2020-12-31 23:00:00"
+  exclude_covid_period: false
 
 imputation:
   name: "linear"

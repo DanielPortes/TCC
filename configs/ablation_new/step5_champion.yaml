@@ -7,6 +7,7 @@ mlflow:
   experiment_name: "TCC_Ablation_New_Step5_Champion"
 
 pipeline:
+  concurrency: 1
   # O confronto final: Modelo Base vs Physics + Log + Focal
   
   # Variante A: Base (o que ganhamos no Step 4)
@@ -24,7 +25,7 @@ pipeline:
 
   loss_variants:
     - mse
-    - focal_asymmetric
+    - adaptive_asymmetric
 
   deep_learning_models:
     - seq2seq_attention
@@ -33,12 +34,11 @@ pipeline:
     residual_learning: true
 
   imputation_methods:
-    - linear
+    - knn
   seq_lens:
-    - seq_len_168h  # Usando a melhor janela descoberta no Step 4
+    - seq_len_72h  # Janela longa reduzida (3 dias)
   periods:
     - consolidated
 
 training:
   max_epochs_final: 50  # Mais epocas para o Champion convergir bem
-  batch_size_train: 4096

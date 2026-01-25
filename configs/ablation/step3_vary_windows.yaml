@@ -37,7 +37,7 @@ pipeline:
     - seq_len_48h     # 48 horas de previsão (2 dias)
 
   periods:
-    - pre_covid_only  # Mesmo período do Step 2 para comparabilidade
+    - consolidated  # Mesmo período do Step 2 para comparabilidade
 
 optimization:
   n_trials: 7           # Reduzido de 10 - suficiente para convergência HPO

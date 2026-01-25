@@ -21,7 +21,7 @@ data_source:
   estacoes: ['Cascata', 'Piratininga']
   # Pre-Covid Only
   start_date: "2015-11-10 09:00:00"
-  end_date: "2020-02-29"
+  end_date: "2020-12-31 23:00:00"
   exclude_covid_period: false
   use_cols:
     - 'Data e Hora'
@@ -30,9 +30,9 @@ data_source:
   target_col: "PM2.5"
 
 period:
-  name: "pre_covid_only"
+  name: "consolidated"
   start_date: "2015-11-10 09:00:00"
-  end_date: "2020-02-29"
+  end_date: "2020-12-31 23:00:00"
   exclude_covid_period: false
 
 imputation:

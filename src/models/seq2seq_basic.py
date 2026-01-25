@@ -47,11 +47,12 @@ class Decoder(nn.Module):
 
 
 class Seq2SeqBasic(nn.Module):
-    def __init__(self, encoder, decoder, out_seq_len):
+    def __init__(self, encoder, decoder, out_seq_len, residual_learning: bool = False):
         super().__init__()
         self.encoder = encoder
         self.decoder = decoder
         self.out_seq_len = out_seq_len
+        self.residual_learning = residual_learning
 
     def forward(self, encoder_input, decoder_input, target_normalized=None, teacher_forcing=False):
         hidden, cell = self.encoder(encoder_input)
@@ -64,20 +65,26 @@ class Seq2SeqBasic(nn.Module):
         use_teacher_force = teacher_forcing and target_normalized is not None
 
         current_step_input = decoder_input[:, 0, :].unsqueeze(1)
+        last_prediction = current_step_input[:, 0, 0]
 
         for t in range(self.out_seq_len):
             mean_t, logvar_t, hidden, cell = self.decoder(current_step_input, hidden, cell)
-            means_norm[:, t] = mean_t
+            if self.residual_learning:
+                step_prediction = last_prediction + mean_t
+            else:
+                step_prediction = mean_t
+            means_norm[:, t] = step_prediction
             logvars_norm[:, t] = logvar_t
 
             if t < self.out_seq_len - 1:
                 if use_teacher_force:
-                    next_target = target_normalized[:, t]
+                    next_val = target_normalized[:, t]
                 else:
-                    next_target = mean_t.detach()
+                    next_val = step_prediction.detach()
 
                 next_exog = decoder_input[:, t + 1, 1:]
-                current_step_input = torch.cat((next_target.unsqueeze(1), next_exog), dim=1).unsqueeze(1)
+                last_prediction = next_val
+                current_step_input = torch.cat((next_val.unsqueeze(1), next_exog), dim=1).unsqueeze(1)
 
         stds_norm = torch.sqrt(torch.exp(logvars_norm))
         return means_norm, stds_norm
@@ -85,6 +92,7 @@ class Seq2SeqBasic(nn.Module):
 
 class Seq2SeqLightningModule(BaseLightningModule):
     def __init__(self, encoder_input_dim, decoder_input_dim, hidden_dim, num_layers, dropout, lr, out_seq_len,
+                 residual_learning: bool = False,
                  compile_model: bool = False, compile_mode: str = "reduce-overhead", **kwargs):
         super().__init__()
         self.save_hyperparameters()
@@ -101,7 +109,7 @@ class Seq2SeqLightningModule(BaseLightningModule):
             num_layers=num_layers,
             dropout=dropout
         )
-        self.model = Seq2SeqBasic(encoder, decoder, out_seq_len)
+        self.model = Seq2SeqBasic(encoder, decoder, out_seq_len, residual_learning=residual_learning)
         if compile_model and hasattr(torch, "compile"):
             self.model = torch.compile(self.model, mode=compile_mode)
 

@@ -50,7 +50,7 @@ experiment:
   in_seq_len: 24
   out_seq_len: 12
 period:
-  name: "full_period_with_covid"
+  name: "consolidated"
   data_source:
     start_date: "2015-11-10 09:00:00"
     end_date: "2020-12-31 23:00:00"

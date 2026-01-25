@@ -7,15 +7,15 @@ mlflow:
   experiment_name: "TCC_Ablation_New_Step2_Imputation"
 
 pipeline:
+  concurrency: 1
   # Testando o impacto de diferentes metodos de preenchimento
   imputation_methods:
     - linear
     - knn
     - iterative_rf
-    - ffill
 
   deep_learning_models:
-    - seq2seq_attention
+    - seq2seq_basic
 
   # Fixamos o Delta como True pois ja e o novo padrao
   model:

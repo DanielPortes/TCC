@@ -328,6 +328,9 @@ class BaseLightningModule(pl.LightningModule, ABC):
             # Apenas Quantile Loss
             total_loss = self._quantile_loss(means_norm, y_norm)
 
+        elif loss_type == "mse":
+            total_loss = (means_norm - y_norm).pow(2).mean()
+
         elif loss_type == "combined" and self._asymmetric_loss is not None:
             # Combinação: Asymmetric + L1 + GaussianNLL (com pesos configuráveis)
             asym_weight = loss_cfg.get("asymmetric_weight", 1.0)

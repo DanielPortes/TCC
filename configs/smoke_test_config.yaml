@@ -16,7 +16,7 @@ defaults:
   - feature_set: fs_base_meteo
   - model: lstm_direct
   - experiment: seq_len_6h
-  - period: smoke_test_period
+  - period: consolidated
 
 # Definição do Pipeline (Grid Search / Ablation)
 pipeline:
@@ -35,7 +35,7 @@ pipeline:
   # Listas unitárias para dimensões fixas
   feature_sets: [fs_base_meteo]
   seq_lens: [seq_len_6h]
-  periods: [smoke_test_period]
+  periods: [consolidated]
 
 data_source:
   data_root: "data/"
@@ -51,8 +51,8 @@ data_source:
     - 'Temperatura'
   target_col: "PM2.5"
   # Override de datas para garantir consistência com o period
-  start_date: "2019-01-01"
-  end_date: "2019-01-14"
+  start_date: "2015-11-10 09:00:00"
+  end_date: "2020-12-31 23:00:00"
   exclude_covid_period: False
 
 training:

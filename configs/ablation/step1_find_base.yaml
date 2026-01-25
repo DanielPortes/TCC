@@ -26,7 +26,7 @@ pipeline:
   seq_lens:
     - seq_len_24h
   periods:
-    - full_period_no_covid
+    - consolidated
 
 optimization:
   n_trials: 7              # Reduzido de 10 - suficiente para convergência HPO

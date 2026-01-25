@@ -7,6 +7,7 @@ mlflow:
   experiment_name: "TCC_Ablation_New_Step1_Delta"
 
 pipeline:
+  concurrency: 1
   # O que testar: Valor Absoluto vs Residual (Delta)
   # Para isso, vamos variar o parâmetro 'residual_learning' no modelo
   
@@ -15,7 +16,7 @@ pipeline:
     - false
 
   deep_learning_models:
-    - seq2seq_attention
+    - seq2seq_basic
 
   # Fixamos o resto para ser uma comparacao justa
   imputation_methods:

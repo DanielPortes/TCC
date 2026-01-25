@@ -1,9 +1,10 @@
 import itertools
 import json
+import hashlib
 import mlflow
 from pathlib import Path
 from copy import deepcopy
-from omegaconf import DictConfig, OmegaConf
+from omegaconf import DictConfig, ListConfig, OmegaConf
 from prefect import flow, task, get_run_logger
 from pipelines.flows.data_preparation import data_preparation_flow
 from pipelines.flows.model_training import model_training_flow
@@ -105,17 +106,50 @@ def _write_baseline_cache(key: str, metrics: dict) -> None:
 _load_baseline_cache_from_disk()
 
 
+def _baseline_signature(baseline_cfg: dict) -> str:
+    if not baseline_cfg:
+        return "b0"
+    signature_keys = [
+        "horizons",
+        "max_horizons",
+        "horizon_stride",
+        "n_estimators",
+        "learning_rate",
+        "max_depth",
+        "subsample",
+        "colsample_bytree",
+        "early_stopping_rounds",
+    ]
+    payload = {k: baseline_cfg.get(k) for k in signature_keys}
+    payload = {k: v for k, v in payload.items() if v is not None}
+    raw = json.dumps(payload, sort_keys=True)
+    digest = hashlib.md5(raw.encode("utf-8")).hexdigest()[:8]
+    return f"b{digest}"
+
+
 def _get_data_config_key(cfg) -> str:
     """Gera chave única baseada na configuração de dados (não inclui modelo DL)."""
-    return f"{cfg.imputation.name}_{cfg.feature_set.name}_{cfg.experiment.name}_{cfg.period.name}"
+    log_tag = "log" if cfg.get("log_target", False) else "raw"
+    baseline_cfg = cfg.get("baseline", {})
+    if isinstance(baseline_cfg, DictConfig):
+        baseline_cfg = OmegaConf.to_container(baseline_cfg, resolve=True) or {}
+    baseline_sig = _baseline_signature(baseline_cfg)
+    return (
+        f"{cfg.imputation.name}_{cfg.feature_set.name}_"
+        f"{cfg.experiment.name}_{cfg.period.name}_{log_tag}_{baseline_sig}"
+    )
 
 
 def _get_data_config_key_from_dict(cfg_dict: dict) -> str:
+    log_tag = "log" if cfg_dict.get("log_target", False) else "raw"
+    baseline_cfg = cfg_dict.get("baseline", {}) or {}
+    baseline_sig = _baseline_signature(baseline_cfg)
     return (
         f"{cfg_dict['imputation']['name']}_"
         f"{cfg_dict['feature_set']['name']}_"
         f"{cfg_dict['experiment']['name']}_"
-        f"{cfg_dict['period']['name']}"
+        f"{cfg_dict['period']['name']}_"
+        f"{log_tag}_{baseline_sig}"
     )
 
 
@@ -203,6 +237,12 @@ def run_single_experiment_task(cfg_full_dict: dict):
         mlflow.set_tag("feature_set", cfg_full.feature_set.name)
         mlflow.set_tag("experiment_window", f"in{cfg_full.experiment.in_seq_len}_out{cfg_full.experiment.out_seq_len}")
         mlflow.set_tag("period", cfg_full.period.name)
+        mlflow.set_tag("log_target", str(cfg_full.get("log_target", False)))
+        if "residual_learning" in cfg_full.model:
+            mlflow.set_tag("residual_learning", str(cfg_full.model.get("residual_learning")))
+        loss_cfg = cfg_full.model.get("loss_config", {}) if cfg_full.model else {}
+        if isinstance(loss_cfg, dict):
+            mlflow.set_tag("loss_type", str(loss_cfg.get("type", "default")))
         mlflow.set_tag("run_name_tag", run_name_tag)
 
         # Log Parameters (Flattened para facilitar busca no UI)
@@ -212,6 +252,7 @@ def run_single_experiment_task(cfg_full_dict: dict):
             "experiment": OmegaConf.to_container(cfg_full.experiment, resolve=True),
             "period": OmegaConf.to_container(cfg_full.period, resolve=True),
             "feature_set": OmegaConf.to_container(cfg_full.feature_set, resolve=True),
+            "log_target": cfg_full.get("log_target", False),
         }
         mlflow.log_params(_flatten_dict(params_to_log))
 
@@ -372,7 +413,7 @@ def _resolve_config_name(config_name: str) -> str:
     # Se for apenas o nome do arquivo, busca recursivamente
     matches = list(CONFIGS_DIR.rglob(f"{config_name}.yaml"))
     if matches:
-        # Retorna relativo ao CONFIGS_DIR (ex: 'ablation/step1_find_base')
+        # Retorna relativo ao CONFIGS_DIR (ex: 'ablation_new/step1_delta_impact')
         return matches[0].relative_to(CONFIGS_DIR).with_suffix("").as_posix()
 
     raise MissingConfigException(f"Config '{config_name}' não encontrado em {CONFIGS_DIR}")
@@ -380,17 +421,68 @@ def _resolve_config_name(config_name: str) -> str:
 
 def _get_pipeline_list(pipeline_cfg, key_new, key_old, base_cfg_obj):
     """Helper para extrair lista de configurações para Ablation Study."""
+    def as_list(value):
+        if isinstance(value, (list, tuple, ListConfig)):
+            return list(value) if value else []
+        if value is None:
+            return []
+        return [value]
+
+    def is_mapping(value):
+        return isinstance(value, (dict, DictConfig))
+
     # Prioridade: dimensions > key_new > key_old > base_default
     if "dimensions" in pipeline_cfg:
         dims = pipeline_cfg.dimensions
-        if key_new in dims: return dims[key_new]
-        if key_old in dims: return dims[key_old]
+        if key_new in dims and not is_mapping(dims[key_new]):
+            values = as_list(dims[key_new])
+            if values:
+                return values
+        if key_old in dims and not is_mapping(dims[key_old]):
+            values = as_list(dims[key_old])
+            if values:
+                return values
 
-    if key_new in pipeline_cfg: return pipeline_cfg[key_new]
-    if key_old in pipeline_cfg: return pipeline_cfg[key_old]
+    if key_new in pipeline_cfg and not is_mapping(pipeline_cfg[key_new]):
+        values = as_list(pipeline_cfg[key_new])
+        if values:
+            return values
+    if key_old in pipeline_cfg and not is_mapping(pipeline_cfg[key_old]):
+        values = as_list(pipeline_cfg[key_old])
+        if values:
+            return values
 
     # Fallback: usa o que está definido no base config como lista unitária
     return [base_cfg_obj.name]
+
+
+def _normalize_variant_list(value):
+    if value is None:
+        return [None]
+    if isinstance(value, (list, tuple, ListConfig)):
+        return list(value) if value else [None]
+    return [value]
+
+
+def _coerce_bool(value):
+    if isinstance(value, str):
+        return value.strip().lower() in {"true", "1", "yes", "y"}
+    return bool(value)
+
+
+def _resolve_loss_type(loss_variant):
+    if loss_variant is None:
+        return None
+    if isinstance(loss_variant, str):
+        variant = loss_variant.strip().lower()
+    else:
+        variant = str(loss_variant).strip().lower()
+
+    if variant == "focal_asymmetric":
+        return "adaptive_asymmetric"
+    if variant == "mse":
+        return "mse"
+    return variant
 
 
 @flow(name="Main TCC Experiment Flow", flow_run_name="{config_name}", log_prints=True)
@@ -425,10 +517,23 @@ def main_experiment_flow(config_name: str = "config"):
         models = _get_pipeline_list(pipeline_cfg, "model", "deep_learning_models", base_cfg.model)
         seq_lens = _get_pipeline_list(pipeline_cfg, "experiment", "seq_lens", base_cfg.experiment)
         periods = _get_pipeline_list(pipeline_cfg, "period", "periods", base_cfg.period)
+        residual_variants = _normalize_variant_list(pipeline_cfg.get("residual_learning_variants", None))
+        log_target_variants = _normalize_variant_list(pipeline_cfg.get("log_target_variants", None))
+        loss_variants = _normalize_variant_list(pipeline_cfg.get("loss_variants", None))
+        model_overrides = pipeline_cfg.get("model", None)
 
         # Produto Cartesiano
         experiment_combinations = list(
-            itertools.product(imputations, features, models, seq_lens, periods)
+            itertools.product(
+                imputations,
+                features,
+                models,
+                seq_lens,
+                periods,
+                residual_variants,
+                log_target_variants,
+                loss_variants
+            )
         )
 
         logger.info(f"Preparando {len(experiment_combinations)} configurações de experimento...")
@@ -438,7 +543,7 @@ def main_experiment_flow(config_name: str = "config"):
         # Pré-processa todas as configs para não depender do Hydra dentro da Task (Serialização)
         GlobalHydra.instance().clear()
         with initialize_config_dir(config_dir=str(CONFIGS_DIR), version_base=None):
-            for (imputation, feat, model, seq_len, period) in experiment_combinations:
+            for (imputation, feat, model, seq_len, period, residual_variant, log_target_variant, loss_variant) in experiment_combinations:
                 # Deepcopy para não sujar a base
                 run_cfg = deepcopy(base_cfg)
                 OmegaConf.set_struct(run_cfg, False)  # Permite edição
@@ -453,6 +558,37 @@ def main_experiment_flow(config_name: str = "config"):
                 run_cfg.model = load_yaml_block(f"model/{model}.yaml")
                 run_cfg.experiment = load_yaml_block(f"experiment/{seq_len}.yaml")
                 run_cfg.period = load_yaml_block(f"period/{period}.yaml")
+
+                if model_overrides:
+                    run_cfg.model = OmegaConf.merge(run_cfg.model, OmegaConf.create(model_overrides))
+
+                if residual_variant is not None:
+                    OmegaConf.update(
+                        run_cfg,
+                        "model.residual_learning",
+                        _coerce_bool(residual_variant),
+                        force_add=True
+                    )
+
+                if log_target_variant is not None:
+                    OmegaConf.update(
+                        run_cfg,
+                        "log_target",
+                        _coerce_bool(log_target_variant),
+                        force_add=True
+                    )
+
+                if loss_variant is not None:
+                    loss_type = _resolve_loss_type(loss_variant)
+                    if loss_type:
+                        if run_cfg.model.get("loss_config") is None:
+                            run_cfg.model.loss_config = {}
+                        OmegaConf.update(
+                            run_cfg,
+                            "model.loss_config.type",
+                            loss_type,
+                            force_add=True
+                        )
 
                 # Gera tag única para identificação (usada no nome da Task e MLflow)
                 run_name_tag = generate_run_name(run_cfg)
@@ -494,18 +630,18 @@ def main_experiment_flow(config_name: str = "config"):
         OmegaConf.set_struct(base_cfg, True)
 
         cfg_dict = OmegaConf.to_container(base_cfg, resolve=True)
-    # Executa o experimento principal (treinamento e teste)
-    future = run_single_experiment_task(cfg_full_dict=cfg_dict)
-    
-    # Aguarda conclusão se for um futuro
-    if future is not None and hasattr(future, "result"):
-        future.result()
+        # Executa o experimento principal (treinamento e teste)
+        future = run_single_experiment_task(cfg_full_dict=cfg_dict)
+        
+        # Aguarda conclusão se for um futuro
+        if future is not None and hasattr(future, "result"):
+            future.result()
 
-        baseline_cfg = base_cfg.get("baseline", {})
-        baseline_enabled = baseline_cfg.get("enabled", True) if baseline_cfg else True
-        baseline_mode = baseline_cfg.get("mode", "per_experiment") if baseline_cfg else "per_experiment"
-        if baseline_enabled and baseline_mode == "campaign_end":
-            _run_campaign_baselines([cfg_dict])
+            baseline_cfg = base_cfg.get("baseline", {})
+            baseline_enabled = baseline_cfg.get("enabled", True) if baseline_cfg else True
+            baseline_mode = baseline_cfg.get("mode", "per_experiment") if baseline_cfg else "per_experiment"
+            if baseline_enabled and baseline_mode == "campaign_end":
+                _run_campaign_baselines([cfg_dict])
 
     # Ao final de tudo, gera o relatório
     generate_final_report_flow(base_cfg.mlflow.experiment_name)
