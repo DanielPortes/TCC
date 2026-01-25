@@ -37,10 +37,12 @@ RUN_CONFIGS := \
 	quick_run_seq2seq_basic \
 	quick_run_seq2seq_attention \
 	quick_run_seq2seq_attention_residual \
-	ablation/step1_find_base \
-	ablation/step2_vary_architectures \
-	ablation/step3_vary_windows \
-	ablation/step4_vary_periods \
+	ablation_new/step0_min_lookback \
+	ablation_new/step1_delta_impact \
+	ablation_new/step2_imputation_impact \
+	ablation_new/step3_architectures \
+	ablation_new/step4_temporal_dynamics \
+	ablation_new/step5_champion \
 	campaigns/campaign_lstm_direct \
 	campaigns/campaign_lstm_recursive \
 	campaigns/campaign_seq2seq_basic \
@@ -263,21 +265,29 @@ run-quick-seq2seq-attention:
 run-quick-seq2seq-attention-residual:
 	@$(MAKE) run-config CONFIG=quick_run_seq2seq_attention_residual
 
-.PHONY: run-ablation-step1-find-base
-run-ablation-step1-find-base:
-	@$(MAKE) run-config CONFIG=ablation/step1_find_base
+.PHONY: run-ablation-step1-delta
+run-ablation-step1-delta:
+	@$(MAKE) run-config CONFIG=ablation_new/step1_delta_impact
 
-.PHONY: run-ablation-step2-vary-architectures
-run-ablation-step2-vary-architectures:
-	@$(MAKE) run-config CONFIG=ablation/step2_vary_architectures
+.PHONY: run-ablation-step0-min-lookback
+run-ablation-step0-min-lookback:
+	@$(MAKE) run-config CONFIG=ablation_new/step0_min_lookback
 
-.PHONY: run-ablation-step3-vary-windows
-run-ablation-step3-vary-windows:
-	@$(MAKE) run-config CONFIG=ablation/step3_vary_windows
+.PHONY: run-ablation-step2-imputation
+run-ablation-step2-imputation:
+	@$(MAKE) run-config CONFIG=ablation_new/step2_imputation_impact
 
-.PHONY: run-ablation-step4-vary-periods
-run-ablation-step4-vary-periods:
-	@$(MAKE) run-config CONFIG=ablation/step4_vary_periods
+.PHONY: run-ablation-step3-architectures
+run-ablation-step3-architectures:
+	@$(MAKE) run-config CONFIG=ablation_new/step3_architectures
+
+.PHONY: run-ablation-step4-temporal
+run-ablation-step4-temporal:
+	@$(MAKE) run-config CONFIG=ablation_new/step4_temporal_dynamics
+
+.PHONY: run-ablation-step5-champion
+run-ablation-step5-champion:
+	@$(MAKE) run-config CONFIG=ablation_new/step5_champion
 
 .PHONY: run-campaign-lstm-direct
 run-campaign-lstm-direct:

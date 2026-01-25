@@ -394,9 +394,13 @@ def train_evaluate_xgboost_baseline_task(
                 "overall_mbe": mbe_overall,
             })
 
-            # Log métricas por horizonte
+            # Log métricas por horizonte com step dedicado para evitar colisão de timestamp
             for hm in horizon_metrics:
-                mlflow.log_metric(f"horizon_{hm['horizon']}_mae", hm['mae'])
+                mlflow.log_metric(
+                    f"horizon_{hm['horizon']}_mae",
+                    hm["mae"],
+                    step=int(hm["horizon"]),
+                )
 
             # Salvar modelos SEM fazer predict novamente (usa predições cacheadas)
             logger.info("💾 Salvando modelos no MLflow...")

@@ -33,10 +33,10 @@ experiment:
   out_seq_len: 6
 
 period:
-  name: "pre_covid_only"
+  name: "consolidated"
   data_source:
     start_date: "2015-11-10 09:00:00"
-    end_date: "2020-02-29"
+    end_date: "2020-12-31 23:00:00"
     exclude_covid_period: False
 
 pipeline: null
@@ -50,8 +50,8 @@ data_source:
   consolidated_raw_name: "dados_brutos_consolidados.csv"
   imputed_csv_name: "dataset_imputado_final_desde_2016.csv"
   estacoes: ['Cascata']
-  start_date: "2019-01-01"
-  end_date: "2019-03-31"
+  start_date: "2015-11-10 09:00:00"
+  end_date: "2020-12-31 23:00:00"
   exclude_covid_period: False
   use_cols:
     - 'Data e Hora'

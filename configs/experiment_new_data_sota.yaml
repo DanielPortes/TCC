@@ -22,9 +22,9 @@ data_source:
   estacoes: ['Cascata', 'Piratininga']
   
   # Extended Period
-  start_date: "2013-01-01"
-  end_date: "2023-12-31"
-  exclude_covid_period: true # Keep excluding anomalies
+  start_date: "2015-11-10 09:00:00"
+  end_date: "2020-12-31 23:00:00"
+  exclude_covid_period: false # Keep excluding anomalies
   
   use_cols:
     - 'Data e Hora'
@@ -42,9 +42,9 @@ data_source:
 # Period override to ensure consistency
 period:
   name: "extended_period_no_covid"
-  start_date: "2013-01-01"
-  end_date: "2023-12-31"
-  exclude_covid_period: true
+  start_date: "2015-11-10 09:00:00"
+  end_date: "2020-12-31 23:00:00"
+  exclude_covid_period: false
 
 imputation:
   name: "linear"

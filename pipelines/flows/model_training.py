@@ -29,7 +29,14 @@ def model_training_flow(dataset_path: str, cfg_full: DictConfig, parent_run_id: 
     logger.info(f"   - Features: {cfg_full.feature_set.name}")
     logger.info(f"   - Janela: in={cfg_full.experiment.in_seq_len}h, out={cfg_full.experiment.out_seq_len}h")
     logger.info(f"   - Período: {cfg_full.period.name}")
-    logger.info(f"🎯 Otimização: {cfg_full.optimization.n_trials} trials, {cfg_full.optimization.max_epochs} épocas/trial")
+    logger.info("🎯 Configuração de Treinamento (HPO):")
+    logger.info(f"   - Trials Optuna: {cfg_full.optimization.n_trials}")
+    logger.info(f"   - Épocas/Trial: {cfg_full.optimization.max_epochs}")
+    logger.info(f"   - CV Splits: {cfg_full.training.n_splits_validation}")
+    logger.info(f"   - Early stopping (HPO): {cfg_full.training.get('patience_hpo', 'N/A')}")
+    logger.info(f"   - Batch Train (HPO): {cfg_full.training.batch_size_train}")
+    logger.info(f"   - Batch Val (HPO): {cfg_full.training.batch_size_val}")
+    logger.info(f"   - Precision: {cfg_full.training.get('precision', 'auto')}")
     logger.info("-" * 60)
 
     # Fase 1: Otimização de Hiperparâmetros
@@ -51,7 +58,11 @@ def model_training_flow(dataset_path: str, cfg_full: DictConfig, parent_run_id: 
     # Fase 2: Treinamento Final
     logger.info("🚀 FASE 2: Treinamento Final com Melhores Parâmetros")
     logger.info(f"   - Épocas máximas: {cfg_full.training.max_epochs_final}")
-    logger.info(f"   - Early stopping patience: {cfg_full.training.patience_final}")
+    logger.info(f"   - Early stopping (final): {cfg_full.training.patience_final}")
+    logger.info(f"   - Batch Train (final): {cfg_full.training.batch_size_train}")
+    logger.info(f"   - Batch Val (final): {cfg_full.training.batch_size_val}")
+    logger.info(f"   - Batch Test (final): {cfg_full.training.batch_size_test}")
+    logger.info(f"   - Precision: {cfg_full.training.get('precision', 'auto')}")
 
     final_metrics_future = train_final_model_task.submit(
         dataset_path=dataset_path,

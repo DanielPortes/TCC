@@ -21,8 +21,9 @@ training:
   batch_size_test: 8192
 
   max_epochs_final: 40    # Reduzido de 50 - análise de logs mostra convergência ~25 épocas
-  patience_final: 7       # Aumentado de 5 - mais tolerante para melhoras tardias
-  n_splits_validation: 1  # Aumenta throughput ao reduzir folds de validação
+  patience_final: 10       # Menos agressivo para treino final
+  patience_hpo: 5          # Early stopping mais razoável no HPO
+  n_splits_validation: 2   # Mais robusto do que 1 split
 
   num_workers: "auto"
   dataset_device: "auto"
@@ -30,7 +31,7 @@ training:
   fast_indexing: "auto"
 
   # "auto" escolhe bf16/16 com base no hardware
-  precision: "auto"
+  precision: "16-mixed"
   enable_tf32: true
   matmul_precision: "medium" # 'medium' é mais rápido que 'high' e suficiente para PM2.5
   accumulate_grad_batches: 1
@@ -65,26 +66,26 @@ training:
     warmup_epochs: 5
 
 optimization:
-  n_trials: 7            # Equilibrado para TCC - suficiente para convergência HPO
-  max_epochs: 12         # Reduzido de 15 - análise mostra que maioria converge antes
+  n_trials: 5            # Menos trials, mais robustez por trial
+  max_epochs: 20         # Mais épocas por trial no HPO
   timeout_seconds: null
 
 baseline:
   enabled: true
   mode: "per_experiment"  # per_experiment | campaign_end
   use_gpu: "auto"
-  horizons: null          # Lista 1-based (ex: [1, 6, 12, 24])
+  horizons: [1, 6, 12, 24]  # Lista 1-based (baseline enxuto)
   max_horizons: null      # Treina apenas os N primeiros horizontes
   horizon_stride: 1       # Pula horizontes (ex: 2 treina t+1, t+3,...)
   parallel_horizons: true
   max_parallel_horizons: "auto"
   n_jobs: "auto"
-  n_estimators: 500
+  n_estimators: 200
   learning_rate: 0.05
   max_depth: 5
   subsample: 0.8
   colsample_bytree: 0.8
-  early_stopping_rounds: 20
+  early_stopping_rounds: 10
 
 mlflow:
   experiment_name: "TCC_PM25_Default_Experiment"

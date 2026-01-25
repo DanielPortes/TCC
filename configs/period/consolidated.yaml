@@ -1,4 +1,4 @@
-name: "consolidated_best_quality"
+name: "consolidated"
 start_date: "2015-11-10 09:00:00"
 end_date: "2020-12-31 23:00:00"
 exclude_covid_period: False

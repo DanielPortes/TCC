@@ -16,6 +16,15 @@ def generate_run_name(cfg: DictConfig) -> str:
         cfg.experiment.name,
         cfg.period.name
     ]
+    if cfg.get("log_target", False):
+        parts.append("log")
+    if "residual_learning" in cfg.model:
+        parts.append("delta" if cfg.model.get("residual_learning") else "abs")
+    loss_cfg = cfg.model.get("loss_config", {}) if cfg.model else {}
+    if isinstance(loss_cfg, dict):
+        loss_type = loss_cfg.get("type")
+        if loss_type and loss_type not in {"default", "none"}:
+            parts.append(f"loss_{loss_type}")
     return "_".join(parts)
 
 def get_flow_run_name(config_name: str = "default"):

@@ -426,8 +426,9 @@ def _objective(trial: optuna.Trial, cfg: DictConfig, cv_datasets, data_dims, par
 
         # OTIMIZAÇÃO: Callbacks com Pruning do Optuna
         # Se a trial for ruim nas primeiras epochs, ela morre aqui e economiza tempo.
+        patience_hpo = int(temp_cfg.training.get("patience_hpo", 5))
         callbacks = [
-            EarlyStopping(monitor="val/loss", patience=3, mode="min"),
+            EarlyStopping(monitor="val/loss", patience=patience_hpo, mode="min"),
             PyTorchLightningPruningCallback(trial, monitor="val/loss")
         ]
 

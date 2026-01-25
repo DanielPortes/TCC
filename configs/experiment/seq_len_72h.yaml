@@ -1,0 +1,3 @@
+name: "seq_len_72h"
+in_seq_len: 72
+out_seq_len: 72

@@ -19,7 +19,7 @@ def analyze_delta():
         # Buscar metricas de MAE por horizonte (H1, H6, H12, H24)
         metrics = run.data.metrics
         for h in [1, 6, 12, 24]:
-            m_name = f"test_mae_h{h}"
+            m_name = f"test/horizon_{h}_mae"
             if m_name in metrics:
                 results.append({
                     "Residual (Delta)": res_learning,

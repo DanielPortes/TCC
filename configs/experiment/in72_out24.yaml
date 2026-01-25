@@ -1,0 +1,3 @@
+name: "in72_out24"
+in_seq_len: 72
+out_seq_len: 24

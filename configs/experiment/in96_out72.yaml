@@ -1,0 +1,3 @@
+name: "in96_out72"
+in_seq_len: 96
+out_seq_len: 72

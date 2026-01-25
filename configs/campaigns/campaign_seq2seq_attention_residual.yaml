@@ -29,8 +29,8 @@ pipeline:
     - seq_len_168h  # Janela de 168h (1 semana) → 24h (output)
 
   periods:
-    - full_period_with_covid    # 2016-2022 incluindo período COVID
-    - full_period_no_covid      # 2016-2022 excluindo período COVID (ablation)
+    - consolidated    # 2016-2022 incluindo período COVID
+    - consolidated      # 2016-2022 excluindo período COVID (ablation)
 
 # Experimento específico para Seq2Seq Attention Residual
 mlflow:
@@ -56,5 +56,5 @@ data_source:
   target_col: "PM2.5"
   start_date: "2015-11-10 09:00:00"
   end_date: "2020-12-31 23:00:00"
-  end_training_date: "2020-12-31"
+  end_training_date: "2020-12-31 23:00:00"
   exclude_covid_period: False

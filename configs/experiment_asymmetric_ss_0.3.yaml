@@ -55,11 +55,11 @@ experiment:
   out_seq_len: 24
 
 period:
-  name: "full_period_no_covid"
+  name: "consolidated"
   data_source:
     start_date: "2015-11-10 09:00:00"
     end_date: "2020-12-31 23:00:00"
-    exclude_covid_period: true
+    exclude_covid_period: false
 
 pipeline: null
 
@@ -74,7 +74,7 @@ data_source:
   estacoes: ['Cascata', 'Piratininga']
   start_date: "2015-11-10 09:00:00"
   end_date: "2020-12-31 23:00:00"
-  exclude_covid_period: true
+  exclude_covid_period: false
   use_cols:
     - 'Data e Hora'
     - 'PM2.5'
