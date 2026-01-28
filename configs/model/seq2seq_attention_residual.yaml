@@ -1,6 +1,6 @@
 # File: configs/model/seq2seq_attention_residual.yaml
 
-name: "seq2seq_attention_residual" # Nome do novo modelo
+name: "seq2seq_attention_residual"
 compile_model: true
 compile_mode: "default"
 bidirectional_encoder: false
@@ -10,12 +10,36 @@ num_layers: 2
 dropout: 0.24
 lr: 0.0032
 weight_decay: 0.01
+
+# --- CRITICAL: Exogenous Variables & Attention ---
+# Habilitar o log de atenção para debug
 log_attention: true
 log_attention_every_n_epochs: 5
+
+# Forçar o modelo a "olhar" para features cíclicas do futuro
+decoder_exog_allowlist_prefixes:
+  - "sin_"
+  - "cos_"
+
+# --- CRITICAL: Loss Function for Peaks ---
+# Mudar de GaussianNLL (padrão) para Adaptive Asymmetric Focal Loss
+# Isso penaliza subestimação e foca nos erros difíceis (picos)
+loss_config:
+  type: "adaptive_asymmetric"
+  underestimate_weight: 4.0   # Penalizar subestimação 4x mais
+  overestimate_weight: 1.0
+  gamma: 2.0                  # Focal Loss: Focar em exemplos difíceis
+  high_pollution_threshold: 35.0 # Limite EPA/OMS para PM2.5
+  high_pollution_weight: 2.0  # Peso dobrado se o valor real for > 35
+  use_huber: true             # Robustez a outliers extremos
+
+# --- Scheduled Sampling ---
+# Começa usando 100% professor (ground truth) e decai lentamente
+# para usar suas próprias previsões, garantindo estabilidade.
 scheduled_sampling_params:
   enabled: true
   initial_ratio: 1.0
   min_ratio: 0.1
   decay_type: 'exponential'
   decay_rate: 0.05
-  start_decay_epoch: 0
+  start_decay_epoch: 5

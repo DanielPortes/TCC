@@ -1,0 +1,3 @@
+station,start,end,precip_nonempty_pct,precip_nonzero_pct,first_precip_entry
+Piratininga,2009-01-01 00:00:00,2023-12-31 23:30:00,71.70,4.26,2009-01-16 00:00:00
+Cascata,2009-01-01 00:00:00,2023-12-31 23:30:00,54.58,2.31,2012-12-06 00:00:00

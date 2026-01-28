@@ -6,6 +6,56 @@ from typing import Dict, Any, List, Tuple, Optional
 
 EPSILON = 1e-6
 
+def _normalize_list(value: Optional[List[str]]) -> Optional[List[str]]:
+    if value is None:
+        return None
+    return list(value)
+
+
+def _matches_allowlist(col: str, allow_prefixes: List[str], allow_exact: List[str]) -> bool:
+    if col in allow_exact:
+        return True
+    return any(col.startswith(prefix) for prefix in allow_prefixes)
+
+
+def resolve_decoder_exog_indices(
+        numeric_cols: List[str],
+        target_col: str,
+        num_stations: int,
+        decoder_exog_allowlist_prefixes: Optional[List[str]] = None,
+        decoder_exog_allowlist_exact: Optional[List[str]] = None,
+        decoder_exog_exclude_prefixes: Optional[List[str]] = None,
+) -> List[int]:
+    allow_prefixes = _normalize_list(decoder_exog_allowlist_prefixes)
+    allow_exact = _normalize_list(decoder_exog_allowlist_exact)
+    exclude_prefixes = _normalize_list(decoder_exog_exclude_prefixes) or []
+
+    use_allowlist = (allow_prefixes is not None) or (allow_exact is not None)
+    if allow_prefixes is None:
+        allow_prefixes = []
+    if allow_exact is None:
+        allow_exact = []
+
+    if target_col not in numeric_cols:
+        raise ValueError(f"Target column '{target_col}' not found in numeric_cols")
+    target_idx = numeric_cols.index(target_col)
+
+    exog_indices = []
+    for i, col in enumerate(numeric_cols):
+        if i == target_idx:
+            continue
+        if use_allowlist and not _matches_allowlist(col, allow_prefixes, allow_exact):
+            continue
+        if any(col.startswith(prefix) for prefix in exclude_prefixes):
+            continue
+        exog_indices.append(i)
+
+    station_start = len(numeric_cols)
+    station_end = station_start + num_stations
+    exog_indices.extend(range(station_start, station_end))
+    return exog_indices
+
+
 class FastTensorDataset(Dataset):
     """
     Dataset otimizado que mantém todos os dados em memória (GPU).
@@ -23,7 +73,14 @@ class FastTensorDataset(Dataset):
             model_type: str = "lstm",
             device: str = "auto",
             fast_indexing: bool = False,
-            return_station: bool = True
+            return_station: bool = True,
+            decoder_exog_exclude_prefixes: Optional[List[str]] = None,
+            decoder_exog_allowlist_prefixes: Optional[List[str]] = None,
+            decoder_exog_allowlist_exact: Optional[List[str]] = None,
+            include_station_features: bool = True,
+            return_full_target: bool = False,
+            full_target_indices: Optional[List[int]] = None,
+            return_time_features: bool = False,
     ):
         super().__init__()
         device = str(device).lower()
@@ -40,6 +97,9 @@ class FastTensorDataset(Dataset):
         self.return_station = bool(return_station)
         self.model_type = model_type
         self.device = device
+        self.include_station_features = bool(include_station_features)
+        self.return_full_target = bool(return_full_target)
+        self.return_time_features = bool(return_time_features)
         self.total_window = in_seq_len + out_seq_len
         self.fast_indexing = bool(fast_indexing)
         
@@ -61,12 +121,14 @@ class FastTensorDataset(Dataset):
             c for c in df.columns
             if c not in ["Data e Hora", "Estacao"] and pd.api.types.is_numeric_dtype(df[c])
         ])
+        self.numeric_cols = numeric_cols
         
         if target_col not in numeric_cols:
              raise ValueError(f"Target column '{target_col}' not found")
              
         self.target_idx = numeric_cols.index(target_col)
         self.feature_dim = None
+        self.num_numeric = len(numeric_cols)
         
         # 2. Pré-processamento TOTAL em Tensors
         self.data_blocks = []
@@ -88,6 +150,8 @@ class FastTensorDataset(Dataset):
         block_offset = 0
         mean_targets = []
         std_targets = []
+        mean_features = []
+        std_features = []
         
         for estacao, group in df.groupby("Estacao"):
             group = group.sort_values("Data e Hora")
@@ -101,22 +165,45 @@ class FastTensorDataset(Dataset):
 
             mean_t, std_t = stats_tensor[estacao]
             
-            station_id = self.station2idx[estacao]
-            station_vec = np.zeros((len(norm_data), self.num_stations), dtype=np.float32)
-            station_vec[:, station_id] = 1.0
-            
-            full_block = np.concatenate([norm_data, station_vec], axis=1)
+            if self.include_station_features:
+                station_id = self.station2idx[estacao]
+                station_vec = np.zeros((len(norm_data), self.num_stations), dtype=np.float32)
+                station_vec[:, station_id] = 1.0
+                full_block = np.concatenate([norm_data, station_vec], axis=1)
+            else:
+                full_block = norm_data
             if self.feature_dim is None:
                 self.feature_dim = full_block.shape[1]
             
-            self.data_blocks.append({
+            block_data = {
                 "data": torch.from_numpy(full_block).to(self.device),
                 "dates": group_dates,
                 "station_name": estacao
-            })
+            }
+            
+            if self.return_time_features:
+                dt_series = group["Data e Hora"].dt
+                # Order: Month, Day, Weekday, Hour, Minute
+                # Month: 1-12
+                # Day: 1-31
+                # Weekday: 0-6
+                # Hour: 0-23
+                # Minute: 0-59 (usually 0 for hourly)
+                time_feats = np.column_stack([
+                    dt_series.month.values,
+                    dt_series.day.values,
+                    dt_series.weekday.values,
+                    dt_series.hour.values,
+                    dt_series.minute.values
+                ]).astype(np.int64)
+                block_data["time_features"] = torch.from_numpy(time_feats).to(self.device)
+
+            self.data_blocks.append(block_data)
             self.station_names.append(estacao)
             mean_targets.append(mean_t[self.target_idx])
             std_targets.append(std_t[self.target_idx])
+            mean_features.append(mean_t)
+            std_features.append(std_t)
             
             n_samples = len(group)
             if n_samples < self.total_window:
@@ -142,21 +229,30 @@ class FastTensorDataset(Dataset):
         self.indices = torch.tensor(np.concatenate(self.indices), dtype=torch.long) if self.indices else torch.empty((0, 2), dtype=torch.long)
         self.mean_targets = torch.stack(mean_targets).to(self.device) if mean_targets else torch.empty((0,), dtype=torch.float32, device=self.device)
         self.std_targets = torch.stack(std_targets).to(self.device) if std_targets else torch.empty((0,), dtype=torch.float32, device=self.device)
+        self.mean_features = torch.stack(mean_features).to(self.device) if mean_features else torch.empty((0, self.num_numeric), dtype=torch.float32, device=self.device)
+        self.std_features = torch.stack(std_features).to(self.device) if std_features else torch.empty((0, self.num_numeric), dtype=torch.float32, device=self.device)
         if self.feature_dim is None:
             self.feature_dim = self.num_stations
 
         self._window_offsets = torch.arange(self.total_window, device=self.device)
-        if self.feature_dim > 1:
-            exog_indices = [i for i in range(self.feature_dim) if i != self.target_idx]
-        else:
-            exog_indices = []
+        exog_indices = resolve_decoder_exog_indices(
+            self.numeric_cols,
+            target_col,
+            self.num_stations,
+            decoder_exog_allowlist_prefixes=decoder_exog_allowlist_prefixes,
+            decoder_exog_allowlist_exact=decoder_exog_allowlist_exact,
+            decoder_exog_exclude_prefixes=decoder_exog_exclude_prefixes,
+        )
         self._exog_indices = torch.tensor(exog_indices, dtype=torch.long, device=self.device)
+        if full_target_indices is None:
+            full_target_indices = list(range(self.num_numeric))
+        self._full_target_indices = torch.tensor(full_target_indices, dtype=torch.long, device=self.device)
 
     def __len__(self) -> int:
         return self.indices.shape[0]
 
-    def _gather_windows(self, block_id: int, start_positions: torch.Tensor) -> torch.Tensor:
-        data = self.data_blocks[block_id]["data"]
+    def _gather_windows(self, block_id: int, start_positions: torch.Tensor, key: str = "data") -> torch.Tensor:
+        data = self.data_blocks[block_id][key]
         if start_positions.device != data.device:
             start_positions = start_positions.to(data.device, non_blocking=True)
         idx = start_positions[:, None] + self._window_offsets
@@ -181,9 +277,25 @@ class FastTensorDataset(Dataset):
         dtype = self.data_blocks[0]["data"].dtype if self.data_blocks else torch.float32
         encoder_input = torch.empty((batch_size, self.in_seq_len, self.feature_dim), device=device, dtype=dtype)
         target = torch.empty((batch_size, self.out_seq_len), device=device, dtype=dtype)
+        
+        time_features_enc = None
+        time_features_tar = None
+        if self.return_time_features:
+            # 5 features: Month, Day, Weekday, Hour, Minute
+            time_features_enc = torch.empty((batch_size, self.in_seq_len, 5), device=device, dtype=torch.long)
+            time_features_tar = torch.empty((batch_size, self.out_seq_len, 5), device=device, dtype=torch.long)
+
         decoder_input = None
+        full_target = None
         if self.model_type == "seq2seq":
-            decoder_input = torch.empty((batch_size, self.out_seq_len, self.feature_dim), device=device, dtype=dtype)
+            decoder_input_dim = 1 + int(self._exog_indices.numel())
+            decoder_input = torch.empty((batch_size, self.out_seq_len, decoder_input_dim), device=device, dtype=dtype)
+        if self.return_full_target:
+            full_target = torch.empty(
+                (batch_size, self.out_seq_len, int(self._full_target_indices.numel())),
+                device=device,
+                dtype=dtype,
+            )
 
         unique_blocks = torch.unique(block_ids)
         unique_blocks_list = unique_blocks.tolist()
@@ -191,12 +303,18 @@ class FastTensorDataset(Dataset):
             block_mask = block_ids == block_id
             batch_positions = torch.nonzero(block_mask, as_tuple=False).squeeze(1)
             block_starts = start_positions[block_mask]
-            windows = self._gather_windows(block_id, block_starts)
+            
+            windows = self._gather_windows(block_id, block_starts, key="data")
 
             enc = windows[:, :self.in_seq_len, :]
             tar = windows[:, self.in_seq_len:self.in_seq_len + self.out_seq_len, self.target_idx]
             encoder_input[batch_positions] = enc
             target[batch_positions] = tar
+            
+            if self.return_time_features:
+                windows_time = self._gather_windows(block_id, block_starts, key="time_features")
+                time_features_enc[batch_positions] = windows_time[:, :self.in_seq_len, :]
+                time_features_tar[batch_positions] = windows_time[:, self.in_seq_len:self.in_seq_len + self.out_seq_len, :]
 
             if self.model_type == "seq2seq":
                 future_block = windows[:, self.in_seq_len:self.in_seq_len + self.out_seq_len, :]
@@ -211,12 +329,26 @@ class FastTensorDataset(Dataset):
                     shifted = last_val_enc.unsqueeze(1)
                 decoder_input[batch_positions] = torch.cat([shifted.unsqueeze(2), exog], dim=2)
 
+            if self.return_full_target:
+                future_block = windows[:, self.in_seq_len:self.in_seq_len + self.out_seq_len, :]
+                full_target_block = future_block.index_select(2, self._full_target_indices)
+                full_target[batch_positions] = full_target_block
+
         block_ids_device = block_ids.to(device, non_blocking=True)
         res = {
             "target_normalized": target,
             "mean_target": self.mean_targets.index_select(0, block_ids_device),
             "std_target": self.std_targets.index_select(0, block_ids_device)
         }
+        
+        if self.return_time_features:
+            res["time_features_enc"] = time_features_enc
+            res["time_features_tar"] = time_features_tar
+            
+        if self.return_full_target:
+            res["target_full"] = full_target
+            res["mean_features"] = self.mean_features.index_select(0, block_ids_device)
+            res["std_features"] = self.std_features.index_select(0, block_ids_device)
         
         if self.model_type == "lstm":
             res["input"] = encoder_input

@@ -137,6 +137,7 @@ class EvaluationArtifactGenerator:
         attention_weights: Optional[np.ndarray] = None,
         y_pred_std: Optional[np.ndarray] = None,
         stations: Optional[np.ndarray] = None,
+        sample_stations: Optional[np.ndarray] = None,
         station_metrics: Optional[Dict[str, Dict[str, float]]] = None,
         datetimes: Optional[np.ndarray] = None,
     ) -> None:
@@ -152,118 +153,260 @@ class EvaluationArtifactGenerator:
             y_pred_flat: Array 1D de previsões (agregados)
             attention_weights: Opcional, pesos de atenção (samples, out_seq, in_seq)
             y_pred_std: Opcional, desvio padrão das previsões para intervalo de confiança
-            stations: Opcional, array de nomes das estações por amostra
+            stations: Opcional, array de nomes das estações por linha agregada
+            sample_stations: Opcional, array de nomes das estações por amostra (2D)
             station_metrics: Opcional, métricas pré-calculadas por estação
             datetimes: Opcional, array de datetimes para análise temporal
         """
-        # =====================================================================
-        # GRÁFICOS ESSENCIAIS (sempre gerados)
-        # =====================================================================
+        station_list = self._resolve_station_list(stations, sample_stations)
+        has_multiple_stations = len(station_list) > 1
 
-        # 1. Degradação por horizonte
-        horizon_metrics = None
-        try:
-            horizon_metrics = HorizonMetrics.from_predictions(y_true, y_pred)
-        except Exception as exc:
-            self._record_generation_error("horizon_metrics", exc)
-
-        if horizon_metrics is not None:
-            self._safe_call(
-                "horizon_degradation_plot",
-                self._save_horizon_degradation_plot,
-                horizon_metrics,
-            )
-            self._safe_call(
-                "horizon_metrics_csv",
-                self._save_horizon_metrics_csv,
-                horizon_metrics,
-            )
-
-        # 2. Boxplot de erros por horizonte (distribuição, não só média)
-        self._safe_call("horizon_error_boxplot", self._save_horizon_boxplot, y_true, y_pred)
-
-        # 3. Previsão vs Real - série temporal
-        self._safe_call(
-            "prediction_comparison_plot",
-            self._save_prediction_comparison_plot,
-            y_true_flat,
-            y_pred_flat,
-            y_pred_std=y_pred_std.flatten() if y_pred_std is not None else None,
-        )
-
-        # 4. Scatter Real vs Previsto
-        self._safe_call("scatter_plot", self._save_scatter_plot, y_true_flat, y_pred_flat)
-
-        # 5. Análise de resíduos (histograma + Q-Q)
-        self._safe_call(
-            "residual_analysis_plot",
-            self._save_residual_analysis_plot,
-            y_true_flat,
-            y_pred_flat,
-        )
-
-        # 6. Erro por nível de PM2.5 (baixo/médio/alto)
-        self._safe_call(
-            "error_by_pollution_level",
-            self._save_error_by_pollution_level,
-            y_true_flat,
-            y_pred_flat,
-        )
+        y_pred_std_flat = None
+        if y_pred_std is not None:
+            flat = y_pred_std.flatten()
+            if len(flat) == len(y_true_flat):
+                y_pred_std_flat = flat
 
         # =====================================================================
-        # GRÁFICOS CONDICIONAIS (se dados disponíveis)
+        # GRÁFICOS ESSENCIAIS (separados por estação quando aplicável)
         # =====================================================================
+        if has_multiple_stations:
+            sample_stations_ok = sample_stations is not None and len(sample_stations) == len(y_true)
+            stations_ok = stations is not None and len(stations) == len(y_true_flat)
 
-        # 7. Comparação por estação
-        if station_metrics and len(station_metrics) > 1:
-            self._safe_call(
-                "station_comparison_plot",
-                self._save_station_comparison_plot,
-                station_metrics,
-            )
+            for station in station_list:
+                tag = self._sanitize_station_name(station)
+                title_suffix = f" - {station}"
 
-        # 8. Análise temporal (se datetimes disponíveis)
-        if datetimes is not None and len(datetimes) > 0:
+                # 1. Degradação por horizonte + métricas por horizonte (por estação)
+                if sample_stations_ok:
+                    mask_samples = sample_stations == station
+                    y_true_st = y_true[mask_samples]
+                    y_pred_st = y_pred[mask_samples]
+                    if y_true_st.size > 0:
+                        try:
+                            horizon_metrics = HorizonMetrics.from_predictions(y_true_st, y_pred_st)
+                            self._safe_call(
+                                f"horizon_degradation_plot_{station}",
+                                self._save_horizon_degradation_plot,
+                                horizon_metrics,
+                                filename=f"plots/horizon_degradation_{tag}.html",
+                                title_suffix=title_suffix,
+                            )
+                            self._safe_call(
+                                f"horizon_metrics_csv_{station}",
+                                self._save_horizon_metrics_csv,
+                                horizon_metrics,
+                                filename=f"test_outputs/per_horizon_metrics_{tag}.csv",
+                            )
+                        except Exception as exc:
+                            self._record_generation_error(f"horizon_metrics_{station}", exc)
+
+                        self._safe_call(
+                            f"horizon_error_boxplot_{station}",
+                            self._save_horizon_boxplot,
+                            y_true_st,
+                            y_pred_st,
+                            filename=f"plots/horizon_error_boxplot_{tag}.html",
+                            title_suffix=title_suffix,
+                        )
+
+                # 2. Previsão vs Real - série temporal (por estação)
+                if stations_ok:
+                    mask_flat = stations == station
+                    y_true_flat_st = y_true_flat[mask_flat]
+                    y_pred_flat_st = y_pred_flat[mask_flat]
+                    if y_true_flat_st.size > 0:
+                        self._safe_call(
+                            f"prediction_comparison_plot_{station}",
+                            self._save_prediction_comparison_plot,
+                            y_true_flat_st,
+                            y_pred_flat_st,
+                            y_pred_std=y_pred_std_flat[mask_flat] if y_pred_std_flat is not None else None,
+                            datetimes=datetimes[mask_flat] if datetimes is not None else None,
+                            filename=f"plots/prediction_vs_actual_{tag}.html",
+                            title_suffix=title_suffix,
+                        )
+
+                        # 3. Scatter Real vs Previsto
+                        self._safe_call(
+                            f"scatter_plot_{station}",
+                            self._save_scatter_plot,
+                            y_true_flat_st,
+                            y_pred_flat_st,
+                            filename=f"plots/scatter_real_vs_pred_{tag}.html",
+                            title_suffix=title_suffix,
+                        )
+
+                        # 4. Análise de resíduos
+                        self._safe_call(
+                            f"residual_analysis_plot_{station}",
+                            self._save_residual_analysis_plot,
+                            y_true_flat_st,
+                            y_pred_flat_st,
+                            filename=f"plots/residual_analysis_{tag}.html",
+                            title_suffix=title_suffix,
+                        )
+
+                        # 5. Erro por nível de PM2.5
+                        self._safe_call(
+                            f"error_by_pollution_level_{station}",
+                            self._save_error_by_pollution_level,
+                            y_true_flat_st,
+                            y_pred_flat_st,
+                            filename=f"plots/error_by_pollution_level_{tag}.html",
+                            title_suffix=title_suffix,
+                        )
+
+                        # 6. Análise temporal
+                        if datetimes is not None and len(datetimes) == len(y_true_flat):
+                            dt_station = datetimes[mask_flat]
+                            self._safe_call(
+                                f"error_by_hour_{station}",
+                                self._save_error_by_hour,
+                                y_true_flat_st,
+                                y_pred_flat_st,
+                                dt_station,
+                                filename=f"plots/error_by_hour_{tag}.html",
+                                title_suffix=title_suffix,
+                            )
+                            self._safe_call(
+                                f"error_heatmap_hour_dayofweek_{station}",
+                                self._save_error_heatmap_hour_dayofweek,
+                                y_true_flat_st,
+                                y_pred_flat_st,
+                                dt_station,
+                                filename=f"plots/error_heatmap_hour_dayofweek_{tag}.html",
+                                title_suffix=title_suffix,
+                            )
+                            self._safe_call(
+                                f"error_by_month_{station}",
+                                self._save_error_by_month,
+                                y_true_flat_st,
+                                y_pred_flat_st,
+                                dt_station,
+                                filename=f"plots/error_by_month_{tag}.html",
+                                title_suffix=title_suffix,
+                            )
+
+                # 7. Heatmap de atenção (por estação, se disponível)
+                if attention_weights is not None and len(attention_weights) > 0 and sample_stations_ok:
+                    mask_samples = sample_stations == station
+                    if mask_samples.any():
+                        y_true_st = y_true[mask_samples]
+                        y_pred_st = y_pred[mask_samples]
+                        attn_st = attention_weights[mask_samples]
+                        errors = np.mean(np.abs(y_true_st - y_pred_st), axis=1)
+                        best_idx = int(np.argmin(errors))
+                        worst_idx = int(np.argmax(errors))
+                        self._safe_call(
+                            f"attention_heatmap_best_case_{station}",
+                            self._save_attention_heatmap,
+                            attn_st[best_idx],
+                            "best_case",
+                            filename=f"plots/attention_heatmap_best_case_{tag}.html",
+                            title_suffix=title_suffix,
+                        )
+                        self._safe_call(
+                            f"attention_heatmap_worst_case_{station}",
+                            self._save_attention_heatmap,
+                            attn_st[worst_idx],
+                            "worst_case",
+                            filename=f"plots/attention_heatmap_worst_case_{tag}.html",
+                            title_suffix=title_suffix,
+                        )
+
+        else:
+            # =====================================================================
+            # GRÁFICOS ESSENCIAIS (modo único / sem estação)
+            # =====================================================================
+            horizon_metrics = None
+            try:
+                horizon_metrics = HorizonMetrics.from_predictions(y_true, y_pred)
+            except Exception as exc:
+                self._record_generation_error("horizon_metrics", exc)
+
+            if horizon_metrics is not None:
+                self._safe_call(
+                    "horizon_degradation_plot",
+                    self._save_horizon_degradation_plot,
+                    horizon_metrics,
+                )
+                self._safe_call(
+                    "horizon_metrics_csv",
+                    self._save_horizon_metrics_csv,
+                    horizon_metrics,
+                )
+
+            self._safe_call("horizon_error_boxplot", self._save_horizon_boxplot, y_true, y_pred)
             self._safe_call(
-                "error_by_hour",
-                self._save_error_by_hour,
+                "prediction_comparison_plot",
+                self._save_prediction_comparison_plot,
                 y_true_flat,
                 y_pred_flat,
-                datetimes,
+                y_pred_std=y_pred_std_flat,
+                datetimes=datetimes,
             )
+            self._safe_call("scatter_plot", self._save_scatter_plot, y_true_flat, y_pred_flat)
             self._safe_call(
-                "error_heatmap_hour_dayofweek",
-                self._save_error_heatmap_hour_dayofweek,
+                "residual_analysis_plot",
+                self._save_residual_analysis_plot,
                 y_true_flat,
                 y_pred_flat,
-                datetimes,
             )
             self._safe_call(
-                "error_by_month",
-                self._save_error_by_month,
+                "error_by_pollution_level",
+                self._save_error_by_pollution_level,
                 y_true_flat,
                 y_pred_flat,
-                datetimes,
             )
 
-        # 9. Heatmap de atenção (seq2seq apenas)
-        if attention_weights is not None and len(attention_weights) > 0:
-            errors = np.mean(np.abs(y_true - y_pred), axis=1)
-            best_idx = int(np.argmin(errors))
-            worst_idx = int(np.argmax(errors))
+            if datetimes is not None and len(datetimes) > 0:
+                self._safe_call(
+                    "error_by_hour",
+                    self._save_error_by_hour,
+                    y_true_flat,
+                    y_pred_flat,
+                    datetimes,
+                )
+                self._safe_call(
+                    "error_heatmap_hour_dayofweek",
+                    self._save_error_heatmap_hour_dayofweek,
+                    y_true_flat,
+                    y_pred_flat,
+                    datetimes,
+                )
+                self._safe_call(
+                    "error_by_month",
+                    self._save_error_by_month,
+                    y_true_flat,
+                    y_pred_flat,
+                    datetimes,
+                )
 
-            self._safe_call(
-                "attention_heatmap_best_case",
-                self._save_attention_heatmap,
-                attention_weights[best_idx],
-                "best_case",
-            )
-            self._safe_call(
-                "attention_heatmap_worst_case",
-                self._save_attention_heatmap,
-                attention_weights[worst_idx],
-                "worst_case",
-            )
+            if attention_weights is not None and len(attention_weights) > 0:
+                errors = np.mean(np.abs(y_true - y_pred), axis=1)
+                best_idx = int(np.argmin(errors))
+                worst_idx = int(np.argmax(errors))
+                self._safe_call(
+                    "attention_heatmap_best_case",
+                    self._save_attention_heatmap,
+                    attention_weights[best_idx],
+                    "best_case",
+                )
+                self._safe_call(
+                    "attention_heatmap_worst_case",
+                    self._save_attention_heatmap,
+                    attention_weights[worst_idx],
+                    "worst_case",
+                )
+
+            if station_metrics and len(station_metrics) > 1:
+                self._safe_call(
+                    "station_comparison_plot",
+                    self._save_station_comparison_plot,
+                    station_metrics,
+                )
 
         self._log_generation_errors()
 
@@ -297,7 +440,12 @@ class EvaluationArtifactGenerator:
         self.experiment.log_artifact(self.run_id, path, "test_outputs")
         os.remove(path)
 
-    def _save_horizon_degradation_plot(self, metrics: HorizonMetrics) -> None:
+    def _save_horizon_degradation_plot(
+        self,
+        metrics: HorizonMetrics,
+        filename: str = "plots/horizon_degradation.html",
+        title_suffix: str = "",
+    ) -> None:
         """Gera gráfico de degradação do erro por horizonte."""
         fig = go.Figure()
 
@@ -321,23 +469,28 @@ class EvaluationArtifactGenerator:
 
         fig.update_layout(
             **self.LAYOUT_DEFAULTS,
-            title="Degradação do Erro por Horizonte de Previsão",
+            title=f"Degradação do Erro por Horizonte de Previsão{title_suffix}",
             xaxis_title="Horizonte de Previsão (horas)",
             yaxis_title="Erro (μg/m³)",
             legend={"yanchor": "top", "y": 0.99, "xanchor": "left", "x": 0.01},
             hovermode="x unified",
         )
 
-        self._log_figure(fig, "plots/horizon_degradation.html")
+        self._log_figure(fig, filename)
 
-    def _save_horizon_metrics_csv(self, metrics: HorizonMetrics) -> None:
+    def _save_horizon_metrics_csv(
+        self,
+        metrics: HorizonMetrics,
+        filename: str = "test_outputs/per_horizon_metrics.csv",
+    ) -> None:
         """Salva métricas por horizonte em CSV."""
         import pandas as pd
 
         df = pd.DataFrame(metrics.to_dict())
-        path = "per_horizon_metrics.csv"
+        path = os.path.basename(filename) or "per_horizon_metrics.csv"
         df.to_csv(path, index=False)
-        self.experiment.log_artifact(self.run_id, path, "test_outputs")
+        artifact_dir = os.path.dirname(filename) or "test_outputs"
+        self.experiment.log_artifact(self.run_id, path, artifact_dir)
         os.remove(path)
 
     def _save_prediction_comparison_plot(
@@ -346,6 +499,9 @@ class EvaluationArtifactGenerator:
         y_pred: np.ndarray,
         sample_size: int = 168,
         y_pred_std: Optional[np.ndarray] = None,
+        datetimes: Optional[np.ndarray] = None,
+        filename: str = "plots/prediction_vs_actual.html",
+        title_suffix: str = "",
     ) -> None:
         """Gera gráfico de previsão vs real com intervalo de confiança opcional."""
         # Amostra do meio do conjunto de teste
@@ -357,6 +513,13 @@ class EvaluationArtifactGenerator:
         time_axis = np.arange(sample_size)
         y_true_sample = y_true[start_idx:end_idx]
         y_pred_sample = y_pred[start_idx:end_idx]
+        xaxis_title = "Tempo (horas)"
+        xaxis_type = None
+
+        if datetimes is not None and len(datetimes) == len(y_true):
+            time_axis = datetimes[start_idx:end_idx]
+            xaxis_title = "Data"
+            xaxis_type = "date"
 
         fig = go.Figure()
 
@@ -394,16 +557,49 @@ class EvaluationArtifactGenerator:
 
         fig.update_layout(
             **self.LAYOUT_DEFAULTS,
-            title=f"Previsão vs Real (amostra de {sample_size}h)",
-            xaxis_title="Tempo (horas)",
+            title=f"Previsão vs Real (amostra de {sample_size}h){title_suffix}",
+            xaxis_title=xaxis_title,
+            xaxis_type=xaxis_type,
             yaxis_title="PM2.5 (μg/m³)",
             legend={"yanchor": "top", "y": 0.99, "xanchor": "right", "x": 0.99},
             hovermode="x unified",
         )
 
-        self._log_figure(fig, "plots/prediction_vs_actual.html")
+        self._log_figure(fig, filename)
 
-    def _save_scatter_plot(self, y_true: np.ndarray, y_pred: np.ndarray) -> None:
+    @staticmethod
+    def _sanitize_station_name(station: str) -> str:
+        safe = "".join(ch.lower() if ch.isalnum() else "_" for ch in str(station))
+        return "_".join(filter(None, safe.split("_")))
+
+    def _resolve_station_list(
+        self,
+        stations: Optional[np.ndarray],
+        sample_stations: Optional[np.ndarray],
+    ) -> list[str]:
+        station_list = []
+        if stations is not None:
+            station_list.extend([st for st in np.unique(stations) if st != "unknown"])
+        if sample_stations is not None:
+            station_list.extend([st for st in np.unique(sample_stations) if st != "unknown"])
+        if not station_list:
+            return []
+        seen = set()
+        ordered = []
+        for st in station_list:
+            if st in seen:
+                continue
+            ordered.append(st)
+            seen.add(st)
+        return ordered
+
+    def _save_scatter_plot(
+        self,
+        y_true: np.ndarray,
+        y_pred: np.ndarray,
+        filename: str = "plots/scatter_real_vs_pred.html",
+        title_suffix: str = "",
+    ) -> None:
         """Gera scatter plot Real vs Previsto com linha ideal e métricas."""
         # Calcular métricas para exibir no gráfico
         correlation = np.corrcoef(y_true, y_pred)[0, 1]
@@ -457,7 +653,7 @@ class EvaluationArtifactGenerator:
 
         fig.update_layout(
             **self.LAYOUT_DEFAULTS,
-            title=f"Scatter: Real vs Previsto (r={correlation:.3f})",
+            title=f"Scatter: Real vs Previsto (r={correlation:.3f}){title_suffix}",
             xaxis_title="PM2.5 Real (μg/m³)",
             yaxis_title="PM2.5 Previsto (μg/m³)",
             legend={"yanchor": "top", "y": 0.99, "xanchor": "left", "x": 0.01},
@@ -466,7 +662,7 @@ class EvaluationArtifactGenerator:
         # Manter aspecto quadrado
         fig.update_xaxes(scaleanchor="y", scaleratio=1)
 
-        self._log_figure(fig, "plots/scatter_real_vs_pred.html")
+        self._log_figure(fig, filename)
 
     def _save_station_comparison_plot(self, station_metrics: Dict[str, Dict[str, float]]) -> None:
         """Gera gráfico comparando métricas por estação."""
@@ -512,6 +708,8 @@ class EvaluationArtifactGenerator:
         self,
         y_true: np.ndarray,
         y_pred: np.ndarray,
+        filename: str = "plots/residual_analysis.html",
+        title_suffix: str = "",
     ) -> None:
         """Gera gráfico de análise de resíduos (histograma + Q-Q plot)."""
         residuals = y_pred - y_true
@@ -581,7 +779,7 @@ class EvaluationArtifactGenerator:
 
         fig.update_layout(
             **self.LAYOUT_DEFAULTS,
-            title="Análise de Resíduos",
+            title=f"Análise de Resíduos{title_suffix}",
             showlegend=False,
         )
 
@@ -590,9 +788,15 @@ class EvaluationArtifactGenerator:
         fig.update_xaxes(title_text="Quantis Teóricos (Normal)", row=1, col=2)
         fig.update_yaxes(title_text="Quantis Observados", row=1, col=2)
 
-        self._log_figure(fig, "plots/residual_analysis.html")
+        self._log_figure(fig, filename)
 
-    def _save_horizon_boxplot(self, y_true: np.ndarray, y_pred: np.ndarray) -> None:
+    def _save_horizon_boxplot(
+        self,
+        y_true: np.ndarray,
+        y_pred: np.ndarray,
+        filename: str = "plots/horizon_error_boxplot.html",
+        title_suffix: str = "",
+    ) -> None:
         """Gera boxplot de erros absolutos por horizonte (mostra distribuição, não só média)."""
         horizon = y_true.shape[1]
         abs_errors = np.abs(y_true - y_pred)
@@ -618,18 +822,20 @@ class EvaluationArtifactGenerator:
 
         fig.update_layout(
             **self.LAYOUT_DEFAULTS,
-            title="Distribuição do Erro Absoluto por Horizonte",
+            title=f"Distribuição do Erro Absoluto por Horizonte{title_suffix}",
             xaxis_title="Horizonte de Previsão",
             yaxis_title="Erro Absoluto (μg/m³)",
             showlegend=False,
         )
 
-        self._log_figure(fig, "plots/horizon_error_boxplot.html")
+        self._log_figure(fig, filename)
 
     def _save_error_by_pollution_level(
         self,
         y_true: np.ndarray,
         y_pred: np.ndarray,
+        filename: str = "plots/error_by_pollution_level.html",
+        title_suffix: str = "",
     ) -> None:
         """Gera análise de erro por nível de poluição (baixo/médio/alto)."""
         # Definir thresholds baseados em padrões de qualidade do ar
@@ -692,19 +898,21 @@ class EvaluationArtifactGenerator:
 
         fig.update_layout(
             **self.LAYOUT_DEFAULTS,
-            title="Análise de Erro por Nível de Poluição PM2.5",
+            title=f"Análise de Erro por Nível de Poluição PM2.5{title_suffix}",
             height=400,
         )
 
         fig.update_yaxes(title_text="MAE (μg/m³)", row=1, col=1)
 
-        self._log_figure(fig, "plots/error_by_pollution_level.html")
+        self._log_figure(fig, filename)
 
     def _save_error_by_hour(
         self,
         y_true: np.ndarray,
         y_pred: np.ndarray,
         datetimes: np.ndarray,
+        filename: str = "plots/error_by_hour.html",
+        title_suffix: str = "",
     ) -> None:
         """Gera análise de erro por hora do dia (sazonalidade diária)."""
         import pandas as pd
@@ -749,13 +957,13 @@ class EvaluationArtifactGenerator:
 
             fig.update_layout(
                 **self.LAYOUT_DEFAULTS,
-                title="Erro por Hora do Dia (Sazonalidade Diária)",
+                title=f"Erro por Hora do Dia (Sazonalidade Diária){title_suffix}",
                 xaxis_title="Hora do Dia",
                 yaxis_title="MAE (μg/m³)",
                 xaxis={"tickmode": "linear", "tick0": 0, "dtick": 2},
             )
 
-            self._log_figure(fig, "plots/error_by_hour.html")
+            self._log_figure(fig, filename)
 
         except Exception as e:
             print(f"AVISO: Falha ao gerar gráfico de erro por hora: {e}")
@@ -765,6 +973,8 @@ class EvaluationArtifactGenerator:
         y_true: np.ndarray,
         y_pred: np.ndarray,
         datetimes: np.ndarray,
+        filename: str = "plots/error_heatmap_hour_dayofweek.html",
+        title_suffix: str = "",
     ) -> None:
         """Gera heatmap de erro: hora do dia x dia da semana."""
         import pandas as pd
@@ -801,13 +1011,13 @@ class EvaluationArtifactGenerator:
 
             fig.update_layout(
                 **self.LAYOUT_DEFAULTS,
-                title="Padrão de Erro: Hora x Dia da Semana",
+                title=f"Padrão de Erro: Hora x Dia da Semana{title_suffix}",
                 xaxis_title="Hora do Dia",
                 yaxis_title="Dia da Semana",
                 xaxis={"tickmode": "linear", "tick0": 0, "dtick": 2},
             )
 
-            self._log_figure(fig, "plots/error_heatmap_hour_dayofweek.html")
+            self._log_figure(fig, filename)
 
         except Exception as e:
             print(f"AVISO: Falha ao gerar heatmap hora x dia: {e}")
@@ -817,6 +1027,8 @@ class EvaluationArtifactGenerator:
         y_true: np.ndarray,
         y_pred: np.ndarray,
         datetimes: np.ndarray,
+        filename: str = "plots/error_by_month.html",
+        title_suffix: str = "",
     ) -> None:
         """Gera análise de erro por mês (sazonalidade anual)."""
         import pandas as pd
@@ -873,7 +1085,7 @@ class EvaluationArtifactGenerator:
 
             fig.update_layout(
                 **self.LAYOUT_DEFAULTS,
-                title="Erro por Mês (Sazonalidade Anual)",
+                title=f"Erro por Mês (Sazonalidade Anual){title_suffix}",
                 xaxis_title="Mês",
                 yaxis_title="MAE (μg/m³)",
                 showlegend=False,
@@ -888,7 +1100,7 @@ class EvaluationArtifactGenerator:
                 font={"size": 10},
             )
 
-            self._log_figure(fig, "plots/error_by_month.html")
+            self._log_figure(fig, filename)
 
         except Exception as e:
             print(f"AVISO: Falha ao gerar gráfico de erro por mês: {e}")
@@ -897,6 +1109,8 @@ class EvaluationArtifactGenerator:
         self,
         attention_matrix: np.ndarray,
         case_name: str,
+        filename: Optional[str] = None,
+        title_suffix: str = "",
     ) -> None:
         """Gera heatmap de pesos de atenção."""
         fig = go.Figure(data=go.Heatmap(
@@ -909,12 +1123,13 @@ class EvaluationArtifactGenerator:
 
         fig.update_layout(
             **self.LAYOUT_DEFAULTS,
-            title=f"Pesos de Atenção - {case_label}",
+            title=f"Pesos de Atenção - {case_label}{title_suffix}",
             xaxis_title="Passos de Entrada (Encoder)",
             yaxis_title="Passos de Saída (Decoder)",
         )
 
-        self._log_figure(fig, f"plots/attention_heatmap_{case_name}.html")
+        artifact = filename or f"plots/attention_heatmap_{case_name}.html"
+        self._log_figure(fig, artifact)
 
     def _log_figure(self, fig: go.Figure, artifact_path: str) -> None:
         """Salva figura no MLflow."""

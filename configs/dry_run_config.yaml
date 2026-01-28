@@ -23,17 +23,18 @@ defaults:
 # Isso executa apenas 1 modelo definido acima
 
 data_source:
-  data_root: "data/"
+  data_root: "data/new_data"
   raw_files:
-    Cascata: "Cascata_tratado_combinado.csv"
-    Piratininga: "Piratininga_tratado_combinado.csv"
+    Cascata: "organized/Ibirité_Cascata/Ibirité_Cascata_consolidated.csv"
+    Piratininga: "organized/Ibirité_Piratininga/Ibirité_Piratininga_consolidated.csv"
   consolidated_raw_name: "dados_brutos_consolidados.csv"
   imputed_csv_name: "dataset_imputado_final_desde_2016.csv"
-  estacoes: ['Cascata']  # Apenas 1 estação para acelerar
+  estacoes: ['Piratininga', 'Cascata']  # Duas estações (comparação completa)
   use_cols:
     - 'Data e Hora'
     - 'PM2.5'
     - 'Temperatura'
+    - 'Precipitação'
   target_col: "PM2.5"
   # Dataset reduzido: 4 meses (inverno)
   start_date: "2015-11-10 09:00:00"

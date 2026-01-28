@@ -16,6 +16,7 @@ feature_set:
   use_time_features: true
   fourier_order: 2
   use_lag_24: true
+  use_missingness_features: true
 
 model:
   name: "seq2seq_attention_residual"
@@ -52,13 +53,13 @@ pipeline: null
 
 data_source:
   name: "default_source"
-  data_root: "data/"
+  data_root: "data/new_data"
   raw_files:
-    Cascata: "Cascata_tratado_combinado.csv"
-    Piratininga: "Piratininga_tratado_combinado.csv"
+    Cascata: "organized/Ibirité_Cascata/Ibirité_Cascata_consolidated.csv"
+    Piratininga: "organized/Ibirité_Piratininga/Ibirité_Piratininga_consolidated.csv"
   consolidated_raw_name: "dados_brutos_consolidados.csv"
   imputed_csv_name: "dataset_imputado_final_desde_2016.csv"
-  estacoes: ['Cascata']
+  estacoes: ['Piratininga', 'Cascata']
   start_date: "2015-11-10 09:00:00"
   end_date: "2020-12-31 23:00:00"
   exclude_covid_period: False
@@ -66,6 +67,7 @@ data_source:
     - 'Data e Hora'
     - 'PM2.5'
     - 'Temperatura'
+    - 'Precipitação'
   target_col: "PM2.5"
 
 training:

@@ -1,10 +1,10 @@
 name: "default_source"
-data_root: "data/"
+data_root: "data/new_data"
 raw_files:
-  Cascata: "Cascata_tratado_combinado.csv"
-  Piratininga: "Piratininga_tratado_combinado.csv"
-consolidated_raw_name: "dados_brutos_consolidados.csv"
-imputed_csv_name: "dataset_imputado_final.csv"
+  Cascata: "organized/Ibirité_Cascata/Ibirité_Cascata_consolidated.csv"
+  Piratininga: "organized/Ibirité_Piratininga/Ibirité_Piratininga_consolidated.csv"
+consolidated_raw_name: "dados_brutos_consolidados_ibirite.csv"
+imputed_csv_name: "dataset_imputado_ibirite.csv"
 use_cols:
   - 'Data e Hora'
   - 'PM2.5'
@@ -14,6 +14,7 @@ use_cols:
   - 'Umidade Relativa'
   - 'Velocidade do Vento'
   - 'Direção do Vento'
+  - 'Precipitação'
   - 'Pressão Atmosférica'
   - 'Radiação Solar'
   - 'Ozônio'

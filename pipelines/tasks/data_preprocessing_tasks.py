@@ -3,7 +3,51 @@ import hashlib
 import json
 import pandas as pd
 from prefect import task, get_run_logger
-from typing import List, Dict, Any
+from typing import List, Dict, Any, Optional
+
+
+def _resolve_raw_file_path(data_root: str, filename: str) -> str:
+    """
+    Resolve raw file path allowing either:
+    - data_root/raw/filename (legacy)
+    - data_root/filename (when raw_files already include subpaths like organized/...)
+    - absolute path (filename is absolute)
+    """
+    if os.path.isabs(filename) and os.path.exists(filename):
+        return filename
+
+    candidates = [
+        os.path.join(data_root, "raw", filename),
+        os.path.join(data_root, filename),
+    ]
+
+    for path in candidates:
+        if os.path.exists(path):
+            return path
+
+    # Fallback for error reporting
+    return candidates[0]
+
+
+def _normalize_columns(df: pd.DataFrame) -> pd.DataFrame:
+    """
+    Normalize column names to the canonical accented form expected by feature engineering.
+    This keeps backward compatibility while allowing newer datasets with unaccented headers.
+    """
+    rename_map = {
+        "Direcao do Vento": "Direção do Vento",
+        "Precipitacao": "Precipitação",
+        "Radiacao Solar": "Radiação Solar",
+        "Pressao Atmosferica": "Pressão Atmosférica",
+    }
+
+    for src, dst in rename_map.items():
+        if src in df.columns and dst not in df.columns:
+            df = df.rename(columns={src: dst})
+        elif src in df.columns and dst in df.columns:
+            df = df.drop(columns=[src])
+
+    return df
 
 
 def _consolidation_cache_key_fn(context, params: Dict[str, Any]) -> str:
@@ -23,7 +67,7 @@ def _consolidation_cache_key_fn(context, params: Dict[str, Any]) -> str:
     # Hash dos arquivos de entrada
     file_hashes = []
     for estacao, filename in sorted(raw_files.items()):
-        path = f"{data_root}/raw/{filename}"
+        path = _resolve_raw_file_path(data_root, filename)
         if os.path.exists(path):
             sha256 = hashlib.sha256()
             with open(path, "rb") as f:
@@ -86,9 +130,11 @@ def consolidate_and_clean_data_task(
 
     for estacao, filename in raw_files.items():
         try:
-            path = f"{data_root}/raw/{filename}"
+            path = _resolve_raw_file_path(data_root, filename)
             df = pd.read_csv(path, low_memory=False)
             logger.info(f"Lido arquivo '{filename}' para a estação '{estacao}'.")
+
+            df = _normalize_columns(df)
 
             # Seleciona apenas as colunas de interesse
             available_cols = [col for col in use_cols if col in df.columns]

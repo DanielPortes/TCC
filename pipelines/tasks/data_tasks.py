@@ -115,21 +115,39 @@ def _resolve_dataset_format(storage_cfg: Dict[str, Any]) -> str:
     return "csv"
 
 
-def _parse_wide_columns(columns: List[str]) -> Tuple[List[str], List[Tuple[str, str]]]:
+def _parse_wide_columns(columns: List[str], stations: List[str] | None = None) -> Tuple[List[str], List[Tuple[str, str]]]:
     parsed = []
     usable_cols = []
+    stations_sorted = sorted(stations or [], key=len, reverse=True)
     for col in columns:
         if "_" not in col:
             continue
-        variable, station = col.rsplit("_", 1)
+        variable = None
+        station = None
+        is_miss = False
+        base_col = col
+        if col.endswith("__miss"):
+            base_col = col[:-6]
+            is_miss = True
+        if stations_sorted:
+            for st in stations_sorted:
+                suffix = f"_{st}"
+                if base_col.endswith(suffix):
+                    variable = base_col[: -len(suffix)]
+                    station = st
+                    break
+        if variable is None or station is None:
+            variable, station = base_col.rsplit("_", 1)
         if not variable:
             continue
+        if is_miss:
+            variable = f"{variable}__miss"
         usable_cols.append(col)
         parsed.append((variable, station))
     return usable_cols, parsed
 
 
-def _wide_to_station_long(df_wide: pd.DataFrame, logger) -> pd.DataFrame:
+def _wide_to_station_long(df_wide: pd.DataFrame, logger, stations: List[str] | None = None) -> pd.DataFrame:
     df_reset = df_wide.reset_index()
     if "Data e Hora" not in df_reset.columns:
         df_reset = df_reset.rename(columns={'index': 'Data e Hora'})
@@ -137,7 +155,7 @@ def _wide_to_station_long(df_wide: pd.DataFrame, logger) -> pd.DataFrame:
     df_reset["Data e Hora"] = pd.to_datetime(df_reset["Data e Hora"])
     value_cols = [col for col in df_reset.columns if col != "Data e Hora"]
 
-    usable_cols, parsed = _parse_wide_columns(value_cols)
+    usable_cols, parsed = _parse_wide_columns(value_cols, stations=stations)
     if not parsed:
         raise ValueError("Nenhuma coluna no formato '<variavel>_<estacao>' foi encontrada.")
 
@@ -289,7 +307,7 @@ def impute_data_task(
     logger.info(f"Imputação aplicada com split interno (train_end={result.train_end.date()}).")
 
     # Converter para formato Long
-    df_long = _wide_to_station_long(df_wide, logger)
+    df_long = _wide_to_station_long(df_wide, logger, stations=cfg_data_source.get("estacoes"))
 
     # Filtrar período
     df_filtered = filter_dataframe_by_period(
@@ -370,11 +388,18 @@ def create_features_task(df: pd.DataFrame, cfg_features: DictConfig, cfg_data_so
     # Vamos extrair de cfg_features se existir, senão default False.
     log_target = cfg_features.get("log_target", False)
     use_physics = cfg_features.get("use_physics_features", False)
+    use_multistation = cfg_features.get("use_multistation_context", False)
     use_traffic = cfg_features.get("use_traffic_features", False)
     use_long_lags = cfg_features.get("use_long_lags", False)
     use_chemical = cfg_features.get("use_chemical_features", False)
     use_rolling = cfg_features.get("use_rolling_stats", False)
+    rolling_windows = cfg_features.get("rolling_windows", None)
+    use_missing = cfg_features.get("use_missingness_features", False)
     use_norm = cfg_features.get("use_normalization_features", False)
+    use_hist_compact = cfg_features.get("use_history_compaction", False)
+    hist_window = cfg_features.get("history_compaction_window", 168)
+    hist_block = cfg_features.get("history_compaction_block", 6)
+    hist_cols = cfg_features.get("history_compaction_columns", None)
 
     df_final = prepare_features(
         df=df,
@@ -385,11 +410,18 @@ def create_features_task(df: pd.DataFrame, cfg_features: DictConfig, cfg_data_so
         use_lag_24=cfg_features.get('use_lag_24', False),
         log_target=log_target,
         use_physics_features=use_physics,
+        use_multistation_context=use_multistation,
         use_traffic_features=use_traffic,
         use_long_lags=use_long_lags,
         use_chemical_features=use_chemical,
         use_rolling_stats=use_rolling,
-        use_normalization_features=use_norm
+        rolling_windows=rolling_windows,
+        use_missingness_features=use_missing,
+        use_normalization_features=use_norm,
+        use_history_compaction=use_hist_compact,
+        history_compaction_window=hist_window,
+        history_compaction_block=hist_block,
+        history_compaction_columns=hist_cols
     )
 
     logger.info(f"✓ Features criadas. Shape final: {df_final.shape}")

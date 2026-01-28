@@ -13,10 +13,10 @@ log_target: true
 # --- DATA SOURCE (NEW) ---
 data_source:
   name: "new_data_source"
-  data_root: "data/raw/"
+  data_root: "data/new_data"
   raw_files:
-    Cascata: "Cascata_2009_2023.csv"
-    Piratininga: "Piratininga_2009_2023.csv"
+    Cascata: "organized/Ibirité_Cascata/Ibirité_Cascata_consolidated.csv"
+    Piratininga: "organized/Ibirité_Piratininga/Ibirité_Piratininga_consolidated.csv"
   consolidated_raw_name: "novos_dados_consolidados_final.csv"
   imputed_csv_name: "dataset_imputado_new_data.csv"
   estacoes: ['Cascata', 'Piratininga']
@@ -34,6 +34,7 @@ data_source:
     - 'Temperatura'
     - 'Umidade Relativa'
     - 'Velocidade do Vento'
+    - 'Precipitação'
     - 'Ozônio'
     - 'Dióxido de Enxofre'
     - 'Dióxido de Nitrogênio'
@@ -54,6 +55,7 @@ feature_set:
   use_time_features: true
   fourier_order: 2
   use_lag_24: true
+  use_missingness_features: true
 
 experiment:
   name: "seq_len_24h"

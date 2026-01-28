@@ -1,0 +1,93 @@
+# File: configs/experiment_peak_hunter_heavy.yaml
+
+defaults:
+  - base_config
+  - override data_source: default_source
+  - override model: seq2seq_attention_residual
+  - override feature_set: fs_physics_cycles
+  - _self_
+  - override hydra/job_logging: default
+  - override hydra/hydra_logging: default
+
+run_name_tag: "peak_hunter_heavy_v1"
+log_target: false  # Linear space for physical interpretability
+
+period:
+  name: "ibirite_2015_2020"
+  start_date: "2015-11-10 09:00:00"
+  end_date: "2020-12-31 23:00:00"
+  exclude_covid_period: false
+
+data_source:
+  estacoes: ['Piratininga', 'Cascata']
+
+imputation:
+  name: "knn"
+  params:
+    n_neighbors: 5
+    weights: "distance"
+
+experiment:
+  name: "peak_hunter_heavy"
+  in_seq_len: 48
+  out_seq_len: 24
+
+training:
+  max_epochs_final: 50
+  patience_final: 15
+  batch_size_train: 256
+  batch_size_val: 512
+  lr: 0.002 # Starting LR slightly lower for stability with larger model
+  
+  seed: 42
+
+model:
+  decoder_exog_allowlist_prefixes:
+    - "sin_"
+    - "cos_"
+    - "wind_"
+    - "rain_"
+    - "temp_"
+    - "is_"
+  
+  decoder_exog_allowlist_exact:
+    - "Velocidade do Vento"
+    - "Precipitação"
+    - "Temperatura"
+    - "Umidade Relativa"
+    - "Pressão Atmosférica"
+    - "ventilation_index"
+
+  loss_config:
+    type: "adaptive_asymmetric"
+    underestimate_weight: 5.0
+    overestimate_weight: 1.0
+    gamma: 2.0
+    high_pollution_threshold: 30.0
+    high_pollution_weight: 2.5
+
+optimization:
+  n_trials: 15  # 15 trials is enough for this constrained search space
+  metric: "val/loss"
+  direction: "minimize"
+
+# Hydra Sweeper: FORCING CAPACITY
+hydra:
+  sweeper:
+    params:
+      # FORCED HIGH CAPACITY (No tiny models allowed)
+      model.hidden_dim_encoder: choice(128, 192, 256)
+      model.hidden_dim_decoder: choice(128, 192, 256)
+      
+      # FORCED DEPTH (No single layer shallow models)
+      model.num_layers: choice(2, 3, 4)
+      
+      # CONTROLLED REGULARIZATION (Prevent "amnesia")
+      model.dropout: interval(0.1, 0.3)
+      model.weight_decay: interval(0.00001, 0.001)
+      
+      model.lr: interval(0.0005, 0.003)
+      
+      # TUNING THE AGGRESSIVENESS
+      model.loss_config.underestimate_weight: choice(5.0, 8.0, 12.0)
+      model.loss_config.high_pollution_weight: choice(2.0, 4.0)

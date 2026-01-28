@@ -17,11 +17,14 @@ from omegaconf import DictConfig, OmegaConf, ListConfig
 from torch.utils.data import DataLoader
 from src.data import datasets, processing
 from src.models import (
+    koslm,
     lstm_direct,
     lstm_recursive,
+    p_slstm,
     seq2seq_attention,
     seq2seq_attention_residual,
     seq2seq_basic,
+    autoformer_module,
 )
 from src.training.callbacks import TeacherForcingRatioLogger
 from src.visualization import LearningCurveCallback
@@ -41,8 +44,10 @@ def _allowlist_torch_checkpoint_globals() -> None:
 _allowlist_torch_checkpoint_globals()
 
 MODEL_CLASSES = {
+    "koslm": (koslm.KOSLMForecastLightningModule, datasets.LSTMDataset),
     "lstm_recursive": (lstm_recursive.RecursiveLSTMLightningModule, datasets.LSTMDataset),
     "lstm_direct": (lstm_direct.DirectLSTMLightningModule, datasets.LSTMDataset),
+    "p_slstm": (p_slstm.PsLSTMForecastLightningModule, datasets.LSTMDataset),
     "seq2seq_basic": (seq2seq_basic.Seq2SeqLightningModule, datasets.Seq2SeqDataset),
     "seq2seq_attention": (seq2seq_attention.Seq2SeqAttnScheduledLightningModule, datasets.Seq2SeqDataset),
     "seq2seq_attention_no_ss": (seq2seq_attention.Seq2SeqAttnScheduledLightningModule, datasets.Seq2SeqDataset),
@@ -51,6 +56,7 @@ MODEL_CLASSES = {
     # Mapeia para o mesmo
     "seq2seq_attention_residual": (seq2seq_attention_residual.Seq2SeqAttnResidualLightningModule,
                                    datasets.Seq2SeqDataset),
+    "autoformer": (autoformer_module.AutoformerLightningModule, datasets.Seq2SeqDataset),
 }
 
 def _get_gpu_info() -> Dict[str, Any]:
@@ -73,6 +79,26 @@ def _supports_bf16(gpu_info: Dict[str, Any]) -> bool:
         except Exception:
             return False
     return gpu_info.get("cc_major", 0) >= 8
+
+
+def _resolve_decoder_exog_indices_for_cfg(
+    cfg: DictConfig,
+    numeric_cols: List[str],
+    num_stations: int,
+) -> List[int]:
+    if not cfg.model.get("include_station_features", True):
+        num_stations = 0
+    allow_prefixes = cfg.model.get("decoder_exog_allowlist_prefixes", None)
+    allow_exact = cfg.model.get("decoder_exog_allowlist_exact", None)
+    exclude_prefixes = cfg.model.get("decoder_exog_exclude_prefixes", [])
+    return datasets.resolve_decoder_exog_indices(
+        numeric_cols,
+        cfg.data_source.target_col,
+        num_stations,
+        decoder_exog_allowlist_prefixes=allow_prefixes,
+        decoder_exog_allowlist_exact=allow_exact,
+        decoder_exog_exclude_prefixes=exclude_prefixes,
+    )
 
 
 def _resolve_dataset_auto_fraction(training_cfg: DictConfig, gpu_info: Dict[str, Any]) -> float:
@@ -299,21 +325,127 @@ def _should_compile_for_hpo(cfg: DictConfig, steps_per_epoch: int | None = None)
     return True
 
 
+def _parse_hydra_optuna_range(trial: optuna.Trial, param_name: str, range_str: str) -> Any:
+    """
+    Parses Hydra Optuna Sweeper syntax to Optuna trial suggestions.
+    Supported formats:
+    - choice(a, b, c)
+    - range(start, stop, step=step)
+    - interval(low, high)
+    """
+    import re
+    
+    # choice(a, b, c) or choice([a, b, c])
+    choice_match = re.match(r"choice\((.*)\)", str(range_str))
+    if choice_match:
+        content = choice_match.group(1)
+        content = content.replace("[", "").replace("]", "")
+        choices = [x.strip() for x in content.split(",")]
+        
+        # Try to convert to numbers
+        parsed_choices = []
+        for c in choices:
+            try:
+                if "." in c:
+                    parsed_choices.append(float(c))
+                else:
+                    parsed_choices.append(int(c))
+            except ValueError:
+                parsed_choices.append(c.strip("'").strip('"'))
+        
+        return trial.suggest_categorical(param_name, parsed_choices)
+
+    # range(start, stop, step=step)
+    range_match = re.match(r"range\(([^,]+),([^,]+)(?:,\s*step=([^)]+))?\)", str(range_str))
+    if range_match:
+        start = int(range_match.group(1))
+        stop = int(range_match.group(2))
+        step = int(range_match.group(3)) if range_match.group(3) else 1
+        return trial.suggest_int(param_name, start, stop, step=step)
+
+    # interval(low, high)
+    interval_match = re.match(r"interval\(([^,]+),([^)]+)\)", str(range_str))
+    if interval_match:
+        low = float(interval_match.group(1))
+        high = float(interval_match.group(2))
+        return trial.suggest_float(param_name, low, high)
+
+    # Fallback for direct values (int/float)
+    try:
+        if "." in str(range_str):
+            return float(range_str)
+        return int(range_str)
+    except ValueError:
+        return range_str
+
+
 def get_search_space(trial: optuna.Trial, cfg: DictConfig) -> Dict[str, Any]:
-    # OTIMIZAÇÃO: Espaço de busca mais realista para o problema (State of the Art para Series Temporais)
+    """
+    Define o espaço de busca do HPO.
+    Prioridade:
+    1. Definições no YAML (hydra.sweeper.params)
+    2. Defaults hardcoded (fallback)
+    """
+    params = {}
     model_name = cfg.model.name
+    
+    # Mapeamento de nomes do Hydra (model.xxx) para nomes internos do script
+    # Chave: sufixo do parâmetro no hydra (ex: hidden_dim_encoder)
+    # Valor: nome da chave no dicionário de params (ex: hidden_dim_encoder)
+    # Casos especiais como loss_config são tratados abaixo.
+    
+    sweeper_params = cfg.get("hydra", {}).get("sweeper", {}).get("params", {})
+    
+    # Se houver configuração no YAML, usamos ela
+    if sweeper_params:
+        for key, value in sweeper_params.items():
+            # key ex: model.hidden_dim_encoder, model.loss_config.underestimate_weight
+            
+            # 1. Mapeamento de Loss Config (Special Cases)
+            if "loss_config.underestimate_weight" in key:
+                params["loss_underestimate_weight"] = _parse_hydra_optuna_range(trial, "loss_underestimate_weight", value)
+                continue
+            if "loss_config.gamma" in key:
+                params["loss_gamma"] = _parse_hydra_optuna_range(trial, "loss_gamma", value)
+                continue
+            if "loss_config.high_pollution_weight" in key:
+                params["loss_high_pollution_weight"] = _parse_hydra_optuna_range(trial, "loss_high_pollution_weight", value)
+                continue
+                
+            # 2. General Params (model.lr -> lr, model.hidden_dim -> hidden_dim)
+            if key.startswith("model."):
+                param_name = key.split("model.")[1]
+                # Ignora loss_config pois já tratamos (ou não é um hyperparam simples)
+                if "loss_config" not in param_name:
+                    params[param_name] = _parse_hydra_optuna_range(trial, param_name, value)
+                    
+        # Se encontramos parâmetros no YAML, retornamos (assumimos que o usuário configurou tudo que queria)
+        # Se o usuário configurou PARCIALMENTE, o resto ficará fixo no default do model.yaml, 
+        # o que é o comportamento esperado (não otimizar o que não está no sweeper).
+        if params:
+            return params
+
+    # --- FALLBACK: Se não houver config no YAML, usa o padrão hardcoded ---
+    # (Mantendo lógica original para retrocompatibilidade)
+    
     params = {
-        "lr": trial.suggest_float("lr", 1e-4, 1e-2, log=True),  # Expanded range
-        "dropout": trial.suggest_float("dropout", 0.1, 0.5)     # Expanded range
+        "lr": trial.suggest_float("lr", 1e-4, 1e-2, log=True),
+        "dropout": trial.suggest_float("dropout", 0.1, 0.5),
+        "weight_decay": trial.suggest_float("weight_decay", 1e-6, 1e-2, log=True),
     }
 
-    # Para séries temporais tabulares, Deep LSTMs (>3 layers) raramente ajudam e são lentas.
-    # Mas com Residual Stack, podemos tentar mais fundo.
-    MAX_LAYERS = 6  # Increased to 6 for Deep Residual Research
+    MAX_LAYERS = 6
 
-    if "lstm" in model_name or "seq2seq_basic" in model_name:
+    if ("lstm" in model_name and model_name != "p_slstm") or "seq2seq_basic" in model_name:
         params["hidden_dim"] = trial.suggest_int("hidden_dim", 32, 256, step=32)
         params["num_layers"] = trial.suggest_int("num_layers", 1, MAX_LAYERS)
+
+    elif model_name == "koslm":
+        params["d_inner"] = trial.suggest_int("d_inner", 32, 512, step=32)
+        params["n_layers"] = trial.suggest_int("n_layers", 1, 6)
+        params["segment_len"] = trial.suggest_int("segment_len", 8, 64, step=8)
+        params["d_state"] = trial.suggest_int("d_state", 4, 64, step=4)
+        params["d_conv"] = trial.suggest_int("d_conv", 2, 4)
 
     elif "seq2seq_attention" in model_name:
         params["hidden_dim_encoder"] = trial.suggest_int("hidden_dim_encoder", 32, 256, step=32)
@@ -323,7 +455,6 @@ def get_search_space(trial: optuna.Trial, cfg: DictConfig) -> Dict[str, Any]:
         if cfg.model.get("use_moe", False):
             params["num_experts"] = trial.suggest_int("num_experts", 2, 8)
         
-        # Optimize Asymmetric Loss Aggressiveness
         loss_type = cfg.model.get("loss_config", {}).get("type", "default")
         
         if loss_type in ("asymmetric", "adaptive_asymmetric"):
@@ -478,6 +609,8 @@ def _objective(trial: optuna.Trial, cfg: DictConfig, cv_datasets, data_dims, par
 
 def run_optuna_study(cfg: DictConfig, dataset_path: str, parent_run_id: str) -> Dict[str, Any]:
     pl.seed_everything(cfg.seed)
+    if int(cfg.optimization.get("n_trials", 0) or 0) <= 0:
+        return {}
 
     # Leitura e Preparação
     df_full = processing.load_dataset(dataset_path, parse_dates=["Data e Hora"])
@@ -524,15 +657,19 @@ def run_optuna_study(cfg: DictConfig, dataset_path: str, parent_run_id: str) -> 
     # Dimensões
     num_numeric = len(numeric_cols)
     num_stations = df_full["Estacao"].nunique()
+    include_station_features = cfg.model.get("include_station_features", True)
+    feature_dim = num_numeric + (num_stations if include_station_features else 0)
 
+    decoder_exog_indices = _resolve_decoder_exog_indices_for_cfg(cfg, numeric_cols, num_stations)
+    decoder_exog_dim = len(decoder_exog_indices)
     data_dims = {
-        "input_dim": num_numeric + num_stations,
-        "encoder_input_dim": num_numeric + num_stations,
+        "input_dim": feature_dim,
+        "encoder_input_dim": feature_dim,
         # Para Seq2Seq básico, o decoder recebe [target_t, exógenas_t] em cada passo.
         # Para modelos com atenção, usamos a decomposição target-only + exógenas.
-        "decoder_input_dim": (1 + (num_numeric - 1) + num_stations),
+        "decoder_input_dim": 1 + decoder_exog_dim,
         "decoder_input_dim_target_only": 1,
-        "decoder_exog_dim": (num_numeric - 1) + num_stations,  # -1 remove o target
+        "decoder_exog_dim": decoder_exog_dim,  # -1 remove o target
         "out_seq_len": cfg.experiment.out_seq_len,
         "target_idx_in_numeric": numeric_cols.index(cfg.data_source.target_col)
     }
@@ -555,16 +692,43 @@ def run_optuna_study(cfg: DictConfig, dataset_path: str, parent_run_id: str) -> 
         else:
             station_stats = processing.compute_station_stats(df_train_split, numeric_cols)
 
-        ds_train = dataset_class(df_train_split, cfg.experiment.in_seq_len, cfg.experiment.out_seq_len,
-                                 cfg.data_source.target_col, station_stats,
-                                 device=cfg.training.get("dataset_device", "cpu"),
-                                 fast_indexing=fast_indexing,
-                                 return_station=False)
-        ds_val = dataset_class(df_val_split, cfg.experiment.in_seq_len, cfg.experiment.out_seq_len,
-                               cfg.data_source.target_col, station_stats,
-                               device=cfg.training.get("dataset_device", "cpu"),
-                               fast_indexing=fast_indexing,
-                               return_station=False)
+        decoder_exog_exclude = cfg.model.get("decoder_exog_exclude_prefixes", [])
+        decoder_exog_allow_prefixes = cfg.model.get("decoder_exog_allowlist_prefixes", None)
+        decoder_exog_allow_exact = cfg.model.get("decoder_exog_allowlist_exact", None)
+        ds_train = dataset_class(
+            df_train_split,
+            cfg.experiment.in_seq_len,
+            cfg.experiment.out_seq_len,
+            cfg.data_source.target_col,
+            station_stats,
+            device=cfg.training.get("dataset_device", "cpu"),
+            fast_indexing=fast_indexing,
+            return_station=False,
+            decoder_exog_exclude_prefixes=decoder_exog_exclude,
+            decoder_exog_allowlist_prefixes=decoder_exog_allow_prefixes,
+            decoder_exog_allowlist_exact=decoder_exog_allow_exact,
+            include_station_features=include_station_features,
+            return_full_target=cfg.model.get("return_full_target", False),
+            full_target_indices=cfg.model.get("full_target_indices", None),
+            return_time_features=cfg.get("dataset", {}).get("return_time_features", False),
+        )
+        ds_val = dataset_class(
+            df_val_split,
+            cfg.experiment.in_seq_len,
+            cfg.experiment.out_seq_len,
+            cfg.data_source.target_col,
+            station_stats,
+            device=cfg.training.get("dataset_device", "cpu"),
+            fast_indexing=fast_indexing,
+            return_station=False,
+            decoder_exog_exclude_prefixes=decoder_exog_exclude,
+            decoder_exog_allowlist_prefixes=decoder_exog_allow_prefixes,
+            decoder_exog_allowlist_exact=decoder_exog_allow_exact,
+            include_station_features=include_station_features,
+            return_full_target=cfg.model.get("return_full_target", False),
+            full_target_indices=cfg.model.get("full_target_indices", None),
+            return_time_features=cfg.get("dataset", {}).get("return_time_features", False),
+        )
         cv_datasets.append({"train": ds_train, "val": ds_val})
 
     # Optuna Setup
@@ -582,6 +746,15 @@ def run_optuna_study(cfg: DictConfig, dataset_path: str, parent_run_id: str) -> 
             reduction_factor=3
         )
     )
+
+    required_trials = int(cfg.optimization.n_trials or 0)
+    if required_trials > 0:
+        finished_trials = [
+            t for t in study.trials
+            if t.state in (optuna.trial.TrialState.COMPLETE, optuna.trial.TrialState.PRUNED)
+        ]
+        if len(finished_trials) >= required_trials:
+            return study.best_trial.params
 
     # Ensure we are in the parent context for the lambda logging
     # RTX 3070 (8GB) agüenta n_jobs=2 para modelos de TCC com batch sizes controlados
@@ -744,18 +917,22 @@ Dict[str, float]:
 
     num_numeric = len(numeric_cols)
     num_stations = df_full["Estacao"].nunique()
+    include_station_features = final_cfg.model.get("include_station_features", True)
+    feature_dim = num_numeric + (num_stations if include_station_features else 0)
 
     log_attention, log_every = _resolve_attention_logging(final_cfg.training, final_cfg.model, mode="final")
     log_test_artifacts = _resolve_log_test_artifacts(
         final_cfg.training, data_summary, final_cfg.experiment.out_seq_len
     )
 
+    decoder_exog_indices = _resolve_decoder_exog_indices_for_cfg(final_cfg, numeric_cols, num_stations)
+    decoder_exog_dim = len(decoder_exog_indices)
     model_hparams = {
-        "input_dim": num_numeric + num_stations,
-        "encoder_input_dim": num_numeric + num_stations,
-        "decoder_input_dim": (1 + (num_numeric - 1) + num_stations),
+        "input_dim": feature_dim,
+        "encoder_input_dim": feature_dim,
+        "decoder_input_dim": 1 + decoder_exog_dim,
         "decoder_input_dim_target_only": 1,
-        "decoder_exog_dim": (num_numeric - 1) + num_stations,
+        "decoder_exog_dim": decoder_exog_dim,
         "out_seq_len": final_cfg.experiment.out_seq_len,
         "target_idx_in_numeric": numeric_cols.index(final_cfg.data_source.target_col),
         "log_target": final_cfg.get("log_target", False),  # Explicitly pass log_target
@@ -781,7 +958,11 @@ Dict[str, float]:
     if final_cfg.training.get("enable_lr_monitor", False):
         callbacks.append(LearningRateMonitor(logging_interval='epoch'))
 
-    mlf_logger = MLFlowLogger(experiment_name=final_cfg.mlflow.experiment_name, run_id=parent_run_id)
+    mlf_logger = MLFlowLogger(
+        experiment_name=final_cfg.mlflow.experiment_name,
+        run_id=parent_run_id,
+        tracking_uri=mlflow.get_tracking_uri(),
+    )
 
     deterministic = final_cfg.training.get("deterministic", False)
     trainer = pl.Trainer(
@@ -799,21 +980,61 @@ Dict[str, float]:
     )
 
     # DataLoaders
-    ds_train = dataset_class(df_train, final_cfg.experiment.in_seq_len, final_cfg.experiment.out_seq_len,
-                             final_cfg.data_source.target_col, station_stats,
-                             device=final_cfg.training.get("dataset_device", "cpu"),
-                             fast_indexing=fast_indexing,
-                             return_station=False)
-    ds_val = dataset_class(df_val, final_cfg.experiment.in_seq_len, final_cfg.experiment.out_seq_len,
-                           final_cfg.data_source.target_col, station_stats,
-                           device=final_cfg.training.get("dataset_device", "cpu"),
-                           fast_indexing=fast_indexing,
-                           return_station=False)
-    ds_test = dataset_class(df_test, final_cfg.experiment.in_seq_len, final_cfg.experiment.out_seq_len,
-                            final_cfg.data_source.target_col, station_stats, return_dates=True,
-                            device=final_cfg.training.get("dataset_device", "cpu"),
-                            fast_indexing=fast_indexing,
-                            return_station=True)
+    decoder_exog_exclude = final_cfg.model.get("decoder_exog_exclude_prefixes", [])
+    decoder_exog_allow_prefixes = final_cfg.model.get("decoder_exog_allowlist_prefixes", None)
+    decoder_exog_allow_exact = final_cfg.model.get("decoder_exog_allowlist_exact", None)
+    ds_train = dataset_class(
+        df_train,
+        final_cfg.experiment.in_seq_len,
+        final_cfg.experiment.out_seq_len,
+        final_cfg.data_source.target_col,
+        station_stats,
+        device=final_cfg.training.get("dataset_device", "cpu"),
+        fast_indexing=fast_indexing,
+        return_station=False,
+        decoder_exog_exclude_prefixes=decoder_exog_exclude,
+        decoder_exog_allowlist_prefixes=decoder_exog_allow_prefixes,
+        decoder_exog_allowlist_exact=decoder_exog_allow_exact,
+        include_station_features=include_station_features,
+        return_full_target=final_cfg.model.get("return_full_target", False),
+        full_target_indices=final_cfg.model.get("full_target_indices", None),
+        return_time_features=final_cfg.get("dataset", {}).get("return_time_features", False),
+    )
+    ds_val = dataset_class(
+        df_val,
+        final_cfg.experiment.in_seq_len,
+        final_cfg.experiment.out_seq_len,
+        final_cfg.data_source.target_col,
+        station_stats,
+        device=final_cfg.training.get("dataset_device", "cpu"),
+        fast_indexing=fast_indexing,
+        return_station=False,
+        decoder_exog_exclude_prefixes=decoder_exog_exclude,
+        decoder_exog_allowlist_prefixes=decoder_exog_allow_prefixes,
+        decoder_exog_allowlist_exact=decoder_exog_allow_exact,
+        include_station_features=include_station_features,
+        return_full_target=final_cfg.model.get("return_full_target", False),
+        full_target_indices=final_cfg.model.get("full_target_indices", None),
+        return_time_features=final_cfg.get("dataset", {}).get("return_time_features", False),
+    )
+    ds_test = dataset_class(
+        df_test,
+        final_cfg.experiment.in_seq_len,
+        final_cfg.experiment.out_seq_len,
+        final_cfg.data_source.target_col,
+        station_stats,
+        return_dates=True,
+        device=final_cfg.training.get("dataset_device", "cpu"),
+        fast_indexing=fast_indexing,
+        return_station=True,
+        decoder_exog_exclude_prefixes=decoder_exog_exclude,
+        decoder_exog_allowlist_prefixes=decoder_exog_allow_prefixes,
+        decoder_exog_allowlist_exact=decoder_exog_allow_exact,
+        include_station_features=include_station_features,
+        return_full_target=final_cfg.model.get("return_full_target", False),
+        full_target_indices=final_cfg.model.get("full_target_indices", None),
+        return_time_features=final_cfg.get("dataset", {}).get("return_time_features", False),
+    )
 
     # Otimização de Workers para Dataset em Memória
     optimal_workers = _resolve_num_workers(final_cfg.training, len(ds_train))

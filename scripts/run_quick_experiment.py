@@ -43,7 +43,35 @@ def _stable_hash(obj) -> str:
     return hashlib.sha256(serialized.encode()).hexdigest()
 
 
-def _wide_to_station_long(df_wide: pd.DataFrame) -> pd.DataFrame:
+def _normalize_columns(df: pd.DataFrame) -> pd.DataFrame:
+    rename_map = {
+        "Direcao do Vento": "Direção do Vento",
+        "Precipitacao": "Precipitação",
+        "Radiacao Solar": "Radiação Solar",
+        "Pressao Atmosferica": "Pressão Atmosférica",
+    }
+    for src, dst in rename_map.items():
+        if src in df.columns and dst not in df.columns:
+            df = df.rename(columns={src: dst})
+        elif src in df.columns and dst in df.columns:
+            df = df.drop(columns=[src])
+    return df
+
+
+def _resolve_raw_file_path(data_root: str, filename: str) -> str:
+    if os.path.isabs(filename) and os.path.exists(filename):
+        return filename
+    candidates = [
+        os.path.join(data_root, filename),
+        os.path.join(data_root, "raw", filename),
+    ]
+    for path in candidates:
+        if os.path.exists(path):
+            return path
+    return candidates[0]
+
+
+def _wide_to_station_long(df_wide: pd.DataFrame, stations: list[str] | None = None) -> pd.DataFrame:
     """Converte formato wide para long por estação."""
     df_reset = df_wide.reset_index()
     if "Data e Hora" not in df_reset.columns:
@@ -54,12 +82,30 @@ def _wide_to_station_long(df_wide: pd.DataFrame) -> pd.DataFrame:
 
     parsed = []
     usable_cols = []
+    stations_sorted = sorted(stations or [], key=len, reverse=True)
     for col in value_cols:
         if "_" not in col:
             continue
-        variable, station = col.rsplit("_", 1)
+        variable = None
+        station = None
+        is_miss = False
+        base_col = col
+        if col.endswith("__miss"):
+            base_col = col[:-6]
+            is_miss = True
+        if stations_sorted:
+            for st in stations_sorted:
+                suffix = f"_{st}"
+                if base_col.endswith(suffix):
+                    variable = base_col[: -len(suffix)]
+                    station = st
+                    break
+        if variable is None or station is None:
+            variable, station = base_col.rsplit("_", 1)
         if not variable:
             continue
+        if is_miss:
+            variable = f"{variable}__miss"
         usable_cols.append(col)
         parsed.append((variable, station))
 
@@ -105,19 +151,25 @@ def prepare_dataset_simple(cfg: DictConfig) -> str:
             cfg_data_source = OmegaConf.merge(cfg.data_source, OmegaConf.create(period_overrides))
 
     # Gerar hash para cache
+    # IMPORTANTE: log_target afeta o dataset (aplica log1p ao target)
     config_dict = {
         "data_source": OmegaConf.to_container(cfg_data_source, resolve=True),
         "imputation": OmegaConf.to_container(cfg.imputation, resolve=True),
         "feature_set": OmegaConf.to_container(cfg.feature_set, resolve=True),
+        "log_target": cfg.get("log_target", False),
     }
     config_hash = _stable_hash(config_dict)[:12]
 
-    # Verificar cache
-    for ext in [".parquet", ".csv"]:
-        cached_path = f"data/processed/dataset_{config_hash}{ext}"
-        if os.path.exists(cached_path):
-            print(f"   ♻️  Cache encontrado: {cached_path}")
-            return cached_path
+    # Verificar cache (opcional)
+    disable_cache = bool(cfg_data_source.get("disable_cache", False)) or os.environ.get("DISABLE_DATASET_CACHE", "0") == "1"
+    if not disable_cache:
+        for ext in [".parquet", ".csv"]:
+            cached_path = f"data/processed/dataset_{config_hash}{ext}"
+            if os.path.exists(cached_path):
+                print(f"   ♻️  Cache encontrado: {cached_path}")
+                return cached_path
+    else:
+        print("   ⚠️  Cache desativado para este experimento (reprocessando dataset).")
 
     # Etapa 1: Consolidar dados brutos
     print("   📥 Consolidando dados brutos...")
@@ -133,9 +185,10 @@ def prepare_dataset_simple(cfg: DictConfig) -> str:
     else:
         dfs = []
         for station, filename in raw_files.items():
-            filepath = os.path.join(data_root, filename)
+            filepath = _resolve_raw_file_path(data_root, filename)
             if os.path.exists(filepath):
                 df_station = pd.read_csv(filepath, parse_dates=["Data e Hora"])
+                df_station = _normalize_columns(df_station)
                 df_station = df_station.drop_duplicates(subset=["Data e Hora"], keep="last")
                 df_station = df_station.set_index("Data e Hora")
                 df_station.columns = [f"{col}_{station}" for col in df_station.columns]
@@ -177,7 +230,7 @@ def prepare_dataset_simple(cfg: DictConfig) -> str:
     print(f"   ✓ Imputação: train_end={result.train_end.date()}")
 
     # Converter para Long
-    df_long = _wide_to_station_long(df_wide)
+    df_long = _wide_to_station_long(df_wide, stations=list(cfg_data_source.estacoes))
 
     # Filtrar período
     df_filtered = filter_dataframe_by_period(
@@ -186,6 +239,18 @@ def prepare_dataset_simple(cfg: DictConfig) -> str:
         end_date=cfg_data_source.end_date,
         exclude_covid=cfg_data_source.get("exclude_covid_period", False)
     )
+
+    # Verificar se todas as estações esperadas estão presentes
+    expected_stations = set(cfg_data_source.estacoes or [])
+    if expected_stations and "Estacao" in df_filtered.columns:
+        present_stations = set(df_filtered["Estacao"].unique())
+        missing_stations = expected_stations - present_stations
+        if missing_stations:
+            raise ValueError(
+                f"Estacoes ausentes no dataset filtrado: {sorted(missing_stations)}. "
+                f"Presentes: {sorted(present_stations)}. Verifique data_source.estacoes, "
+                f"periodo e arquivos de entrada."
+            )
 
     # Etapa 3: Features
     print(f"   ⚙️ Features ({cfg.feature_set.name})...")
@@ -199,8 +264,29 @@ def prepare_dataset_simple(cfg: DictConfig) -> str:
         fourier_order=cfg.feature_set.get('fourier_order', 0),
         use_lag_24=cfg.feature_set.get('use_lag_24', False),
         log_target=cfg.get("log_target", False),
-        use_physics_features=cfg.feature_set.get("use_physics_features", False)
+        use_physics_features=cfg.feature_set.get("use_physics_features", False),
+        use_multistation_context=cfg.feature_set.get("use_multistation_context", False),
+        use_rolling_stats=cfg.feature_set.get("use_rolling_stats", False),
+        rolling_windows=cfg.feature_set.get("rolling_windows", None),
+        use_long_lags=cfg.feature_set.get("use_long_lags", False),
+        use_missingness_features=cfg.feature_set.get("use_missingness_features", False),
+        use_history_compaction=cfg.feature_set.get("use_history_compaction", False),
+        history_compaction_window=cfg.feature_set.get("history_compaction_window", 168),
+        history_compaction_block=cfg.feature_set.get("history_compaction_block", 6),
+        history_compaction_columns=cfg.feature_set.get("history_compaction_columns", None),
     )
+
+    # Verificar novamente se todas as estações esperadas permanecem após engenharia de features
+    expected_stations = set(cfg_data_source.estacoes or [])
+    if expected_stations and "Estacao" in df_final.columns:
+        present_stations = set(df_final["Estacao"].unique())
+        missing_stations = expected_stations - present_stations
+        if missing_stations:
+            raise ValueError(
+                f"Estacoes ausentes após feature engineering: {sorted(missing_stations)}. "
+                f"Presentes: {sorted(present_stations)}. "
+                "Verifique colunas com NaN total por estação e configurações de features."
+            )
 
     # Salvar
     os.makedirs("data/processed", exist_ok=True)
@@ -217,6 +303,9 @@ def run_experiment(cfg: DictConfig, skip_hpo: bool = False, use_default_params: 
     # Determinar nome do experimento
     loss_type = cfg.model.get("loss_config", {}).get("type", "default")
     run_name = cfg.get("run_name_tag", f"{cfg.model.name}_{loss_type}")
+    n_trials = int(cfg.optimization.get("n_trials", 0) or 0)
+    if n_trials <= 0:
+        use_default_params = True
 
     print("=" * 60)
     print(f"🚀 EXPERIMENTO: {run_name}")
@@ -279,6 +368,12 @@ def run_experiment(cfg: DictConfig, skip_hpo: bool = False, use_default_params: 
                 best_params["hidden_dim_decoder"] = cfg.model.hidden_dim_decoder
             if "num_layers" in cfg.model:
                 best_params["num_layers"] = cfg.model.num_layers
+            if "d_inner" in cfg.model:
+                best_params["d_inner"] = cfg.model.d_inner
+            if "n_layers" in cfg.model:
+                best_params["n_layers"] = cfg.model.n_layers
+            if "segment_len" in cfg.model:
+                best_params["segment_len"] = cfg.model.segment_len
         elif skip_hpo:
             # Parâmetros fixos para teste rápido
             print("\n🔧 Usando parâmetros fixos para teste rápido...")

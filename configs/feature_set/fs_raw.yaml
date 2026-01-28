@@ -1,0 +1,10 @@
+# Apenas colunas originais (sem lags/time features)
+name: "raw"
+use_time_features: false
+fourier_order: 0
+use_lag_24: false
+use_missingness_features: false
+use_history_compaction: false
+history_compaction_window: 168
+history_compaction_block: 6
+history_compaction_columns: ["PM2.5"]

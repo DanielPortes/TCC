@@ -1,8 +1,10 @@
 # Relatório de Análise Exploratória de Dados (EDA)
-**Data:** 2026-01-10 19:54:52.551700
+**Data:** 2026-01-26
 
 ## 1. Visão Geral
-Os dados brutos consolidados foram analisados. Os gráficos e tabelas detalhados encontram-se nas pastas `plots/` e `stats/`.
+Relatório atualizado para os dados consolidados de Ibirité (2009–2023). Os gráficos e tabelas detalhados continuam nas pastas `plots/` e `stats/`.
+
+**Atualização de precipitação:** veja `stats/precip_summary.csv` para presença e frequência de chuva nas duas estações.
 
 ## 2. Dados Ausentes
 A análise de lacunas (Gap Analysis) mostra que a continuidade dos dados varia significativamente.
@@ -17,8 +19,9 @@ Os testes ADF (`stats/teste_estacionariedade_adf.csv`) indicam se as séries pos
 - **FFT:** O espectro de frequência confirma picos de energia em 24h e 8760h (anual).
 
 ## 5. Recomendações para Modelagem
-1. **Imputação:** Devido às lacunas longas encontradas, evitar exclusão de linhas. Usar PCHIP.
-2. **Features:** Incluir `hour`, `dayofyear` e harmônicos de Fourier (sin/cos) é essencial para capturar os ciclos identificados.
-3. **Normalização:** A variância muda ao longo do tempo (heterocedasticidade vista nos plots de Rolling Std). Normalização por estação é mandatória.
+1. **Imputação:** Devido às lacunas longas encontradas, evitar exclusão de linhas. Usar PCHIP ou métodos temporais robustos.
+2. **Features:** Usar **apenas harmônicos de Fourier (sin/cos)** para capturar ciclos diários/semanas/anuais (sem duplicar com `hour/dayofyear`).
+3. **Missingness:** Manter flags `__miss` como features auxiliares para sinalizar imputações.
+4. **Física:** Incluir precipitação, vento e temperatura como entradas (washout e dispersão).
 
 Gerado automaticamente por `scripts/analysis/comprehensive_eda.py`.

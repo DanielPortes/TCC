@@ -13,10 +13,10 @@ log_target: true
 # --- DATA & PERIOD (Champion Dataset) ---
 data_source:
   name: "default_source"
-  data_root: "data/raw/"
+  data_root: "data/new_data"
   raw_files:
-    Cascata: "Cascata_tratado_combinado.csv"
-    Piratininga: "Piratininga_tratado_combinado.csv"
+    Cascata: "organized/Ibirité_Cascata/Ibirité_Cascata_consolidated.csv"
+    Piratininga: "organized/Ibirité_Piratininga/Ibirité_Piratininga_consolidated.csv"
   consolidated_raw_name: "dados_brutos_consolidados.csv"
   imputed_csv_name: "dataset_imputado_physics.csv" # Unique to force regen
   estacoes: ['Cascata', 'Piratininga']
@@ -51,6 +51,7 @@ feature_set:
   fourier_order: 2
   use_lag_24: true
   use_physics_features: true
+  use_missingness_features: true
 
 experiment:
   name: "seq_len_24h"

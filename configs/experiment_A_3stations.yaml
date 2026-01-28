@@ -13,7 +13,7 @@ log_target: true
 
 data_source:
   name: "hybrid_3stations"
-  data_root: "data/raw/"
+  data_root: "data/new_data"
   # raw_files ignored because skip_consolidation is True
   raw_files: {} 
   consolidated_raw_name: "dataset_experiment_A.csv"
@@ -34,6 +34,7 @@ data_source:
     - 'Temperatura'
     - 'Umidade Relativa'
     - 'Velocidade do Vento'
+    - 'Precipitação'
     - 'Ozônio'
     - 'Dióxido de Enxofre'
     - 'Dióxido de Nitrogênio'
@@ -53,6 +54,7 @@ feature_set:
   use_time_features: true
   fourier_order: 2
   use_lag_24: true
+  use_missingness_features: true
 
 experiment:
   name: "seq_len_24h"

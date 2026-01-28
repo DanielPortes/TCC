@@ -1,0 +1,29 @@
+name: "koslm"
+compile_model: false
+compile_mode: "default"
+
+# KOSLM core params
+n_layers: 2
+d_inner: 128
+d_state: 16
+d_conv: 2
+bias: false
+conv_bias: true
+
+# Sequence processing
+segment_len: 16
+use_ckpt: false
+pooling: "last"
+dropout: 0.0
+loss_reduction: "mean"
+include_station_features: false
+return_full_target: true
+full_target_indices: null
+
+# Loss (paper-like)
+loss_config:
+  type: "mse"
+
+# Optimization
+lr: 0.001
+weight_decay: 0.0

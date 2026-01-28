@@ -98,12 +98,9 @@ def add_time_features(
 ) -> pd.DataFrame:
     df_copy = df.copy()
     dt = df_copy[datetime_col]
-    df_copy['hour'] = dt.dt.hour
-    df_copy['dayofweek'] = dt.dt.dayofweek
-    df_copy['month'] = dt.dt.month
-    df_copy['dayofyear'] = dt.dt.dayofyear
     time_since_ref = (dt - pd.Timestamp("2015-01-01")).dt.total_seconds() / 3600
-    for period in [24, 168, 8760]:
+    # Include 6h (Quarter), 12h (Traffic), 24h (Daily), 168h (Weekly), 8760h (Yearly)
+    for period in [6, 12, 24, 168, 8760]:
         n_harmonics = min(fourier_order, period // 2)
         if n_harmonics <= 0:
             continue
@@ -125,6 +122,48 @@ def add_lag_features(
     grouped = df_copy.groupby(groupby_cols, group_keys=False)[col]
     for lag in lags:
         df_copy[f'{col}_lag_{lag}'] = grouped.shift(lag)
+    return df_copy
+
+
+def add_history_compaction_features(
+        df: pd.DataFrame,
+        columns: List[str],
+        window_hours: int,
+        block_hours: int,
+        groupby_cols: List[str] = ["Estacao"]
+) -> pd.DataFrame:
+    """
+    Adiciona médias compactadas do histórico longo em blocos fixos.
+    Ex: window=168h, block=6h -> 28 colunas por variável (lag_6h...lag_168h).
+    """
+    if window_hours <= 0 or block_hours <= 0:
+        return df
+    if window_hours % block_hours != 0:
+        raise ValueError("window_hours deve ser múltiplo de block_hours.")
+
+    df_copy = df.copy().sort_values(groupby_cols + ['Data e Hora'])
+    n_blocks = window_hours // block_hours
+
+    has_group = all(col in df_copy.columns for col in groupby_cols)
+
+    for col in columns:
+        if col not in df_copy.columns:
+            continue
+        for i in range(1, n_blocks + 1):
+            shift_steps = 1 + (i - 1) * block_hours
+            new_col = f"{col}_hist_mean_{block_hours}h_lag_{i * block_hours}h"
+            if has_group:
+                df_copy[new_col] = (
+                    df_copy.groupby(groupby_cols)[col]
+                    .transform(lambda x: x.rolling(block_hours, min_periods=block_hours).mean().shift(shift_steps))
+                )
+            else:
+                df_copy[new_col] = (
+                    df_copy[col]
+                    .rolling(block_hours, min_periods=block_hours).mean()
+                    .shift(shift_steps)
+                )
+
     return df_copy
 
 
@@ -296,6 +335,41 @@ def add_physics_features(df: pd.DataFrame) -> pd.DataFrame:
     return df_aug
 
 
+def add_multistation_context_features(df: pd.DataFrame, target_col: str) -> pd.DataFrame:
+    """
+    Adiciona contexto multiestação no mesmo timestamp.
+    Cria estatísticas globais e média dos pares (excluindo a estação atual).
+    """
+    if "Data e Hora" not in df.columns or "Estacao" not in df.columns or target_col not in df.columns:
+        return df
+
+    df_aug = df.copy()
+    grp = df_aug.groupby("Data e Hora")[target_col]
+
+    sum_all = grp.transform("sum")
+    count_all = grp.transform("count").clip(lower=1)
+    mean_all = grp.transform("mean")
+    std_all = grp.transform("std").fillna(0.0)
+    min_all = grp.transform("min")
+    max_all = grp.transform("max")
+
+    denom = (count_all - 1).replace(0, np.nan)
+    peer_mean = (sum_all - df_aug[target_col]) / denom
+
+    df_aug[f"{target_col}_all_mean"] = mean_all
+    df_aug[f"{target_col}_all_std"] = std_all
+    df_aug[f"{target_col}_all_min"] = min_all
+    df_aug[f"{target_col}_all_max"] = max_all
+    df_aug[f"{target_col}_peer_mean"] = peer_mean
+    df_aug[f"{target_col}_peer_diff"] = df_aug[target_col] - peer_mean
+
+    # Se houver apenas uma estação em algum timestamp, preencher com média global
+    df_aug[f"{target_col}_peer_mean"] = df_aug[f"{target_col}_peer_mean"].fillna(mean_all)
+    df_aug[f"{target_col}_peer_diff"] = df_aug[f"{target_col}_peer_diff"].fillna(0.0)
+
+    return df_aug
+
+
 def prepare_features(
         df: pd.DataFrame,
         target_col: str,
@@ -307,11 +381,18 @@ def prepare_features(
         leakage_check: Optional[bool] = None,
         log_target: bool = False,
         use_physics_features: bool = False,
+        use_multistation_context: bool = False,
         use_traffic_features: bool = False,
         use_long_lags: bool = False,
         use_chemical_features: bool = False,
         use_rolling_stats: bool = False,
-        use_normalization_features: bool = False
+        rolling_windows: Optional[List[int]] = None,
+        use_missingness_features: bool = False,
+        use_normalization_features: bool = False,
+        use_history_compaction: bool = False,
+        history_compaction_window: int = 168,
+        history_compaction_block: int = 6,
+        history_compaction_columns: Optional[List[str]] = None
 ) -> pd.DataFrame:
     """
     Applies feature engineering (time features, lags) and ensures no NaNs remain.
@@ -321,6 +402,14 @@ def prepare_features(
     # Ensure all essential columns are in the list, then add requested feature_cols
     # Use set to avoid duplicates, but convert back to list for indexing
     final_cols_set = set(essential_cols + feature_cols)
+    if use_missingness_features:
+        # Incluir __miss apenas para colunas realmente usadas como features/target
+        allowed_base = set([target_col])
+        for c in feature_cols:
+            if c not in ("Data e Hora", "Estacao"):
+                allowed_base.add(c)
+        miss_cols = [f"{c}__miss" for c in allowed_base if f"{c}__miss" in df.columns]
+        final_cols_set.update(miss_cols)
     
     # Check if columns exist
     cols_to_keep = [c for c in final_cols_set if c in df.columns]
@@ -333,6 +422,37 @@ def prepare_features(
         if target_col in df_processed.columns:
             df_processed[target_col] = np.log1p(df_processed[target_col])
 
+    if use_multistation_context:
+        df_processed = add_multistation_context_features(df_processed, target_col)
+
+    if use_history_compaction and use_rolling_stats:
+        warnings.warn(
+            "History compaction enabled: skipping rolling_stats to avoid redundant features.",
+            RuntimeWarning,
+        )
+        use_rolling_stats = False
+    if use_history_compaction and use_long_lags:
+        warnings.warn(
+            "History compaction enabled: skipping long lags to avoid redundant features.",
+            RuntimeWarning,
+        )
+        use_long_lags = False
+
+    if use_rolling_stats:
+        windows = rolling_windows or [3, 6, 12, 24]
+        df_processed = df_processed.sort_values(["Estacao", "Data e Hora"])
+        for w in windows:
+            roll = (
+                df_processed.groupby("Estacao")[target_col]
+                .transform(lambda x: x.shift(1).rolling(w, min_periods=1).mean())
+            )
+            df_processed[f"{target_col}_roll_mean_{w}h"] = roll
+            roll_std = (
+                df_processed.groupby("Estacao")[target_col]
+                .transform(lambda x: x.shift(1).rolling(w, min_periods=1).std())
+            ).fillna(0.0)
+            df_processed[f"{target_col}_roll_std_{w}h"] = roll_std
+
     # Aplicar Física ANTES de lags (para podermos criar lags das features físicas se necessário)
     if use_physics_features:
         df_processed = add_physics_features(df_processed)
@@ -340,21 +460,61 @@ def prepare_features(
     if use_time_features:
         df_processed = add_time_features(df_processed, fourier_order=fourier_order)
 
+    if use_history_compaction:
+        columns = history_compaction_columns or [target_col]
+        df_processed = add_history_compaction_features(
+            df_processed,
+            columns=columns,
+            window_hours=int(history_compaction_window),
+            block_hours=int(history_compaction_block),
+        )
+
     extra_lags = []
     if use_lag_24:
         extra_lags.extend(range(1, 25))
     if use_long_lags:
-        extra_lags.extend([24, 48, 168])
+        extra_lags.extend([24, 48, 72, 96, 168])
     if lags is not None:
         extra_lags.extend(lags)
     actual_lags = sorted(set(extra_lags))
     if actual_lags:
         df_processed = add_lag_features(df_processed, target_col, lags=actual_lags)
 
-    if any([use_traffic_features, use_chemical_features, use_rolling_stats, use_normalization_features]):
+    # Remover colunas que são totalmente NaN em pelo menos uma estação
+    essential_set = set(essential_cols)
+    cols_to_check = [c for c in df_processed.columns if c not in essential_set]
+    cols_to_drop = []
+    if "Estacao" in df_processed.columns:
+        grouped = df_processed.groupby("Estacao")
+        for col in cols_to_check:
+            try:
+                has_any = grouped[col].apply(lambda s: s.notna().any())
+                if not has_any.all():
+                    cols_to_drop.append(col)
+            except Exception:
+                continue
+    else:
+        for col in cols_to_check:
+            if df_processed[col].isna().all():
+                cols_to_drop.append(col)
+    if cols_to_drop:
         warnings.warn(
-            "Unsupported feature flags enabled (traffic/chemical/rolling/normalization). "
-            "No extra features were added.",
+            f"Colunas removidas por ausência total em pelo menos uma estação: {sorted(cols_to_drop)}",
+            RuntimeWarning
+        )
+        df_processed = df_processed.drop(columns=cols_to_drop)
+
+    unsupported_flags = []
+    if use_traffic_features:
+        unsupported_flags.append("traffic")
+    if use_chemical_features:
+        unsupported_flags.append("chemical")
+    if use_normalization_features:
+        unsupported_flags.append("normalization")
+    if unsupported_flags:
+        warnings.warn(
+            f"Unsupported feature flags enabled ({'/'.join(unsupported_flags)}). "
+            "No extra engineered features were added for these flags.",
             RuntimeWarning
         )
 

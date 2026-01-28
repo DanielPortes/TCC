@@ -86,7 +86,8 @@ def test_seq2seq_dataset_creation_and_shape(sample_dataframe):
         in_seq_len=in_seq_len,
         out_seq_len=out_seq_len,
         target_col=target_col,
-        station_stats=station_stats
+        station_stats=station_stats,
+        decoder_exog_allowlist_prefixes=["sin_", "cos_"]
     )
     assert len(dataset) == 100 - (in_seq_len + out_seq_len) + 1
 
@@ -99,7 +100,8 @@ def test_seq2seq_dataset_creation_and_shape(sample_dataframe):
     expected_encoder_dim = num_numeric_features + num_stations
     assert sample["encoder_input"].shape == (in_seq_len, expected_encoder_dim)
 
-    expected_decoder_dim = 1 + (num_numeric_features - 1) + num_stations
+    # Decoder recebe apenas features futuras conhecidas (tempo) + estação
+    expected_decoder_dim = 1 + num_stations
     assert sample["decoder_input"].shape == (out_seq_len, expected_decoder_dim)
     assert sample["target_normalized"].shape == (out_seq_len,)
     assert sample["mean_target"].ndim == 0
