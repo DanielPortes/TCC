@@ -9,6 +9,9 @@ hidden_dim_decoder: 37
 num_layers: 2
 dropout: 0.24
 lr: 0.0032
+decoder_exog_allowlist_prefixes:
+  - "sin_"
+  - "cos_"
 scheduled_sampling_params:
   enabled: false # <<< MUDANÇA PRINCIPAL
   initial_ratio: 1.0

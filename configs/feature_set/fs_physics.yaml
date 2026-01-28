@@ -3,6 +3,11 @@ use_time_features: true
 fourier_order: 2
 use_lag_24: true
 use_physics_features: true
+use_missingness_features: true
+use_history_compaction: false
+history_compaction_window: 168
+history_compaction_block: 6
+history_compaction_columns: ["PM2.5"]
 
 # Columns required for physics + target
 use_cols:

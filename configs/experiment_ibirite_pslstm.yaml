@@ -1,0 +1,72 @@
+defaults:
+  - base_config
+  - override data_source: default_source
+  - override model: p_slstm
+  - _self_
+  - override hydra/job_logging: default
+  - override hydra/hydra_logging: default
+
+run_name_tag: "ibirite_v3_pslstm"
+log_target: true
+
+period:
+  name: "ibirite_2015_2020"
+  start_date: "2015-11-10 09:00:00"
+  end_date: "2020-12-31 23:00:00"
+  exclude_covid_period: false
+
+data_source:
+  estacoes:
+    - "Piratininga"
+    - "Cascata"
+
+imputation:
+  name: "knn"
+  params:
+    n_neighbors: 5
+    weights: "distance"
+
+feature_set:
+  name: "lag"
+  use_time_features: true
+  fourier_order: 4
+  use_lag_24: true
+  use_missingness_features: true
+
+experiment:
+  name: "seq_len_24h"
+  in_seq_len: 48
+  out_seq_len: 24
+
+model:
+  loss_config:
+    type: "adaptive_asymmetric"
+    underestimate_weight: 6.0
+    overestimate_weight: 1.0
+    gamma: 2.0
+    high_pollution_threshold: 3.0
+    high_pollution_weight: 5.0
+    use_huber: true
+    huber_delta: 0.5
+
+training:
+  max_epochs_final: 60
+  patience_final: 20
+  batch_size_train: 512
+  batch_size_val: 1024
+  batch_size_test: 1024
+  num_workers: 0
+  dataset_device: "cuda"
+  log_train_metrics: true
+  log_test_artifacts: true
+
+  scheduler:
+    enabled: true
+    warmup_epochs: 5
+
+optimization:
+  n_trials: 5
+
+mlflow:
+  experiment_name: "TCC_Ibirite_Refactored"
+seed: 42

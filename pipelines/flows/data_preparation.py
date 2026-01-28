@@ -17,15 +17,18 @@ def _compute_dataset_path_early(
     cfg_imputation: DictConfig,
     cfg_feature_set: DictConfig,
     consolidated_data_path: str,
+    log_target: bool = False,
 ) -> tuple[str, str]:
     """
     Computa o caminho do dataset processado antecipadamente para verificar cache.
     Retorna (dataset_path, config_hash).
     """
+    # IMPORTANTE: log_target afeta o dataset (aplica log1p ao target)
     data_config_dict = {
         "data_source": OmegaConf.to_container(cfg_data_source, resolve=True),
         "imputation": OmegaConf.to_container(cfg_imputation, resolve=True),
         "feature_set": OmegaConf.to_container(cfg_feature_set, resolve=True),
+        "log_target": log_target,
     }
     file_hash = get_file_content_hash(consolidated_data_path)
     config_hash = _stable_hash(data_config_dict)[:12]
@@ -94,10 +97,13 @@ def data_preparation_flow(cfg_full: DictConfig) -> str:
     logger.info(f"   ✓ Dados consolidados: {consolidated_data_path}")
 
     # Hash da configuração para cache
+    # IMPORTANTE: log_target afeta o dataset (aplica log1p ao target)
+    log_target = cfg_full.get("log_target", False)
     data_config_dict = {
         "data_source": OmegaConf.to_container(cfg_data_source_effective, resolve=True),
         "imputation": OmegaConf.to_container(cfg_full.imputation, resolve=True),
         "feature_set": OmegaConf.to_container(cfg_full.feature_set, resolve=True),
+        "log_target": log_target,
     }
     config_hash = get_data_config_hash_task(data_config_dict, consolidated_data_path)
     logger.info(f"   ✓ Config hash: {config_hash}")
@@ -106,22 +112,26 @@ def data_preparation_flow(cfg_full: DictConfig) -> str:
     # VERIFICAÇÃO DE CACHE ANTECIPADA
     # Se o dataset processado já existe, pular todas as etapas
     # ========================================
-    for ext in [".parquet", ".csv"]:
-        cached_path = f"data/processed/dataset_{config_hash}{ext}"
-        if os.path.exists(cached_path):
-            try:
-                # Validar que o arquivo não está corrompido
-                import pandas as pd
-                df_check = pd.read_parquet(cached_path) if ext == ".parquet" else pd.read_csv(cached_path, nrows=5)
-                if len(df_check) > 0:
-                    logger.info("=" * 50)
-                    logger.info("♻️  CACHE HIT: Dataset processado já existe!")
-                    logger.info("=" * 50)
-                    logger.info(f"📁 Usando cache: {cached_path}")
-                    logger.info("⏭️  Pulando etapas 2, 3 e 4...")
-                    return cached_path
-            except Exception as e:
-                logger.warning(f"⚠️  Arquivo cache existe mas falhou validação: {e}")
+    disable_cache = bool(cfg_data_source_effective.get("disable_cache", False)) or os.environ.get("DISABLE_DATASET_CACHE", "0") == "1"
+    if disable_cache:
+        logger.info("⚠️  Cache desativado para este experimento (reprocessando dataset).")
+    else:
+        for ext in [".parquet", ".csv"]:
+            cached_path = f"data/processed/dataset_{config_hash}{ext}"
+            if os.path.exists(cached_path):
+                try:
+                    # Validar que o arquivo não está corrompido
+                    import pandas as pd
+                    df_check = pd.read_parquet(cached_path) if ext == ".parquet" else pd.read_csv(cached_path, nrows=5)
+                    if len(df_check) > 0:
+                        logger.info("=" * 50)
+                        logger.info("♻️  CACHE HIT: Dataset processado já existe!")
+                        logger.info("=" * 50)
+                        logger.info(f"📁 Usando cache: {cached_path}")
+                        logger.info("⏭️  Pulando etapas 2, 3 e 4...")
+                        return cached_path
+                except Exception as e:
+                    logger.warning(f"⚠️  Arquivo cache existe mas falhou validação: {e}")
 
     # Etapa 2: Imputação
     logger.info(f"🔧 Etapa 2: Aplicando imputação ({cfg_full.imputation.name})...")
@@ -147,6 +157,18 @@ def data_preparation_flow(cfg_full: DictConfig) -> str:
     )
     logger.info(f"   ✓ Shape após features: {df_featured.shape}")
     logger.info(f"   ✓ Colunas: {list(df_featured.columns)}")
+
+    # Verificação: todas as estações esperadas estão presentes
+    expected_stations = set(cfg_data_source_effective.estacoes or [])
+    if expected_stations and "Estacao" in df_featured.columns:
+        present_stations = set(df_featured["Estacao"].unique())
+        missing_stations = expected_stations - present_stations
+        if missing_stations:
+            raise ValueError(
+                f"Estacoes ausentes no dataset processado: {sorted(missing_stations)}. "
+                f"Presentes: {sorted(present_stations)}. Verifique data_source.estacoes, "
+                f"periodo e arquivos de entrada."
+            )
 
     # Etapa 4: Salvamento
     logger.info("💾 Etapa 4: Salvando dataset processado...")

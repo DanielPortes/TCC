@@ -69,6 +69,7 @@ def impute_wide_fit_train_transform_all(
     df_future = df[df.index > train_end].copy()
 
     original_cols = df.columns.tolist()
+    missing_mask = df[original_cols].isna().astype(float)
 
     # 3. Métodos Simples (Baseline)
     if method_name == "ffill":
@@ -78,6 +79,8 @@ def impute_wide_fit_train_transform_all(
         # Fallback bfill apenas para o início absoluto se começar com NaN
         train_imputed = train_imputed.bfill()
         df_imputed = pd.concat([train_imputed, future_imputed]).sort_index()
+        for col in original_cols:
+            df_imputed[f"{col}__miss"] = missing_mask[col]
         return ImputationResult(df_imputed=df_imputed, train_end=train_end)
 
     if method_name == "linear":
@@ -85,6 +88,8 @@ def impute_wide_fit_train_transform_all(
         train_imputed = df_train.interpolate(method="time", limit_direction="both")
         future_imputed = df_future.interpolate(method="time", limit_direction="both")
         df_imputed = pd.concat([train_imputed, future_imputed]).sort_index()
+        for col in original_cols:
+            df_imputed[f"{col}__miss"] = missing_mask[col]
         return ImputationResult(df_imputed=df_imputed, train_end=train_end)
 
     # 4. Engenharia de Features Auxiliar (Sazonalidade Diária)
@@ -109,6 +114,13 @@ def impute_wide_fit_train_transform_all(
         # Umidade (0-100) não pode dominar Vento (0-5)
         scaler = StandardScaler()
 
+        # Colunas 100% NaN no treino: preencher com 0 para evitar quebra no scaler/imputer
+        all_nan_cols = [c for c in df_train_aug.columns if df_train_aug[c].isna().all()]
+        if all_nan_cols:
+            df_train_aug[all_nan_cols] = 0.0
+            if not df_future_aug.empty:
+                df_future_aug[all_nan_cols] = 0.0
+
         # Fit apenas no Treino
         train_scaled = scaler.fit_transform(df_train_aug)
 
@@ -120,7 +132,7 @@ def impute_wide_fit_train_transform_all(
         n_neighbors = int(params.get("n_neighbors", 5))
         weights = params.get("weights", "uniform")
 
-        imputer = KNNImputer(n_neighbors=n_neighbors, weights=weights)
+        imputer = KNNImputer(n_neighbors=n_neighbors, weights=weights, keep_empty_features=True)
 
         # Imputação no espaço escalado
         train_imputed_arr = imputer.fit_transform(train_scaled)
@@ -199,6 +211,10 @@ def impute_wide_fit_train_transform_all(
     if not future_imputed_aug.empty:
         frames.append(future_imputed_aug[original_cols])
     df_imputed = pd.concat(frames).sort_index()
+
+    # Adiciona máscaras de missingness pós-imputação (não participa do imputador)
+    for col in original_cols:
+        df_imputed[f"{col}__miss"] = missing_mask[col]
 
     # Clip de valores negativos (fisicamente impossíveis para concentração/vento)
     # Temperatura pode ser negativa, então filtramos as colunas

@@ -687,6 +687,17 @@ class BaseLightningModule(pl.LightningModule, ABC):
             except Exception:
                 pass
 
+            # Extrair estações por amostra (para separar artefatos por estação)
+            sample_stations = None
+            try:
+                stations_list = [item["station"] for item in self._test_outputs if len(item["station"]) > 0]
+                if stations_list:
+                    sample_stations = np.concatenate(stations_list, axis=0)
+                    if sample_stations.shape[0] != y_true.shape[0]:
+                        sample_stations = None
+            except Exception:
+                sample_stations = None
+
             generator.generate_all(
                 y_true=y_true,
                 y_pred=y_pred,
@@ -694,6 +705,8 @@ class BaseLightningModule(pl.LightningModule, ABC):
                 y_pred_flat=y_pred_flat,
                 attention_weights=attention_weights,
                 y_pred_std=y_pred_std,
+                stations=aggregated_df["station"].values if "station" in aggregated_df.columns else None,
+                sample_stations=sample_stations,
                 station_metrics=station_metrics if len(station_metrics) > 1 else None,
                 datetimes=datetimes,
             )

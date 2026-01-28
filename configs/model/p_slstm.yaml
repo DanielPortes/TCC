@@ -1,0 +1,21 @@
+name: "p_slstm"
+compile_model: true
+compile_mode: "default"
+
+# Input length (auto-align with experiment window)
+seq_len: ${experiment.in_seq_len}
+
+# P-sLSTM core params
+embedding_dim: 64
+num_blocks: 2
+num_heads: 2
+conv1d_kernel_size: 4
+patch_size: 8
+stride: 8
+group_norm_weight: true
+slstm_backend: "vanilla"
+
+# Optimization
+dropout: 0.1
+lr: 0.0008
+weight_decay: 0.1
