@@ -17,14 +17,11 @@ from omegaconf import DictConfig, OmegaConf, ListConfig
 from torch.utils.data import DataLoader
 from src.data import datasets, processing
 from src.models import (
-    koslm,
     lstm_direct,
     lstm_recursive,
-    p_slstm,
     seq2seq_attention,
     seq2seq_attention_residual,
     seq2seq_basic,
-    autoformer_module,
 )
 from src.training.callbacks import TeacherForcingRatioLogger
 from src.visualization import LearningCurveCallback
@@ -44,10 +41,8 @@ def _allowlist_torch_checkpoint_globals() -> None:
 _allowlist_torch_checkpoint_globals()
 
 MODEL_CLASSES = {
-    "koslm": (koslm.KOSLMForecastLightningModule, datasets.LSTMDataset),
     "lstm_recursive": (lstm_recursive.RecursiveLSTMLightningModule, datasets.LSTMDataset),
     "lstm_direct": (lstm_direct.DirectLSTMLightningModule, datasets.LSTMDataset),
-    "p_slstm": (p_slstm.PsLSTMForecastLightningModule, datasets.LSTMDataset),
     "seq2seq_basic": (seq2seq_basic.Seq2SeqLightningModule, datasets.Seq2SeqDataset),
     "seq2seq_attention": (seq2seq_attention.Seq2SeqAttnScheduledLightningModule, datasets.Seq2SeqDataset),
     "seq2seq_attention_no_ss": (seq2seq_attention.Seq2SeqAttnScheduledLightningModule, datasets.Seq2SeqDataset),
@@ -56,7 +51,6 @@ MODEL_CLASSES = {
     # Mapeia para o mesmo
     "seq2seq_attention_residual": (seq2seq_attention_residual.Seq2SeqAttnResidualLightningModule,
                                    datasets.Seq2SeqDataset),
-    "autoformer": (autoformer_module.AutoformerLightningModule, datasets.Seq2SeqDataset),
 }
 
 def _get_gpu_info() -> Dict[str, Any]:
@@ -440,13 +434,6 @@ def get_search_space(trial: optuna.Trial, cfg: DictConfig) -> Dict[str, Any]:
         params["hidden_dim"] = trial.suggest_int("hidden_dim", 32, 256, step=32)
         params["num_layers"] = trial.suggest_int("num_layers", 1, MAX_LAYERS)
 
-    elif model_name == "koslm":
-        params["d_inner"] = trial.suggest_int("d_inner", 32, 512, step=32)
-        params["n_layers"] = trial.suggest_int("n_layers", 1, 6)
-        params["segment_len"] = trial.suggest_int("segment_len", 8, 64, step=8)
-        params["d_state"] = trial.suggest_int("d_state", 4, 64, step=4)
-        params["d_conv"] = trial.suggest_int("d_conv", 2, 4)
-
     elif "seq2seq_attention" in model_name:
         params["hidden_dim_encoder"] = trial.suggest_int("hidden_dim_encoder", 32, 256, step=32)
         params["hidden_dim_decoder"] = trial.suggest_int("hidden_dim_decoder", 32, 256, step=32)
@@ -600,7 +587,7 @@ def _objective(trial: optuna.Trial, cfg: DictConfig, cv_datasets, data_dims, par
 
     # Log manual da métrica final no MLflow Parent Run
     try:
-        mlflow.log_metric("optuna_trial_val_loss", final_metric, step=trial.number)
+        mlflow.log_metric("optuna_trial_val_mean", final_metric, step=trial.number)
     except Exception:
         pass
 
@@ -608,16 +595,20 @@ def _objective(trial: optuna.Trial, cfg: DictConfig, cv_datasets, data_dims, par
 
 
 def run_optuna_study(cfg: DictConfig, dataset_path: str, parent_run_id: str) -> Dict[str, Any]:
-    pl.seed_everything(cfg.seed)
-    if int(cfg.optimization.get("n_trials", 0) or 0) <= 0:
-        return {}
+    pl.seed_everything(cfg.seed, workers=True)
+    _configure_hardware(cfg.training)
 
-    # Leitura e Preparação
+    # Dados únicos (carregados 1x)
     df_full = processing.load_dataset(dataset_path, parse_dates=["Data e Hora"])
-    if processing.leakage_checks_enabled(cfg.training.get("leakage_checks", None)):
-        processing.validate_no_future_features(df_full)
-    numeric_cols = sorted([c for c in df_full.columns if
-                           c not in ["Data e Hora", "Estacao"] and pd.api.types.is_numeric_dtype(df_full[c])])
+    unique_dates = sorted(df_full["Data e Hora"].unique())
+
+    # Divisão treino+val para HPO (sem usar o teste final)
+    val_ratio = float(cfg.training.get("val_ratio", 0.15))
+    n_val_dates = int(len(unique_dates) * val_ratio)
+    train_val_dates = unique_dates[:-n_val_dates] if n_val_dates > 0 else unique_dates
+    df_train_val = df_full[df_full["Data e Hora"].isin(train_val_dates)]
+
+    numeric_cols = sorted([c for c in df_full.columns if c not in ["Data e Hora", "Estacao"] and pd.api.types.is_numeric_dtype(df_full[c])])
     data_summary = _summarize_dataset(df_full, numeric_cols)
     gpu_info = _get_gpu_info()
     dataset_device = _auto_select_dataset_device(
@@ -630,31 +621,15 @@ def run_optuna_study(cfg: DictConfig, dataset_path: str, parent_run_id: str) -> 
     precision = _auto_select_precision(cfg.training, gpu_info)
     OmegaConf.update(cfg, "training.precision", precision)
     fast_indexing = _resolve_fast_indexing(cfg.training, dataset_device)
-    unique_dates = sorted(df_full["Data e Hora"].unique())
 
-    # Hold-out Test set
-    n_test_dates = int(len(unique_dates) * 0.15)
-    test_dates = unique_dates[-n_test_dates:]
-    df_train_val = df_full[~df_full["Data e Hora"].isin(test_dates)]
-
-    # TimeSeries CV splits
-    embargo_size = max(0, int(cfg.training.get("embargo_size", 0) or 0))
-    splits = processing.create_walk_forward_splits(
-        df_train_val,
-        cfg.training.n_splits_validation,
-        0.15,
-        0.5,
-        embargo_size=embargo_size
+    # Criar splits walk-forward
+    splits = processing.get_walk_forward_splits(
+        train_val_dates,
+        n_splits=cfg.training.n_splits_validation,
+        val_size_ratio=cfg.training.cv_val_size_ratio,
     )
-    if processing.leakage_checks_enabled(cfg.training.get("leakage_checks", None)):
-        for train_dates, val_dates in splits:
-            processing.validate_temporal_split(
-                train_dates,
-                val_dates,
-                embargo_hours=embargo_size
-            )
 
-    # Dimensões
+    # Dimensões do modelo derivadas do dataset
     num_numeric = len(numeric_cols)
     num_stations = df_full["Estacao"].nunique()
     include_station_features = cfg.model.get("include_station_features", True)
