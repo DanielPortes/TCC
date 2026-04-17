@@ -8,10 +8,12 @@ import sys
 from copy import deepcopy
 from dataclasses import dataclass
 from datetime import datetime
+from functools import lru_cache
 from pathlib import Path
 from typing import Callable, Iterable
 
 import mlflow
+from omegaconf import OmegaConf
 
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
 if str(PROJECT_ROOT) not in sys.path:
@@ -25,6 +27,7 @@ DEFAULT_TRACKING_URI = os.environ.get("MLFLOW_TRACKING_URI", "http://127.0.0.1:5
 DEFAULT_SELECTION_METRIC = "val/selection_score"
 DEFAULT_SELECTION_MODE = "min"
 SUMMARY_DIR = PROJECT_ROOT / "runtime" / "reports" / "ablation"
+CONFIGS_DIR = PROJECT_ROOT / "configs"
 STATE_KEYS = (
     "model",
     "imputation",
@@ -35,6 +38,13 @@ STATE_KEYS = (
     "log_target",
     "residual_learning",
 )
+STATE_CONFIG_GROUPS = {
+    "model": "model",
+    "imputation": "imputation",
+    "feature_set": "feature_set",
+    "experiment": "experiment",
+    "period": "period",
+}
 
 
 def _fmt_bool(value: bool) -> str:
@@ -60,12 +70,41 @@ def _unique(values: Iterable[str]) -> list[str]:
     return ordered
 
 
+@lru_cache(maxsize=None)
+def _config_name_index(group: str) -> dict[str, str]:
+    group_dir = CONFIGS_DIR / group
+    mapping: dict[str, str] = {}
+    if not group_dir.exists():
+        return mapping
+
+    for path in sorted(group_dir.glob("*.yaml")):
+        config_id = path.stem
+        mapping.setdefault(config_id, config_id)
+        try:
+            cfg = OmegaConf.load(path)
+        except Exception:
+            continue
+        config_name = cfg.get("name") if cfg is not None else None
+        if config_name is not None:
+            mapping.setdefault(str(config_name), config_id)
+    return mapping
+
+
+def _resolve_state_value(key: str, value: object) -> object:
+    if value is None:
+        return None
+    group = STATE_CONFIG_GROUPS.get(key)
+    if group is None:
+        return value
+    return _config_name_index(group).get(str(value), value)
+
+
 def _apply_winner_state(state: dict[str, object], winner: SelectedRun) -> dict[str, object]:
     updated = deepcopy(state)
     for key in STATE_KEYS:
         value = winner.canonical_state.get(key)
         if value is not None:
-            updated[key] = value
+            updated[key] = _resolve_state_value(key, value)
     updated["last_winner_run_id"] = winner.run_id
     updated["last_winner_metric"] = winner.metric_value
     updated["last_winner_name"] = winner.run_name
