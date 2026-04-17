@@ -1,0 +1,50 @@
+# @package _global_
+defaults:
+  - /base_config
+  - override /imputation: knn
+  - _self_
+
+mlflow:
+  experiment_name: "Seq2SeqAttention_ITFP_RegimeStable"
+
+baseline:
+  enabled: false
+
+optimization:
+  n_trials: 0
+
+model:
+  compile_model: false
+  attention_conditioning: "previous_state"
+  lr: 0.0016
+  loss_config:
+    type: "regime_asymmetric_huber"
+    moderate_pollution_threshold: 15.0
+    high_pollution_threshold: 35.0
+    moderate_weight: 1.5
+    high_weight: 3.0
+    high_underestimate_factor: 2.5
+    huber_delta: 1.0
+  scheduled_sampling_params:
+    enabled: true
+    direction: increase
+    max_ratio: 1.0
+    initial_ratio: 0.0
+    min_ratio: 0.0
+    decay_type: linear
+    decay_rate: 0.10
+    start_decay_epoch: 0
+
+training:
+  max_epochs_final: 16
+  patience_final: 4
+  enable_rich_progress: false
+  enable_lr_monitor: false
+  log_attention: true
+  log_attention_every_n_epochs: 4
+  log_test_artifacts: true
+  log_learning_curves: true
+  log_train_metrics: true
+  scheduler:
+    enabled: true
+    warmup_epochs: 1

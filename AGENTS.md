@@ -1,9 +1,9 @@
 # AGENTS.md
 
-## Fonte de verdade do TCC
-- Este diretório, `TCC-wsl`, é o pipeline experimental do TCC de previsão de PM2.5.
-- A monografia está no diretório irmão `../TCC-RELATORIO`, mas o estado atual do TCC deve ser inferido primeiro do código.
-- As fontes primárias para entender o TCC atual são:
+## Source Of Truth For The Thesis
+- This directory, `TCC-wsl`, is the experimental pipeline for the PM2.5 forecasting thesis.
+- The monograph is in the sibling directory `../TCC-RELATORIO`, but the current state of the thesis should be inferred from the code first.
+- The primary sources for understanding the current thesis are:
   - `scripts/ablation/run_tcc_ablation.py`
   - `scripts/ablation/README.md`
   - `configs/ablation_new/*.yaml`
@@ -12,54 +12,54 @@
   - `src/training/trainer.py`
   - `src/data/datasets.py`
   - `src/data/imputation.py`
-- O relatório em LaTeX não representa mais, por si só, o escopo vigente, os objetivos operacionais nem o pipeline reproduzível do TCC.
-- O relatório preserva uma fase anterior do trabalho. Ele pode ser usado como registro histórico e apoio narrativo, mas não como definição do escopo atual.
+- The LaTeX report no longer represents, by itself, the current scope, operational goals, or reproducible pipeline of the thesis.
+- The report preserves an earlier phase of the work. It can be used as historical record and narrative support, but not as the definition of the current scope.
 
-## Escopo antigo vs escopo atual
-- Escopo antigo, ainda refletido em partes do relatório:
-  - narrativa de estudo comparativo mais amplo entre modelos recorrentes e encoder-decoder
-  - ênfase em imputação com SAITS
-  - progressão textual M0-M4 como eixo principal da tese
-  - trechos ainda alinhados a formulações e horizontes antigos, incluindo passagens em torno de 12h
-- Escopo atual, que deve ser tratado como oficial no código:
-  - ablação automatizada sequencial em `scripts/ablation/run_tcc_ablation.py`
-  - tarefa principal fixa `48 -> 24` em `seq_len_24h`
-  - período oficial `2016-01-01` até `2020-12-31`
-  - seleção de campeão por `val/selection_score`
-  - foco no núcleo de comparação entre `lstm_direct`, `lstm_recursive` e `seq2seq_attention`
-  - refinamento final do campeão via `step5_champion`
-- Em qualquer documentação futura, revisão de texto, apresentação ou resposta técnica, deixe explícito quando algo pertencer ao escopo antigo do relatório e quando pertencer ao escopo atual do pipeline.
+## Old Scope Vs Current Scope
+- Old scope, still reflected in parts of the report:
+  - broader comparative-study narrative across recurrent and encoder-decoder models
+  - emphasis on SAITS-based imputation
+  - M0-M4 textual progression as the main thesis axis
+  - passages still aligned with older formulations and forecasting horizons, including around 12h
+- Current scope, which should be treated as official in the code:
+  - sequential automated ablation in `scripts/ablation/run_tcc_ablation.py`
+  - fixed main task `48 -> 24` in `seq_len_24h`
+  - official period from `2016-01-01` to `2020-12-31`
+  - champion selection by `val/selection_score`
+  - focus on the comparison core among `lstm_direct`, `lstm_recursive`, and `seq2seq_attention`
+  - final champion refinement through `step5_champion`
+- In any future documentation, text revision, presentation, or technical answer, make it explicit when something belongs to the old report scope and when it belongs to the current pipeline scope.
 
-## Objetivo antigo vs objetivo atual
-- Objetivo antigo, inferido do relatório:
-  - demonstrar uma progressão metodológica ampla de modelos para previsão probabilística de PM2.5, começando em LSTMs de base e chegando a encoder-decoder com atenção e scheduled sampling
-- Objetivo atual, inferido do código:
-  - justificar, por ablação reproduzível, a configuração campeã do pipeline atual
-  - isolar o impacto de aprendizado residual, imputação, conjunto de features e arquitetura
-  - escolher o campeão por validação com critério alinhado a erro global e comportamento em picos
+## Old Objective Vs Current Objective
+- Old objective, inferred from the report:
+  - demonstrate a broad methodological progression of models for probabilistic PM2.5 forecasting, starting from baseline LSTMs and reaching encoder-decoder models with attention and scheduled sampling
+- Current objective, inferred from the code:
+  - justify the champion configuration of the current pipeline through reproducible ablation
+  - isolate the impact of residual learning, imputation, feature set, and architecture
+  - choose the champion through validation using a criterion aligned with both global error and peak behavior
 
-## Escopo técnico do TCC atual
-- Problema central: previsão probabilística horária de concentração de PM2.5.
-- Estações padrão do core do TCC: `Piratininga` e `Cascata`, em Ibirité/MG.
-- Fonte de dados padrão: `configs/data_source/default_source.yaml`, apontando para `data/new_data/organized/Ibirité_*/*_consolidated.csv`.
-- Variável alvo: `PM2.5`.
-- Recorte temporal oficial do core automatizado:
-  - `period=consolidated` em `configs/period/consolidated.yaml`
-  - intervalo: `2016-01-01 00:00:00` até `2020-12-31 23:00:00`
-- Tarefa principal fixada na ablação:
+## Technical Scope Of The Current Thesis
+- Core problem: hourly probabilistic forecasting of PM2.5 concentration.
+- Standard stations in the thesis core: `Piratininga` and `Cascata`, in Ibirite/MG.
+- Standard data source: `configs/data_source/default_source.yaml`, pointing to `data/ibirite/estacoes/{cascata,piratininga}_consolidado.csv`.
+- Target variable: `PM2.5`.
+- Official time span of the automated core:
+  - `period=consolidated` in `configs/period/consolidated.yaml`
+  - range: `2016-01-01 00:00:00` to `2020-12-31 23:00:00`
+- Main task fixed in the ablation:
   - `experiment=seq_len_24h`
   - `in_seq_len=48`
   - `out_seq_len=24`
 
-## O que realmente define o TCC hoje
-- O coração metodológico do TCC atual é a ablação automatizada em `scripts/ablation/run_tcc_ablation.py`.
-- O orquestrador executa as etapas em sequência e carrega o estado vencedor de uma etapa para a seguinte.
-- A seleção do vencedor é feita por `val/selection_score`, nunca por métricas de teste.
-- As runs são rastreadas com tags como `ablation_run_id`, `ablation_batch_id` e `ablation_step`.
-- O resumo consolidado da rodada fica em `runtime/reports/ablation/<run_id>.json`.
+## What Actually Defines The Thesis Today
+- The methodological heart of the current thesis is the automated ablation in `scripts/ablation/run_tcc_ablation.py`.
+- The orchestrator runs the steps sequentially and carries the winning state from one step into the next.
+- Winner selection is done by `val/selection_score`, never by test metrics.
+- Runs are tracked with tags such as `ablation_run_id`, `ablation_batch_id`, and `ablation_step`.
+- The consolidated round summary is stored at `runtime/reports/ablation/<run_id>.json`.
 
-## Estado inicial e passos da ablação
-- Estado inicial do orquestrador:
+## Initial State And Ablation Steps
+- Initial state of the orchestrator:
   - `model=seq2seq_attention`
   - `imputation=knn`
   - `feature_set=fs_lag`
@@ -68,109 +68,109 @@
   - `loss_type=regime_asymmetric_huber`
   - `log_target=false`
   - `residual_learning=true`
-- Passos do core atual:
-  1. `step1_delta_impact`: compara `residual_learning=true/false`.
-  2. `step2_imputation_impact`: compara `linear`, `knn` e `iterative_rf`.
-  3. `step2_physics_impact`: compara `fs_base_meteo` vs `fs_physics`.
-  4. `step3_architectures`: compara `lstm_direct`, `lstm_recursive` e `seq2seq_attention`.
-  5. `step5_champion`: refina o campeão com combinações de `feature_set`, `log_target` e `loss`.
-- `step0_min_lookback` e `step4_temporal_dynamics` existem, mas ficaram fora do fluxo principal da tese.
+- Steps of the current core:
+  1. `step1_delta_impact`: compares `residual_learning=true/false`.
+  2. `step2_imputation_impact`: compares `linear`, `knn`, and `iterative_rf`.
+  3. `step2_physics_impact`: compares `fs_base_meteo` vs `fs_physics`.
+  4. `step3_architectures`: compares `lstm_direct`, `lstm_recursive`, and `seq2seq_attention`.
+  5. `step5_champion`: refines the champion with combinations of `feature_set`, `log_target`, and `loss`.
+- `step0_min_lookback` and `step4_temporal_dynamics` exist, but were left out of the main thesis flow.
 
-## Critério de seleção e treino
-- `val/selection_score` é calculado em `src/models/base.py`.
-- No `base_config`, o score usa por padrão:
+## Selection Criterion And Training
+- `val/selection_score` is calculated in `src/models/base.py`.
+- In `base_config`, the score uses by default:
   - `0.4 * val/loss`
   - `0.4 * peak35_mae`
   - `0.2 * abs(peak35_mbe)`
-- O limiar principal de pico é `35.0`.
-- O treino base também usa:
+- The main peak threshold is `35.0`.
+- Base training also uses:
   - `ignore_imputed_target_for_loss=true`
   - `ignore_imputed_target_for_metrics=true`
-  - `regime_sampling` para dar mais peso a janelas `moderate`, `peak` e `pre_peak`
+  - `regime_sampling` to give more weight to `moderate`, `peak`, and `pre_peak` windows
   - `monitor_metric_hpo=val/selection_score`
   - `monitor_metric_final=val/selection_score`
-- Existe baseline XGBoost, mas ele funciona como comparador externo. No core da ablação, etapas como delta e arquitetura podem desativá-lo.
+- There is an XGBoost baseline, but it works as an external comparator. In the ablation core, steps such as delta and architecture may disable it.
 
-## Imputação e cuidado com leakage
-- A imputação atual do pipeline não usa SAITS.
-- Os métodos implementados e usados na ablação são:
+## Imputation And Leakage Care
+- The current pipeline imputation does not use SAITS.
+- The methods implemented and used in the ablation are:
   - `linear`
   - `knn`
   - `iterative_rf`
-- A lógica de imputação em `src/data/imputation.py` é causal:
-  - faz `fit` apenas no bloco de treino
-  - aplica `transform` no futuro
-  - adiciona colunas de missingness `__miss`
-- Portanto, quando falar do pipeline atual do TCC, trate a imputação clássica causal como a implementação reproduzível.
+- The imputation logic in `src/data/imputation.py` is causal:
+  - it fits only on the training block
+  - it applies `transform` to the future
+  - it adds missingness columns with the `__miss` suffix
+- Therefore, when talking about the current thesis pipeline, treat causal classical imputation as the reproducible implementation.
 
-## Modelos realmente relevantes para o TCC
+## Models That Are Actually Relevant To The Thesis
 - `src/models/lstm_recursive.py`
-  - baseline autoregressivo que prevê um passo por vez
-  - reaproveita o último vetor de entrada e substitui o canal do alvo pela própria previsão anterior
+  - autoregressive baseline that predicts one step at a time
+  - reuses the last input vector and replaces the target channel with its own previous prediction
 - `src/models/lstm_direct.py`
-  - baseline direto que resume a janela histórica e prevê o horizonte completo de uma vez
-  - retorna média e desvio padrão por passo futuro
+  - direct baseline that summarizes the historical window and predicts the full horizon at once
+  - returns mean and standard deviation for each future step
 - `src/models/seq2seq_basic.py`
-  - encoder-decoder sem atenção
-  - suporta `residual_learning`
-  - é importante para a narrativa clássica do relatório, mas não é o foco do `ablation_new` principal
+  - encoder-decoder without attention
+  - supports `residual_learning`
+  - it is important for the classic narrative of the report, but it is not the focus of the main `ablation_new`
 - `src/models/seq2seq_attention.py`
-  - é a família central do TCC atual
-  - usa atenção aditiva estilo Bahdanau
-  - suporta `scheduled_sampling`
-  - suporta `residual_learning`
-  - suporta encoder bidirecional
-  - usa allowlists para controlar quais variáveis exógenas futuras entram no decoder
-  - contém caminhos opcionais como `MoE` e `wide connection`, mas isso não define o core da ablação
+  - this is the central family of the current thesis
+  - uses Bahdanau-style additive attention
+  - supports `scheduled_sampling`
+  - supports `residual_learning`
+  - supports a bidirectional encoder
+  - uses allowlists to control which future exogenous variables enter the decoder
+  - contains optional paths such as `MoE` and `wide connection`, but that does not define the ablation core
 - `src/models/seq2seq_attention_residual.py`
-  - variante experimental com conexões residuais explícitas no encoder/decoder
-  - existe em campanhas e quick-runs, mas não é o núcleo do `ablation_new`
+  - experimental variant with explicit residual connections in the encoder/decoder
+  - it appears in campaigns and quick runs, but it is not the core of `ablation_new`
 
-## Modelos fora do escopo atual
-- `autoformer`, `koslm`, `p_slstm` e quaisquer modelos equivalentes fora do núcleo acima não fazem mais parte do escopo vigente do TCC.
-- Esses modelos representam testes antigos, tentativas temporárias ou experimentos laterais que não entram:
-  - na ablação principal
-  - na definição do campeão
-  - no argumento metodológico central da tese atual
-- Se esses nomes ainda aparecerem em arquivos antigos, trate-os como legado técnico e não como parte ativa do trabalho.
-- Os diretórios externos `KOSLM/` e `P-sLSTM/`, quando presentes no worktree, também devem ser tratados como material legado fora do escopo do TCC atual.
+## Models Outside The Current Scope
+- `autoformer`, `koslm`, `p_slstm`, and any equivalent models outside the core above are no longer part of the current thesis scope.
+- These models represent old tests, temporary attempts, or side experiments that are not part of:
+  - the main ablation
+  - the champion definition
+  - the central methodological argument of the current thesis
+- If these names still appear in old files, treat them as technical legacy rather than as an active part of the work.
+- The external directories `KOSLM/` and `P-sLSTM/`, when present in the worktree, should also be treated as legacy material outside the scope of the current thesis.
 
-## Observação importante sobre os feature sets
-- `fs_lag` é mais rico do que o nome sugere.
-- Em `configs/feature_set/fs_lag.yaml`, ele ativa:
-  - features temporais
-  - Fourier
-  - lag de 24h
+## Important Note About Feature Sets
+- `fs_lag` is richer than the name suggests.
+- In `configs/feature_set/fs_lag.yaml`, it enables:
+  - temporal features
+  - Fourier features
+  - 24h lag
   - missingness features
   - physics features
   - causal meteorological proxies
-- `fs_base_meteo` é um baseline bem mais simples.
-- `fs_physics` também usa tempo, lag e físicas, mas sem o mesmo perfil de proxies causais de `fs_lag`.
-- Logo, não trate `fs_lag` como "só lag".
+- `fs_base_meteo` is a much simpler baseline.
+- `fs_physics` also uses time, lag, and physics, but without the same profile of causal proxies as `fs_lag`.
+- Therefore, do not treat `fs_lag` as "just lag".
 
-## Divergências entre relatório e código
-- O relatório em `../TCC-RELATORIO` ainda fala em:
-  - imputação com SAITS
-  - algumas passagens com horizonte de 12h
-  - progressão M0-M4 com `seq2seq_basic` e `attention + scheduled sampling` como degraus explícitos
-- O pipeline reproduzível atual em `TCC-wsl` está centrado em:
-  - imputação causal `linear`/`knn`/`iterative_rf`
-  - tarefa fixa `48 -> 24`
-  - seleção por `val/selection_score`
-  - ablação sequencial `step1`, `step2_imputation`, `step2_physics`, `step3`, `step5`
-- Portanto, o relatório não deve mais ser tratado como definição vigente de escopo, objetivo experimental ou lista oficial de modelos do TCC.
-- Quando escrever, revisar ou explicar o TCC, sempre diga se você está falando da monografia histórica ou do pipeline atual versionado.
+## Divergences Between Report And Code
+- The report in `../TCC-RELATORIO` still mentions:
+  - SAITS-based imputation
+  - some passages with a 12h horizon
+  - M0-M4 progression with `seq2seq_basic` and `attention + scheduled sampling` as explicit steps
+- The current reproducible pipeline in `TCC-wsl` is centered on:
+  - causal `linear`/`knn`/`iterative_rf` imputation
+  - fixed `48 -> 24` task
+  - selection by `val/selection_score`
+  - sequential ablation `step1`, `step2_imputation`, `step2_physics`, `step3`, `step5`
+- Therefore, the report should no longer be treated as the current definition of scope, experimental objective, or official model list for the thesis.
+- When writing, reviewing, or explaining the thesis, always state whether you are referring to the historical monograph or the current versioned pipeline.
 
-## Regras práticas para futuros agentes
-- Se a pergunta for "qual é o modelo campeão?", não assuma apenas pela config.
-- O código indica que `seq2seq_attention` é a família principal candidata, mas o campeão factual deve ser lido no MLflow ou no JSON de resumo da ablação.
-- Se a pergunta for sobre "o que embasa o TCC", priorize `scripts/ablation` e `configs/ablation_new`.
-- Use `../TCC-RELATORIO` como apoio narrativo, não como única fonte do estado real do pipeline.
-- Não use campanhas antigas ou experimentos de `impact_after_*` para resumir a tese principal sem avisar que são ramificações posteriores.
+## Practical Rules For Future Agents
+- If the question is "what is the champion model?", do not assume it from the config alone.
+- The code indicates that `seq2seq_attention` is the main candidate family, but the factual champion must be read from MLflow or from the ablation summary JSON.
+- If the question is about "what supports the thesis", prioritize `scripts/ablation` and `configs/ablation_new`.
+- Use `../TCC-RELATORIO` as narrative support, not as the only source of the real pipeline state.
+- Do not use old campaigns or `impact_after_*` experiments to summarize the main thesis without warning that they are later branches.
 
-## Comandos úteis
-- Subir a stack local: `make start-stack`
-- Rodar uma config específica: `make run-config CONFIG=ablation_new/step3_architectures`
-- Rodar a ablação completa: `.venv/bin/python scripts/ablation/run_tcc_ablation.py --step all`
-- Validar a automação com versão leve: `.venv/bin/python scripts/ablation/run_tcc_ablation.py --step all --smoke`
-- Rodar uma checagem rápida do pipeline: `make run-config CONFIG=smoke_test_config`
+## Useful Commands
+- Start the local stack: `make start-stack`
+- Run a specific config: `make run-config CONFIG=ablation_new/step3_architectures`
+- Run the full ablation: `.venv/bin/python scripts/ablation/run_tcc_ablation.py --step all`
+- Validate the automation with a lightweight version: `.venv/bin/python scripts/ablation/run_tcc_ablation.py --step all --smoke`
+- Run a quick pipeline check: `make run-config CONFIG=smoke_test_config`

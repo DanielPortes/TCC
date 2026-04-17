@@ -45,6 +45,23 @@ _imputation_cache = DiskCache(namespace="imputation")
 _features_cache = DiskCache(namespace="features")
 
 
+def _infer_end_training_date(
+    unique_dates,
+    val_ratio: float = 0.15,
+    test_ratio: float = 0.15,
+):
+    unique_sorted = sorted(pd.to_datetime(pd.Index(unique_dates).unique()))
+    n_dates = len(unique_sorted)
+    n_val_dates = int(n_dates * float(val_ratio))
+    n_test_dates = int(n_dates * float(test_ratio))
+    reserve = n_val_dates + n_test_dates
+
+    if reserve <= 0 or n_dates <= reserve:
+        raise ValueError("Não foi possível inferir end_training_date (dataset muito pequeno).")
+
+    return unique_sorted[-(reserve + 1)]
+
+
 def _make_stable_cache_key(context, params: Dict[str, Any]) -> str:
     """
     Gera chave de cache determinística para Prefect 3.x.
@@ -233,6 +250,8 @@ def _imputation_cache_key_fn(context, params: Dict[str, Any]) -> str:
             "end_date": cfg_data_source.get("end_date"),
             "exclude_covid_period": cfg_data_source.get("exclude_covid_period"),
             "end_training_date": cfg_data_source.get("end_training_date"),
+            "val_ratio": cfg_data_source.get("val_ratio"),
+            "test_ratio": cfg_data_source.get("test_ratio"),
         }
     }
 
@@ -285,15 +304,20 @@ def impute_data_task(
 
     end_training_date = cfg_data_source.get("end_training_date", None)
     if end_training_date is None:
-        # Fallback compatível com o split do treinamento (últimos 15% para teste)
+        # Fallback compatível com o split temporal do treino final:
+        # reservamos validação e teste antes de imputar o bloco futuro.
         unique_dates = sorted(df_wide.index.unique())
-        n_test_dates = int(len(unique_dates) * 0.15)
-        if n_test_dates <= 0 or len(unique_dates) <= n_test_dates:
-            raise ValueError("Não foi possível inferir end_training_date (dataset muito pequeno).")
-        end_training_date = unique_dates[-(n_test_dates + 1)]
+        val_ratio = float(cfg_data_source.get("val_ratio", 0.15) or 0.15)
+        test_ratio = float(cfg_data_source.get("test_ratio", 0.15) or 0.15)
+        end_training_date = _infer_end_training_date(
+            unique_dates,
+            val_ratio=val_ratio,
+            test_ratio=test_ratio,
+        )
         logger.warning(
             "cfg_data_source.end_training_date ausente; inferindo automaticamente como "
-            f"{pd.to_datetime(end_training_date).date()} (últimos 15% reservados ao futuro)."
+            f"{pd.to_datetime(end_training_date).date()} "
+            f"(val_ratio={val_ratio:.2f}, test_ratio={test_ratio:.2f} reservados ao futuro)."
         )
 
     params = cfg_imputation.get("params", {}) or {}
@@ -396,6 +420,11 @@ def create_features_task(df: pd.DataFrame, cfg_features: DictConfig, cfg_data_so
     rolling_windows = cfg_features.get("rolling_windows", None)
     use_missing = cfg_features.get("use_missingness_features", False)
     use_norm = cfg_features.get("use_normalization_features", False)
+    use_causal_proxies = cfg_features.get("use_causal_meteo_proxies", False)
+    causal_proxy_lag_hours = cfg_features.get("causal_proxy_lag_hours", 24)
+    causal_proxy_short_lag_hours = cfg_features.get("causal_proxy_short_lag_hours", 1)
+    causal_proxy_trend_lag_hours = cfg_features.get("causal_proxy_trend_lag_hours", 3)
+    causal_proxy_columns = cfg_features.get("causal_proxy_columns", None)
     use_hist_compact = cfg_features.get("use_history_compaction", False)
     hist_window = cfg_features.get("history_compaction_window", 168)
     hist_block = cfg_features.get("history_compaction_block", 6)
@@ -418,6 +447,11 @@ def create_features_task(df: pd.DataFrame, cfg_features: DictConfig, cfg_data_so
         rolling_windows=rolling_windows,
         use_missingness_features=use_missing,
         use_normalization_features=use_norm,
+        use_causal_meteo_proxies=use_causal_proxies,
+        causal_proxy_lag_hours=causal_proxy_lag_hours,
+        causal_proxy_short_lag_hours=causal_proxy_short_lag_hours,
+        causal_proxy_trend_lag_hours=causal_proxy_trend_lag_hours,
+        causal_proxy_columns=causal_proxy_columns,
         use_history_compaction=use_hist_compact,
         history_compaction_window=hist_window,
         history_compaction_block=hist_block,
@@ -554,7 +588,12 @@ def _register_champion_model(
 
 
 @task(name="Create Consolidated Report")
-def create_consolidated_report_task(experiment_name: str) -> str:
+def create_consolidated_report_task(
+    experiment_name: str,
+    filter_tags: Dict[str, Any] | None = None,
+    selection_metric: str = "test/overall_mae",
+    selection_mode: str = "min",
+) -> str:
     logger = get_run_logger()
     logger.info(f"Buscando resultados no MLflow para o experimento: '{experiment_name}'")
     try:
@@ -581,6 +620,15 @@ def create_consolidated_report_task(experiment_name: str) -> str:
             runs_df = all_runs_df[parent_run_mask].copy()
         else:
             runs_df = all_runs_df.copy()
+        filter_tags = filter_tags or {}
+        for tag_key, expected_value in filter_tags.items():
+            tag_col = str(tag_key)
+            if not tag_col.startswith("tags."):
+                tag_col = f"tags.{tag_col}"
+            if tag_col not in runs_df.columns:
+                runs_df = runs_df.iloc[0:0].copy()
+                break
+            runs_df = runs_df[runs_df[tag_col].astype(str) == str(expected_value)].copy()
         if 'params.model.name' in runs_df.columns:
             runs_df = runs_df[runs_df['params.model.name'].notna()].copy()
         if runs_df.empty:
@@ -601,6 +649,13 @@ def create_consolidated_report_task(experiment_name: str) -> str:
             "metrics.test/overall_rmse": "RMSE Modelo",
             "metrics.test/overall_r2": "R² Modelo",
         }
+        selection_metric_col = (
+            selection_metric
+            if str(selection_metric).startswith(("metrics.", "params.", "tags.", "attribute."))
+            else f"metrics.{selection_metric}"
+        )
+        selection_report_col = metric_cols.get(selection_metric_col, "Métrica Seleção")
+        metric_cols[selection_metric_col] = selection_report_col
         baseline_metric_col = None
         for candidate in ("metrics.baseline_overall_mae", "metrics.baseline_test/overall_mae"):
             if candidate in runs_df.columns:
@@ -615,17 +670,19 @@ def create_consolidated_report_task(experiment_name: str) -> str:
                 runs_df[col] = pd.NA
         report_df = runs_df[all_expected_cols].copy()
         report_df.rename(columns={**param_cols, **metric_cols}, inplace=True)
-        report_df.dropna(subset=["MAE Modelo"], inplace=True)
+        report_df.dropna(subset=[selection_report_col], inplace=True)
         if report_df.empty:
             logger.warning("Nenhuma execução válida encontrada para determinar o melhor modelo.")
             return "# Relatório de Experimentos\n\nNenhuma execução com métricas válidas foi encontrada."
-        report_df = report_df.sort_values("MAE Modelo", ascending=True).reset_index(drop=True)
+        ascending = str(selection_mode).strip().lower() != "max"
+        report_df = report_df.sort_values(selection_report_col, ascending=ascending).reset_index(drop=True)
         best_run_row_report = report_df.iloc[0]
         best_run_id = best_run_row_report['run_id']
         best_run_row_original = runs_df[runs_df['run_id'] == best_run_id].iloc[0]
         best_run_name = best_run_row_original['tags.mlflow.runName']
         best_mae_model = best_run_row_report['MAE Modelo']
         best_mae_baseline = best_run_row_report.get('MAE Baseline')
+        best_selection_value = best_run_row_report[selection_report_col]
         tracking_uri = mlflow.get_tracking_uri()
         mlflow_url = tracking_uri if tracking_uri.startswith("http") else "http://127.0.0.1:5000"
         champion_run_link = f"{mlflow_url}/#/experiments/{experiment.experiment_id}/runs/{best_run_id}"
@@ -638,18 +695,21 @@ def create_consolidated_report_task(experiment_name: str) -> str:
                     if run_id != best_run_id:
                         client.set_tag(run_id, "tcc_champion", "false")
             client.set_tag(best_run_id, "tcc_champion", "true")
-            client.set_tag(best_run_id, "tcc_champion_metric", "test/overall_mae")
-            client.set_tag(best_run_id, "tcc_champion_metric_value", f"{float(best_mae_model):.6f}")
+            client.set_tag(best_run_id, "tcc_champion_metric", str(selection_metric))
+            client.set_tag(best_run_id, "tcc_champion_metric_value", f"{float(best_selection_value):.6f}")
             champion_registry_info = _register_champion_model(client, experiment_name, best_run_id)
         except Exception:
             champion_registry_info = {}
 
         best_mae_model_display = _format_metric_value(best_mae_model)
         best_mae_baseline_display = _format_metric_value(best_mae_baseline)
+        best_selection_display = _format_metric_value(best_selection_value)
         markdown_content = f"""
 # Relatório Final de TCC - Campanha de Experimentos
 ## 🏆 **Melhor Modelo (Champion)**
 - **Configuração:** `{best_run_name}`
+- **Critério de seleção:** `{selection_metric}` ({selection_mode})
+- **Valor da seleção:** **{best_selection_display}**
 - **MAE Médio (Modelo):** **{best_mae_model_display}**
 - **MAE Geral (Baseline):** {best_mae_baseline_display}
 - **Link para a melhor execução:** [Ver Run no MLflow]({champion_run_link})
@@ -672,9 +732,9 @@ A tabela a seguir mostra o desempenho de todas as configurações testadas, orde
         )
         cols_for_table = [
             "Modelo", "Imputação", "Features", "Janela", "Período",
-            "MAE Modelo", "RMSE Modelo", "R² Modelo", "MAE Baseline", "Link MLflow"
+            selection_report_col, "MAE Modelo", "RMSE Modelo", "R² Modelo", "MAE Baseline", "Link MLflow"
         ]
-        numeric_cols_to_format = ["MAE Modelo", "RMSE Modelo", "R² Modelo", "MAE Baseline"]
+        numeric_cols_to_format = [selection_report_col, "MAE Modelo", "RMSE Modelo", "R² Modelo", "MAE Baseline"]
         for col in numeric_cols_to_format:
             if col in report_df_for_md.columns:
                 report_df_for_md[col] = (

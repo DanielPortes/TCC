@@ -15,6 +15,8 @@ import lightning.pytorch as pl
 from lightning.pytorch.callbacks import Callback
 from lightning.pytorch.loggers import MLFlowLogger
 
+from src.visualization.kaleido_runtime import ensure_kaleido_runtime
+
 
 class LearningCurveCallback(Callback):
     """
@@ -214,6 +216,7 @@ class LearningCurveCallback(Callback):
         os.remove(html_path)
 
         png_path = "learning_curves.png"
+        ensure_kaleido_runtime()
         fig.write_image(png_path, scale=2)
         logger.experiment.log_artifact(run_id, png_path, "plots")
         os.remove(png_path)

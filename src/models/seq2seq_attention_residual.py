@@ -265,6 +265,7 @@ class Seq2SeqAttnResidualLightningModule(BaseLightningModule):
         self.test_attention_weights = []
 
     def on_validation_epoch_start(self):
+        super().on_validation_epoch_start()
         self.val_attention_weights_last_batch = None
 
     def on_validation_epoch_end(self):

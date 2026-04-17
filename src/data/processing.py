@@ -40,6 +40,12 @@ def filter_dataframe_by_period(
         (df_copy[datetime_col] >= pd.to_datetime(start_date)) &
         (df_copy[datetime_col] <= pd.to_datetime(end_date))
         ].copy()
+    if exclude_covid:
+        covid_start = pd.to_datetime("2020-03-01")
+        covid_end = pd.to_datetime("2021-06-30")
+        df_filtered = df_filtered[
+            ~df_filtered[datetime_col].between(covid_start, covid_end)
+        ].copy()
     return df_filtered.reset_index(drop=True)
 
 
@@ -98,6 +104,9 @@ def add_time_features(
 ) -> pd.DataFrame:
     df_copy = df.copy()
     dt = df_copy[datetime_col]
+    df_copy["hour"] = dt.dt.hour
+    df_copy["day_of_week"] = dt.dt.dayofweek
+    df_copy["month"] = dt.dt.month
     time_since_ref = (dt - pd.Timestamp("2015-01-01")).dt.total_seconds() / 3600
     # Include 6h (Quarter), 12h (Traffic), 24h (Daily), 168h (Weekly), 8760h (Yearly)
     for period in [6, 12, 24, 168, 8760]:
@@ -167,16 +176,27 @@ def add_history_compaction_features(
     return df_copy
 
 
-def create_walk_forward_splits(
-        df: pd.DataFrame,
+def _extract_unique_sorted_dates(df_or_dates) -> List[pd.Timestamp]:
+    if isinstance(df_or_dates, pd.DataFrame):
+        if "Data e Hora" not in df_or_dates.columns:
+            raise ValueError("DataFrame precisa conter a coluna 'Data e Hora'.")
+        source = df_or_dates["Data e Hora"]
+    else:
+        source = df_or_dates
+    unique_dates = pd.to_datetime(pd.Index(source).unique())
+    return sorted(unique_dates)
+
+
+def get_walk_forward_splits(
+        df_or_dates,
         n_splits: int,
         val_size_ratio: float,
-        min_train_size_ratio: float,
+        min_train_size_ratio: float = 0.5,
         embargo_size: int = 0
 ) -> List[Tuple[np.ndarray, np.ndarray]]:
-    unique_dates = sorted(df["Data e Hora"].unique())
+    unique_dates = _extract_unique_sorted_dates(df_or_dates)
     n_dates = len(unique_dates)
-    min_train_size = int(n_dates * min_train_size_ratio)
+    min_train_size = max(1, int(n_dates * min_train_size_ratio))
     val_size = int(n_dates * val_size_ratio)
     embargo_size = max(0, int(embargo_size))
     splits = []
@@ -191,6 +211,22 @@ def create_walk_forward_splits(
         splits.append((train_dates, val_dates))
         train_end_idx = val_end_idx
     return splits
+
+
+def create_walk_forward_splits(
+        df: pd.DataFrame,
+        n_splits: int,
+        val_size_ratio: float,
+        min_train_size_ratio: float,
+        embargo_size: int = 0
+) -> List[Tuple[np.ndarray, np.ndarray]]:
+    return get_walk_forward_splits(
+        df,
+        n_splits=n_splits,
+        val_size_ratio=val_size_ratio,
+        min_train_size_ratio=min_train_size_ratio,
+        embargo_size=embargo_size,
+    )
 
 
 def leakage_checks_enabled(flag: Optional[bool] = None) -> bool:
@@ -335,6 +371,75 @@ def add_physics_features(df: pd.DataFrame) -> pd.DataFrame:
     return df_aug
 
 
+def _angle_diff_deg(current: pd.Series, reference: pd.Series) -> pd.Series:
+    return ((current - reference + 180.0) % 360.0) - 180.0
+
+
+def add_causal_meteo_proxy_features(
+        df: pd.DataFrame,
+        columns: Optional[List[str]] = None,
+        lag_hours: int = 24,
+        short_lag_hours: int = 1,
+        trend_lag_hours: int = 3,
+        groupby_cols: List[str] = ["Estacao"],
+) -> pd.DataFrame:
+    """
+    Cria proxies ex-ante para variáveis meteorológicas sem usar lookahead.
+
+    Para a tarefa 48 -> 24, o proxy principal usa o mesmo horário do dia anterior
+    (lag >= 24h), e a tendência usa apenas referências igualmente ancoradas no
+    histórico. Isso mantém as features futuras do decoder disponíveis no instante
+    da emissão da previsão.
+    """
+    if lag_hours <= 0:
+        return df
+
+    df_aug = df.copy().sort_values(groupby_cols + ["Data e Hora"])
+    has_group = all(col in df_aug.columns for col in groupby_cols)
+    candidate_columns = columns or [
+        "Temperatura",
+        "Umidade Relativa",
+        "Velocidade do Vento",
+        "Direção do Vento",
+        "Precipitação",
+        "Pressão Atmosférica",
+        "Radiação Solar",
+    ]
+
+    short_lag_hours = max(0, int(short_lag_hours))
+    trend_lag_hours = max(1, int(trend_lag_hours))
+
+    for col in candidate_columns:
+        if col not in df_aug.columns:
+            continue
+
+        if has_group:
+            grouped = df_aug.groupby(groupby_cols, group_keys=False)[col]
+            daily_proxy = grouped.shift(lag_hours)
+            seasonal_context = grouped.shift(lag_hours + short_lag_hours)
+            trend_reference = grouped.shift(lag_hours + trend_lag_hours)
+        else:
+            daily_proxy = df_aug[col].shift(lag_hours)
+            seasonal_context = df_aug[col].shift(lag_hours + short_lag_hours)
+            trend_reference = df_aug[col].shift(lag_hours + trend_lag_hours)
+
+        proxy = daily_proxy.copy()
+        if short_lag_hours > 0:
+            both_available = daily_proxy.notna() & seasonal_context.notna()
+            proxy = proxy.where(~both_available, 0.7 * daily_proxy + 0.3 * seasonal_context)
+            proxy = proxy.fillna(seasonal_context)
+
+        if col == "Direção do Vento":
+            trend = _angle_diff_deg(daily_proxy, trend_reference)
+        else:
+            trend = daily_proxy - trend_reference
+
+        df_aug[f"{col}_proxy_exante"] = proxy
+        df_aug[f"{col}_trend_exante"] = trend
+
+    return df_aug
+
+
 def add_multistation_context_features(df: pd.DataFrame, target_col: str) -> pd.DataFrame:
     """
     Adiciona contexto multiestação no mesmo timestamp.
@@ -389,6 +494,11 @@ def prepare_features(
         rolling_windows: Optional[List[int]] = None,
         use_missingness_features: bool = False,
         use_normalization_features: bool = False,
+        use_causal_meteo_proxies: bool = False,
+        causal_proxy_lag_hours: int = 24,
+        causal_proxy_short_lag_hours: int = 1,
+        causal_proxy_trend_lag_hours: int = 3,
+        causal_proxy_columns: Optional[List[str]] = None,
         use_history_compaction: bool = False,
         history_compaction_window: int = 168,
         history_compaction_block: int = 6,
@@ -460,6 +570,15 @@ def prepare_features(
     if use_time_features:
         df_processed = add_time_features(df_processed, fourier_order=fourier_order)
 
+    if use_causal_meteo_proxies:
+        df_processed = add_causal_meteo_proxy_features(
+            df_processed,
+            columns=causal_proxy_columns,
+            lag_hours=int(causal_proxy_lag_hours),
+            short_lag_hours=int(causal_proxy_short_lag_hours),
+            trend_lag_hours=int(causal_proxy_trend_lag_hours),
+        )
+
     if use_history_compaction:
         columns = history_compaction_columns or [target_col]
         df_processed = add_history_compaction_features(
@@ -469,14 +588,15 @@ def prepare_features(
             block_hours=int(history_compaction_block),
         )
 
-    extra_lags = []
-    if use_lag_24:
-        extra_lags.extend(range(1, 25))
-    if use_long_lags:
-        extra_lags.extend([24, 48, 72, 96, 168])
     if lags is not None:
-        extra_lags.extend(lags)
-    actual_lags = sorted(set(extra_lags))
+        actual_lags = sorted(set(lags))
+    else:
+        extra_lags = []
+        if use_lag_24:
+            extra_lags.append(24)
+        if use_long_lags:
+            extra_lags.extend([24, 48, 72, 96, 168])
+        actual_lags = sorted(set(extra_lags))
     if actual_lags:
         df_processed = add_lag_features(df_processed, target_col, lags=actual_lags)
 

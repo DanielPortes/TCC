@@ -1,3 +1,0 @@
-name: "seq_len_168h"
-in_seq_len: 168 # Entrada de uma semana para prever a próxima
-out_seq_len: 168

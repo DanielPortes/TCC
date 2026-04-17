@@ -267,7 +267,7 @@ run-quick-seq2seq-attention-residual:
 
 .PHONY: run-ablation-step1-delta
 run-ablation-step1-delta:
-	@$(MAKE) run-config CONFIG=ablation_new/step1_delta_impact
+	@bash scripts/ablation/run_step1_delta_impact.sh
 
 .PHONY: run-ablation-step0-min-lookback
 run-ablation-step0-min-lookback:
@@ -275,11 +275,15 @@ run-ablation-step0-min-lookback:
 
 .PHONY: run-ablation-step2-imputation
 run-ablation-step2-imputation:
-	@$(MAKE) run-config CONFIG=ablation_new/step2_imputation_impact
+	@bash scripts/ablation/run_step2_imputation_impact.sh
+
+.PHONY: run-ablation-step2-physics
+run-ablation-step2-physics:
+	@bash scripts/ablation/run_step2_physics_impact.sh
 
 .PHONY: run-ablation-step3-architectures
 run-ablation-step3-architectures:
-	@$(MAKE) run-config CONFIG=ablation_new/step3_architectures
+	@bash scripts/ablation/run_step3_architectures.sh
 
 .PHONY: run-ablation-step4-temporal
 run-ablation-step4-temporal:
@@ -287,7 +291,7 @@ run-ablation-step4-temporal:
 
 .PHONY: run-ablation-step5-champion
 run-ablation-step5-champion:
-	@$(MAKE) run-config CONFIG=ablation_new/step5_champion
+	@bash scripts/ablation/run_step5_champion.sh
 
 .PHONY: run-campaign-lstm-direct
 run-campaign-lstm-direct:

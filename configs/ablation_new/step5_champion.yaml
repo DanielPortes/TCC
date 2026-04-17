@@ -36,7 +36,7 @@ pipeline:
   imputation_methods:
     - knn
   seq_lens:
-    - seq_len_72h  # Janela longa reduzida (3 dias)
+    - seq_len_24h
   periods:
     - consolidated
 

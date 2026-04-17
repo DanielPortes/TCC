@@ -3,9 +3,10 @@ import numpy as np
 import os
 
 def deep_analyze_all_stations():
-    base_dir = 'data/new_data/organized'
-    stations = [d for d in os.listdir(base_dir) if os.path.isdir(os.path.join(base_dir, d))]
-    stations.sort()
+    station_files = {
+        "Cascata": "data/ibirite/estacoes/cascata_consolidado.csv",
+        "Piratininga": "data/ibirite/estacoes/piratininga_consolidado.csv",
+    }
     
     critical_cols = ['PM2.5', 'PM10', 'Velocidade do Vento', 'Direcao do Vento', 'Temperatura', 'Umidade Relativa']
     
@@ -15,8 +16,7 @@ def deep_analyze_all_stations():
     output_md = "\n\n# 📊 Análise Profissional de Deep Learning e GNN (Todos os Clusters)\n\n"
     output_md += "Esta seção apresenta uma auditoria técnica de cada estação para verificar a viabilidade de modelos avançados.\n\n"
 
-    for st in stations:
-        csv_path = os.path.join(base_dir, st, f"{st}_consolidated.csv")
+    for st, csv_path in station_files.items():
         if not os.path.exists(csv_path):
             continue
             

@@ -4,7 +4,7 @@ defaults:
   - imputation: linear
   - feature_set: fs_lag
   - model: seq2seq_attention
-  - experiment: seq_len_12h
+  - experiment: seq_len_24h
   - period: consolidated
 
 normalization:
@@ -24,6 +24,8 @@ training:
   patience_final: 10       # Menos agressivo para treino final
   patience_hpo: 5          # Early stopping mais razoável no HPO
   n_splits_validation: 2   # Mais robusto do que 1 split
+  cv_val_size_ratio: 0.15
+  cv_min_train_size_ratio: 0.5
 
   num_workers: "auto"
   dataset_device: "auto"
@@ -49,6 +51,7 @@ training:
   log_attention_every_n_epochs: 0
   log_test_artifacts: "auto"
   log_test_artifacts_max_rows: 2000000
+  log_learning_curves: true
 
   # Politica de torch.compile durante HPO
   # true/false ou "auto" (baseado em max_epochs/n_trials)
@@ -60,10 +63,22 @@ training:
   # Guardrails de leakage (opcionais)
   leakage_checks: false
   embargo_size: 0
+  monitor_metric_hpo: "val/selection_score"
+  monitor_mode_hpo: "min"
+  monitor_metric_final: "val/selection_score"
+  monitor_mode_final: "min"
 
   scheduler:
     enabled: true
     warmup_epochs: 5
+
+  sampler:
+    mode: "uniform"
+    peak_threshold: 35.0
+
+dataset:
+  train_window_stride: 1
+  eval_window_stride: 1
 
 optimization:
   n_trials: 5            # Menos trials, mais robustez por trial
@@ -90,5 +105,14 @@ baseline:
 mlflow:
   experiment_name: "TCC_PM25_Default_Experiment"
   tcc_suite_run_name: "TCC_Ablation_Study_Full"
+
+selection_metric:
+  peak_threshold: 35.0
+  loss_weight: 0.4
+  peak_mae_weight: 0.4
+  peak_mbe_weight: 0.2
+
+ignore_imputed_target_for_loss: true
+ignore_imputed_target_for_metrics: true
 
 seed: 42

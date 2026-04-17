@@ -1,7 +1,9 @@
 # File: src/training/trainer.py
 import os
 import json
+import re
 import warnings
+from pathlib import Path
 from typing import Dict, Any, List
 import lightning.pytorch as pl
 import mlflow
@@ -14,7 +16,7 @@ from lightning.pytorch.callbacks import (EarlyStopping, ModelCheckpoint,
                                          RichProgressBar, LearningRateMonitor)
 from lightning.pytorch.loggers import MLFlowLogger
 from omegaconf import DictConfig, OmegaConf, ListConfig
-from torch.utils.data import DataLoader
+from torch.utils.data import DataLoader, WeightedRandomSampler
 from src.data import datasets, processing
 from src.models import (
     lstm_direct,
@@ -40,6 +42,9 @@ def _allowlist_torch_checkpoint_globals() -> None:
 
 _allowlist_torch_checkpoint_globals()
 
+PROJECT_ROOT = Path(__file__).resolve().parents[2]
+RUNTIME_DIR = PROJECT_ROOT / "runtime"
+
 MODEL_CLASSES = {
     "lstm_recursive": (lstm_recursive.RecursiveLSTMLightningModule, datasets.LSTMDataset),
     "lstm_direct": (lstm_direct.DirectLSTMLightningModule, datasets.LSTMDataset),
@@ -53,6 +58,50 @@ MODEL_CLASSES = {
                                    datasets.Seq2SeqDataset),
 }
 
+
+def _sanitize_path_component(value: Any) -> str:
+    sanitized = re.sub(r"[^A-Za-z0-9._-]+", "_", str(value or "unknown"))
+    sanitized = sanitized.strip("._")
+    return sanitized or "unknown"
+
+
+def _ensure_dir(path: Path) -> Path:
+    path.mkdir(parents=True, exist_ok=True)
+    return path
+
+
+def _resolve_local_run_dir(experiment_name: str, run_id: str) -> Path:
+    return _ensure_dir(
+        RUNTIME_DIR
+        / "training"
+        / _sanitize_path_component(experiment_name)
+        / _sanitize_path_component(run_id)
+    )
+
+
+def _resolve_checkpoint_dir(experiment_name: str, run_id: str) -> Path:
+    return _ensure_dir(_resolve_local_run_dir(experiment_name, run_id) / "checkpoints")
+
+
+def _resolve_run_tmp_dir(experiment_name: str, run_id: str) -> Path:
+    return _ensure_dir(_resolve_local_run_dir(experiment_name, run_id) / "tmp")
+
+
+def _resolve_optuna_storage_uri() -> str:
+    db_path = _ensure_dir(RUNTIME_DIR / "optuna") / "optuna_studies.db"
+    return f"sqlite:///{db_path.as_posix()}"
+
+
+def _log_config_artifact(cfg: DictConfig, run_id: str) -> None:
+    config_dict = OmegaConf.to_container(cfg, resolve=True)
+    config_path = _resolve_run_tmp_dir(cfg.mlflow.experiment_name, run_id) / "model_config.json"
+    with open(config_path, "w", encoding="utf-8") as f:
+        json.dump(config_dict, f, indent=2, default=str)
+    try:
+        mlflow.log_artifact(str(config_path), artifact_path="config")
+    finally:
+        config_path.unlink(missing_ok=True)
+
 def _get_gpu_info() -> Dict[str, Any]:
     if not torch.cuda.is_available():
         return {}
@@ -63,6 +112,53 @@ def _get_gpu_info() -> Dict[str, Any]:
         "cc_major": props.major,
         "cc_minor": props.minor,
     }
+
+
+def _apply_model_runtime_safety_overrides(cfg: DictConfig, gpu_info: Dict[str, Any]) -> None:
+    """
+    Applies conservative runtime safeguards for heavy autoregressive seq2seq models.
+
+    The attention decoder runs one LSTM step per forecast horizon step, which makes
+    the activation footprint much larger than the direct/recursive LSTM baselines.
+    On 8 GB GPUs, the thesis default batches can push VRAM to the limit and make
+    long runs unstable. When that happens, cap the micro-batch and preserve the
+    effective batch size via gradient accumulation.
+    """
+    if not gpu_info:
+        return
+
+    model_name = str(cfg.model.get("name", "")).lower()
+    if not model_name.startswith("seq2seq_attention"):
+        return
+
+    total_mem_gb = float(gpu_info.get("total_mem_gb", 0) or 0)
+    if total_mem_gb <= 0 or total_mem_gb > 8.5:
+        return
+
+    precision = str(cfg.training.get("precision", "32-true")).lower()
+    train_cap = 2048 if "mixed" in precision else 1024
+    eval_cap = 4096 if "mixed" in precision else 2048
+
+    original_train = int(cfg.training.get("batch_size_train", train_cap))
+    if original_train > train_cap:
+        accum = max(1, int(cfg.training.get("accumulate_grad_batches", 1)))
+        factor = int(np.ceil(original_train / train_cap))
+        OmegaConf.update(cfg, "training.batch_size_train", train_cap)
+        OmegaConf.update(cfg, "training.accumulate_grad_batches", accum * factor)
+        warnings.warn(
+            f"Reducing seq2seq_attention train batch size from {original_train} to {train_cap} "
+            f"on {total_mem_gb:.1f} GB GPU and increasing accumulate_grad_batches to {accum * factor} "
+            "to keep the effective batch size stable.",
+            stacklevel=2,
+        )
+
+    original_val = int(cfg.training.get("batch_size_val", eval_cap))
+    if original_val > eval_cap:
+        OmegaConf.update(cfg, "training.batch_size_val", eval_cap)
+
+    original_test = int(cfg.training.get("batch_size_test", eval_cap))
+    if original_test > eval_cap:
+        OmegaConf.update(cfg, "training.batch_size_test", eval_cap)
 
 def _supports_bf16(gpu_info: Dict[str, Any]) -> bool:
     if not gpu_info:
@@ -175,7 +271,7 @@ def _configure_hardware(training_cfg: DictConfig) -> None:
         else:
             cuda_alloc_conf = "max_split_size_mb:256,expandable_segments:True"
     if cuda_alloc_conf:
-        os.environ.setdefault("PYTORCH_CUDA_ALLOC_CONF", cuda_alloc_conf)
+        os.environ.setdefault("PYTORCH_ALLOC_CONF", cuda_alloc_conf)
     if deterministic and "CUBLAS_WORKSPACE_CONFIG" not in os.environ:
         os.environ["CUBLAS_WORKSPACE_CONFIG"] = ":4096:8"
     if not torch.cuda.is_available():
@@ -275,6 +371,20 @@ def _resolve_attention_logging(training_cfg: DictConfig, model_cfg: DictConfig, 
     return log_attention, max(0, log_every)
 
 
+def _resolve_monitor_config(
+    training_cfg: DictConfig,
+    metric_key: str,
+    mode_key: str,
+    default_metric: str = "val/selection_score",
+    default_mode: str = "min",
+) -> tuple[str, str]:
+    monitor_metric = str(training_cfg.get(metric_key, default_metric) or default_metric)
+    monitor_mode = str(training_cfg.get(mode_key, default_mode) or default_mode).lower()
+    if monitor_mode not in {"min", "max"}:
+        monitor_mode = default_mode
+    return monitor_metric, monitor_mode
+
+
 def _resolve_log_test_artifacts(training_cfg: DictConfig, data_summary: Dict[str, Any], out_seq_len: int) -> bool:
     flag = training_cfg.get("log_test_artifacts", "auto")
     if isinstance(flag, bool):
@@ -287,6 +397,24 @@ def _resolve_log_test_artifacts(training_cfg: DictConfig, data_summary: Dict[str
     max_rows = int(training_cfg.get("log_test_artifacts_max_rows", 2_000_000))
     approx_test_rows = int(data_summary.get("n_rows", 0) * 0.15) * max(1, int(out_seq_len))
     return approx_test_rows <= max_rows
+
+
+def _build_train_sampler(training_cfg: DictConfig, dataset) -> WeightedRandomSampler | None:
+    sampler_cfg = training_cfg.get("sampler", {}) or {}
+    mode = str(sampler_cfg.get("mode", "uniform") or "uniform").lower().strip()
+    if mode in {"uniform", "none", "disabled"}:
+        return None
+    peak_threshold = float(sampler_cfg.get("peak_threshold", 35.0))
+    severity_thresholds = sampler_cfg.get("severity_thresholds")
+    if severity_thresholds is not None:
+        severity_thresholds = [float(v) for v in severity_thresholds]
+    weights = dataset.compute_sample_weights(
+        mode=mode,
+        peak_threshold=peak_threshold,
+        severity_thresholds=severity_thresholds,
+    )
+    weights_tensor = torch.as_tensor(weights, dtype=torch.double)
+    return WeightedRandomSampler(weights_tensor, num_samples=len(weights_tensor), replacement=True)
 
 def _should_compile_for_hpo(cfg: DictConfig, steps_per_epoch: int | None = None) -> bool:
     flag = cfg.training.get("compile_for_hpo", "auto")
@@ -373,6 +501,54 @@ def _parse_hydra_optuna_range(trial: optuna.Trial, param_name: str, range_str: s
         return range_str
 
 
+def _loss_cfg_key_to_hparam_name(loss_key: str) -> str:
+    loss_key = str(loss_key)
+    if "." in loss_key:
+        return f"losscfg__{loss_key.replace('.', '__')}"
+    return f"loss_{loss_key}"
+
+
+def _split_model_and_loss_hparams(hparams: Dict[str, Any]) -> tuple[Dict[str, Any], Dict[str, Any]]:
+    model_params: Dict[str, Any] = {}
+    loss_params: Dict[str, Any] = {}
+    for key, value in (hparams or {}).items():
+        if key.startswith("losscfg__"):
+            loss_params[key[len("losscfg__"):].replace("__", ".")] = value
+            continue
+        if key.startswith("loss_"):
+            loss_params[key[len("loss_"):]] = value
+            continue
+        model_params[key] = value
+    return model_params, loss_params
+
+
+def _merge_hparams_into_cfg(cfg: DictConfig, hparams: Dict[str, Any]) -> DictConfig:
+    merged_cfg = cfg.copy()
+    model_params, loss_params = _split_model_and_loss_hparams(hparams)
+    OmegaConf.update(merged_cfg, "model", {**merged_cfg.model, **model_params})
+    for loss_key, loss_value in loss_params.items():
+        OmegaConf.update(merged_cfg, f"model.loss_config.{loss_key}", loss_value)
+    return merged_cfg
+
+
+def _compute_optuna_trials_to_run(
+    trials: List[optuna.trial.FrozenTrial],
+    required_trials: int,
+    min_completed_trials: int = 0,
+) -> int:
+    finalized_states = {
+        optuna.trial.TrialState.COMPLETE,
+        optuna.trial.TrialState.PRUNED,
+        optuna.trial.TrialState.FAIL,
+    }
+    finalized_trials = [trial for trial in trials if trial.state in finalized_states]
+    completed_trials = [trial for trial in trials if trial.state == optuna.trial.TrialState.COMPLETE]
+
+    remaining_budget = max(0, int(required_trials) - len(finalized_trials))
+    completed_deficit = max(0, int(min_completed_trials) - len(completed_trials))
+    return max(remaining_budget, completed_deficit)
+
+
 def get_search_space(trial: optuna.Trial, cfg: DictConfig) -> Dict[str, Any]:
     """
     Define o espaço de busca do HPO.
@@ -394,18 +570,14 @@ def get_search_space(trial: optuna.Trial, cfg: DictConfig) -> Dict[str, Any]:
     if sweeper_params:
         for key, value in sweeper_params.items():
             # key ex: model.hidden_dim_encoder, model.loss_config.underestimate_weight
-            
-            # 1. Mapeamento de Loss Config (Special Cases)
-            if "loss_config.underestimate_weight" in key:
-                params["loss_underestimate_weight"] = _parse_hydra_optuna_range(trial, "loss_underestimate_weight", value)
+
+            # 1. Mapeamento genérico de Loss Config
+            if key.startswith("model.loss_config."):
+                loss_key = key.split("model.loss_config.", 1)[1]
+                param_name = _loss_cfg_key_to_hparam_name(loss_key)
+                params[param_name] = _parse_hydra_optuna_range(trial, param_name, value)
                 continue
-            if "loss_config.gamma" in key:
-                params["loss_gamma"] = _parse_hydra_optuna_range(trial, "loss_gamma", value)
-                continue
-            if "loss_config.high_pollution_weight" in key:
-                params["loss_high_pollution_weight"] = _parse_hydra_optuna_range(trial, "loss_high_pollution_weight", value)
-                continue
-                
+
             # 2. General Params (model.lr -> lr, model.hidden_dim -> hidden_dim)
             if key.startswith("model."):
                 param_name = key.split("model.")[1]
@@ -451,26 +623,20 @@ def get_search_space(trial: optuna.Trial, cfg: DictConfig) -> Dict[str, Any]:
             params["loss_gamma"] = trial.suggest_float("loss_gamma", 0.5, 5.0)
             params["loss_high_pollution_weight"] = trial.suggest_float("loss_high_pollution_weight", 1.0, 5.0)
 
+        if loss_type == "regime_asymmetric_huber":
+            params["loss_huber_delta"] = trial.suggest_float("loss_huber_delta", 0.5, 10.0)
+            params["loss_moderate_weight"] = trial.suggest_float("loss_moderate_weight", 1.0, 4.0)
+            params["loss_high_weight"] = trial.suggest_float("loss_high_weight", 1.0, 8.0)
+            params["loss_high_underestimate_factor"] = trial.suggest_float(
+                "loss_high_underestimate_factor", 1.0, 5.0
+            )
+
     return params
 
 
 def _objective(trial: optuna.Trial, cfg: DictConfig, cv_datasets, data_dims, parent_run_id):
     hparams_to_tune = get_search_space(trial, cfg)
-    
-    # Handle nested config updates manually
-    loss_weight = hparams_to_tune.pop("loss_underestimate_weight", None)
-    loss_gamma = hparams_to_tune.pop("loss_gamma", None)
-    loss_hp_weight = hparams_to_tune.pop("loss_high_pollution_weight", None)
-    
-    temp_cfg = cfg.copy()
-    OmegaConf.update(temp_cfg, "model", {**temp_cfg.model, **hparams_to_tune})
-    
-    if loss_weight is not None:
-        OmegaConf.update(temp_cfg, "model.loss_config.underestimate_weight", loss_weight)
-    if loss_gamma is not None:
-        OmegaConf.update(temp_cfg, "model.loss_config.gamma", loss_gamma)
-    if loss_hp_weight is not None:
-        OmegaConf.update(temp_cfg, "model.loss_config.high_pollution_weight", loss_hp_weight)
+    temp_cfg = _merge_hparams_into_cfg(cfg, hparams_to_tune)
         
     _configure_hardware(temp_cfg.training)
 
@@ -508,6 +674,16 @@ def _objective(trial: optuna.Trial, cfg: DictConfig, cv_datasets, data_dims, par
         log_attention, log_every = _resolve_attention_logging(temp_cfg.training, temp_cfg.model, mode="hpo")
         model_kwargs["log_attention"] = log_attention
         model_kwargs["log_attention_every_n_epochs"] = log_every
+        model_kwargs["selection_metric_cfg"] = OmegaConf.to_container(
+            temp_cfg.get("selection_metric", {}),
+            resolve=True,
+        ) or {}
+        model_kwargs["ignore_imputed_target_for_loss"] = bool(
+            temp_cfg.get("ignore_imputed_target_for_loss", True)
+        )
+        model_kwargs["ignore_imputed_target_for_metrics"] = bool(
+            temp_cfg.get("ignore_imputed_target_for_metrics", True)
+        )
         model = model_class(**model_kwargs)
 
         # Otimização para FastTensorDataset (Dataset em memória)
@@ -522,11 +698,13 @@ def _objective(trial: optuna.Trial, cfg: DictConfig, cv_datasets, data_dims, par
         collate_fn = datasets.fast_collate_fn
         if getattr(ds_train, "fast_indexing", False):
             collate_fn = datasets.make_fast_collate_fn(ds_train)
+        train_sampler = _build_train_sampler(temp_cfg.training, ds_train)
 
         dl_train = DataLoader(
             ds_train,
             batch_size=temp_cfg.training.batch_size_train,
-            shuffle=True,
+            shuffle=train_sampler is None,
+            sampler=train_sampler,
             num_workers=optimal_workers,
             pin_memory=pin_memory,
             collate_fn=collate_fn,
@@ -545,9 +723,14 @@ def _objective(trial: optuna.Trial, cfg: DictConfig, cv_datasets, data_dims, par
         # OTIMIZAÇÃO: Callbacks com Pruning do Optuna
         # Se a trial for ruim nas primeiras epochs, ela morre aqui e economiza tempo.
         patience_hpo = int(temp_cfg.training.get("patience_hpo", 5))
+        monitor_metric_hpo, monitor_mode_hpo = _resolve_monitor_config(
+            temp_cfg.training,
+            metric_key="monitor_metric_hpo",
+            mode_key="monitor_mode_hpo",
+        )
         callbacks = [
-            EarlyStopping(monitor="val/loss", patience=patience_hpo, mode="min"),
-            PyTorchLightningPruningCallback(trial, monitor="val/loss")
+            EarlyStopping(monitor=monitor_metric_hpo, patience=patience_hpo, mode=monitor_mode_hpo),
+            PyTorchLightningPruningCallback(trial, monitor=monitor_metric_hpo)
         ]
 
         deterministic = temp_cfg.training.get("deterministic", False)
@@ -569,7 +752,7 @@ def _objective(trial: optuna.Trial, cfg: DictConfig, cv_datasets, data_dims, par
 
         try:
             trainer.fit(model, train_dataloaders=dl_train, val_dataloaders=dl_val)
-            val_loss = trainer.callback_metrics.get("val/loss")
+            val_loss = trainer.callback_metrics.get(monitor_metric_hpo)
         except optuna.exceptions.TrialPruned:
             raise optuna.exceptions.TrialPruned()
         except Exception as e:
@@ -620,13 +803,21 @@ def run_optuna_study(cfg: DictConfig, dataset_path: str, parent_run_id: str) -> 
     OmegaConf.update(cfg, "training.dataset_device", dataset_device)
     precision = _auto_select_precision(cfg.training, gpu_info)
     OmegaConf.update(cfg, "training.precision", precision)
+    _apply_model_runtime_safety_overrides(cfg, gpu_info)
     fast_indexing = _resolve_fast_indexing(cfg.training, dataset_device)
 
     # Criar splits walk-forward
+    cv_val_size_ratio = float(
+        cfg.training.get("cv_val_size_ratio", cfg.training.get("val_ratio", 0.15))
+    )
+    cv_min_train_size_ratio = float(cfg.training.get("cv_min_train_size_ratio", 0.5))
+    cv_embargo_size = int(cfg.training.get("embargo_size", 0))
     splits = processing.get_walk_forward_splits(
         train_val_dates,
         n_splits=cfg.training.n_splits_validation,
-        val_size_ratio=cfg.training.cv_val_size_ratio,
+        val_size_ratio=cv_val_size_ratio,
+        min_train_size_ratio=cv_min_train_size_ratio,
+        embargo_size=cv_embargo_size,
     )
 
     # Dimensões do modelo derivadas do dataset
@@ -646,7 +837,8 @@ def run_optuna_study(cfg: DictConfig, dataset_path: str, parent_run_id: str) -> 
         "decoder_input_dim_target_only": 1,
         "decoder_exog_dim": decoder_exog_dim,  # -1 remove o target
         "out_seq_len": cfg.experiment.out_seq_len,
-        "target_idx_in_numeric": numeric_cols.index(cfg.data_source.target_col)
+        "target_idx_in_numeric": numeric_cols.index(cfg.data_source.target_col),
+        "num_station_features": num_stations if include_station_features else 0,
     }
 
     # Prepara datasets por fold para reduzir overhead de CPU entre trials
@@ -686,6 +878,7 @@ def run_optuna_study(cfg: DictConfig, dataset_path: str, parent_run_id: str) -> 
             return_full_target=cfg.model.get("return_full_target", False),
             full_target_indices=cfg.model.get("full_target_indices", None),
             return_time_features=cfg.get("dataset", {}).get("return_time_features", False),
+            window_stride=cfg.get("dataset", {}).get("train_window_stride", 1),
         )
         ds_val = dataset_class(
             df_val_split,
@@ -695,7 +888,7 @@ def run_optuna_study(cfg: DictConfig, dataset_path: str, parent_run_id: str) -> 
             station_stats,
             device=cfg.training.get("dataset_device", "cpu"),
             fast_indexing=fast_indexing,
-            return_station=False,
+            return_station=True,
             decoder_exog_exclude_prefixes=decoder_exog_exclude,
             decoder_exog_allowlist_prefixes=decoder_exog_allow_prefixes,
             decoder_exog_allowlist_exact=decoder_exog_allow_exact,
@@ -703,11 +896,12 @@ def run_optuna_study(cfg: DictConfig, dataset_path: str, parent_run_id: str) -> 
             return_full_target=cfg.model.get("return_full_target", False),
             full_target_indices=cfg.model.get("full_target_indices", None),
             return_time_features=cfg.get("dataset", {}).get("return_time_features", False),
+            window_stride=cfg.get("dataset", {}).get("eval_window_stride", 1),
         )
         cv_datasets.append({"train": ds_train, "val": ds_val})
 
     # Optuna Setup
-    storage_name = "sqlite:///optuna_studies.db"
+    storage_name = _resolve_optuna_storage_uri()
     study_name = f"optuna_{cfg.run_name_tag}"
 
     study = optuna.create_study(
@@ -723,13 +917,21 @@ def run_optuna_study(cfg: DictConfig, dataset_path: str, parent_run_id: str) -> 
     )
 
     required_trials = int(cfg.optimization.n_trials or 0)
+    min_completed_trials = int(cfg.optimization.get("min_completed_trials", 0) or 0)
+    trials_to_run = required_trials
     if required_trials > 0:
-        finished_trials = [
-            t for t in study.trials
-            if t.state in (optuna.trial.TrialState.COMPLETE, optuna.trial.TrialState.PRUNED)
-        ]
-        if len(finished_trials) >= required_trials:
+        trials_to_run = _compute_optuna_trials_to_run(
+            trials=study.trials,
+            required_trials=required_trials,
+            min_completed_trials=min_completed_trials,
+        )
+        if trials_to_run <= 0:
+            completed_trials = [t for t in study.trials if t.state == optuna.trial.TrialState.COMPLETE]
+            if not completed_trials:
+                raise ValueError("Estudo do Optuna não possui trials completas para retornar best_trial.")
             return study.best_trial.params
+    elif trials_to_run <= 0:
+        return {}
 
     # Ensure we are in the parent context for the lambda logging
     # RTX 3070 (8GB) agüenta n_jobs=2 para modelos de TCC com batch sizes controlados
@@ -756,7 +958,7 @@ def run_optuna_study(cfg: DictConfig, dataset_path: str, parent_run_id: str) -> 
         })
         study.optimize(
             lambda trial: _objective(trial, cfg, cv_datasets, data_dims, parent_run_id),
-            n_trials=cfg.optimization.n_trials,
+            n_trials=trials_to_run,
             timeout=cfg.optimization.timeout_seconds,
             gc_after_trial=True,
             n_jobs=1
@@ -784,35 +986,22 @@ def run_optuna_study(cfg: DictConfig, dataset_path: str, parent_run_id: str) -> 
             })
             study.optimize(
                 lambda trial: _objective(trial, cfg, cv_datasets, data_dims, parent_run_id),
-                n_trials=cfg.optimization.n_trials,
+                n_trials=trials_to_run,
                 timeout=cfg.optimization.timeout_seconds,
                 gc_after_trial=True,
                 n_jobs=1
             )
 
+    completed_trials = [t for t in study.trials if t.state == optuna.trial.TrialState.COMPLETE]
+    if not completed_trials:
+        return {}
     return study.best_trial.params
 
 
 def run_final_model_training(cfg: DictConfig, dataset_path: str, best_params: Dict[str, Any], parent_run_id: str) -> \
 Dict[str, float]:
     pl.seed_everything(cfg.seed, workers=True)
-    final_cfg = cfg.copy()
-    
-    # Handle nested params manually
-    # Copia para não modificar o dicionário original se for reutilizado
-    params_to_merge = best_params.copy()
-    loss_weight = params_to_merge.pop("loss_underestimate_weight", None)
-    loss_gamma = params_to_merge.pop("loss_gamma", None)
-    loss_hp_weight = params_to_merge.pop("loss_high_pollution_weight", None)
-    
-    OmegaConf.update(final_cfg, "model", {**final_cfg.model, **params_to_merge})
-    
-    if loss_weight is not None:
-        OmegaConf.update(final_cfg, "model.loss_config.underestimate_weight", loss_weight)
-    if loss_gamma is not None:
-        OmegaConf.update(final_cfg, "model.loss_config.gamma", loss_gamma)
-    if loss_hp_weight is not None:
-        OmegaConf.update(final_cfg, "model.loss_config.high_pollution_weight", loss_hp_weight)
+    final_cfg = _merge_hparams_into_cfg(cfg, best_params.copy())
         
     _configure_hardware(final_cfg.training)
 
@@ -832,6 +1021,7 @@ Dict[str, float]:
     OmegaConf.update(final_cfg, "training.dataset_device", dataset_device)
     precision = _auto_select_precision(final_cfg.training, gpu_info)
     OmegaConf.update(final_cfg, "training.precision", precision)
+    _apply_model_runtime_safety_overrides(final_cfg, gpu_info)
     fast_indexing = _resolve_fast_indexing(final_cfg.training, dataset_device)
     try:
         with mlflow.start_run(run_id=parent_run_id):
@@ -910,6 +1100,7 @@ Dict[str, float]:
         "decoder_exog_dim": decoder_exog_dim,
         "out_seq_len": final_cfg.experiment.out_seq_len,
         "target_idx_in_numeric": numeric_cols.index(final_cfg.data_source.target_col),
+        "num_station_features": num_stations if include_station_features else 0,
         "log_target": final_cfg.get("log_target", False),  # Explicitly pass log_target
         **final_cfg.model,
         "scheduler": final_cfg.training.scheduler,
@@ -917,17 +1108,41 @@ Dict[str, float]:
         "log_attention": log_attention,
         "log_attention_every_n_epochs": log_every,
         "log_test_artifacts": log_test_artifacts,
+        "selection_metric_cfg": OmegaConf.to_container(
+            final_cfg.get("selection_metric", {}),
+            resolve=True,
+        ) or {},
+        "ignore_imputed_target_for_loss": bool(final_cfg.get("ignore_imputed_target_for_loss", True)),
+        "ignore_imputed_target_for_metrics": bool(final_cfg.get("ignore_imputed_target_for_metrics", True)),
     }
 
     model = model_class(**model_hparams)
+    local_run_dir = _resolve_local_run_dir(final_cfg.mlflow.experiment_name, parent_run_id)
+    checkpoint_dir = _resolve_checkpoint_dir(final_cfg.mlflow.experiment_name, parent_run_id)
 
     # Callbacks
+    monitor_metric_final, monitor_mode_final = _resolve_monitor_config(
+        final_cfg.training,
+        metric_key="monitor_metric_final",
+        mode_key="monitor_mode_final",
+    )
     callbacks = [
-        ModelCheckpoint(monitor="val/loss", save_top_k=1, filename="best_model", mode="min"),
-        EarlyStopping(monitor="val/loss", patience=final_cfg.training.patience_final, mode="min"),
+        ModelCheckpoint(
+            monitor=monitor_metric_final,
+            save_top_k=1,
+            filename="best_model",
+            mode=monitor_mode_final,
+            dirpath=str(checkpoint_dir),
+        ),
+        EarlyStopping(
+            monitor=monitor_metric_final,
+            patience=final_cfg.training.patience_final,
+            mode=monitor_mode_final,
+        ),
         TeacherForcingRatioLogger(),
-        LearningCurveCallback(),  # Gera curvas de aprendizado automaticamente no final do treino
     ]
+    if final_cfg.training.get("log_learning_curves", True):
+        callbacks.append(LearningCurveCallback())
     if final_cfg.training.get("enable_rich_progress", False):
         callbacks.append(RichProgressBar())
     if final_cfg.training.get("enable_lr_monitor", False):
@@ -944,6 +1159,7 @@ Dict[str, float]:
         max_epochs=final_cfg.training.max_epochs_final,
         logger=mlf_logger,
         callbacks=callbacks,
+        default_root_dir=str(local_run_dir),
         accelerator="gpu",
         devices=1,
         precision=final_cfg.training.precision,
@@ -974,6 +1190,7 @@ Dict[str, float]:
         return_full_target=final_cfg.model.get("return_full_target", False),
         full_target_indices=final_cfg.model.get("full_target_indices", None),
         return_time_features=final_cfg.get("dataset", {}).get("return_time_features", False),
+        window_stride=final_cfg.get("dataset", {}).get("train_window_stride", 1),
     )
     ds_val = dataset_class(
         df_val,
@@ -983,7 +1200,7 @@ Dict[str, float]:
         station_stats,
         device=final_cfg.training.get("dataset_device", "cpu"),
         fast_indexing=fast_indexing,
-        return_station=False,
+        return_station=True,
         decoder_exog_exclude_prefixes=decoder_exog_exclude,
         decoder_exog_allowlist_prefixes=decoder_exog_allow_prefixes,
         decoder_exog_allowlist_exact=decoder_exog_allow_exact,
@@ -991,6 +1208,7 @@ Dict[str, float]:
         return_full_target=final_cfg.model.get("return_full_target", False),
         full_target_indices=final_cfg.model.get("full_target_indices", None),
         return_time_features=final_cfg.get("dataset", {}).get("return_time_features", False),
+        window_stride=final_cfg.get("dataset", {}).get("eval_window_stride", 1),
     )
     ds_test = dataset_class(
         df_test,
@@ -1009,6 +1227,7 @@ Dict[str, float]:
         return_full_target=final_cfg.model.get("return_full_target", False),
         full_target_indices=final_cfg.model.get("full_target_indices", None),
         return_time_features=final_cfg.get("dataset", {}).get("return_time_features", False),
+        window_stride=final_cfg.get("dataset", {}).get("eval_window_stride", 1),
     )
 
     # Otimização de Workers para Dataset em Memória
@@ -1022,11 +1241,13 @@ Dict[str, float]:
     collate_fn = datasets.fast_collate_fn
     if getattr(ds_train, "fast_indexing", False):
         collate_fn = datasets.make_fast_collate_fn(ds_train)
+    train_sampler = _build_train_sampler(final_cfg.training, ds_train)
 
     dl_train = DataLoader(
         ds_train, 
         batch_size=final_cfg.training.batch_size_train, 
-        shuffle=True,
+        shuffle=train_sampler is None,
+        sampler=train_sampler,
         num_workers=optimal_workers, 
         pin_memory=pin_memory,
         collate_fn=collate_fn,
@@ -1069,12 +1290,7 @@ Dict[str, float]:
             active_run = mlflow.active_run()
             if active_run and active_run.info.run_id == parent_run_id:
                 # Log da configuração completa como artefato JSON
-                config_dict = OmegaConf.to_container(final_cfg, resolve=True)
-                config_path = "model_config.json"
-                with open(config_path, 'w') as f:
-                    json.dump(config_dict, f, indent=2, default=str)
-                mlflow.log_artifact(config_path, artifact_path="config")
-                os.remove(config_path)
+                _log_config_artifact(final_cfg, parent_run_id)
 
                 # Log dos hiperparâmetros finais usados
                 mlflow.log_params({
@@ -1103,12 +1319,7 @@ Dict[str, float]:
             else:
                 with mlflow.start_run(run_id=parent_run_id):
                     # Log da configuração completa como artefato JSON
-                    config_dict = OmegaConf.to_container(final_cfg, resolve=True)
-                    config_path = "model_config.json"
-                    with open(config_path, 'w') as f:
-                        json.dump(config_dict, f, indent=2, default=str)
-                    mlflow.log_artifact(config_path, artifact_path="config")
-                    os.remove(config_path)
+                    _log_config_artifact(final_cfg, parent_run_id)
 
                     # Log dos hiperparâmetros finais usados
                     mlflow.log_params({

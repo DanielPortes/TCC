@@ -1,11 +1,12 @@
 import pandas as pd
 import os
-import glob
 import numpy as np
 
-DATA_DIR = "data/new_data/organized"
+STATION_FILES = {
+    "Cascata": "data/ibirite/estacoes/cascata_consolidado.csv",
+    "Piratininga": "data/ibirite/estacoes/piratininga_consolidado.csv",
+}
 OUTPUT_REPORT = "EDA_NEW_DATA.md"
-STATIONS = ["Cascata", "Piratininga", "Puc_Barreiro"]
 
 def analyze_gaps(series, threshold_hours=24):
     """Identifica lacunas consecutivas maiores que threshold_hours."""
@@ -34,22 +35,14 @@ def analyze_gaps(series, threshold_hours=24):
 def main():
     report_lines = ["# EDA: Análise dos Novos Dados (2009-2023)\n"]
     
-    for station in STATIONS:
+    for station, station_path in STATION_FILES.items():
         report_lines.append(f"## Estação: {station}\n")
-        station_dir = os.path.join(DATA_DIR, station)
-        files = sorted(glob.glob(os.path.join(station_dir, "*.csv")))
-        
-        if not files:
-            report_lines.append(f"Nenhum arquivo encontrado em {station_dir}\n")
+
+        if not os.path.exists(station_path):
+            report_lines.append(f"Nenhum arquivo encontrado em {station_path}\n")
             continue
-            
-        dfs = []
-        for f in files:
-            # Parse dates explicitly during read
-            df = pd.read_csv(f)
-            dfs.append(df)
-            
-        full_df = pd.concat(dfs, ignore_index=True)
+
+        full_df = pd.read_csv(station_path)
         # Handle mixed formats (YYYY-MM-DD vs YYYY-MM-DD HH:MM:SS)
         full_df['Data e Hora'] = pd.to_datetime(full_df['Data e Hora'], format='mixed', errors='coerce')
         full_df = full_df.dropna(subset=['Data e Hora']) # Drop unparseable dates

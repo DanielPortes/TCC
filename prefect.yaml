@@ -23,7 +23,7 @@ deployments:
           PROJECT_ROOT: "/home/portes/TCC-wsl" # Usaremos isso no Python
           HYDRA_FULL_ERROR: "1"
           # Otimização para sua RTX 3070 (evita fragmentação de memória no Pytorch)
-          PYTORCH_CUDA_ALLOC_CONF: "max_split_size_mb:128"
+          PYTORCH_ALLOC_CONF: "max_split_size_mb:128"
     parameters:
       config_name: "config"
     schedules: []

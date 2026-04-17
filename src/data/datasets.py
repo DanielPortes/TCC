@@ -3,6 +3,7 @@ from torch.utils.data import Dataset
 import numpy as np
 import pandas as pd
 from typing import Dict, Any, List, Tuple, Optional
+from collections import Counter
 
 EPSILON = 1e-6
 
@@ -81,6 +82,7 @@ class FastTensorDataset(Dataset):
             return_full_target: bool = False,
             full_target_indices: Optional[List[int]] = None,
             return_time_features: bool = False,
+            window_stride: int = 1,
     ):
         super().__init__()
         device = str(device).lower()
@@ -102,6 +104,7 @@ class FastTensorDataset(Dataset):
         self.return_time_features = bool(return_time_features)
         self.total_window = in_seq_len + out_seq_len
         self.fast_indexing = bool(fast_indexing)
+        self.window_stride = max(1, int(window_stride))
         
         # 1. Preparação de Metadados
         if "Data e Hora" not in df.columns:
@@ -127,6 +130,7 @@ class FastTensorDataset(Dataset):
              raise ValueError(f"Target column '{target_col}' not found")
              
         self.target_idx = numeric_cols.index(target_col)
+        self.target_missing_col = f"{target_col}__miss" if f"{target_col}__miss" in df.columns else None
         self.feature_dim = None
         self.num_numeric = len(numeric_cols)
         
@@ -156,6 +160,11 @@ class FastTensorDataset(Dataset):
         for estacao, group in df.groupby("Estacao"):
             group = group.sort_values("Data e Hora")
             group_dates = group["Data e Hora"].values
+            target_missing = (
+                group[self.target_missing_col].values.astype(np.float32)
+                if self.target_missing_col and self.target_missing_col in group.columns
+                else np.zeros(len(group), dtype=np.float32)
+            )
             
             numeric_data = group[numeric_cols].values.astype(np.float32)
             numeric_data = np.nan_to_num(numeric_data, nan=0.0)
@@ -178,7 +187,8 @@ class FastTensorDataset(Dataset):
             block_data = {
                 "data": torch.from_numpy(full_block).to(self.device),
                 "dates": group_dates,
-                "station_name": estacao
+                "station_name": estacao,
+                "target_missing": torch.from_numpy(target_missing).to(self.device),
             }
             
             if self.return_time_features:
@@ -217,6 +227,8 @@ class FastTensorDataset(Dataset):
             valid_starts = np.arange(n_samples - self.total_window + 1)
             mask = (dates_ns[valid_starts + self.total_window - 1] - dates_ns[valid_starts] == expected_delta)
             valid_starts = valid_starts[mask]
+            if self.window_stride > 1:
+                valid_starts = valid_starts[::self.window_stride]
             
             if valid_starts.size > 0:
                 indices_block = np.column_stack((
@@ -257,6 +269,8 @@ class FastTensorDataset(Dataset):
             start_positions = start_positions.to(data.device, non_blocking=True)
         idx = start_positions[:, None] + self._window_offsets
         flat = data.index_select(0, idx.reshape(-1))
+        if data.dim() == 1:
+            return flat.view(start_positions.shape[0], self.total_window)
         return flat.view(start_positions.shape[0], self.total_window, data.shape[1])
 
     def get_batch(self, batch_indices: torch.Tensor) -> Dict[str, Any]:
@@ -277,6 +291,7 @@ class FastTensorDataset(Dataset):
         dtype = self.data_blocks[0]["data"].dtype if self.data_blocks else torch.float32
         encoder_input = torch.empty((batch_size, self.in_seq_len, self.feature_dim), device=device, dtype=dtype)
         target = torch.empty((batch_size, self.out_seq_len), device=device, dtype=dtype)
+        target_observed_mask = torch.ones((batch_size, self.out_seq_len), device=device, dtype=dtype)
         
         time_features_enc = None
         time_features_tar = None
@@ -310,6 +325,9 @@ class FastTensorDataset(Dataset):
             tar = windows[:, self.in_seq_len:self.in_seq_len + self.out_seq_len, self.target_idx]
             encoder_input[batch_positions] = enc
             target[batch_positions] = tar
+            target_missing = self._gather_windows(block_id, block_starts, key="target_missing")
+            target_missing = target_missing[:, self.in_seq_len:self.in_seq_len + self.out_seq_len]
+            target_observed_mask[batch_positions] = (target_missing < 0.5).to(dtype)
             
             if self.return_time_features:
                 windows_time = self._gather_windows(block_id, block_starts, key="time_features")
@@ -337,6 +355,7 @@ class FastTensorDataset(Dataset):
         block_ids_device = block_ids.to(device, non_blocking=True)
         res = {
             "target_normalized": target,
+            "target_observed_mask": target_observed_mask,
             "mean_target": self.mean_targets.index_select(0, block_ids_device),
             "std_target": self.std_targets.index_select(0, block_ids_device)
         }
@@ -403,6 +422,74 @@ class FastTensorDataset(Dataset):
 
     def __getitems__(self, indices):
         return self.get_batch(indices)
+
+    def compute_sample_weights(
+        self,
+        mode: str = "uniform",
+        peak_threshold: float = 35.0,
+        severity_thresholds: Optional[List[float]] = None,
+    ) -> np.ndarray:
+        mode = str(mode or "uniform").lower().strip()
+        if mode in {"uniform", "none", "disabled"} or len(self) == 0:
+            return np.ones(len(self), dtype=np.float32)
+        if severity_thresholds is None:
+            severity_thresholds = [12.0, 25.0, 35.0]
+        severity_thresholds = sorted(float(v) for v in severity_thresholds)
+        if mode not in {"station_balanced", "station_peak_balanced", "station_future_regime_balanced"}:
+            raise ValueError(f"unsupported sampling mode: {mode}")
+
+        block_ids = self.indices[:, 0].cpu().numpy()
+        start_positions = self.indices[:, 1].cpu().numpy()
+        station_names = np.array(
+            [self.data_blocks[int(block_id)]["station_name"] for block_id in block_ids],
+            dtype=object,
+        )
+
+        if mode == "station_balanced":
+            counts = Counter(station_names.tolist())
+            weights = np.array([1.0 / counts[str(st)] for st in station_names], dtype=np.float32)
+            return weights / max(1e-6, weights.mean())
+
+        peak_flags = np.zeros(len(self), dtype=np.int8)
+        future_regime = np.zeros(len(self), dtype=np.int8)
+        for block_id in np.unique(block_ids):
+            sample_selector = block_ids == block_id
+            sample_positions = np.nonzero(sample_selector)[0]
+            starts_block = start_positions[sample_selector]
+
+            block_data = self.data_blocks[int(block_id)]["data"][:, self.target_idx].detach().cpu().numpy()
+            block_missing = self.data_blocks[int(block_id)]["target_missing"].detach().cpu().numpy()
+            mean_target = float(self.mean_targets[int(block_id)].detach().cpu().item())
+            std_target = float(self.std_targets[int(block_id)].detach().cpu().item())
+
+            target_windows = np.lib.stride_tricks.sliding_window_view(block_data, self.out_seq_len)
+            missing_windows = np.lib.stride_tricks.sliding_window_view(block_missing, self.out_seq_len)
+            future_start_positions = starts_block + self.in_seq_len
+            target_future = target_windows[future_start_positions]
+            missing_future = missing_windows[future_start_positions] < 0.5
+            target_future_denorm = target_future * std_target + mean_target
+            observed_future = np.where(missing_future, target_future_denorm, -np.inf)
+            future_max = observed_future.max(axis=1)
+            invalid_max = ~np.isfinite(future_max)
+            if np.any(invalid_max):
+                future_max[invalid_max] = mean_target
+            peak_flags[sample_positions] = np.any(
+                missing_future & (target_future_denorm > float(peak_threshold)),
+                axis=1,
+            ).astype(np.int8)
+            future_regime[sample_positions] = np.digitize(
+                future_max,
+                severity_thresholds,
+                right=False,
+            ).astype(np.int8)
+
+        if mode == "station_peak_balanced":
+            group_keys = list(zip(station_names.tolist(), peak_flags.tolist()))
+        else:
+            group_keys = list(zip(station_names.tolist(), future_regime.tolist()))
+        counts = Counter(group_keys)
+        weights = np.array([1.0 / counts[key] for key in group_keys], dtype=np.float32)
+        return weights / max(1e-6, weights.mean())
 
 class LSTMDataset(FastTensorDataset):
     def __init__(self, *args, **kwargs):

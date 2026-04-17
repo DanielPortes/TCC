@@ -1,6 +1,7 @@
 import torch
 import torch.nn as nn
 from .base import BaseLightningModule
+from .station_embedding import StationEmbeddingAdapter
 
 class AttentionPool(nn.Module):
     def __init__(self, hidden_dim: int):
@@ -14,14 +15,32 @@ class AttentionPool(nn.Module):
         return ctx, alpha
 
 class DirectLSTM(nn.Module):
-    def __init__(self, input_dim, hidden_dim, output_seq_len, num_layers=1, dropout=0.1, pooling: str = "last"):
+    def __init__(
+        self,
+        input_dim,
+        hidden_dim,
+        output_seq_len,
+        num_layers=1,
+        dropout=0.1,
+        pooling: str = "last",
+        num_station_features: int = 0,
+        station_embedding_dim: int = 0,
+        station_embedding_mode: str = "replace",
+    ):
         super().__init__()
         assert pooling in {"last", "mean", "attention"}
         self.output_seq_len = output_seq_len
         self.pooling = pooling
-        self.layernorm = nn.LayerNorm(input_dim)
+        self.station_adapter = StationEmbeddingAdapter(
+            input_dim=input_dim,
+            num_station_features=num_station_features,
+            embedding_dim=station_embedding_dim,
+            mode=station_embedding_mode,
+        )
+        effective_input_dim = self.station_adapter.output_dim
+        self.layernorm = nn.LayerNorm(effective_input_dim)
         self.lstm = nn.LSTM(
-            input_size=input_dim,
+            input_size=effective_input_dim,
             hidden_size=hidden_dim,
             num_layers=num_layers,
             batch_first=True,
@@ -34,6 +53,7 @@ class DirectLSTM(nn.Module):
     def forward(self, x):
         if x.dtype == torch.float64:
             x = x.float()  # Garantir float32 para LayerNorm
+        x = self.station_adapter(x)
         x_norm = self.layernorm(x)
         lstm_out, _ = self.lstm(x_norm)
         if self.pooling == "last":
@@ -59,7 +79,10 @@ class DirectLSTMLightningModule(BaseLightningModule):
             output_seq_len=self.hparams.out_seq_len,
             num_layers=self.hparams.num_layers,
             dropout=self.hparams.dropout,
-            pooling=self.hparams.pooling
+            pooling=self.hparams.pooling,
+            num_station_features=int(self.hparams.get("num_station_features", 0) or 0),
+            station_embedding_dim=int(self.hparams.get("station_embedding_dim", 0) or 0),
+            station_embedding_mode=str(self.hparams.get("station_embedding_mode", "replace")),
         )
         
         if compile_model and hasattr(torch, "compile"):

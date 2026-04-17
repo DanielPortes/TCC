@@ -9,29 +9,53 @@
 name: "seq2seq_attention"
 compile_model: true
 compile_mode: "default"
-bidirectional_encoder: true
+bidirectional_encoder: false
 hidden_dim_encoder: 128
 hidden_dim_decoder: 128
 num_layers: 2
 dropout: 0.40
-lr: 0.0032
+lr: 0.0016
 weight_decay: 0.05
 residual_learning: true
+use_input_attention_encoder: true
+input_attention_hidden_dim: 96
+input_attention_use_softmax: true
+input_attention_temperature: 1.0
+input_attention_scale_features: true
+attention_conditioning: "previous_state"
+station_embedding_dim: 0
+station_embedding_mode: "replace"
+use_input_feeding: true
+use_decoder_exog_gate: true
+decoder_exog_gate_hidden_dim: 64
+decoder_exog_gate_use_softmax: true
+decoder_exog_gate_temperature: 1.0
 decoder_exog_allowlist_prefixes:
   - "sin_"
   - "cos_"
+decoder_exog_allowlist_exact:
+  - "Temperatura_proxy_exante"
+  - "Temperatura_trend_exante"
+  - "Umidade Relativa_proxy_exante"
+  - "Umidade Relativa_trend_exante"
+  - "Velocidade do Vento_proxy_exante"
+  - "Velocidade do Vento_trend_exante"
+  - "Direção do Vento_proxy_exante"
+  - "Direção do Vento_trend_exante"
+  - "Precipitação_proxy_exante"
+  - "Precipitação_trend_exante"
+  - "Pressão Atmosférica_proxy_exante"
+  - "Pressão Atmosférica_trend_exante"
+  - "Radiação Solar_proxy_exante"
+  - "Radiação Solar_trend_exante"
 
 loss_config:
-  type: "asymmetric"
-  underestimate_weight: 10.0  # Penalize underestimation even more
-  overestimate_weight: 1.0
-  use_huber: true
-  huber_delta: 2.0
+  type: "default"
 
 scheduled_sampling_params:
   enabled: true
   initial_ratio: 1.0
-  min_ratio: 0.0         # More teacher forcing support
+  min_ratio: 0.2
   decay_type: 'exponential'
-  decay_rate: 0.1       
-  start_decay_epoch: 0
+  decay_rate: 0.05
+  start_decay_epoch: 5
