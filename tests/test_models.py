@@ -1,4 +1,5 @@
 import torch
+from omegaconf import OmegaConf
 from src.models.base import BaseLightningModule
 from src.models.lstm_recursive import RecursiveLSTMLightningModule
 from src.models.lstm_direct import DirectLSTMLightningModule
@@ -125,6 +126,25 @@ def test_seq2seq_attention_smoke():
     assert means.shape == (BATCH_SIZE, OUT_SEQ_LEN)
     assert stds.shape == (BATCH_SIZE, OUT_SEQ_LEN)
 
+def test_seq2seq_attention_current_state_attention_and_wide_shortcut():
+    model = Seq2SeqAttnScheduledLightningModule(
+        encoder_input_dim=ENCODER_INPUT_DIM,
+        decoder_input_dim_target_only=DECODER_INPUT_DIM_TARGET_ONLY,
+        decoder_exog_dim=DECODER_EXOG_DIM,
+        hidden_dim_encoder=64,
+        hidden_dim_decoder=64,
+        num_layers=NUM_LAYERS,
+        dropout=DROPOUT,
+        lr=LR,
+        out_seq_len=OUT_SEQ_LEN,
+        scheduled_sampling_params={'enabled': False},
+        use_wide_connection=True,
+        attention_conditioning="current_state",
+    )
+
+    assert model.model.decoder.attention_conditioning == "current_state"
+    assert model.model.decoder.wide_linear.in_features == DECODER_INPUT_DIM_FULL
+
 def test_seq2seq_attention_teacher_forcing_shapes():
     model = Seq2SeqAttnScheduledLightningModule(
         encoder_input_dim=ENCODER_INPUT_DIM,
@@ -141,7 +161,7 @@ def test_seq2seq_attention_teacher_forcing_shapes():
     encoder_input = torch.randn(BATCH_SIZE, IN_SEQ_LEN, ENCODER_INPUT_DIM)
     decoder_input = torch.randn(BATCH_SIZE, OUT_SEQ_LEN, DECODER_INPUT_DIM_FULL)
     target_normalized = torch.randn(BATCH_SIZE, OUT_SEQ_LEN)
-    means, stds, attention = model.model(
+    means, stds, attention, event_logits = model.model(
         encoder_input,
         decoder_input,
         target_normalized=target_normalized,
@@ -150,6 +170,84 @@ def test_seq2seq_attention_teacher_forcing_shapes():
     assert means.shape == (BATCH_SIZE, OUT_SEQ_LEN)
     assert stds.shape == (BATCH_SIZE, OUT_SEQ_LEN)
     assert attention.shape == (BATCH_SIZE, OUT_SEQ_LEN, IN_SEQ_LEN)
+    assert event_logits is None or event_logits.shape[0] == BATCH_SIZE
+
+def test_asymmetric_loss_can_regularize_variance_head():
+    class DummyVarianceModel(BaseLightningModule):
+        def __init__(self, std_value: float):
+            super().__init__()
+            self.std_value = float(std_value)
+            self.dummy_bias = torch.nn.Parameter(torch.tensor(0.0))
+            self.save_hyperparameters(
+                {
+                    "loss_config": {
+                        "type": "asymmetric",
+                        "underestimate_weight": 2.0,
+                        "overestimate_weight": 1.0,
+                        "use_huber": True,
+                        "huber_delta": 1.0,
+                        "gaussian_nll_weight": 0.5,
+                    }
+                }
+            )
+
+        def predict_step(self, batch):
+            means = batch["target_normalized"] + 1.0 + self.dummy_bias
+            stds = torch.full_like(means, self.std_value)
+            return means, stds
+
+        def configure_optimizers(self):
+            return torch.optim.Adam(self.parameters(), lr=1e-3)
+
+    batch = {
+        "target_normalized": torch.zeros(BATCH_SIZE, OUT_SEQ_LEN),
+        "mean_target": torch.zeros(BATCH_SIZE),
+        "std_target": torch.ones(BATCH_SIZE),
+    }
+
+    low_var_model = DummyVarianceModel(std_value=0.1)
+    ref_var_model = DummyVarianceModel(std_value=1.0)
+
+    low_var_loss = low_var_model.training_step(batch, 0)
+    ref_var_loss = ref_var_model.training_step(batch, 0)
+
+    assert float(low_var_loss.detach()) > float(ref_var_loss.detach())
+
+
+def test_loss_config_dictconfig_initializes_requested_loss():
+    class DummyAdaptiveModel(BaseLightningModule):
+        def __init__(self):
+            super().__init__()
+            self.save_hyperparameters(
+                {
+                    "loss_config": OmegaConf.create(
+                        {
+                            "type": "adaptive_asymmetric",
+                            "underestimate_weight": 4.0,
+                            "overestimate_weight": 1.0,
+                            "use_huber": True,
+                            "huber_delta": 1.0,
+                            "gamma": 2.0,
+                            "high_pollution_weight": 2.0,
+                            "high_pollution_threshold": 35.0,
+                        }
+                    )
+                }
+            )
+
+        def predict_step(self, batch):
+            means = batch["target_normalized"]
+            stds = torch.ones_like(means)
+            return means, stds
+
+        def configure_optimizers(self):
+            return torch.optim.Adam(self.parameters(), lr=1e-3)
+
+    model = DummyAdaptiveModel()
+    model._init_loss_functions()
+
+    assert model._asymmetric_loss is None
+    assert model._adaptive_loss is not None
 
 def test_seq2seq_attention_residual_smoke():
     model = Seq2SeqAttnResidualLightningModule(

@@ -69,3 +69,43 @@ def test_boundary_check_no_future_influence_iterative_rf():
 
     assert imputed < 10.0, f"Imputação na fronteira deve refletir treino (~0), mas foi {imputed}."
 
+
+def test_ffill_future_gap_is_seeded_from_last_train_value():
+    idx = pd.date_range("2021-01-01", periods=5, freq="h")
+    df = pd.DataFrame(
+        {
+            "PM25_A": [1.0, 2.0, 3.0, np.nan, 10.0],
+            "Temp_A": [10.0, 11.0, 12.0, np.nan, 20.0],
+        },
+        index=idx,
+    )
+
+    res = impute_wide_fit_train_transform_all(
+        df_wide=df,
+        method_name="ffill",
+        end_training_date=idx[2],
+    )
+
+    assert float(res.df_imputed.loc[idx[3], "PM25_A"]) == 3.0
+    assert float(res.df_imputed.loc[idx[3], "Temp_A"]) == 12.0
+
+
+def test_linear_future_gap_does_not_use_future_observations():
+    idx = pd.date_range("2021-01-01", periods=5, freq="h")
+    df = pd.DataFrame(
+        {
+            "PM25_A": [0.0, 0.0, 0.0, np.nan, 100.0],
+            "Temp_A": [10.0, 10.0, 10.0, np.nan, 50.0],
+        },
+        index=idx,
+    )
+
+    res = impute_wide_fit_train_transform_all(
+        df_wide=df,
+        method_name="linear",
+        end_training_date=idx[2],
+    )
+
+    assert float(res.df_imputed.loc[idx[3], "PM25_A"]) == 0.0
+    assert float(res.df_imputed.loc[idx[3], "Temp_A"]) == 10.0
+

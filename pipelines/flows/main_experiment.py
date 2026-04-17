@@ -4,6 +4,7 @@ import hashlib
 import mlflow
 from pathlib import Path
 from copy import deepcopy
+from typing import Any, Mapping
 from omegaconf import DictConfig, ListConfig, OmegaConf
 from prefect import flow, task, get_run_logger
 from pipelines.flows.data_preparation import data_preparation_flow
@@ -26,7 +27,7 @@ import torch  # <--- Adicionado
 # 'medium' perde precisão insignificante para ganho massivo de performance
 torch.set_float32_matmul_precision('medium')
 
-os.environ["PYTORCH_CUDA_ALLOC_CONF"] = "max_split_size_mb:128"
+os.environ["PYTORCH_ALLOC_CONF"] = "max_split_size_mb:128"
 
 # --- FIX: Resolução Robusta de Caminhos ---
 # Tenta pegar do ENV (definido no prefect.yaml), senão calcula relativo
@@ -106,6 +107,9 @@ def _write_baseline_cache(key: str, metrics: dict) -> None:
 _load_baseline_cache_from_disk()
 
 
+ABLATION_CONFIG_PREFIXES = ("ablation_new/", "ablation/")
+
+
 def _baseline_signature(baseline_cfg: dict) -> str:
     if not baseline_cfg:
         return "b0"
@@ -162,6 +166,19 @@ def _flatten_dict(d, parent_key='', sep='.'):
         else:
             items.append((new_key, v))
     return dict(items)
+
+
+def _is_ablation_config(config_name: str) -> bool:
+    return any(str(config_name).startswith(prefix) for prefix in ABLATION_CONFIG_PREFIXES)
+
+
+def _apply_ablation_guardrails(cfg: DictConfig) -> DictConfig:
+    guarded_cfg = cfg
+    OmegaConf.set_struct(guarded_cfg, False)
+    OmegaConf.update(guarded_cfg, "period.exclude_covid_period", False, force_add=True)
+    OmegaConf.update(guarded_cfg, "data_source.exclude_covid_period", False, force_add=True)
+    OmegaConf.set_struct(guarded_cfg, True)
+    return guarded_cfg
 
 
 def set_or_create_mlflow_experiment(experiment_name: str):
@@ -396,11 +413,21 @@ def _run_campaign_baselines(configs_to_run: list) -> None:
 
 
 @flow(name="Generate Final Report Flow", log_prints=True)
-def generate_final_report_flow(experiment_name: str) -> str:
+def generate_final_report_flow(
+    experiment_name: str,
+    filter_tags: Mapping[str, Any] | None = None,
+    selection_metric: str = "test/overall_mae",
+    selection_mode: str = "min",
+) -> str:
     logger = get_run_logger()
     logger.info("Gerando relatório final de TCC...")
     # Tarefa que gera markdown e consolida resultados
-    markdown_content = create_consolidated_report_task(experiment_name)
+    markdown_content = create_consolidated_report_task(
+        experiment_name,
+        filter_tags=_normalize_report_filter_tags(filter_tags),
+        selection_metric=selection_metric,
+        selection_mode=selection_mode,
+    )
     return markdown_content
 
 
@@ -485,19 +512,48 @@ def _resolve_loss_type(loss_variant):
     return variant
 
 
+def _normalize_config_overrides(config_overrides: list[str] | tuple[str, ...] | None) -> list[str]:
+    if config_overrides is None:
+        return []
+    if isinstance(config_overrides, (list, tuple)):
+        return [str(value) for value in config_overrides if value is not None and str(value).strip()]
+    value = str(config_overrides).strip()
+    return [value] if value else []
+
+
+def _normalize_report_filter_tags(filter_tags: Mapping[str, Any] | None) -> dict[str, str]:
+    if not filter_tags:
+        return {}
+    return {
+        str(key): str(value)
+        for key, value in filter_tags.items()
+        if key is not None and value is not None
+    }
+
+
 @flow(name="Main TCC Experiment Flow", flow_run_name="{config_name}", log_prints=True)
-def main_experiment_flow(config_name: str = "config"):
+def main_experiment_flow(
+    config_name: str = "config",
+    config_overrides: list[str] | tuple[str, ...] | None = None,
+    report_filter_tags: Mapping[str, Any] | None = None,
+    report_selection_metric: str = "test/overall_mae",
+    report_selection_mode: str = "min",
+):
     logger = get_run_logger()
 
     try:
         resolved_config_name = _resolve_config_name(config_name)
         logger.info(f"Carregando configuração: '{resolved_config_name}' a partir de {CONFIGS_DIR}")
+        compose_overrides = _normalize_config_overrides(config_overrides)
+        report_filter_tags_norm = _normalize_report_filter_tags(report_filter_tags)
+        if compose_overrides:
+            logger.info(f"Aplicando {len(compose_overrides)} overrides Hydra ao flow principal.")
 
         # Limpa Hydra para evitar conflitos em re-execuções
         GlobalHydra.instance().clear()
 
         with initialize_config_dir(config_dir=str(CONFIGS_DIR), version_base=None):
-            raw_cfg = compose(config_name=resolved_config_name)
+            raw_cfg = compose(config_name=resolved_config_name, overrides=compose_overrides)
 
     except Exception as e:
         logger.error(f"Erro crítico ao carregar Hydra: {e}")
@@ -505,6 +561,9 @@ def main_experiment_flow(config_name: str = "config"):
         raise e
 
     base_cfg = raw_cfg
+    if _is_ablation_config(resolved_config_name):
+        base_cfg = _apply_ablation_guardrails(base_cfg)
+        logger.info("🛡️ Guardrail de ablation aplicado: exclude_covid_period=false")
 
     # Lógica de Ablation / Grid Search
     if "pipeline" in base_cfg and base_cfg.pipeline:
@@ -644,7 +703,12 @@ def main_experiment_flow(config_name: str = "config"):
                 _run_campaign_baselines([cfg_dict])
 
     # Ao final de tudo, gera o relatório
-    generate_final_report_flow(base_cfg.mlflow.experiment_name)
+    generate_final_report_flow(
+        base_cfg.mlflow.experiment_name,
+        filter_tags=report_filter_tags_norm,
+        selection_metric=report_selection_metric,
+        selection_mode=report_selection_mode,
+    )
 
 
 if __name__ == "__main__":

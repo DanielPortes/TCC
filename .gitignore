@@ -38,6 +38,8 @@ env/
 *.swo
 *~
 .DS_Store
+.codex
+.sdk_telemetry/
 
 # Jupyter
 .ipynb_checkpoints/
@@ -62,6 +64,7 @@ logs/
 .logs/
 .pids/
 locks/
+runtime/
 
 # Experiment artifacts
 mlruns/
@@ -87,6 +90,7 @@ multirun/
 .hydra/
 
 # Data files (keeps code/metadata)
+data/baseline_cache/
 data/**/*.csv
 data/**/*.tsv
 data/**/*.parquet

@@ -1,14 +1,31 @@
 import torch
 import torch.nn as nn
 from .base import BaseLightningModule
+from .station_embedding import StationEmbeddingAdapter
 
 
 class RecursiveLSTM(nn.Module):
-    def __init__(self, input_dim, hidden_dim, num_layers=1, dropout=0.1):
+    def __init__(
+        self,
+        input_dim,
+        hidden_dim,
+        num_layers=1,
+        dropout=0.1,
+        num_station_features: int = 0,
+        station_embedding_dim: int = 0,
+        station_embedding_mode: str = "replace",
+    ):
         super().__init__()
-        self.layernorm = nn.LayerNorm(input_dim)
+        self.station_adapter = StationEmbeddingAdapter(
+            input_dim=input_dim,
+            num_station_features=num_station_features,
+            embedding_dim=station_embedding_dim,
+            mode=station_embedding_mode,
+        )
+        effective_input_dim = self.station_adapter.output_dim
+        self.layernorm = nn.LayerNorm(effective_input_dim)
         self.lstm = nn.LSTM(
-            input_size=input_dim,
+            input_size=effective_input_dim,
             hidden_size=hidden_dim,
             num_layers=num_layers,
             batch_first=True,
@@ -19,6 +36,7 @@ class RecursiveLSTM(nn.Module):
     def forward(self, x, hidden_cell=None):
         if x.dtype == torch.float64:
             x = x.float()  # Garantir float32 para LayerNorm
+        x = self.station_adapter(x)
         x_norm = self.layernorm(x)
         lstm_out, (hidden, cell) = self.lstm(x_norm, hidden_cell)
         last_time_step_out = lstm_out[:, -1, :]
@@ -37,7 +55,10 @@ class RecursiveLSTMLightningModule(BaseLightningModule):
             input_dim=self.hparams.input_dim,
             hidden_dim=self.hparams.hidden_dim,
             num_layers=self.hparams.num_layers,
-            dropout=self.hparams.dropout
+            dropout=self.hparams.dropout,
+            num_station_features=int(self.hparams.get("num_station_features", 0) or 0),
+            station_embedding_dim=int(self.hparams.get("station_embedding_dim", 0) or 0),
+            station_embedding_mode=str(self.hparams.get("station_embedding_mode", "replace")),
         )
         if compile_model and hasattr(torch, "compile"):
             self.model = torch.compile(self.model, mode=compile_mode)

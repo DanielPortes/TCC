@@ -74,6 +74,14 @@ def data_preparation_flow(cfg_full: DictConfig) -> str:
         if period_overrides:
             cfg_data_source_effective = OmegaConf.merge(cfg_full.data_source, OmegaConf.create(period_overrides))
 
+    if cfg_full.get("training") is not None:
+        split_overrides = {}
+        for key in ("val_ratio", "test_ratio"):
+            if cfg_full.training.get(key, None) is not None:
+                split_overrides[key] = cfg_full.training.get(key)
+        if split_overrides:
+            cfg_data_source_effective = OmegaConf.merge(cfg_data_source_effective, OmegaConf.create(split_overrides))
+
     logger.info("=" * 50)
     logger.info("📁 PREPARAÇÃO DE DADOS")
     logger.info("=" * 50)

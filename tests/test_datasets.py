@@ -63,7 +63,7 @@ def test_lstm_dataset_creation_and_shape(sample_dataframe):
     assert len(dataset) == 100 - (in_seq_len + out_seq_len) + 1
 
     sample = dataset[0]
-    expected_keys = {"input", "target_normalized", "mean_target", "std_target", "estacao"}
+    expected_keys = {"input", "target_normalized", "mean_target", "std_target", "estacao", "target_observed_mask"}
     assert set(sample.keys()) == expected_keys
 
     num_numeric_features = 3
@@ -92,7 +92,7 @@ def test_seq2seq_dataset_creation_and_shape(sample_dataframe):
     assert len(dataset) == 100 - (in_seq_len + out_seq_len) + 1
 
     sample = dataset[0]
-    expected_keys = {"encoder_input", "decoder_input", "target_normalized", "mean_target", "std_target", "estacao"}
+    expected_keys = {"encoder_input", "decoder_input", "target_normalized", "mean_target", "std_target", "estacao", "target_observed_mask"}
     assert set(sample.keys()) == expected_keys
 
     num_numeric_features = 3
@@ -149,3 +149,19 @@ def test_dataset_with_nan_values(dataframe_with_nan):
     )
 
     assert len(dataset) == expected_total_samples
+
+
+def test_dataset_window_stride_reduces_overlapping_windows(sample_dataframe):
+    station_stats = compute_station_stats(sample_dataframe)
+    dataset = LSTMDataset(
+        df=sample_dataframe,
+        in_seq_len=24,
+        out_seq_len=12,
+        target_col="PM2.5",
+        station_stats=station_stats,
+        window_stride=2,
+    )
+
+    full_count = 100 - (24 + 12) + 1
+    expected_count = (full_count + 1) // 2
+    assert len(dataset) == expected_count

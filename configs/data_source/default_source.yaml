@@ -1,9 +1,9 @@
 name: "default_source"
-data_root: "data/new_data"
+data_root: "data/ibirite"
 raw_files:
-  Cascata: "organized/Ibirité_Cascata/Ibirité_Cascata_consolidated.csv"
-  Piratininga: "organized/Ibirité_Piratininga/Ibirité_Piratininga_consolidated.csv"
-consolidated_raw_name: "dados_brutos_consolidados_ibirite.csv"
+  Cascata: "estacoes/cascata_consolidado.csv"
+  Piratininga: "estacoes/piratininga_consolidado.csv"
+consolidated_raw_name: "bruto_consolidado.csv"
 imputed_csv_name: "dataset_imputado_ibirite.csv"
 use_cols:
   - 'Data e Hora'
@@ -24,6 +24,6 @@ target_col: "PM2.5"
 estacoes:
   - "Piratininga"
   - "Cascata"
-start_date: "2015-11-10 09:00:00"
+start_date: "2016-01-01 00:00:00"
 end_date: "2020-12-31 23:00:00"
 exclude_covid_period: False

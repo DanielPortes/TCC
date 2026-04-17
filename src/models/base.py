@@ -5,9 +5,11 @@ Este módulo contém a classe base abstrata que todos os modelos
 de previsão herdam, com lógica comum de treinamento e avaliação.
 """
 
+import math
 import os
 from abc import ABC, abstractmethod
-from typing import Dict, List, Optional
+from collections.abc import Mapping
+from typing import Any, Dict, List, Optional
 
 import numpy as np
 import pandas as pd
@@ -17,6 +19,25 @@ import torch.optim as optim
 import lightning.pytorch as pl
 from lightning.pytorch.loggers import MLFlowLogger
 from sklearn.metrics import mean_absolute_error, mean_squared_error, r2_score
+
+
+MAX_PM25_LOG1P = 8.0
+MIN_PM25_LOG1P = -20.0
+MAX_PM25_REAL = float(math.expm1(MAX_PM25_LOG1P))
+
+
+def invert_log1p_pm25_safe(values: torch.Tensor) -> torch.Tensor:
+    """
+    Reverte log1p de forma numericamente estável para PM2.5.
+
+    As previsões em log-space podem sair muito da faixa física no começo do treino.
+    Limitamos a entrada do expm1 para evitar overflow e clipamos o resultado final
+    para valores não-negativos.
+    """
+    values = torch.clamp(values, min=MIN_PM25_LOG1P, max=MAX_PM25_LOG1P)
+    restored = torch.expm1(values)
+    restored = torch.nan_to_num(restored, nan=0.0, posinf=MAX_PM25_REAL, neginf=0.0)
+    return torch.clamp(restored, min=0.0)
 
 
 class AsymmetricLoss(nn.Module):
@@ -159,6 +180,102 @@ class AdaptiveAsymmetricFocalLoss(nn.Module):
         return loss.mean()
 
 
+class RegimeAsymmetricHuberLoss(nn.Module):
+    """
+    Huber loss com pesos por regime de PM2.5 e penalização extra para
+    subestimação em picos.
+
+    A ideia é aproximar o critério de seleção do projeto: manter erro global
+    controlado, mas aumentar a pressão sobre faixas moderadas/altas e sobre
+    underforecast nos eventos mais críticos.
+    """
+
+    def __init__(
+        self,
+        moderate_pollution_threshold: float = 15.0,
+        high_pollution_threshold: float = 35.0,
+        moderate_weight: float = 1.5,
+        high_weight: float = 3.0,
+        high_underestimate_factor: float = 2.0,
+        huber_delta: float = 1.0,
+    ):
+        super().__init__()
+        self.moderate_pollution_threshold = float(moderate_pollution_threshold)
+        self.high_pollution_threshold = float(high_pollution_threshold)
+        self.moderate_weight = float(moderate_weight)
+        self.high_weight = float(high_weight)
+        self.high_underestimate_factor = float(high_underestimate_factor)
+        self.huber_delta = float(huber_delta)
+
+    def _resolve_real_targets(
+        self,
+        y_true: torch.Tensor,
+        mean_target: Optional[torch.Tensor] = None,
+        std_target: Optional[torch.Tensor] = None,
+        y_true_real: Optional[torch.Tensor] = None,
+    ) -> Optional[torch.Tensor]:
+        if y_true_real is not None:
+            return y_true_real
+        if mean_target is None or std_target is None:
+            return None
+        if mean_target.dim() == 1:
+            mean_target = mean_target.unsqueeze(1)
+            std_target = std_target.unsqueeze(1)
+        return y_true * std_target + mean_target
+
+    def forward(
+        self,
+        y_pred: torch.Tensor,
+        y_true: torch.Tensor,
+        mean_target: Optional[torch.Tensor] = None,
+        std_target: Optional[torch.Tensor] = None,
+        y_true_real: Optional[torch.Tensor] = None,
+        extra_weight: Optional[torch.Tensor] = None,
+        reduction: str = "mean",
+    ) -> torch.Tensor:
+        diff = y_pred - y_true
+        abs_diff = torch.abs(diff)
+        quadratic = torch.clamp(abs_diff, max=self.huber_delta)
+        linear = abs_diff - quadratic
+        base_loss = 0.5 * quadratic.pow(2) + self.huber_delta * linear
+
+        y_check = self._resolve_real_targets(
+            y_true,
+            mean_target=mean_target,
+            std_target=std_target,
+            y_true_real=y_true_real,
+        )
+
+        regime_weights = torch.ones_like(diff)
+        if y_check is not None:
+            regime_weights = torch.where(
+                y_check >= self.moderate_pollution_threshold,
+                torch.full_like(diff, self.moderate_weight),
+                regime_weights,
+            )
+            regime_weights = torch.where(
+                y_check >= self.high_pollution_threshold,
+                torch.full_like(diff, self.high_weight),
+                regime_weights,
+            )
+
+        underestimate_weights = torch.ones_like(diff)
+        if y_check is not None:
+            high_under_mask = (diff < 0) & (y_check >= self.high_pollution_threshold)
+            underestimate_weights = torch.where(
+                high_under_mask,
+                torch.full_like(diff, self.high_underestimate_factor),
+                underestimate_weights,
+            )
+
+        loss = base_loss * regime_weights * underestimate_weights
+        if extra_weight is not None:
+            loss = loss * extra_weight
+        if reduction == "none":
+            return loss
+        return loss.mean()
+
+
 class QuantileLoss(nn.Module):
     """
     Quantile Loss para previsão de percentis específicos.
@@ -189,6 +306,55 @@ class QuantileLoss(nn.Module):
         return loss.mean()
 
 
+def _coerce_config_mapping(raw_cfg: Any) -> Dict[str, Any]:
+    if isinstance(raw_cfg, Mapping):
+        return dict(raw_cfg)
+    return {}
+
+
+def _coerce_selection_metric_cfg(raw_cfg: Any) -> Dict[str, float]:
+    cfg = _coerce_config_mapping(raw_cfg)
+    return {
+        "peak_threshold": float(cfg.get("peak_threshold", 35.0)),
+        "loss_weight": float(cfg.get("loss_weight", 0.4)),
+        "peak_mae_weight": float(cfg.get("peak_mae_weight", 0.4)),
+        "peak_mbe_weight": float(cfg.get("peak_mbe_weight", 0.2)),
+    }
+
+
+def _compute_peak_subset_metrics(
+    y_true: np.ndarray,
+    y_pred: np.ndarray,
+    peak_threshold: float = 35.0,
+) -> Dict[str, float]:
+    y_true_arr = np.asarray(y_true, dtype=float)
+    y_pred_arr = np.asarray(y_pred, dtype=float)
+    errors = y_pred_arr - y_true_arr
+    abs_errors = np.abs(errors)
+
+    overall_mae = float(abs_errors.mean()) if abs_errors.size else 0.0
+    overall_mbe = float(errors.mean()) if errors.size else 0.0
+    peak_mask = y_true_arr > float(peak_threshold)
+    peak_count = int(peak_mask.sum())
+
+    if peak_count > 0:
+        peak_errors = errors[peak_mask]
+        peak_abs_errors = abs_errors[peak_mask]
+        peak_mae = float(peak_abs_errors.mean())
+        peak_mbe = float(peak_errors.mean())
+    else:
+        peak_mae = overall_mae
+        peak_mbe = overall_mbe
+
+    return {
+        "overall_mae": overall_mae,
+        "overall_mbe": overall_mbe,
+        "peak_mae": peak_mae,
+        "peak_mbe": peak_mbe,
+        "peak_count": peak_count,
+    }
+
+
 class BaseLightningModule(pl.LightningModule, ABC):
     """
     Classe base abstrata para modelos de previsão de séries temporais.
@@ -202,6 +368,7 @@ class BaseLightningModule(pl.LightningModule, ABC):
     - "default": L1 + GaussianNLL (original)
     - "asymmetric": Asymmetric Loss (penaliza subestimação)
     - "adaptive_asymmetric": Adaptive Asymmetric Focal Loss (foca em picos e erros grandes)
+    - "regime_asymmetric_huber": Huber ponderada por regime de PM2.5
     - "quantile": Quantile Loss (foca em percentil específico)
     - "combined": Asymmetric + L1 + GaussianNLL
     """
@@ -215,8 +382,100 @@ class BaseLightningModule(pl.LightningModule, ABC):
         # Novas losses (inicializadas sob demanda em _init_loss_functions)
         self._asymmetric_loss: Optional[AsymmetricLoss] = None
         self._adaptive_loss: Optional[AdaptiveAsymmetricFocalLoss] = None
+        self._regime_loss: Optional[RegimeAsymmetricHuberLoss] = None
         self._quantile_loss: Optional[QuantileLoss] = None
+        self.latest_aux_event_logits: Optional[torch.Tensor] = None
         self._loss_initialized = False
+        self._reset_validation_selection_state()
+
+    def _reset_validation_selection_state(self) -> None:
+        self._val_abs_error_sum = 0.0
+        self._val_error_sum = 0.0
+        self._val_count = 0
+        self._val_peak_abs_error_sum = 0.0
+        self._val_peak_error_sum = 0.0
+        self._val_peak_count = 0
+        self._val_station_state: Dict[str, Dict[str, float]] = {}
+
+    def _get_selection_metric_cfg(self) -> Dict[str, float]:
+        raw_cfg = self.hparams.get("selection_metric_cfg", self.hparams.get("selection_metric", {}))
+        return _coerce_selection_metric_cfg(raw_cfg)
+
+    def _update_validation_selection_state(
+        self,
+        means_denorm: torch.Tensor,
+        y_denorm: torch.Tensor,
+        batch_stations: Optional[Any] = None,
+        metrics_mask: Optional[torch.Tensor] = None,
+    ) -> None:
+        errors = (means_denorm - y_denorm).detach()
+        abs_errors = torch.abs(errors)
+        peak_threshold = self._get_selection_metric_cfg()["peak_threshold"]
+        peak_mask = (y_denorm > peak_threshold).detach()
+
+        if metrics_mask is not None:
+            if metrics_mask.shape != errors.shape:
+                metrics_mask = None
+            else:
+                errors = errors[metrics_mask]
+                abs_errors = abs_errors[metrics_mask]
+                peak_mask = peak_mask[metrics_mask]
+
+        self._val_abs_error_sum += float(abs_errors.sum().item())
+        self._val_error_sum += float(errors.sum().item())
+        self._val_count += int(errors.numel())
+
+        peak_count = int(peak_mask.sum().item())
+        if peak_count > 0:
+            self._val_peak_abs_error_sum += float(abs_errors[peak_mask].sum().item())
+            self._val_peak_error_sum += float(errors[peak_mask].sum().item())
+            self._val_peak_count += peak_count
+
+        if batch_stations is None or errors.numel() <= 0:
+            return
+
+        batch_size = int(means_denorm.size(0))
+        horizon = int(means_denorm.size(1)) if means_denorm.dim() > 1 else 1
+        stations_arr = self._extract_stations(batch_stations, batch_size)
+        if stations_arr.size != batch_size:
+            return
+
+        station_grid = np.repeat(stations_arr, horizon)
+        if metrics_mask is not None:
+            station_mask = metrics_mask.detach().cpu().numpy().reshape(-1).astype(bool)
+            if station_mask.shape[0] == station_grid.shape[0]:
+                station_grid = station_grid[station_mask]
+            else:
+                return
+
+        errors_np = errors.detach().cpu().numpy().reshape(-1)
+        abs_errors_np = abs_errors.detach().cpu().numpy().reshape(-1)
+        peak_mask_np = peak_mask.detach().cpu().numpy().reshape(-1).astype(bool)
+
+        for station in np.unique(station_grid):
+            station_selector = station_grid == station
+            if not np.any(station_selector):
+                continue
+            state = self._val_station_state.setdefault(
+                str(station),
+                {
+                    "abs_error_sum": 0.0,
+                    "error_sum": 0.0,
+                    "count": 0.0,
+                    "peak_abs_error_sum": 0.0,
+                    "peak_error_sum": 0.0,
+                    "peak_count": 0.0,
+                },
+            )
+            state["abs_error_sum"] += float(abs_errors_np[station_selector].sum())
+            state["error_sum"] += float(errors_np[station_selector].sum())
+            state["count"] += float(station_selector.sum())
+
+            station_peak_selector = station_selector & peak_mask_np
+            if np.any(station_peak_selector):
+                state["peak_abs_error_sum"] += float(abs_errors_np[station_peak_selector].sum())
+                state["peak_error_sum"] += float(errors_np[station_peak_selector].sum())
+                state["peak_count"] += float(station_peak_selector.sum())
 
     def _init_loss_functions(self):
         """Inicializa funções de loss baseado em hparams."""
@@ -224,9 +483,7 @@ class BaseLightningModule(pl.LightningModule, ABC):
             return
 
         # Configuração de loss via hparams
-        loss_cfg = self.hparams.get("loss_config", {})
-        if not isinstance(loss_cfg, dict):
-            loss_cfg = {}
+        loss_cfg = _coerce_config_mapping(self.hparams.get("loss_config", {}))
 
         loss_type = loss_cfg.get("type", "default")
 
@@ -246,6 +503,16 @@ class BaseLightningModule(pl.LightningModule, ABC):
                 high_pollution_threshold=loss_cfg.get("high_pollution_threshold", 35.0),
                 high_pollution_weight=loss_cfg.get("high_pollution_weight", 2.0),
                 use_huber=loss_cfg.get("use_huber", True),
+                huber_delta=loss_cfg.get("huber_delta", 1.0),
+            )
+
+        if loss_type == "regime_asymmetric_huber":
+            self._regime_loss = RegimeAsymmetricHuberLoss(
+                moderate_pollution_threshold=loss_cfg.get("moderate_pollution_threshold", 15.0),
+                high_pollution_threshold=loss_cfg.get("high_pollution_threshold", 35.0),
+                moderate_weight=loss_cfg.get("moderate_weight", 1.5),
+                high_weight=loss_cfg.get("high_weight", 3.0),
+                high_underestimate_factor=loss_cfg.get("high_underestimate_factor", 2.0),
                 huber_delta=loss_cfg.get("huber_delta", 1.0),
             )
 
@@ -278,6 +545,124 @@ class BaseLightningModule(pl.LightningModule, ABC):
             return type(data)(self._move_to_device(v, device, non_blocking) for v in data)
         return data
 
+    def _get_target_observed_mask(self, batch: Dict, y_ref: torch.Tensor, *, for_metrics: bool) -> Optional[torch.Tensor]:
+        flag_key = "ignore_imputed_target_for_metrics" if for_metrics else "ignore_imputed_target_for_loss"
+        if not self.hparams.get(flag_key, True):
+            return None
+
+        mask = batch.get("target_observed_mask")
+        if mask is None:
+            return None
+        if not torch.is_tensor(mask):
+            mask = torch.as_tensor(mask, device=y_ref.device)
+        if mask.device != y_ref.device:
+            mask = mask.to(y_ref.device, non_blocking=True)
+        if mask.shape != y_ref.shape:
+            return None
+        return mask > 0.5
+
+    def _build_future_window_weight(
+        self,
+        y_true_real: torch.Tensor,
+        observed_mask: Optional[torch.Tensor],
+    ) -> Optional[torch.Tensor]:
+        loss_cfg = _coerce_config_mapping(self.hparams.get("loss_config", {}))
+        severity_boost = float(loss_cfg.get("future_severity_boost", 0.0) or 0.0)
+        if severity_boost <= 0.0 or y_true_real.dim() != 2:
+            return None
+
+        severity_start = float(loss_cfg.get("future_severity_start", 25.0) or 25.0)
+        severity_end = float(
+            loss_cfg.get(
+                "future_severity_end",
+                loss_cfg.get("high_pollution_threshold", 35.0),
+            )
+            or loss_cfg.get("high_pollution_threshold", 35.0)
+        )
+        severity_power = float(loss_cfg.get("future_severity_power", 1.0) or 1.0)
+        severity_power = max(0.1, severity_power)
+        denom = max(1e-6, severity_end - severity_start)
+
+        if observed_mask is not None:
+            observed_real = torch.where(
+                observed_mask,
+                y_true_real,
+                torch.full_like(y_true_real, float("-inf")),
+            )
+            future_max = observed_real.max(dim=1, keepdim=True).values
+            fallback_max = y_true_real.max(dim=1, keepdim=True).values
+            future_max = torch.where(torch.isfinite(future_max), future_max, fallback_max)
+        else:
+            future_max = y_true_real.max(dim=1, keepdim=True).values
+
+        severity = torch.clamp((future_max - severity_start) / denom, min=0.0, max=1.0)
+        return 1.0 + severity_boost * severity.pow(severity_power)
+
+    def _compute_aux_event_loss(
+        self,
+        batch: Dict,
+        y_true_real: torch.Tensor,
+        observed_mask: Optional[torch.Tensor],
+    ) -> tuple[Optional[torch.Tensor], Dict[str, torch.Tensor]]:
+        aux_cfg = _coerce_config_mapping(self.hparams.get("aux_event", {}))
+        aux_weight = float(aux_cfg.get("loss_weight", 0.0) or 0.0)
+        logits = getattr(self, "latest_aux_event_logits", None)
+        if aux_weight <= 0.0 or logits is None or logits.numel() == 0:
+            return None, {}
+
+        thresholds_raw = aux_cfg.get("thresholds", [25.0, 35.0]) or []
+        thresholds = [float(v) for v in thresholds_raw]
+        if not thresholds:
+            return None, {}
+        if logits.size(1) != len(thresholds):
+            return None, {}
+
+        if observed_mask is not None:
+            observed_real = torch.where(
+                observed_mask,
+                y_true_real,
+                torch.full_like(y_true_real, float("-inf")),
+            )
+            future_max = observed_real.max(dim=1).values
+            fallback_max = y_true_real.max(dim=1).values
+            future_max = torch.where(torch.isfinite(future_max), future_max, fallback_max)
+        else:
+            future_max = y_true_real.max(dim=1).values
+
+        target = torch.stack([(future_max > th).float() for th in thresholds], dim=1)
+        pos_weights_raw = aux_cfg.get("pos_weights")
+        pos_weight = None
+        if pos_weights_raw is not None:
+            pos_values = torch.tensor(
+                [float(v) for v in pos_weights_raw],
+                device=logits.device,
+                dtype=logits.dtype,
+            )
+            if pos_values.numel() == len(thresholds):
+                pos_weight = pos_values
+
+        aux_loss = torch.nn.functional.binary_cross_entropy_with_logits(
+            logits,
+            target,
+            pos_weight=pos_weight,
+        )
+        metrics: Dict[str, torch.Tensor] = {"aux_event_loss": aux_loss.detach()}
+
+        with torch.no_grad():
+            probs = torch.sigmoid(logits)
+            preds = probs > 0.5
+            for idx, threshold in enumerate(thresholds):
+                true_pos = ((preds[:, idx] == 1) & (target[:, idx] == 1)).sum()
+                pred_pos = (preds[:, idx] == 1).sum()
+                actual_pos = (target[:, idx] == 1).sum()
+                precision = true_pos.float() / pred_pos.clamp_min(1).float()
+                recall = true_pos.float() / actual_pos.clamp_min(1).float()
+                suffix = int(round(threshold))
+                metrics[f"event{suffix}_precision"] = precision
+                metrics[f"event{suffix}_recall"] = recall
+
+        return aux_weight * aux_loss, metrics
+
     # =========================================================================
     # TREINAMENTO E VALIDAÇÃO
     # =========================================================================
@@ -293,17 +678,36 @@ class BaseLightningModule(pl.LightningModule, ABC):
 
         means_norm, stds_norm = self.predict_step(batch)
         var_norm = stds_norm.pow(2) + 1e-6
+        loss_mask = self._get_target_observed_mask(batch, y_norm, for_metrics=False)
+        if loss_mask is not None:
+            if not torch.any(loss_mask):
+                return means_norm.sum() * 0.0
+            y_loss = y_norm[loss_mask]
+            means_loss = means_norm[loss_mask]
+            var_loss = var_norm[loss_mask]
+        else:
+            y_loss = y_norm
+            means_loss = means_norm
+            var_loss = var_norm
+        effective_count = int(y_loss.numel())
+        if effective_count <= 0:
+            return means_norm.sum() * 0.0
 
         # Determina tipo de loss a usar
-        loss_cfg = self.hparams.get("loss_config", {})
-        if not isinstance(loss_cfg, dict):
-            loss_cfg = {}
+        loss_cfg = _coerce_config_mapping(self.hparams.get("loss_config", {}))
         loss_type = loss_cfg.get("type", "default")
+        gaussian_nll_weight = float(loss_cfg.get("gaussian_nll_weight", 0.0) or 0.0)
+        gnll_loss = None
+
+        if gaussian_nll_weight > 0.0:
+            gnll_loss = self.gaussian_nll(means_loss, y_loss, var_loss)
 
         # Calcula loss baseado no tipo configurado
         if loss_type == "asymmetric" and self._asymmetric_loss is not None:
             # Apenas Asymmetric Loss
-            total_loss = self._asymmetric_loss(means_norm, y_norm)
+            total_loss = self._asymmetric_loss(means_loss, y_loss)
+            if gnll_loss is not None:
+                total_loss = total_loss + gaussian_nll_weight * gnll_loss
             
         elif loss_type == "adaptive_asymmetric" and self._adaptive_loss is not None:
             # Calcular valor real para ponderação baseada em picos
@@ -316,20 +720,51 @@ class BaseLightningModule(pl.LightningModule, ABC):
             y_true_real = y_norm * std_t + mean_t
             
             if self.hparams.get("log_target", False):
-                y_true_real = torch.expm1(y_true_real)
+                y_true_real = invert_log1p_pm25_safe(y_true_real)
+            if loss_mask is not None:
+                y_true_real = y_true_real[loss_mask]
                 
             total_loss = self._adaptive_loss(
-                means_norm, 
-                y_norm, 
+                means_loss,
+                y_loss,
                 y_true_real=y_true_real
             )
+            if gnll_loss is not None:
+                total_loss = total_loss + gaussian_nll_weight * gnll_loss
+
+        elif loss_type == "regime_asymmetric_huber" and self._regime_loss is not None:
+            if mean_target.dim() == 1:
+                mean_t = mean_target.unsqueeze(1)
+                std_t = std_target.unsqueeze(1)
+            else:
+                mean_t, std_t = mean_target, std_target
+
+            y_true_real = y_norm * std_t + mean_t
+            if self.hparams.get("log_target", False):
+                y_true_real = invert_log1p_pm25_safe(y_true_real)
+            extra_weight = self._build_future_window_weight(y_true_real, loss_mask)
+            loss_matrix = self._regime_loss(
+                means_norm,
+                y_norm,
+                y_true_real=y_true_real,
+                extra_weight=extra_weight,
+                reduction="none",
+            )
+            if loss_mask is not None:
+                total_loss = loss_matrix[loss_mask].mean()
+            else:
+                total_loss = loss_matrix.mean()
+            if gnll_loss is not None:
+                total_loss = total_loss + gaussian_nll_weight * gnll_loss
 
         elif loss_type == "quantile" and self._quantile_loss is not None:
             # Apenas Quantile Loss
-            total_loss = self._quantile_loss(means_norm, y_norm)
+            total_loss = self._quantile_loss(means_loss, y_loss)
 
         elif loss_type == "mse":
-            total_loss = (means_norm - y_norm).pow(2).mean()
+            total_loss = (means_loss - y_loss).pow(2).mean()
+            if gnll_loss is not None:
+                total_loss = total_loss + gaussian_nll_weight * gnll_loss
 
         elif loss_type == "combined" and self._asymmetric_loss is not None:
             # Combinação: Asymmetric + L1 + GaussianNLL (com pesos configuráveis)
@@ -337,18 +772,35 @@ class BaseLightningModule(pl.LightningModule, ABC):
             l1_weight = loss_cfg.get("l1_weight", 0.5)
             gnll_weight = loss_cfg.get("gnll_weight", 0.5)
 
-            asym_loss = self._asymmetric_loss(means_norm, y_norm)
-            l1_loss = self.l1_loss(means_norm, y_norm)
-            gnll_loss = self.gaussian_nll(means_norm, y_norm, var_norm)
+            asym_loss = self._asymmetric_loss(means_loss, y_loss)
+            l1_loss = self.l1_loss(means_loss, y_loss)
+            gnll_loss = self.gaussian_nll(means_loss, y_loss, var_loss)
 
             total_loss = (asym_weight * asym_loss +
                           l1_weight * l1_loss +
                           gnll_weight * gnll_loss)
         else:
             # Default: L1 + Gaussian NLL (comportamento original)
-            l1_loss = self.l1_loss(means_norm, y_norm)
-            gnll_loss = self.gaussian_nll(means_norm, y_norm, var_norm)
+            l1_loss = self.l1_loss(means_loss, y_loss)
+            gnll_loss = self.gaussian_nll(means_loss, y_loss, var_loss)
             total_loss = l1_loss + gnll_loss
+
+        if mean_target.dim() == 1:
+            mean_t = mean_target.unsqueeze(1)
+            std_t = std_target.unsqueeze(1)
+        else:
+            mean_t, std_t = mean_target, std_target
+        y_true_real_full = y_norm * std_t + mean_t
+        if self.hparams.get("log_target", False):
+            y_true_real_full = invert_log1p_pm25_safe(y_true_real_full)
+
+        aux_event_loss, aux_event_metrics = self._compute_aux_event_loss(
+            batch,
+            y_true_real_full,
+            loss_mask,
+        )
+        if aux_event_loss is not None:
+            total_loss = total_loss + aux_event_loss
 
         # Métricas denormalizadas
         should_log_metrics = step_name != "train" or self.hparams.get("log_train_metrics", True)
@@ -359,16 +811,34 @@ class BaseLightningModule(pl.LightningModule, ABC):
 
             # Se estiver usando Log-Space, reverter com expm1 para métricas reais
             if self.hparams.get("log_target", False):
-                means_denorm = torch.expm1(means_denorm)
-                y_denorm = torch.expm1(y_denorm)
+                means_denorm = invert_log1p_pm25_safe(means_denorm)
+                y_denorm = invert_log1p_pm25_safe(y_denorm)
+
+            means_denorm_full = means_denorm
+            y_denorm_full = y_denorm
+            metrics_mask = self._get_target_observed_mask(batch, y_denorm, for_metrics=True)
+            if metrics_mask is not None:
+                if not torch.any(metrics_mask):
+                    should_log_metrics = False
+                else:
+                    means_denorm = means_denorm[metrics_mask]
+                    y_denorm = y_denorm[metrics_mask]
 
             with torch.no_grad():
-                mae = torch.mean(torch.abs(means_denorm - y_denorm))
-                rmse = torch.sqrt(torch.mean((means_denorm - y_denorm) ** 2))
+                if should_log_metrics:
+                    mae = torch.mean(torch.abs(means_denorm - y_denorm))
+                    rmse = torch.sqrt(torch.mean((means_denorm - y_denorm) ** 2))
+                if step_name == "val" and should_log_metrics:
+                    self._update_validation_selection_state(
+                        means_denorm_full,
+                        y_denorm_full,
+                        batch_stations=batch.get("estacao"),
+                        metrics_mask=metrics_mask,
+                    )
 
         # Log métricas
         if self._is_trainer_attached():
-            batch_size = y_norm.size(0)
+            batch_size = max(1, effective_count)
             sync_dist = self.trainer.world_size > 1
 
             self.log(f"{step_name}/loss", total_loss, on_step=False, on_epoch=True,
@@ -379,6 +849,16 @@ class BaseLightningModule(pl.LightningModule, ABC):
                          prog_bar=True, sync_dist=sync_dist, batch_size=batch_size)
                 self.log(f"{step_name}/rmse", rmse, on_step=False, on_epoch=True,
                          prog_bar=False, sync_dist=sync_dist, batch_size=batch_size)
+            for metric_name, metric_value in aux_event_metrics.items():
+                self.log(
+                    f"{step_name}/{metric_name}",
+                    metric_value,
+                    on_step=False,
+                    on_epoch=True,
+                    prog_bar=False,
+                    sync_dist=sync_dist,
+                    batch_size=batch_size,
+                )
 
         return total_loss
 
@@ -387,6 +867,146 @@ class BaseLightningModule(pl.LightningModule, ABC):
 
     def validation_step(self, batch, batch_idx):
         return self._compute_loss_and_metrics(batch, "val")
+
+    def on_validation_epoch_start(self):
+        self._reset_validation_selection_state()
+
+    def on_validation_epoch_end(self):
+        if not self._is_trainer_attached() or self._val_count <= 0:
+            return
+
+        overall_mae = self._val_abs_error_sum / max(1, self._val_count)
+        overall_mbe = self._val_error_sum / max(1, self._val_count)
+        if self._val_peak_count > 0:
+            peak_mae = self._val_peak_abs_error_sum / self._val_peak_count
+            peak_mbe = self._val_peak_error_sum / self._val_peak_count
+        else:
+            peak_mae = overall_mae
+            peak_mbe = overall_mbe
+
+        val_loss_metric = getattr(self.trainer, "callback_metrics", {}).get("val/loss")
+        if val_loss_metric is None:
+            return
+        val_loss = float(val_loss_metric.item()) if hasattr(val_loss_metric, "item") else float(val_loss_metric)
+
+        cfg = self._get_selection_metric_cfg()
+        selection_score = (
+            cfg["loss_weight"] * val_loss
+            + cfg["peak_mae_weight"] * peak_mae
+            + cfg["peak_mbe_weight"] * abs(peak_mbe)
+        )
+
+        batch_size = max(1, self._val_count)
+        sync_dist = self.trainer.world_size > 1
+        peak_suffix = int(math.floor(cfg["peak_threshold"]))
+        self.log(
+            f"val/peak{peak_suffix}_mae",
+            peak_mae,
+            on_step=False,
+            on_epoch=True,
+            prog_bar=False,
+            sync_dist=sync_dist,
+            batch_size=batch_size,
+        )
+        self.log(
+            f"val/peak{peak_suffix}_mbe",
+            peak_mbe,
+            on_step=False,
+            on_epoch=True,
+            prog_bar=False,
+            sync_dist=sync_dist,
+            batch_size=batch_size,
+        )
+        self.log(
+            f"val/peak{peak_suffix}_count",
+            float(self._val_peak_count),
+            on_step=False,
+            on_epoch=True,
+            prog_bar=False,
+            sync_dist=sync_dist,
+            batch_size=batch_size,
+        )
+        self.log(
+            "val/selection_score",
+            selection_score,
+            on_step=False,
+            on_epoch=True,
+            prog_bar=True,
+            sync_dist=sync_dist,
+            batch_size=batch_size,
+        )
+
+        station_scores: Dict[str, float] = {}
+        for station, state in self._val_station_state.items():
+            count = int(state["count"])
+            if count <= 0:
+                continue
+            station_mae = state["abs_error_sum"] / max(1, count)
+            station_mbe = state["error_sum"] / max(1, count)
+            station_peak_count = int(state["peak_count"])
+            if station_peak_count > 0:
+                station_peak_mae = state["peak_abs_error_sum"] / station_peak_count
+                station_peak_mbe = state["peak_error_sum"] / station_peak_count
+            else:
+                station_peak_mae = station_mae
+                station_peak_mbe = station_mbe
+
+            station_score = (
+                cfg["loss_weight"] * station_mae
+                + cfg["peak_mae_weight"] * station_peak_mae
+                + cfg["peak_mbe_weight"] * abs(station_peak_mbe)
+            )
+            station_scores[station] = float(station_score)
+
+            self.log(
+                f"val/{station}_selection_score",
+                station_score,
+                on_step=False,
+                on_epoch=True,
+                prog_bar=False,
+                sync_dist=sync_dist,
+                batch_size=count,
+            )
+            self.log(
+                f"val/{station}_mae",
+                station_mae,
+                on_step=False,
+                on_epoch=True,
+                prog_bar=False,
+                sync_dist=sync_dist,
+                batch_size=count,
+            )
+            self.log(
+                f"val/{station}_peak{peak_suffix}_mae",
+                station_peak_mae,
+                on_step=False,
+                on_epoch=True,
+                prog_bar=False,
+                sync_dist=sync_dist,
+                batch_size=count,
+            )
+
+        if station_scores:
+            station_mean_score = float(np.mean(list(station_scores.values())))
+            station_max_score = float(np.max(list(station_scores.values())))
+            self.log(
+                "val/selection_score_station_mean",
+                station_mean_score,
+                on_step=False,
+                on_epoch=True,
+                prog_bar=False,
+                sync_dist=sync_dist,
+                batch_size=batch_size,
+            )
+            self.log(
+                "val/selection_score_station_max",
+                station_max_score,
+                on_step=False,
+                on_epoch=True,
+                prog_bar=False,
+                sync_dist=sync_dist,
+                batch_size=batch_size,
+            )
 
     # =========================================================================
     # TESTE E AVALIAÇÃO
@@ -406,8 +1026,8 @@ class BaseLightningModule(pl.LightningModule, ABC):
 
         # Reverter Log-Space se necessário
         if self.hparams.get("log_target", False):
-            means_denorm = torch.expm1(means_denorm)
-            y_denorm = torch.expm1(y_denorm)
+            means_denorm = invert_log1p_pm25_safe(means_denorm)
+            y_denorm = invert_log1p_pm25_safe(y_denorm)
             # Para desvio padrão no espaço log, a transformação é complexa (approx: std * exp(mu))
             # Mas como stds_norm é na escala normalizada do log, vamos apenas denormalizar a escala linear por enquanto
             # Ou melhor: stds_denorm já está na escala do log.
@@ -418,6 +1038,11 @@ class BaseLightningModule(pl.LightningModule, ABC):
         batch_dates = batch.get("dates", [])
         batch_stations = batch.get("estacao", [])
         batch_size = y_norm.size(0)
+        metrics_mask = self._get_target_observed_mask(batch, y_denorm, for_metrics=True)
+        if metrics_mask is not None:
+            nan_value = torch.tensor(float("nan"), device=y_denorm.device, dtype=y_denorm.dtype)
+            y_denorm = torch.where(metrics_mask, y_denorm, nan_value)
+            means_denorm = torch.where(metrics_mask, means_denorm, nan_value)
 
         dates_arr = self._extract_dates(batch_dates, batch_size, y_norm.size(1))
         stations_arr = self._extract_stations(batch_stations, batch_size)
@@ -436,6 +1061,9 @@ class BaseLightningModule(pl.LightningModule, ABC):
             if self.hparams.get("log_target", False):
                 # Propagação de incerteza: se Y = exp(X), sigma_Y approx Y * sigma_X
                 stds_denorm = means_denorm * stds_denorm
+            if metrics_mask is not None:
+                nan_value = torch.tensor(float("nan"), device=stds_denorm.device, dtype=stds_denorm.dtype)
+                stds_denorm = torch.where(metrics_mask, stds_denorm, nan_value)
                 
             test_entry["y_pred_std"] = stds_denorm.detach().cpu().numpy()
 
@@ -528,10 +1156,18 @@ class BaseLightningModule(pl.LightningModule, ABC):
         })
 
         # Agregar por datetime+station (média se houver duplicatas)
-        return df.groupby(["datetime", "station"]).mean().reset_index()
+        df = df.groupby(["datetime", "station"]).mean().reset_index()
+        if self.hparams.get("ignore_imputed_target_for_metrics", True):
+            df = df[np.isfinite(df["y_true"]) & np.isfinite(df["y_pred"])].copy()
+        return df
 
     def _compute_overall_metrics(self, y_true: np.ndarray, y_pred: np.ndarray) -> Dict[str, float]:
         """Calcula métricas gerais."""
+        finite_mask = np.isfinite(y_true) & np.isfinite(y_pred)
+        y_true = np.asarray(y_true)[finite_mask]
+        y_pred = np.asarray(y_pred)[finite_mask]
+        if y_true.size == 0:
+            return {"mae": float("nan"), "rmse": float("nan"), "r2": float("nan"), "mbe": float("nan")}
         return {
             "mae": mean_absolute_error(y_true, y_pred),
             "rmse": np.sqrt(mean_squared_error(y_true, y_pred)),
@@ -576,9 +1212,9 @@ class BaseLightningModule(pl.LightningModule, ABC):
         sq_errors = np.square(y_true - y_pred)
 
         return {
-            "mae": np.mean(abs_errors, axis=0),
-            "rmse": np.sqrt(np.mean(sq_errors, axis=0)),
-            "mape": np.mean(abs_errors / (np.abs(y_true) + epsilon), axis=0) * 100,
+            "mae": np.nanmean(abs_errors, axis=0),
+            "rmse": np.sqrt(np.nanmean(sq_errors, axis=0)),
+            "mape": np.nanmean(abs_errors / (np.abs(y_true) + epsilon), axis=0) * 100,
         }
 
     def _log_horizon_metrics(self, metrics: Dict[str, np.ndarray], horizon: int) -> None:
@@ -598,8 +1234,8 @@ class BaseLightningModule(pl.LightningModule, ABC):
         """Calcula baseline de persistência."""
         persistence_pred = np.repeat(y_true[:, 0:1], y_true.shape[1], axis=1)
 
-        persistence_mae = np.mean(np.abs(y_true - persistence_pred))
-        persistence_rmse = np.sqrt(np.mean(np.square(y_true - persistence_pred)))
+        persistence_mae = np.nanmean(np.abs(y_true - persistence_pred))
+        persistence_rmse = np.sqrt(np.nanmean(np.square(y_true - persistence_pred)))
         skill_score = 1.0 - (model_mae / persistence_mae) if persistence_mae > 0 else 0.0
 
         return {

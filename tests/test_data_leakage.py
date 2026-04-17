@@ -6,6 +6,7 @@ from src.data.processing import (
     compute_station_stats,
     add_lag_features,
     create_walk_forward_splits,
+    get_walk_forward_splits,
     filter_dataframe_by_period,
     detect_future_feature_columns,
     validate_no_future_features,
@@ -60,6 +61,21 @@ class TestTemporalSplitIntegrity:
         )
         for train_dates, val_dates in splits:
             validate_temporal_split(train_dates, val_dates, embargo_hours=24)
+
+    def test_get_walk_forward_splits_accepts_date_sequences(self):
+        dates = pd.date_range('2020-01-01', periods=100, freq='h')
+        splits = get_walk_forward_splits(
+            dates,
+            n_splits=2,
+            val_size_ratio=0.1,
+            min_train_size_ratio=0.5,
+            embargo_size=3,
+        )
+
+        assert len(splits) == 2
+        for train_dates, val_dates in splits:
+            assert max(train_dates) < min(val_dates)
+            validate_temporal_split(train_dates, val_dates, embargo_hours=3)
 
 
 class TestNormalizationNoLeakage:

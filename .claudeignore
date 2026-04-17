@@ -1,0 +1,12 @@
+*.csv
+*.parquet
+*.npz
+*.pkl
+*.db
+
+mlruns/
+optuna_studies
+*.egg-info
+.venv
+.pids
+.logs

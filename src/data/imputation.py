@@ -20,6 +20,23 @@ def _to_timestamp(value: str | pd.Timestamp | None) -> pd.Timestamp | None:
     return pd.to_datetime(value)
 
 
+def _seed_future_from_train(df_train_imputed: pd.DataFrame, df_future: pd.DataFrame) -> pd.DataFrame:
+    if df_future.empty:
+        return df_future.copy()
+    if df_train_imputed.empty:
+        return df_future.copy()
+    seed_row = df_train_imputed.iloc[[-1]].copy()
+    return pd.concat([seed_row, df_future], axis=0)
+
+
+def _forward_fill_future(df_train_imputed: pd.DataFrame, df_future: pd.DataFrame) -> pd.DataFrame:
+    seeded = _seed_future_from_train(df_train_imputed, df_future)
+    if seeded.empty:
+        return df_future.copy()
+    filled = seeded.ffill()
+    return filled.iloc[1:].copy()
+
+
 def filter_wide_by_period(
         df_wide: pd.DataFrame,
         start_date: str | None,
@@ -74,19 +91,18 @@ def impute_wide_fit_train_transform_all(
     # 3. Métodos Simples (Baseline)
     if method_name == "ffill":
         # Forward fill respeitando o tempo
-        train_imputed = df_train.ffill()
-        future_imputed = df_future.ffill()
-        # Fallback bfill apenas para o início absoluto se começar com NaN
-        train_imputed = train_imputed.bfill()
+        train_imputed = df_train.ffill().bfill()
+        future_imputed = _forward_fill_future(train_imputed, df_future)
         df_imputed = pd.concat([train_imputed, future_imputed]).sort_index()
         for col in original_cols:
             df_imputed[f"{col}__miss"] = missing_mask[col]
         return ImputationResult(df_imputed=df_imputed, train_end=train_end)
 
     if method_name == "linear":
-        # Interpolação linear temporal
+        # No bloco futuro, a interpolação temporal clássica usaria âncoras futuras.
+        # Para manter o transform causal, reutilizamos apenas o último estado do treino.
         train_imputed = df_train.interpolate(method="time", limit_direction="both")
-        future_imputed = df_future.interpolate(method="time", limit_direction="both")
+        future_imputed = _forward_fill_future(train_imputed, df_future)
         df_imputed = pd.concat([train_imputed, future_imputed]).sort_index()
         for col in original_cols:
             df_imputed[f"{col}__miss"] = missing_mask[col]

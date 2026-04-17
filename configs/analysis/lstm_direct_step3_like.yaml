@@ -1,0 +1,11 @@
+# @package _global_
+defaults:
+  - /ablation_new/step3_architectures
+  - _self_
+
+mlflow:
+  experiment_name: "TCC_Ablation_New_Step3_LSTM_Direct_Analysis"
+
+pipeline:
+  deep_learning_models:
+    - lstm_direct

@@ -2,7 +2,7 @@ from pathlib import Path
 
 import numpy as np
 
-from src.visualization.test_artifacts import EvaluationArtifactGenerator
+from src.visualization.test_artifacts import EvaluationArtifactGenerator, HorizonMetrics
 
 
 class DummyExperiment:
@@ -79,3 +79,14 @@ def test_generate_all_continues_after_plot_error(tmp_path, monkeypatch):
         entry["name"] == "horizon_degradation_plot"
         for entry in generator._generation_errors
     )
+
+
+def test_horizon_metrics_ignores_nan_values():
+    y_true = np.array([[1.0, 2.0, np.nan], [2.0, np.nan, 4.0]])
+    y_pred = np.array([[1.5, 1.5, np.nan], [1.0, np.nan, 5.0]])
+
+    metrics = HorizonMetrics.from_predictions(y_true, y_pred)
+
+    assert np.isfinite(metrics.mae).all()
+    assert np.isfinite(metrics.rmse).all()
+    assert metrics.mae[0] == np.abs(np.array([0.5, -1.0])).mean()

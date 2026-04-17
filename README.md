@@ -24,6 +24,7 @@ O projeto é construído sobre um pipeline automatizado que gerencia todo o cicl
 ├── pipelines/            # Definição dos fluxos e tarefas do Prefect
 │   ├── flows/            # Fluxos principais (ex: main_experiment.py)
 │   └── tasks/            # Tarefas atômicas (ex: imputar dados, treinar modelo)
+├── runtime/              # Saídas locais rastreáveis de execução (logs, relatórios, checkpoints, Optuna)
 ├── src/                  # Código-fonte principal do projeto
 │   ├── data/             # Módulos de Datasets e processamento
 │   ├── models/           # Arquiteturas de modelo e LightningModules

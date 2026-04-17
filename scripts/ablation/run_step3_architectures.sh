@@ -1,6 +1,5 @@
 #!/bin/bash
-# ABLATION STUDY - PASSO 3: Arquiteturas de Referencia
-# LSTM Direct, LSTM Recursive, Seq2Seq Attention
+# ABLATION STUDY - PASSO 3: Arquiteturas de Referência
 
 set -e
 
@@ -8,25 +7,20 @@ echo "============================================"
 echo "ABLATION STUDY - PASSO 3: Arquiteturas"
 echo "============================================"
 echo ""
-echo "Config: configs/ablation_new/step3_architectures.yaml"
+echo "Orquestrador oficial: scripts/ablation/run_tcc_ablation.py --step 3"
 echo ""
 
 if ! pgrep -f "mlflow" > /dev/null; then
     echo "⚠️  AVISO: MLflow não está rodando!"
-    echo "Execute: make start-services"
+    echo "Execute: make start-stack"
     exit 1
 fi
 
-if ! pgrep -f "prefect.*worker" > /dev/null; then
-    echo "⚠️  AVISO: Prefect worker não está rodando!"
-    echo "Execute: make start-worker (em outro terminal)"
-    exit 1
-fi
-
-PROJECT_DIR="/home/portes/TCC-wsl"
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+PROJECT_DIR="$(cd "$SCRIPT_DIR/../.." && pwd)"
 cd "$PROJECT_DIR"
 
-LOGS_DIR="$PROJECT_DIR/logs/ablation"
+LOGS_DIR="$PROJECT_DIR/runtime/logs/ablation"
 mkdir -p "$LOGS_DIR"
 
 TIMESTAMP=$(date +%Y%m%d_%H%M%S)
@@ -36,8 +30,7 @@ echo "📝 Log será salvo em: $LOG_FILE"
 echo ""
 
 export PREFECT_API_URL=http://127.0.0.1:4200/api
-.venv/bin/prefect deployment run "Main TCC Experiment Flow/run-single-config" \
-    --param config_name="ablation_new/step3_architectures" \
+.venv/bin/python scripts/ablation/run_tcc_ablation.py --step 3 \
     2>&1 | tee "$LOG_FILE"
 
 EXIT_CODE=${PIPESTATUS[0]}

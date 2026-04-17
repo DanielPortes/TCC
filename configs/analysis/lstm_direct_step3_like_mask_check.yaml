@@ -1,0 +1,18 @@
+# @package _global_
+defaults:
+  - /analysis/lstm_direct_step3_like
+  - _self_
+
+mlflow:
+  experiment_name: "TCC_Ablation_New_Step3_LSTM_Direct_Mask_Check"
+
+baseline:
+  enabled: false
+
+optimization:
+  n_trials: 1
+  max_epochs: 1
+
+training:
+  max_epochs_final: 1
+  patience_final: 1

@@ -31,6 +31,8 @@ import plotly.graph_objects as go
 from plotly.subplots import make_subplots
 from scipy import stats
 
+from src.visualization.kaleido_runtime import ensure_kaleido_runtime
+
 if TYPE_CHECKING:
     from mlflow.tracking import MlflowClient
 
@@ -58,9 +60,9 @@ class HorizonMetrics:
 
         return cls(
             steps=np.arange(1, horizon + 1),
-            mae=np.mean(absolute_errors, axis=0),
-            rmse=np.sqrt(np.mean(squared_errors, axis=0)),
-            mape=np.mean(absolute_errors / (np.abs(y_true) + epsilon), axis=0) * 100,
+            mae=np.nanmean(absolute_errors, axis=0),
+            rmse=np.sqrt(np.nanmean(squared_errors, axis=0)),
+            mape=np.nanmean(absolute_errors / (np.abs(y_true) + epsilon), axis=0) * 100,
         )
 
     def to_dict(self) -> dict:
@@ -1148,6 +1150,7 @@ class EvaluationArtifactGenerator:
         if png_dir:
             os.makedirs(png_dir, exist_ok=True)
         try:
+            ensure_kaleido_runtime()
             fig.write_image(png_path, scale=2)
             self.experiment.log_artifact(self.run_id, png_path, os.path.dirname(artifact_path) or None)
             os.remove(png_path)
