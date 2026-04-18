@@ -92,6 +92,19 @@ def _resolve_optuna_storage_uri() -> str:
     return f"sqlite:///{db_path.as_posix()}"
 
 
+def _build_optuna_study_name(cfg: DictConfig) -> str:
+    target = _sanitize_path_component(cfg.get("data_source", {}).get("target_col", "target"))
+    stations = cfg.get("data_source", {}).get("estacoes", [])
+
+    if isinstance(stations, (list, tuple, ListConfig)):
+        station_values = sorted(_sanitize_path_component(station) for station in stations if station)
+        station_scope = "-".join(station_values) if station_values else "all_stations"
+    else:
+        station_scope = _sanitize_path_component(stations)
+
+    return f"optuna_{cfg.run_name_tag}_{target}_{station_scope}"
+
+
 def _log_config_artifact(cfg: DictConfig, run_id: str) -> None:
     config_dict = OmegaConf.to_container(cfg, resolve=True)
     config_path = _resolve_run_tmp_dir(cfg.mlflow.experiment_name, run_id) / "model_config.json"
@@ -902,7 +915,7 @@ def run_optuna_study(cfg: DictConfig, dataset_path: str, parent_run_id: str) -> 
 
     # Optuna Setup
     storage_name = _resolve_optuna_storage_uri()
-    study_name = f"optuna_{cfg.run_name_tag}"
+    study_name = _build_optuna_study_name(cfg)
 
     study = optuna.create_study(
         direction="minimize",

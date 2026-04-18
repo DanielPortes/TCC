@@ -1,0 +1,406 @@
+import numpy as np
+import pandas as pd
+import pytest
+import torch
+import pipelines.tasks.data_tasks as data_tasks_module
+from hydra import compose, initialize_config_dir
+from hydra.core.global_hydra import GlobalHydra
+import mlflow.tracking
+from pathlib import Path
+from omegaconf import OmegaConf
+import src.visualization.test_artifacts as test_artifacts
+
+from pipelines.tasks.model_tasks import (
+    _build_window_level_prediction_frame,
+    _build_station_metrics,
+    _generate_baseline_visualizations,
+    _resolve_holdout_dates,
+    create_xgboost_features,
+)
+from pipelines.tasks.data_tasks import (
+    _features_cache_key_fn,
+    _imputation_cache_key_fn,
+    _save_processed_dataset_cache_key_fn,
+    _wide_to_station_long,
+    get_data_config_hash_task,
+)
+from src.models.base import BaseLightningModule
+
+
+class DummyEvalModel(BaseLightningModule):
+    def __init__(self):
+        super().__init__()
+        self.save_hyperparameters({"ignore_imputed_target_for_metrics": True})
+
+    def predict_step(self, batch):
+        raise NotImplementedError
+
+    def configure_optimizers(self):
+        return torch.optim.Adam([torch.nn.Parameter(torch.tensor(0.0))], lr=1e-3)
+
+
+def test_window_level_predictions_remain_official_and_timeline_is_auxiliary():
+    model = DummyEvalModel()
+    model._test_outputs = [
+        {
+            "station": np.array(["A", "A"], dtype=object),
+            "dates": np.array(
+                [
+                    [np.datetime64("2020-01-01T00:00:00"), np.datetime64("2020-01-01T01:00:00")],
+                    [np.datetime64("2020-01-01T01:00:00"), np.datetime64("2020-01-01T02:00:00")],
+                ],
+                dtype="datetime64[ns]",
+            ),
+            "y_pred": np.array([[0.0, 0.0], [0.0, 100.0]], dtype=float),
+            "y_true": np.array([[0.0, 100.0], [100.0, 100.0]], dtype=float),
+        }
+    ]
+
+    y_true = model._test_outputs[0]["y_true"]
+    y_pred = model._test_outputs[0]["y_pred"]
+
+    window_df = model._build_window_level_predictions(y_true, y_pred, horizon=2)
+    timeline_df = model._aggregate_predictions(window_df)
+
+    assert list(window_df["horizon_step"]) == [1, 2, 1, 2]
+    assert len(window_df) == 4
+    assert len(timeline_df) == 3
+
+    window_metrics = model._compute_overall_metrics(window_df["y_true"].to_numpy(), window_df["y_pred"].to_numpy())
+    timeline_metrics = model._compute_overall_metrics(
+        timeline_df["y_true"].to_numpy(),
+        timeline_df["y_pred"].to_numpy(),
+    )
+
+    assert window_metrics["mae"] == pytest.approx(50.0)
+    assert timeline_metrics["mae"] == pytest.approx(100.0 / 3.0)
+    assert window_metrics["mae"] > timeline_metrics["mae"]
+
+
+def test_horizon_metrics_clip_negative_predictions_before_scoring():
+    model = DummyEvalModel()
+
+    y_true = np.array([[1.0, 2.0], [3.0, 4.0]], dtype=float)
+    y_pred = np.array([[-1.0, 2.0], [-2.0, 4.0]], dtype=float)
+
+    metrics = model._compute_horizon_metrics(y_true, y_pred)
+
+    assert metrics["mae"][0] == pytest.approx(2.0)
+    assert metrics["mae"][1] == pytest.approx(0.0)
+
+
+def test_create_xgboost_features_returns_prediction_metadata():
+    dates = pd.date_range("2020-01-01", periods=6, freq="h")
+    df = pd.DataFrame(
+        {
+            "Data e Hora": list(dates) * 2,
+            "Estacao": ["A"] * 6 + ["B"] * 6,
+            "PM2.5": np.arange(12, dtype=float),
+            "Temperatura": np.linspace(20.0, 25.5, 12),
+        }
+    )
+
+    X, y, metadata = create_xgboost_features(
+        df=df,
+        target_col="PM2.5",
+        in_seq_len=2,
+        out_seq_len=2,
+        return_metadata=True,
+    )
+
+    assert X.shape == (6, 2)
+    assert y.shape == (6, 2)
+    assert metadata["dates"].shape == (6, 2)
+    assert metadata["stations"].tolist() == ["A", "A", "A", "B", "B", "B"]
+    assert list(metadata["dates"][0]) == [dates[2].to_datetime64(), dates[3].to_datetime64()]
+
+
+def test_baseline_window_artifact_preserves_sparse_horizon_labels():
+    y_true = np.array([[10.0, 20.0], [30.0, 40.0]], dtype=float)
+    y_pred = np.array([[11.0, 19.0], [29.0, 41.0]], dtype=float)
+    dates = np.array(
+        [
+            [np.datetime64("2020-01-01T01:00:00"), np.datetime64("2020-01-01T06:00:00")],
+            [np.datetime64("2020-01-01T02:00:00"), np.datetime64("2020-01-01T12:00:00")],
+        ],
+        dtype="datetime64[ns]",
+    )
+    stations = np.array(["A", "A"], dtype=object)
+
+    df = _build_window_level_prediction_frame(
+        y_true=y_true,
+        y_pred=y_pred,
+        dates=dates,
+        stations=stations,
+        horizon_steps=[1, 6],
+    )
+
+    assert list(df["horizon_step"]) == [1, 6, 1, 6]
+
+
+def test_save_predictions_csv_keeps_legacy_window_level_filename():
+    model = DummyEvalModel()
+    saved = []
+
+    def fake_save(df, filename):
+        saved.append((filename, df.copy()))
+
+    model._save_prediction_artifact = fake_save  # type: ignore[method-assign]
+
+    window_df = pd.DataFrame({"y_true": [1.0], "y_pred": [2.0]})
+    timeline_df = pd.DataFrame({"y_true": [1.5], "y_pred": [1.7]})
+
+    model._save_predictions_csv(window_df, timeline_df)
+
+    saved_map = {filename: df for filename, df in saved}
+    assert set(saved_map) == {
+        "test_predictions.csv",
+        "test_predictions_window_level.csv",
+        "test_predictions_timeline.csv",
+    }
+    pd.testing.assert_frame_equal(saved_map["test_predictions.csv"], window_df)
+    pd.testing.assert_frame_equal(saved_map["test_predictions_window_level.csv"], window_df)
+    pd.testing.assert_frame_equal(saved_map["test_predictions_timeline.csv"], timeline_df)
+
+
+def test_baseline_holdout_split_applies_embargo_like_final_model():
+    unique_dates = list(pd.date_range("2020-01-01", periods=40, freq="h"))
+    cfg = OmegaConf.create({"training": {"embargo_size": 2, "leakage_checks": None}})
+
+    train_dates, val_dates, test_dates = _resolve_holdout_dates(unique_dates, cfg)
+
+    assert train_dates == unique_dates[:-12]
+    assert val_dates == unique_dates[-12 + 2:-6]
+    assert test_dates == unique_dates[-6 + 2:]
+
+
+def test_locked_scope_configs_score_all_forecast_steps():
+    config_dir = Path(__file__).resolve().parents[1] / "configs"
+    GlobalHydra.instance().clear()
+    with initialize_config_dir(config_dir=str(config_dir), version_base=None):
+        cfg_24 = compose(config_name="thesis_pm25_cascata_48x24")
+        cfg_12 = compose(config_name="thesis_pm25_cascata_48x12")
+
+    assert cfg_24.experiment.out_seq_len == 24
+    assert cfg_24.baseline.horizons is None
+    assert cfg_12.experiment.out_seq_len == 12
+    assert cfg_12.baseline.horizons is None
+
+
+def test_build_station_metrics_uses_timeline_frame_per_station():
+    df = pd.DataFrame(
+        {
+            "station": ["A", "A", "B"],
+            "y_true": [1.0, 3.0, 2.0],
+            "y_pred": [2.0, 1.0, 2.5],
+        }
+    )
+
+    metrics = _build_station_metrics(df)
+
+    assert sorted(metrics) == ["A", "B"]
+    assert metrics["A"]["mae"] == pytest.approx(1.5)
+    assert metrics["B"]["rmse"] == pytest.approx(0.5)
+
+
+def test_generate_baseline_visualizations_uses_timeline_and_station_metadata(monkeypatch):
+    captured = {}
+
+    class FakeGenerator:
+        def __init__(self, mlflow_experiment, run_id):
+            captured["client"] = mlflow_experiment
+            captured["run_id"] = run_id
+
+        def generate_all(self, **kwargs):
+            captured["kwargs"] = kwargs
+
+    monkeypatch.setattr(test_artifacts, "EvaluationArtifactGenerator", FakeGenerator)
+    monkeypatch.setattr(mlflow.tracking, "MlflowClient", lambda: "mlflow-client")
+
+    timeline_df = pd.DataFrame(
+        {
+            "datetime": pd.to_datetime(["2020-01-01 00:00:00", "2020-01-01 01:00:00"]),
+            "station": ["A", "A"],
+            "y_true": [10.0, 12.0],
+            "y_pred": [11.0, 13.0],
+        }
+    )
+
+    _generate_baseline_visualizations(
+        run_id="run-123",
+        y_true=np.array([[10.0, 12.0]], dtype=float),
+        y_pred=np.array([[11.0, 13.0]], dtype=float),
+        timeline_df=timeline_df,
+        sample_stations=np.array(["A"], dtype=object),
+    )
+
+    assert captured["client"] == "mlflow-client"
+    assert captured["run_id"] == "run-123"
+    assert captured["kwargs"]["sample_stations"].tolist() == ["A"]
+    assert captured["kwargs"]["stations"].tolist() == ["A", "A"]
+    assert captured["kwargs"]["y_true_flat"].tolist() == [10.0, 12.0]
+    assert captured["kwargs"]["y_pred_flat"].tolist() == [11.0, 13.0]
+
+
+def test_imputation_cache_key_changes_with_station_scope():
+    key_a = _imputation_cache_key_fn(
+        None,
+        {
+            "consolidated_data_path": "data/ibirite/bruto_consolidado.csv",
+            "cfg_imputation": {"name": "linear"},
+            "cfg_data_source": {
+                "estacoes": ["Cascata"],
+                "start_date": "2016-01-01 00:00:00",
+                "end_date": "2020-12-31 23:00:00",
+                "exclude_covid_period": False,
+                "end_training_date": None,
+                "val_ratio": 0.15,
+                "test_ratio": 0.15,
+            },
+        },
+    )
+    key_b = _imputation_cache_key_fn(
+        None,
+        {
+            "consolidated_data_path": "data/ibirite/bruto_consolidado.csv",
+            "cfg_imputation": {"name": "linear"},
+            "cfg_data_source": {
+                "estacoes": ["Cascata", "Piratininga"],
+                "start_date": "2016-01-01 00:00:00",
+                "end_date": "2020-12-31 23:00:00",
+                "exclude_covid_period": False,
+                "end_training_date": None,
+                "val_ratio": 0.15,
+                "test_ratio": 0.15,
+            },
+        },
+    )
+
+    assert key_a != key_b
+
+
+def test_feature_cache_key_changes_with_station_scope():
+    df = pd.DataFrame(
+        {
+            "Data e Hora": pd.date_range("2020-01-01", periods=2, freq="h"),
+            "Estacao": ["Cascata", "Cascata"],
+            "PM2.5": [1.0, 2.0],
+        }
+    )
+
+    key_a = _features_cache_key_fn(
+        None,
+        {
+            "df": df,
+            "cfg_features": {"name": "lag"},
+            "cfg_data_source": {
+                "estacoes": ["Cascata"],
+                "target_col": "PM2.5",
+                "use_cols": ["PM2.5"],
+            },
+        },
+    )
+    key_b = _features_cache_key_fn(
+        None,
+        {
+            "df": df,
+            "cfg_features": {"name": "lag"},
+            "cfg_data_source": {
+                "estacoes": ["Cascata", "Piratininga"],
+                "target_col": "PM2.5",
+                "use_cols": ["PM2.5"],
+            },
+        },
+    )
+
+    assert key_a != key_b
+
+
+def test_wide_to_station_long_filters_to_requested_stations():
+    df_wide = pd.DataFrame(
+        {
+            "Data e Hora": pd.date_range("2020-01-01", periods=2, freq="h"),
+            "PM2.5_Cascata": [1.0, 2.0],
+            "PM2.5_Piratininga": [10.0, 20.0],
+        }
+    ).set_index("Data e Hora")
+
+    df_long = _wide_to_station_long(df_wide, logger=None, stations=["Cascata"])
+
+    assert sorted(df_long["Estacao"].unique().tolist()) == ["Cascata"]
+    assert df_long["PM2.5"].tolist() == [1.0, 2.0]
+
+
+def test_save_processed_dataset_cache_key_changes_with_dataframe_content():
+    df_a = pd.DataFrame({"PM2.5": [1.0, 2.0]})
+    df_b = pd.DataFrame({"PM2.5": [10.0, 20.0]})
+
+    key_a = _save_processed_dataset_cache_key_fn(
+        None,
+        {"df": df_a, "config_hash": "abc123", "storage_cfg": {"format": "parquet"}},
+    )
+    key_b = _save_processed_dataset_cache_key_fn(
+        None,
+        {"df": df_b, "config_hash": "abc123", "storage_cfg": {"format": "parquet"}},
+    )
+
+    assert key_a != key_b
+
+
+def test_cache_keys_allow_null_station_scope():
+    imputation_key = _imputation_cache_key_fn(
+        None,
+        {
+            "consolidated_data_path": "data/ibirite/bruto_consolidado.csv",
+            "cfg_imputation": {"name": "linear"},
+            "cfg_data_source": {
+                "estacoes": None,
+                "start_date": "2016-01-01 00:00:00",
+                "end_date": "2020-12-31 23:00:00",
+                "exclude_covid_period": False,
+                "end_training_date": None,
+                "val_ratio": 0.15,
+                "test_ratio": 0.15,
+            },
+        },
+    )
+    feature_key = _features_cache_key_fn(
+        None,
+        {
+            "df": pd.DataFrame(
+                {
+                    "Data e Hora": pd.date_range("2020-01-01", periods=2, freq="h"),
+                    "Estacao": ["Cascata", "Piratininga"],
+                    "PM2.5": [1.0, 2.0],
+                }
+            ),
+            "cfg_features": {"name": "lag"},
+            "cfg_data_source": {
+                "estacoes": None,
+                "target_col": "PM2.5",
+                "use_cols": None,
+            },
+        },
+    )
+
+    assert isinstance(imputation_key, str)
+    assert isinstance(feature_key, str)
+
+
+def test_data_config_hash_changes_when_data_prep_cache_version_changes(tmp_path, monkeypatch):
+    data_path = tmp_path / "consolidated.csv"
+    data_path.write_text("Data e Hora,PM2.5_Cascata\n2020-01-01 00:00:00,1.0\n", encoding="utf-8")
+    config = {
+        "data_source": {"estacoes": ["Cascata"], "target_col": "PM2.5"},
+        "imputation": {"name": "linear"},
+        "feature_set": {"name": "lag"},
+        "log_target": False,
+    }
+
+    monkeypatch.setattr(data_tasks_module, "DATA_PREP_CACHE_VERSION", "station_scope_v3")
+    hash_v3 = get_data_config_hash_task.fn(config, str(data_path))
+
+    monkeypatch.setattr(data_tasks_module, "DATA_PREP_CACHE_VERSION", "station_scope_v4")
+    hash_v4 = get_data_config_hash_task.fn(config, str(data_path))
+
+    assert hash_v3 != hash_v4

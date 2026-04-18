@@ -1104,21 +1104,33 @@ class BaseLightningModule(pl.LightningModule, ABC):
         num_samples, horizon = y_true.shape
         should_log_artifacts = self.hparams.get("log_test_artifacts", True)
 
-        # Agregar dados adicionais
-        aggregated_df = self._aggregate_predictions(y_true, y_pred, horizon)
-        y_true_flat = aggregated_df["y_true"].values
-        y_pred_flat = aggregated_df["y_pred"].values.clip(min=0)
+        # Predições oficiais em nível de janela (comparáveis ao baseline)
+        window_df = self._build_window_level_predictions(y_true, y_pred, horizon)
+        y_true_flat = window_df["y_true"].values
+        y_pred_flat = window_df["y_pred"].values
+
+        # Visão temporal auxiliar: agrega janelas sobrepostas no mesmo datetime+estação
+        aggregated_df = self._aggregate_predictions(window_df)
+        timeline_y_true_flat = aggregated_df["y_true"].values
+        timeline_y_pred_flat = aggregated_df["y_pred"].values
 
         # 1. Métricas gerais
         overall_metrics = self._compute_overall_metrics(y_true_flat, y_pred_flat)
         self._log_overall_metrics(overall_metrics)
 
         # 2. Métricas por estação
-        self._log_per_station_metrics(aggregated_df)
+        self._log_per_station_metrics(window_df)
 
         # 3. Métricas por horizonte
         horizon_metrics = self._compute_horizon_metrics(y_true, y_pred)
         self._log_horizon_metrics(horizon_metrics, horizon)
+
+        # 3b. Métricas auxiliares da visão temporal agregada
+        timeline_metrics = self._compute_overall_metrics(
+            timeline_y_true_flat,
+            timeline_y_pred_flat,
+        )
+        self._log_timeline_metrics(timeline_metrics)
 
         # 4. Baseline de persistência
         persistence = self._compute_persistence_baseline(y_true, overall_metrics["mae"])
@@ -1126,17 +1138,23 @@ class BaseLightningModule(pl.LightningModule, ABC):
 
         # 5. Salvar CSV de predições
         if should_log_artifacts:
-            self._save_predictions_csv(aggregated_df)
+            self._save_predictions_csv(window_df, aggregated_df)
 
         # 6. Gerar visualizações (delegado ao módulo de visualização)
         # Executado apenas no final do teste (~6-10s), não impacta treino
         if should_log_artifacts and self._has_mlflow_logger():
-            self._generate_visualizations(y_true, y_pred, y_true_flat, y_pred_flat, aggregated_df)
+            self._generate_visualizations(
+                y_true,
+                y_pred,
+                timeline_y_true_flat,
+                timeline_y_pred_flat,
+                aggregated_df,
+            )
 
-    def _aggregate_predictions(
+    def _build_window_level_predictions(
         self, y_true: np.ndarray, y_pred: np.ndarray, horizon: int
     ) -> pd.DataFrame:
-        """Agrega predições em DataFrame."""
+        """Constrói predições em nível de janela para avaliação oficial."""
         dates_list = [item["dates"] for item in self._test_outputs if item["dates"].size > 0]
         stations_list = [item["station"] for item in self._test_outputs if len(item["station"]) > 0]
 
@@ -1148,18 +1166,33 @@ class BaseLightningModule(pl.LightningModule, ABC):
         stations = np.concatenate(stations_list, axis=0) if stations_list else \
             np.array(["unknown"] * num_samples)
 
+        y_pred_flat = np.asarray(y_pred, dtype=float).reshape(-1)
+        y_true_flat = np.asarray(y_true, dtype=float).reshape(-1)
         df = pd.DataFrame({
+            "sample_idx": np.repeat(np.arange(num_samples), horizon),
+            "horizon_step": np.tile(np.arange(1, horizon + 1), num_samples),
             "datetime": dates.reshape(-1),
             "station": np.repeat(stations, horizon),
-            "y_pred": y_pred.reshape(-1),
-            "y_true": y_true.reshape(-1),
+            "y_pred_raw": y_pred_flat,
+            "y_pred": np.clip(y_pred_flat, a_min=0.0, a_max=None),
+            "y_true": y_true_flat,
         })
-
-        # Agregar por datetime+station (média se houver duplicatas)
-        df = df.groupby(["datetime", "station"]).mean().reset_index()
         if self.hparams.get("ignore_imputed_target_for_metrics", True):
             df = df[np.isfinite(df["y_true"]) & np.isfinite(df["y_pred"])].copy()
         return df
+
+    def _aggregate_predictions(self, df: pd.DataFrame) -> pd.DataFrame:
+        """Agrega predições sobrepostas por datetime+estação para análise temporal auxiliar."""
+        if df.empty:
+            return df.copy()
+        grouped = (
+            df.groupby(["datetime", "station"], as_index=False)[["y_true", "y_pred", "y_pred_raw"]]
+            .mean()
+            .reset_index(drop=True)
+        )
+        if self.hparams.get("ignore_imputed_target_for_metrics", True):
+            grouped = grouped[np.isfinite(grouped["y_true"]) & np.isfinite(grouped["y_pred"])].copy()
+        return grouped
 
     def _compute_overall_metrics(self, y_true: np.ndarray, y_pred: np.ndarray) -> Dict[str, float]:
         """Calcula métricas gerais."""
@@ -1185,6 +1218,16 @@ class BaseLightningModule(pl.LightningModule, ABC):
         self.log("test/overall_r2", metrics["r2"], sync_dist=True)
         self.log("test/overall_mbe", metrics["mbe"], sync_dist=True)
 
+    def _log_timeline_metrics(self, metrics: Dict[str, float]) -> None:
+        """Loga a visão temporal agregada apenas como métrica auxiliar."""
+        if not self._is_trainer_attached():
+            return
+
+        self.log("test/timeline_overall_mae", metrics["mae"], sync_dist=True)
+        self.log("test/timeline_overall_rmse", metrics["rmse"], sync_dist=True)
+        self.log("test/timeline_overall_r2", metrics["r2"], sync_dist=True)
+        self.log("test/timeline_overall_mbe", metrics["mbe"], sync_dist=True)
+
     def _log_per_station_metrics(self, df: pd.DataFrame) -> None:
         """Loga métricas por estação."""
         if not self._is_trainer_attached():
@@ -1207,6 +1250,8 @@ class BaseLightningModule(pl.LightningModule, ABC):
 
     def _compute_horizon_metrics(self, y_true: np.ndarray, y_pred: np.ndarray) -> Dict[str, np.ndarray]:
         """Calcula métricas por horizonte de previsão."""
+        y_pred = np.clip(np.asarray(y_pred, dtype=float), a_min=0.0, a_max=None)
+        y_true = np.asarray(y_true, dtype=float)
         epsilon = 1e-8
         abs_errors = np.abs(y_true - y_pred)
         sq_errors = np.square(y_true - y_pred)
@@ -1253,18 +1298,24 @@ class BaseLightningModule(pl.LightningModule, ABC):
         self.log("test/baseline_persistence_rmse", metrics["rmse"], sync_dist=True)
         self.log("test/skill_score_mae", metrics["skill_score"], sync_dist=True)
 
-    def _save_predictions_csv(self, df: pd.DataFrame) -> None:
-        """Salva CSV de predições como artefato MLflow."""
+    def _save_prediction_artifact(self, df: pd.DataFrame, filename: str) -> None:
+        """Salva um DataFrame de predições como artefato MLflow."""
         if not self._has_mlflow_logger():
             return
 
         try:
-            path = "test_predictions.csv"
+            path = filename
             df.to_csv(path, index=False)
             self.logger.experiment.log_artifact(self.logger.run_id, path, "test_outputs")
             os.remove(path)
         except Exception as e:
             print(f"AVISO: Falha ao salvar CSV de predições: {e}")
+
+    def _save_predictions_csv(self, window_df: pd.DataFrame, aggregated_df: pd.DataFrame) -> None:
+        """Salva as visões oficial e temporal das predições de teste."""
+        self._save_prediction_artifact(window_df, "test_predictions.csv")
+        self._save_prediction_artifact(window_df, "test_predictions_window_level.csv")
+        self._save_prediction_artifact(aggregated_df, "test_predictions_timeline.csv")
 
     def _generate_visualizations(
         self,

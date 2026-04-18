@@ -162,6 +162,7 @@ class EvaluationArtifactGenerator:
         """
         station_list = self._resolve_station_list(stations, sample_stations)
         has_multiple_stations = len(station_list) > 1
+        y_pred_report = np.clip(np.asarray(y_pred, dtype=float), a_min=0.0, a_max=None)
 
         y_pred_std_flat = None
         if y_pred_std is not None:
@@ -184,7 +185,7 @@ class EvaluationArtifactGenerator:
                 if sample_stations_ok:
                     mask_samples = sample_stations == station
                     y_true_st = y_true[mask_samples]
-                    y_pred_st = y_pred[mask_samples]
+                    y_pred_st = y_pred_report[mask_samples]
                     if y_true_st.size > 0:
                         try:
                             horizon_metrics = HorizonMetrics.from_predictions(y_true_st, y_pred_st)
@@ -296,7 +297,7 @@ class EvaluationArtifactGenerator:
                     mask_samples = sample_stations == station
                     if mask_samples.any():
                         y_true_st = y_true[mask_samples]
-                        y_pred_st = y_pred[mask_samples]
+                        y_pred_st = y_pred_report[mask_samples]
                         attn_st = attention_weights[mask_samples]
                         errors = np.mean(np.abs(y_true_st - y_pred_st), axis=1)
                         best_idx = int(np.argmin(errors))
@@ -324,7 +325,7 @@ class EvaluationArtifactGenerator:
             # =====================================================================
             horizon_metrics = None
             try:
-                horizon_metrics = HorizonMetrics.from_predictions(y_true, y_pred)
+                horizon_metrics = HorizonMetrics.from_predictions(y_true, y_pred_report)
             except Exception as exc:
                 self._record_generation_error("horizon_metrics", exc)
 
@@ -340,7 +341,7 @@ class EvaluationArtifactGenerator:
                     horizon_metrics,
                 )
 
-            self._safe_call("horizon_error_boxplot", self._save_horizon_boxplot, y_true, y_pred)
+            self._safe_call("horizon_error_boxplot", self._save_horizon_boxplot, y_true, y_pred_report)
             self._safe_call(
                 "prediction_comparison_plot",
                 self._save_prediction_comparison_plot,
