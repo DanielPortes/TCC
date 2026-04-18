@@ -1,0 +1,20 @@
+defaults:
+  - base_config
+  - _self_
+
+data_source:
+  target_col: "PM2.5"
+  estacoes:
+    - "Cascata"
+  disable_cache: true
+
+experiment:
+  name: "seq_len_12h"
+  in_seq_len: 48
+  out_seq_len: 12
+
+baseline:
+  horizons: null
+
+mlflow:
+  experiment_name: "TCC_Thesis_PM25_Cascata_48x12"

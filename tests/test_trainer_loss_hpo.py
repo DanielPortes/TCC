@@ -2,6 +2,7 @@ import optuna
 from omegaconf import OmegaConf
 
 from src.training.trainer import (
+    _build_optuna_study_name,
     _compute_optuna_trials_to_run,
     _split_model_and_loss_hparams,
     get_search_space,
@@ -109,3 +110,20 @@ def test_compute_optuna_trials_to_run_covers_completed_trial_deficit():
         required_trials=12,
         min_completed_trials=6,
     ) == 6
+
+
+def test_build_optuna_study_name_isolated_by_target_and_station_scope():
+    cfg = OmegaConf.create(
+        {
+            "run_name_tag": "seq2seq_attention_linear_lag_seq_len_24h_consolidated_delta",
+            "data_source": {
+                "target_col": "PM2.5",
+                "estacoes": ["Piratininga", "Cascata"],
+            },
+        }
+    )
+
+    assert _build_optuna_study_name(cfg) == (
+        "optuna_seq2seq_attention_linear_lag_seq_len_24h_consolidated_delta_"
+        "PM2.5_Cascata-Piratininga"
+    )

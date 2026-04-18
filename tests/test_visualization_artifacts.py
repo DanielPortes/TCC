@@ -1,6 +1,7 @@
 from pathlib import Path
 
 import numpy as np
+import pytest
 
 from src.visualization.test_artifacts import EvaluationArtifactGenerator, HorizonMetrics
 
@@ -90,3 +91,38 @@ def test_horizon_metrics_ignores_nan_values():
     assert np.isfinite(metrics.mae).all()
     assert np.isfinite(metrics.rmse).all()
     assert metrics.mae[0] == np.abs(np.array([0.5, -1.0])).mean()
+
+
+def test_generate_all_clips_negative_predictions_for_horizon_artifacts(tmp_path, monkeypatch):
+    exp = DummyExperiment()
+    generator = EvaluationArtifactGenerator(exp, "run-3")
+    monkeypatch.chdir(tmp_path)
+
+    captured = {}
+
+    generator._save_horizon_degradation_plot = lambda *args, **kwargs: None
+    generator._save_horizon_boxplot = lambda *args, **kwargs: None
+    generator._save_prediction_comparison_plot = lambda *args, **kwargs: None
+    generator._save_scatter_plot = lambda *args, **kwargs: None
+    generator._save_residual_analysis_plot = lambda *args, **kwargs: None
+    generator._save_error_by_pollution_level = lambda *args, **kwargs: None
+    generator._log_generation_errors = lambda: None
+
+    def capture_horizon_csv(metrics, **kwargs):
+        captured["metrics"] = metrics
+
+    generator._save_horizon_metrics_csv = capture_horizon_csv
+
+    y_true = np.array([[1.0, 2.0], [3.0, 4.0]])
+    y_pred = np.array([[-1.0, 2.0], [-2.0, 4.0]])
+
+    generator.generate_all(
+        y_true=y_true,
+        y_pred=y_pred,
+        y_true_flat=y_true.reshape(-1),
+        y_pred_flat=np.clip(y_pred.reshape(-1), a_min=0.0, a_max=None),
+    )
+
+    assert "metrics" in captured
+    assert captured["metrics"].mae[0] == pytest.approx(2.0)
+    assert captured["metrics"].mae[1] == pytest.approx(0.0)

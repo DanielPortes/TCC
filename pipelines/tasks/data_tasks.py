@@ -43,6 +43,20 @@ from pathlib import Path
 # Cache em disco robusto (sobrevive a reinícios do worker)
 _imputation_cache = DiskCache(namespace="imputation")
 _features_cache = DiskCache(namespace="features")
+DATA_PREP_CACHE_VERSION = "station_scope_v3"
+
+
+def _normalize_cache_sequence(value: Any, *, sort_values: bool = False) -> list[Any]:
+    if value is None:
+        items: list[Any] = []
+    elif isinstance(value, str):
+        items = [value]
+    else:
+        items = list(value)
+
+    if sort_values:
+        return sorted(items)
+    return items
 
 
 def _infer_end_training_date(
@@ -186,6 +200,8 @@ def _wide_to_station_long(df_wide: pd.DataFrame, logger, stations: List[str] | N
         .stack(level="Estacao", future_stack=True)
         .reset_index()
     )
+    if stations:
+        df_long = df_long[df_long["Estacao"].isin(stations)].copy()
     df_long = df_long.sort_values(["Data e Hora", "Estacao"]).drop_duplicates(
         subset=["Data e Hora", "Estacao"], keep="last"
     )
@@ -196,6 +212,13 @@ def _stable_dict_to_str(d: Dict[str, Any]) -> str:
     if not isinstance(d, dict):
         raise TypeError(f"Input must be a dict, but got {type(d)}")
     return json.dumps(d, sort_keys=True)
+
+
+def _dataframe_signature_hash(df: pd.DataFrame | None) -> str:
+    if isinstance(df, pd.DataFrame) and len(df) > 0:
+        df_signature = f"{df.shape}:{sorted(df.columns.tolist())}:{df.iloc[:5].to_json()}"
+        return hashlib.sha256(df_signature.encode()).hexdigest()[:12]
+    return "empty"
 
 
 def _get_file_hash(file_path: str) -> str:
@@ -211,9 +234,12 @@ def _get_file_hash(file_path: str) -> str:
 
 @task(name="Get Data Config Hash")
 def get_data_config_hash_task(config: Dict[str, Any], data_path: str) -> str:
-    logger = get_run_logger()
     file_hash = _get_file_hash(data_path)
-    config_str = _stable_dict_to_str(config)
+    config_payload = {
+        "cache_version": DATA_PREP_CACHE_VERSION,
+        "config": config,
+    }
+    config_str = _stable_dict_to_str(config_payload)
     combined_str = config_str + file_hash
     hash_obj = hashlib.sha256(combined_str.encode())
     return hash_obj.hexdigest()[:12]
@@ -243,9 +269,11 @@ def _imputation_cache_key_fn(context, params: Dict[str, Any]) -> str:
 
     # Apenas campos relevantes para imputação
     relevant = {
+        "cache_version": DATA_PREP_CACHE_VERSION,
         "file_hash": file_hash[:12],
         "imputation": cfg_imputation,
         "data_source": {
+            "estacoes": _normalize_cache_sequence(cfg_data_source.get("estacoes"), sort_values=True),
             "start_date": cfg_data_source.get("start_date"),
             "end_date": cfg_data_source.get("end_date"),
             "exclude_covid_period": cfg_data_source.get("exclude_covid_period"),
@@ -361,11 +389,7 @@ def _features_cache_key_fn(context, params: Dict[str, Any]) -> str:
     cfg_data_source = params.get("cfg_data_source", {})
 
     # Hash do DataFrame
-    if isinstance(df, pd.DataFrame) and len(df) > 0:
-        df_signature = f"{df.shape}:{sorted(df.columns.tolist())}:{df.iloc[:5].to_json()}"
-        df_hash = hashlib.sha256(df_signature.encode()).hexdigest()[:12]
-    else:
-        df_hash = "empty"
+    df_hash = _dataframe_signature_hash(df)
 
     # Converter DictConfig para dict
     if isinstance(cfg_features, DictConfig):
@@ -374,11 +398,13 @@ def _features_cache_key_fn(context, params: Dict[str, Any]) -> str:
         cfg_data_source = OmegaConf.to_container(cfg_data_source, resolve=True)
 
     relevant = {
+        "cache_version": DATA_PREP_CACHE_VERSION,
         "df_hash": df_hash,
         "features": cfg_features,
         "data_source": {
+            "estacoes": _normalize_cache_sequence(cfg_data_source.get("estacoes"), sort_values=True),
             "target_col": cfg_data_source.get("target_col"),
-            "use_cols": list(cfg_data_source.get("use_cols", [])),
+            "use_cols": _normalize_cache_sequence(cfg_data_source.get("use_cols")),
         }
     }
 
@@ -463,9 +489,24 @@ def create_features_task(df: pd.DataFrame, cfg_features: DictConfig, cfg_data_so
     return df_final
 
 
+def _save_processed_dataset_cache_key_fn(context, params: Dict[str, Any]) -> str:
+    df_hash = _dataframe_signature_hash(params.get("df"))
+    config_hash = params.get("config_hash", "")
+    storage_fmt = _resolve_dataset_format(_resolve_storage_cfg(params.get("storage_cfg")))
+    relevant = {
+        "cache_version": DATA_PREP_CACHE_VERSION,
+        "config_hash": config_hash,
+        "format": storage_fmt,
+        "df_hash": df_hash,
+    }
+    serialized = json.dumps(relevant, sort_keys=True, default=str)
+    digest = hashlib.sha256(serialized.encode()).hexdigest()[:20]
+    return f"Save_Processed_Dataset_{digest}"
+
+
 @task(
     name="Save Processed Dataset",
-    cache_key_fn=lambda context, params: f"{params['config_hash']}_{_resolve_dataset_format(_resolve_storage_cfg(params.get('storage_cfg')))}",
+    cache_key_fn=_save_processed_dataset_cache_key_fn,
     retries=1,
     retry_delay_seconds=5,
     persist_result=True,
