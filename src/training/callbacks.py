@@ -3,6 +3,7 @@ from __future__ import annotations
 from typing import Any
 
 from lightning.pytorch.callbacks import Callback
+import optuna
 
 
 def _coerce_metric_value(value: Any) -> float | None:
@@ -77,6 +78,37 @@ class TeacherForcingScheduler:
         else:
             raise NotImplementedError(f"Decay type '{self.decay_type}' not implemented.")
         return self._clamp_ratio(ratio)
+
+
+class OptunaFoldPruningCallback(Callback):
+    """Pruning callback with fold-aware step offsets for CV-based HPO."""
+
+    def __init__(self, trial: optuna.Trial, monitor: str, step_offset: int = 0) -> None:
+        self.trial = trial
+        self.monitor = monitor
+        self.step_offset = max(0, int(step_offset))
+        self._last_reported_step: int | None = None
+
+    def on_validation_epoch_end(self, trainer, pl_module) -> None:
+        if getattr(trainer, "sanity_checking", False):
+            return
+
+        metric_value = _coerce_metric_value(getattr(trainer, "callback_metrics", {}).get(self.monitor))
+        if metric_value is None:
+            return
+
+        step = self.step_offset + int(trainer.current_epoch)
+        if self._last_reported_step == step:
+            return
+
+        self.trial.report(metric_value, step=step)
+        self._last_reported_step = step
+
+        if self.trial.should_prune():
+            raise optuna.TrialPruned(
+                f"Trial pruned on monitor='{self.monitor}' at global_step={step} "
+                f"(fold_offset={self.step_offset})."
+            )
 
 
 class DynamicPM25WeightCallback(Callback):

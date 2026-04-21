@@ -82,6 +82,7 @@ class FastTensorDataset(Dataset):
             return_full_target: bool = False,
             full_target_indices: Optional[List[int]] = None,
             return_time_features: bool = False,
+            return_future_inputs: bool = False,
             window_stride: int = 1,
     ):
         super().__init__()
@@ -102,6 +103,7 @@ class FastTensorDataset(Dataset):
         self.include_station_features = bool(include_station_features)
         self.return_full_target = bool(return_full_target)
         self.return_time_features = bool(return_time_features)
+        self.return_future_inputs = bool(return_future_inputs)
         self.total_window = in_seq_len + out_seq_len
         self.fast_indexing = bool(fast_indexing)
         self.window_stride = max(1, int(window_stride))
@@ -302,12 +304,19 @@ class FastTensorDataset(Dataset):
 
         decoder_input = None
         full_target = None
+        future_inputs = None
         if self.model_type == "seq2seq":
             decoder_input_dim = 1 + int(self._exog_indices.numel())
             decoder_input = torch.empty((batch_size, self.out_seq_len, decoder_input_dim), device=device, dtype=dtype)
         if self.return_full_target:
             full_target = torch.empty(
                 (batch_size, self.out_seq_len, int(self._full_target_indices.numel())),
+                device=device,
+                dtype=dtype,
+            )
+        if self.return_future_inputs:
+            future_inputs = torch.empty(
+                (batch_size, self.out_seq_len, self.feature_dim),
                 device=device,
                 dtype=dtype,
             )
@@ -347,6 +356,10 @@ class FastTensorDataset(Dataset):
                     shifted = last_val_enc.unsqueeze(1)
                 decoder_input[batch_positions] = torch.cat([shifted.unsqueeze(2), exog], dim=2)
 
+            if self.return_future_inputs:
+                future_block = windows[:, self.in_seq_len:self.in_seq_len + self.out_seq_len, :]
+                future_inputs[batch_positions] = future_block
+
             if self.return_full_target:
                 future_block = windows[:, self.in_seq_len:self.in_seq_len + self.out_seq_len, :]
                 full_target_block = future_block.index_select(2, self._full_target_indices)
@@ -368,7 +381,9 @@ class FastTensorDataset(Dataset):
             res["target_full"] = full_target
             res["mean_features"] = self.mean_features.index_select(0, block_ids_device)
             res["std_features"] = self.std_features.index_select(0, block_ids_device)
-        
+        if self.return_future_inputs:
+            res["future_inputs"] = future_inputs
+
         if self.model_type == "lstm":
             res["input"] = encoder_input
         else:

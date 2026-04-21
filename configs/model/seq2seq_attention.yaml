@@ -13,23 +13,26 @@ bidirectional_encoder: false
 hidden_dim_encoder: 128
 hidden_dim_decoder: 128
 num_layers: 2
-dropout: 0.40
-lr: 0.0016
-weight_decay: 0.05
-residual_learning: true
-use_input_attention_encoder: true
+dropout: 0.15
+lr: 0.0008
+weight_decay: 0.0001
+residual_learning: false
+use_input_attention_encoder: false
 input_attention_hidden_dim: 96
 input_attention_use_softmax: true
 input_attention_temperature: 1.0
 input_attention_scale_features: true
-attention_conditioning: "previous_state"
+attention_conditioning: "current_state"
 station_embedding_dim: 0
 station_embedding_mode: "replace"
 use_input_feeding: true
-use_decoder_exog_gate: true
+use_decoder_exog_gate: false
 decoder_exog_gate_hidden_dim: 64
 decoder_exog_gate_use_softmax: true
 decoder_exog_gate_temperature: 1.0
+use_wide_connection: true
+use_moe: false
+num_experts: 4
 decoder_exog_allowlist_prefixes:
   - "sin_"
   - "cos_"
@@ -52,10 +55,19 @@ decoder_exog_allowlist_exact:
 loss_config:
   type: "default"
 
+aux_event:
+  thresholds: [25.0, 35.0, 50.0]
+  loss_weight: 0.10
+  pos_weights: [2.0, 4.0, 8.0]
+  hidden_dim: 64
+  dropout: 0.10
+
 scheduled_sampling_params:
   enabled: true
   initial_ratio: 1.0
   min_ratio: 0.2
-  decay_type: 'exponential'
+  max_ratio: 1.0
+  direction: "decrease"
+  decay_type: 'linear'
   decay_rate: 0.05
-  start_decay_epoch: 5
+  start_decay_epoch: 0

@@ -95,6 +95,7 @@ baseline:
   parallel_horizons: true
   max_parallel_horizons: "auto"
   n_jobs: "auto"
+  log_models: false
   n_estimators: 200
   learning_rate: 0.05
   max_depth: 5

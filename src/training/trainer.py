@@ -9,7 +9,6 @@ import lightning.pytorch as pl
 import mlflow
 import numpy as np
 import optuna
-from optuna.integration import PyTorchLightningPruningCallback  # <--- NEW IMPORT
 import pandas as pd
 import torch
 from lightning.pytorch.callbacks import (EarlyStopping, ModelCheckpoint,
@@ -25,7 +24,7 @@ from src.models import (
     seq2seq_attention_residual,
     seq2seq_basic,
 )
-from src.training.callbacks import TeacherForcingRatioLogger
+from src.training.callbacks import OptunaFoldPruningCallback, TeacherForcingRatioLogger
 from src.visualization import LearningCurveCallback
 
 warnings.filterwarnings("ignore", r"Trying to infer the `batch_size` from an ambiguous collection.*\)")
@@ -227,6 +226,8 @@ def _resolve_dataset_auto_fraction(training_cfg: DictConfig, gpu_info: Dict[str,
 def _auto_select_precision(training_cfg: DictConfig, gpu_info: Dict[str, Any]) -> str:
     precision = training_cfg.get("precision", "32-true")
     precision_lower = str(precision).lower()
+    if not gpu_info and any(token in precision_lower for token in ("16", "bf16", "mixed")):
+        return "32-true"
     if precision_lower in ("auto", "auto-mixed", "mixed"):
         if gpu_info:
             return "bf16-mixed" if _supports_bf16(gpu_info) else "16-mixed"
@@ -234,6 +235,13 @@ def _auto_select_precision(training_cfg: DictConfig, gpu_info: Dict[str, Any]) -
     if precision_lower == "bf16-mixed" and not _supports_bf16(gpu_info):
         return "16-mixed"
     return precision
+
+
+def _resolve_trainer_runtime(training_cfg: DictConfig, gpu_info: Dict[str, Any]) -> tuple[str, int, str]:
+    accelerator = "gpu" if torch.cuda.is_available() and gpu_info else "cpu"
+    devices = 1
+    precision = _auto_select_precision(training_cfg, gpu_info)
+    return accelerator, devices, precision
 
 def _auto_select_dataset_device(training_cfg: DictConfig, n_rows: int, feature_dim: int, gpu_info: Dict[str, Any]) -> str:
     dataset_device = str(training_cfg.get("dataset_device", "cpu")).lower()
@@ -741,26 +749,32 @@ def _objective(trial: optuna.Trial, cfg: DictConfig, cv_datasets, data_dims, par
             metric_key="monitor_metric_hpo",
             mode_key="monitor_mode_hpo",
         )
+        pruning_step_offset = i * int(temp_cfg.optimization.get("max_epochs", 1))
         callbacks = [
             EarlyStopping(monitor=monitor_metric_hpo, patience=patience_hpo, mode=monitor_mode_hpo),
-            PyTorchLightningPruningCallback(trial, monitor=monitor_metric_hpo)
+            OptunaFoldPruningCallback(
+                trial,
+                monitor=monitor_metric_hpo,
+                step_offset=pruning_step_offset,
+            ),
         ]
 
         deterministic = temp_cfg.training.get("deterministic", False)
+        accelerator, devices, precision = _resolve_trainer_runtime(temp_cfg.training, _get_gpu_info())
         trainer = pl.Trainer(
             max_epochs=temp_cfg.optimization.max_epochs,
             logger=logger_internal,
             callbacks=callbacks,
-            accelerator="gpu",
-            devices=1,
-            precision=temp_cfg.training.get("precision", "32-true"),
+            accelerator=accelerator,
+            devices=devices,
+            precision=precision,
             deterministic=deterministic,
             enable_progress_bar=False,
             enable_model_summary=False,
             enable_checkpointing=False,
             gradient_clip_val=temp_cfg.training.get("gradient_clip_val", 1.0),
             num_sanity_val_steps=0,
-            benchmark=not deterministic
+            benchmark=not deterministic,
         )
 
         try:
@@ -863,6 +877,7 @@ def run_optuna_study(cfg: DictConfig, dataset_path: str, parent_run_id: str) -> 
         station_stats_global = processing.compute_station_stats(df_train_val, numeric_cols)
 
     cv_datasets = []
+    return_future_inputs = bool(cfg.model.get("use_known_future_inputs", False))
     for train_dates, val_dates in splits:
         df_train_split = df_train_val[df_train_val["Data e Hora"].isin(train_dates)]
         df_val_split = df_train_val[df_train_val["Data e Hora"].isin(val_dates)]
@@ -891,6 +906,7 @@ def run_optuna_study(cfg: DictConfig, dataset_path: str, parent_run_id: str) -> 
             return_full_target=cfg.model.get("return_full_target", False),
             full_target_indices=cfg.model.get("full_target_indices", None),
             return_time_features=cfg.get("dataset", {}).get("return_time_features", False),
+            return_future_inputs=return_future_inputs,
             window_stride=cfg.get("dataset", {}).get("train_window_stride", 1),
         )
         ds_val = dataset_class(
@@ -909,9 +925,16 @@ def run_optuna_study(cfg: DictConfig, dataset_path: str, parent_run_id: str) -> 
             return_full_target=cfg.model.get("return_full_target", False),
             full_target_indices=cfg.model.get("full_target_indices", None),
             return_time_features=cfg.get("dataset", {}).get("return_time_features", False),
+            return_future_inputs=return_future_inputs,
             window_stride=cfg.get("dataset", {}).get("eval_window_stride", 1),
         )
         cv_datasets.append({"train": ds_train, "val": ds_val})
+
+    required_trials = int(cfg.optimization.n_trials or 0)
+    min_completed_trials = int(cfg.optimization.get("min_completed_trials", 0) or 0)
+    trials_to_run = required_trials
+    if required_trials <= 0 and min_completed_trials <= 0:
+        return {}
 
     # Optuna Setup
     storage_name = _resolve_optuna_storage_uri()
@@ -929,9 +952,6 @@ def run_optuna_study(cfg: DictConfig, dataset_path: str, parent_run_id: str) -> 
         )
     )
 
-    required_trials = int(cfg.optimization.n_trials or 0)
-    min_completed_trials = int(cfg.optimization.get("min_completed_trials", 0) or 0)
-    trials_to_run = required_trials
     if required_trials > 0:
         trials_to_run = _compute_optuna_trials_to_run(
             trials=study.trials,
@@ -1168,14 +1188,15 @@ Dict[str, float]:
     )
 
     deterministic = final_cfg.training.get("deterministic", False)
+    accelerator, devices, precision = _resolve_trainer_runtime(final_cfg.training, gpu_info)
     trainer = pl.Trainer(
         max_epochs=final_cfg.training.max_epochs_final,
         logger=mlf_logger,
         callbacks=callbacks,
         default_root_dir=str(local_run_dir),
-        accelerator="gpu",
-        devices=1,
-        precision=final_cfg.training.precision,
+        accelerator=accelerator,
+        devices=devices,
+        precision=precision,
         gradient_clip_val=final_cfg.training.get("gradient_clip_val", 1.0),
         deterministic=deterministic,
         accumulate_grad_batches=final_cfg.training.accumulate_grad_batches,
@@ -1187,6 +1208,7 @@ Dict[str, float]:
     decoder_exog_exclude = final_cfg.model.get("decoder_exog_exclude_prefixes", [])
     decoder_exog_allow_prefixes = final_cfg.model.get("decoder_exog_allowlist_prefixes", None)
     decoder_exog_allow_exact = final_cfg.model.get("decoder_exog_allowlist_exact", None)
+    return_future_inputs = bool(final_cfg.model.get("use_known_future_inputs", False))
     ds_train = dataset_class(
         df_train,
         final_cfg.experiment.in_seq_len,
@@ -1203,6 +1225,7 @@ Dict[str, float]:
         return_full_target=final_cfg.model.get("return_full_target", False),
         full_target_indices=final_cfg.model.get("full_target_indices", None),
         return_time_features=final_cfg.get("dataset", {}).get("return_time_features", False),
+        return_future_inputs=return_future_inputs,
         window_stride=final_cfg.get("dataset", {}).get("train_window_stride", 1),
     )
     ds_val = dataset_class(
@@ -1221,6 +1244,7 @@ Dict[str, float]:
         return_full_target=final_cfg.model.get("return_full_target", False),
         full_target_indices=final_cfg.model.get("full_target_indices", None),
         return_time_features=final_cfg.get("dataset", {}).get("return_time_features", False),
+        return_future_inputs=return_future_inputs,
         window_stride=final_cfg.get("dataset", {}).get("eval_window_stride", 1),
     )
     ds_test = dataset_class(
@@ -1240,6 +1264,7 @@ Dict[str, float]:
         return_full_target=final_cfg.model.get("return_full_target", False),
         full_target_indices=final_cfg.model.get("full_target_indices", None),
         return_time_features=final_cfg.get("dataset", {}).get("return_time_features", False),
+        return_future_inputs=return_future_inputs,
         window_stride=final_cfg.get("dataset", {}).get("eval_window_stride", 1),
     )
 
