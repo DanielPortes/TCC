@@ -1,2 +1,0 @@
-run_id,tags.mlflow.runName,Modelo,Imputação,Features,Janela,Período,MAE Modelo,RMSE Modelo,R² Modelo,MAE Baseline
-549c46f7fde84e0ead7a2eac559c5688,lstm_direct_knn_lag_seq_len_24h_consolidated,lstm_direct,knn,lag,seq_len_24h,consolidated,4.684629917144775,7.308381080627441,0.30805182456970215,
