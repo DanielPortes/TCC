@@ -46,9 +46,12 @@ RUNTIME_DIR = PROJECT_ROOT / "runtime"
 
 MODEL_CLASSES = {
     "lstm_recursive": (lstm_recursive.RecursiveLSTMLightningModule, datasets.LSTMDataset),
+    "lstm_recursive_fair": (lstm_recursive.RecursiveLSTMLightningModule, datasets.LSTMDataset),
     "lstm_direct": (lstm_direct.DirectLSTMLightningModule, datasets.LSTMDataset),
+    "lstm_direct_fair": (lstm_direct.DirectLSTMLightningModule, datasets.LSTMDataset),
     "seq2seq_basic": (seq2seq_basic.Seq2SeqLightningModule, datasets.Seq2SeqDataset),
     "seq2seq_attention": (seq2seq_attention.Seq2SeqAttnScheduledLightningModule, datasets.Seq2SeqDataset),
+    "seq2seq_attention_fair": (seq2seq_attention.Seq2SeqAttnScheduledLightningModule, datasets.Seq2SeqDataset),
     "seq2seq_attention_no_ss": (seq2seq_attention.Seq2SeqAttnScheduledLightningModule, datasets.Seq2SeqDataset),
     # Mapeia para o mesmo
     "seq2seq_attention_bilstm": (seq2seq_attention.Seq2SeqAttnScheduledLightningModule, datasets.Seq2SeqDataset),
@@ -193,6 +196,7 @@ def _resolve_decoder_exog_indices_for_cfg(
     allow_prefixes = cfg.model.get("decoder_exog_allowlist_prefixes", None)
     allow_exact = cfg.model.get("decoder_exog_allowlist_exact", None)
     exclude_prefixes = cfg.model.get("decoder_exog_exclude_prefixes", [])
+    decoder_exog_mode = cfg.model.get("decoder_exog_mode", "default")
     return datasets.resolve_decoder_exog_indices(
         numeric_cols,
         cfg.data_source.target_col,
@@ -200,6 +204,7 @@ def _resolve_decoder_exog_indices_for_cfg(
         decoder_exog_allowlist_prefixes=allow_prefixes,
         decoder_exog_allowlist_exact=allow_exact,
         decoder_exog_exclude_prefixes=exclude_prefixes,
+        decoder_exog_mode=decoder_exog_mode,
     )
 
 
@@ -890,6 +895,7 @@ def run_optuna_study(cfg: DictConfig, dataset_path: str, parent_run_id: str) -> 
         decoder_exog_exclude = cfg.model.get("decoder_exog_exclude_prefixes", [])
         decoder_exog_allow_prefixes = cfg.model.get("decoder_exog_allowlist_prefixes", None)
         decoder_exog_allow_exact = cfg.model.get("decoder_exog_allowlist_exact", None)
+        decoder_exog_mode = cfg.model.get("decoder_exog_mode", "default")
         ds_train = dataset_class(
             df_train_split,
             cfg.experiment.in_seq_len,
@@ -902,6 +908,7 @@ def run_optuna_study(cfg: DictConfig, dataset_path: str, parent_run_id: str) -> 
             decoder_exog_exclude_prefixes=decoder_exog_exclude,
             decoder_exog_allowlist_prefixes=decoder_exog_allow_prefixes,
             decoder_exog_allowlist_exact=decoder_exog_allow_exact,
+            decoder_exog_mode=decoder_exog_mode,
             include_station_features=include_station_features,
             return_full_target=cfg.model.get("return_full_target", False),
             full_target_indices=cfg.model.get("full_target_indices", None),
@@ -921,6 +928,7 @@ def run_optuna_study(cfg: DictConfig, dataset_path: str, parent_run_id: str) -> 
             decoder_exog_exclude_prefixes=decoder_exog_exclude,
             decoder_exog_allowlist_prefixes=decoder_exog_allow_prefixes,
             decoder_exog_allowlist_exact=decoder_exog_allow_exact,
+            decoder_exog_mode=decoder_exog_mode,
             include_station_features=include_station_features,
             return_full_target=cfg.model.get("return_full_target", False),
             full_target_indices=cfg.model.get("full_target_indices", None),
@@ -1208,6 +1216,7 @@ Dict[str, float]:
     decoder_exog_exclude = final_cfg.model.get("decoder_exog_exclude_prefixes", [])
     decoder_exog_allow_prefixes = final_cfg.model.get("decoder_exog_allowlist_prefixes", None)
     decoder_exog_allow_exact = final_cfg.model.get("decoder_exog_allowlist_exact", None)
+    decoder_exog_mode = final_cfg.model.get("decoder_exog_mode", "default")
     return_future_inputs = bool(final_cfg.model.get("use_known_future_inputs", False))
     ds_train = dataset_class(
         df_train,
@@ -1221,6 +1230,7 @@ Dict[str, float]:
         decoder_exog_exclude_prefixes=decoder_exog_exclude,
         decoder_exog_allowlist_prefixes=decoder_exog_allow_prefixes,
         decoder_exog_allowlist_exact=decoder_exog_allow_exact,
+        decoder_exog_mode=decoder_exog_mode,
         include_station_features=include_station_features,
         return_full_target=final_cfg.model.get("return_full_target", False),
         full_target_indices=final_cfg.model.get("full_target_indices", None),
@@ -1240,6 +1250,7 @@ Dict[str, float]:
         decoder_exog_exclude_prefixes=decoder_exog_exclude,
         decoder_exog_allowlist_prefixes=decoder_exog_allow_prefixes,
         decoder_exog_allowlist_exact=decoder_exog_allow_exact,
+        decoder_exog_mode=decoder_exog_mode,
         include_station_features=include_station_features,
         return_full_target=final_cfg.model.get("return_full_target", False),
         full_target_indices=final_cfg.model.get("full_target_indices", None),
@@ -1260,6 +1271,7 @@ Dict[str, float]:
         decoder_exog_exclude_prefixes=decoder_exog_exclude,
         decoder_exog_allowlist_prefixes=decoder_exog_allow_prefixes,
         decoder_exog_allowlist_exact=decoder_exog_allow_exact,
+        decoder_exog_mode=decoder_exog_mode,
         include_station_features=include_station_features,
         return_full_target=final_cfg.model.get("return_full_target", False),
         full_target_indices=final_cfg.model.get("full_target_indices", None),

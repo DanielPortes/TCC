@@ -1,0 +1,16 @@
+defaults:
+  - base_config
+  - _self_
+
+data_source:
+  target_col: "PM2.5"
+  estacoes:
+    - "Cascata"
+  disable_cache: true
+
+baseline:
+  horizons: null
+  append_known_future_inputs: true
+
+mlflow:
+  experiment_name: "TCC_Thesis_PM25_Cascata_48x24_Fair"

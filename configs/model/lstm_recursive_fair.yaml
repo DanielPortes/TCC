@@ -1,0 +1,9 @@
+name: "lstm_recursive_fair"
+compile_model: true
+compile_mode: "default"
+hidden_dim: 53
+num_layers: 1
+dropout: 0.083
+lr: 0.0015
+weight_decay: 0.01
+use_known_future_inputs: true

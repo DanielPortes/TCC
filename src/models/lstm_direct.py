@@ -26,11 +26,13 @@ class DirectLSTM(nn.Module):
         num_station_features: int = 0,
         station_embedding_dim: int = 0,
         station_embedding_mode: str = "replace",
+        use_known_future_inputs: bool = False,
     ):
         super().__init__()
         assert pooling in {"last", "mean", "attention"}
         self.output_seq_len = output_seq_len
         self.pooling = pooling
+        self.use_known_future_inputs = bool(use_known_future_inputs)
         self.station_adapter = StationEmbeddingAdapter(
             input_dim=input_dim,
             num_station_features=num_station_features,
@@ -48,9 +50,18 @@ class DirectLSTM(nn.Module):
         )
         if pooling == "attention":
             self.attn = AttentionPool(hidden_dim)
-        self.output_layer = nn.Linear(hidden_dim, output_seq_len * 2)
+        if self.use_known_future_inputs:
+            self.future_layernorm = nn.LayerNorm(effective_input_dim)
+            self.future_projection = nn.Sequential(
+                nn.Linear(effective_input_dim, hidden_dim),
+                nn.GELU(),
+                nn.Dropout(dropout),
+            )
+            self.output_layer = nn.Linear(hidden_dim * 2, 2)
+        else:
+            self.output_layer = nn.Linear(hidden_dim, output_seq_len * 2)
 
-    def forward(self, x):
+    def forward(self, x, future_inputs=None):
         if x.dtype == torch.float64:
             x = x.float()  # Garantir float32 para LayerNorm
         x = self.station_adapter(x)
@@ -62,8 +73,17 @@ class DirectLSTM(nn.Module):
             pooled_output = lstm_out.mean(dim=1)
         else:
             pooled_output, _ = self.attn(lstm_out)
-        output = self.output_layer(pooled_output)
-        output = output.view(-1, self.output_seq_len, 2)
+        if self.use_known_future_inputs and future_inputs is not None:
+            if future_inputs.dtype == torch.float64:
+                future_inputs = future_inputs.float()
+            future_inputs = self.station_adapter(future_inputs)
+            future_norm = self.future_layernorm(future_inputs)
+            future_hidden = self.future_projection(future_norm)
+            pooled_expanded = pooled_output.unsqueeze(1).expand(-1, self.output_seq_len, -1)
+            output = self.output_layer(torch.cat([pooled_expanded, future_hidden], dim=-1))
+        else:
+            output = self.output_layer(pooled_output)
+            output = output.view(-1, self.output_seq_len, 2)
         means = output[:, :, 0]
         stds = torch.sqrt(torch.exp(output[:, :, 1]))
         return means, stds
@@ -83,6 +103,7 @@ class DirectLSTMLightningModule(BaseLightningModule):
             num_station_features=int(self.hparams.get("num_station_features", 0) or 0),
             station_embedding_dim=int(self.hparams.get("station_embedding_dim", 0) or 0),
             station_embedding_mode=str(self.hparams.get("station_embedding_mode", "replace")),
+            use_known_future_inputs=bool(self.hparams.get("use_known_future_inputs", False)),
         )
         
         if compile_model and hasattr(torch, "compile"):
@@ -96,5 +117,6 @@ class DirectLSTMLightningModule(BaseLightningModule):
 
     def predict_step(self, batch):
         x = batch["input"]
-        means_norm, stds_norm = self.model(x)
+        future_inputs = batch.get("future_inputs")
+        means_norm, stds_norm = self.model(x, future_inputs=future_inputs)
         return means_norm, stds_norm
