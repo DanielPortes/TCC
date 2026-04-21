@@ -14,6 +14,7 @@ from pipelines.tasks.model_tasks import (
     _build_window_level_prediction_frame,
     _build_station_metrics,
     _generate_baseline_visualizations,
+    _masked_horizon_mae,
     _resolve_holdout_dates,
     create_xgboost_features,
 )
@@ -136,6 +137,26 @@ def test_baseline_window_artifact_preserves_sparse_horizon_labels():
     )
 
     assert list(df["horizon_step"]) == [1, 6, 1, 6]
+
+
+def test_masked_horizon_mae_returns_nan_for_empty_observed_selector():
+    y_true = np.array([1.0, 2.0, 3.0], dtype=float)
+    y_pred = np.array([1.5, 2.5, 3.5], dtype=float)
+    selector = np.array([False, False, False])
+
+    mae = _masked_horizon_mae(y_true, y_pred, selector)
+
+    assert np.isnan(mae)
+
+
+def test_masked_horizon_mae_scores_only_observed_targets():
+    y_true = np.array([1.0, 2.0, 3.0], dtype=float)
+    y_pred = np.array([0.0, 10.0, 1.0], dtype=float)
+    selector = np.array([True, False, True])
+
+    mae = _masked_horizon_mae(y_true, y_pred, selector)
+
+    assert mae == pytest.approx(1.5)
 
 
 def test_save_predictions_csv_keeps_legacy_window_level_filename():

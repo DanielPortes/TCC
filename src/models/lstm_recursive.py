@@ -73,9 +73,14 @@ class RecursiveLSTMLightningModule(BaseLightningModule):
     def predict_step(self, batch):
         x_initial_input = batch["input"]
         future_inputs = batch.get("future_inputs")
+        future_known_mask = batch.get("future_known_mask")
         batch_size = x_initial_input.size(0)
         device = x_initial_input.device
         dtype = x_initial_input.dtype
+        if future_known_mask is not None:
+            if future_known_mask.dim() > 1:
+                future_known_mask = future_known_mask[0]
+            future_known_mask = future_known_mask.to(device=device, dtype=torch.bool)
         
         # 1. Processar a janela inicial (Encoding)
         # Queremos o estado oculto (hidden, cell) após ver toda a sequência de entrada.
@@ -96,7 +101,12 @@ class RecursiveLSTMLightningModule(BaseLightningModule):
 
         for t in range(1, self.hparams.out_seq_len):
             if future_inputs is not None:
-                step_input_vector = future_inputs[:, t, :].clone()
+                if future_known_mask is None:
+                    step_input_vector = future_inputs[:, t, :].clone()
+                else:
+                    step_input_vector = current_input_vector.clone()
+                    if future_known_mask.any():
+                        step_input_vector[:, future_known_mask] = future_inputs[:, t, future_known_mask]
             else:
                 step_input_vector = current_input_vector.clone()
 

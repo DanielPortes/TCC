@@ -296,6 +296,22 @@ def _build_window_level_prediction_frame(
     return frame
 
 
+def _masked_horizon_mae(
+    y_true: np.ndarray,
+    y_pred: np.ndarray,
+    selector: np.ndarray,
+) -> float:
+    selector_arr = np.asarray(selector, dtype=bool)
+    if not np.any(selector_arr):
+        return float("nan")
+    y_true_sel = np.asarray(y_true, dtype=float)[selector_arr]
+    y_pred_sel = np.asarray(y_pred, dtype=float)[selector_arr]
+    finite_mask = np.isfinite(y_true_sel) & np.isfinite(y_pred_sel)
+    if not np.any(finite_mask):
+        return float("nan")
+    return float(mean_absolute_error(y_true_sel[finite_mask], y_pred_sel[finite_mask]))
+
+
 def _aggregate_prediction_frame(df: pd.DataFrame) -> pd.DataFrame:
     if df.empty:
         return df.copy()
@@ -593,7 +609,7 @@ def train_evaluate_xgboost_baseline_task(
                 y_pred_h = np.clip(bst.predict(dtest), a_min=0.0, a_max=None)
                 all_predictions[:, i] = y_pred_h
 
-                mae_h = mean_absolute_error(y_test[test_selector, h_idx], y_pred_h[test_selector])
+                mae_h = _masked_horizon_mae(y_test[:, h_idx], y_pred_h, test_selector)
 
                 # Criar wrapper XGBRegressor para compatibilidade com MLflow
                 model_wrapper = xgb.XGBRegressor()
@@ -602,7 +618,19 @@ def train_evaluate_xgboost_baseline_task(
                 models.append(model_wrapper)
 
                 horizon_metrics.append({"horizon": h_idx + 1, "mae": mae_h})
-                logger.info(f"   ✓ Horizonte t+{h_idx + 1}: MAE = {mae_h:.4f} (rounds: {bst.best_iteration})")
+                if np.isnan(mae_h):
+                    logger.warning(
+                        f"   ⚠️ Horizonte t+{h_idx + 1} sem alvos observados no teste; "
+                        "registrando MAE como NaN."
+                    )
+                    logger.info(
+                        f"   ✓ Horizonte t+{h_idx + 1}: MAE = nan (rounds: {bst.best_iteration})"
+                    )
+                else:
+                    logger.info(
+                        f"   ✓ Horizonte t+{h_idx + 1}: MAE = {mae_h:.4f} "
+                        f"(rounds: {bst.best_iteration})"
+                    )
 
             logger.info("-" * 50)
             logger.info("✅ Todos os modelos treinados!")

@@ -31,12 +31,18 @@ class RunSpec:
 
 
 def _find_run_dir(run_id: str, search_roots: Iterable[Path]) -> Path:
+    def _is_run_dir(path: Path) -> bool:
+        return path.is_dir() and ((path / "meta.yaml").exists() or (path / "artifacts").exists())
+
     for root in search_roots:
         if not root.exists():
             continue
-        matches = list(root.glob(f"*/{run_id}"))
+        direct_match = root / run_id
+        matches = [direct_match] if _is_run_dir(direct_match) else []
+        if not matches:
+            matches = [path for path in root.glob(f"**/{run_id}") if _is_run_dir(path)]
         if matches:
-            return matches[0]
+            return sorted(matches, key=lambda path: (len(path.parts), str(path)))[0]
     raise FileNotFoundError(f"Run ID não encontrada nos roots informados: {run_id}")
 
 
