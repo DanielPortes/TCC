@@ -52,15 +52,6 @@ def resolve_decoder_exog_indices(
         decoder_exog_mode: str = "default",
 ) -> List[int]:
     mode = str(decoder_exog_mode or "default").lower().strip()
-    if mode == "known_future":
-        known_future_indices = resolve_known_future_feature_indices(
-            numeric_cols,
-            target_col,
-            num_stations,
-        )
-        target_idx = numeric_cols.index(target_col)
-        return [idx for idx in known_future_indices if idx != target_idx]
-
     allow_prefixes = _normalize_list(decoder_exog_allowlist_prefixes)
     allow_exact = _normalize_list(decoder_exog_allowlist_exact)
     exclude_prefixes = _normalize_list(decoder_exog_exclude_prefixes) or []
@@ -75,8 +66,17 @@ def resolve_decoder_exog_indices(
         raise ValueError(f"Target column '{target_col}' not found in numeric_cols")
     target_idx = numeric_cols.index(target_col)
 
+    numeric_candidate_indices = list(range(len(numeric_cols)))
+    if mode == "known_future":
+        numeric_candidate_indices = [
+            idx
+            for idx in resolve_known_future_feature_indices(numeric_cols, target_col, 0)
+            if idx < len(numeric_cols)
+        ]
+
     exog_indices = []
-    for i, col in enumerate(numeric_cols):
+    for i in numeric_candidate_indices:
+        col = numeric_cols[i]
         if i == target_idx:
             continue
         if use_allowlist and not _matches_allowlist(col, allow_prefixes, allow_exact):
