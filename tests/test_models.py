@@ -131,6 +131,27 @@ def test_lstm_direct_smoke():
     assert means.shape == (BATCH_SIZE, OUT_SEQ_LEN)
     assert stds.shape == (BATCH_SIZE, OUT_SEQ_LEN)
 
+
+def test_lstm_direct_can_condition_on_known_future_inputs():
+    torch.manual_seed(0)
+    model = DirectLSTMLightningModule(
+        input_dim=INPUT_DIM_LSTM,
+        hidden_dim=32,
+        num_layers=1,
+        dropout=0.0,
+        lr=LR,
+        out_seq_len=OUT_SEQ_LEN,
+        use_known_future_inputs=True,
+    )
+    x = torch.randn(BATCH_SIZE, IN_SEQ_LEN, INPUT_DIM_LSTM)
+    future_a = torch.zeros(BATCH_SIZE, OUT_SEQ_LEN, INPUT_DIM_LSTM)
+    future_b = torch.randn(BATCH_SIZE, OUT_SEQ_LEN, INPUT_DIM_LSTM)
+
+    means_a, _ = model.predict_step({"input": x, "future_inputs": future_a})
+    means_b, _ = model.predict_step({"input": x, "future_inputs": future_b})
+
+    assert not torch.allclose(means_a, means_b)
+
 def test_seq2seq_basic_smoke():
     model = Seq2SeqLightningModule(
         encoder_input_dim=ENCODER_INPUT_DIM,

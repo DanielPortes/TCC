@@ -49,7 +49,18 @@ def resolve_decoder_exog_indices(
         decoder_exog_allowlist_prefixes: Optional[List[str]] = None,
         decoder_exog_allowlist_exact: Optional[List[str]] = None,
         decoder_exog_exclude_prefixes: Optional[List[str]] = None,
+        decoder_exog_mode: str = "default",
 ) -> List[int]:
+    mode = str(decoder_exog_mode or "default").lower().strip()
+    if mode == "known_future":
+        known_future_indices = resolve_known_future_feature_indices(
+            numeric_cols,
+            target_col,
+            num_stations,
+        )
+        target_idx = numeric_cols.index(target_col)
+        return [idx for idx in known_future_indices if idx != target_idx]
+
     allow_prefixes = _normalize_list(decoder_exog_allowlist_prefixes)
     allow_exact = _normalize_list(decoder_exog_allowlist_exact)
     exclude_prefixes = _normalize_list(decoder_exog_exclude_prefixes) or []
@@ -101,6 +112,7 @@ class FastTensorDataset(Dataset):
             decoder_exog_exclude_prefixes: Optional[List[str]] = None,
             decoder_exog_allowlist_prefixes: Optional[List[str]] = None,
             decoder_exog_allowlist_exact: Optional[List[str]] = None,
+            decoder_exog_mode: str = "default",
             include_station_features: bool = True,
             return_full_target: bool = False,
             full_target_indices: Optional[List[int]] = None,
@@ -279,6 +291,7 @@ class FastTensorDataset(Dataset):
             decoder_exog_allowlist_prefixes=decoder_exog_allowlist_prefixes,
             decoder_exog_allowlist_exact=decoder_exog_allowlist_exact,
             decoder_exog_exclude_prefixes=decoder_exog_exclude_prefixes,
+            decoder_exog_mode=decoder_exog_mode,
         )
         self._exog_indices = torch.tensor(exog_indices, dtype=torch.long, device=self.device)
         known_future_indices = resolve_known_future_feature_indices(

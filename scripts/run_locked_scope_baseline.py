@@ -29,13 +29,20 @@ def parse_args() -> argparse.Namespace:
         default="thesis_pm25_cascata_48x24",
         help="Hydra config name under configs/.",
     )
+    parser.add_argument(
+        "--override",
+        action="append",
+        default=[],
+        dest="overrides",
+        help="Hydra override applied to the config. Can be repeated.",
+    )
     return parser.parse_args()
 
 
-def load_cfg(config_name: str):
+def load_cfg(config_name: str, overrides: list[str] | None = None):
     GlobalHydra.instance().clear()
     with initialize_config_dir(config_dir=str(CONFIGS_DIR), version_base=None):
-        cfg = compose(config_name=config_name)
+        cfg = compose(config_name=config_name, overrides=overrides or [])
     OmegaConf.set_struct(cfg, False)
     cfg.run_name_tag = f"baseline_only_{config_name}"
     OmegaConf.set_struct(cfg, True)
@@ -44,7 +51,7 @@ def load_cfg(config_name: str):
 
 def main() -> None:
     args = parse_args()
-    cfg = load_cfg(args.config_name)
+    cfg = load_cfg(args.config_name, overrides=args.overrides)
 
     dataset_path = data_preparation_flow(cfg_full=cfg)
     client = MlflowClient()

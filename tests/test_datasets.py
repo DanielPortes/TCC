@@ -209,3 +209,36 @@ def test_future_inputs_exclude_target_derived_columns():
     assert not np.allclose(future_inputs[:, safe_idx], 0.0)
     assert future_known_mask[station_idx]
     assert np.allclose(future_inputs[:, station_idx], 1.0)
+
+
+def test_seq2seq_decoder_known_future_mode_excludes_target_derived_columns():
+    dates = pd.to_datetime(pd.date_range(start="2023-01-01", periods=8, freq="h"))
+    df = pd.DataFrame(
+        {
+            "Data e Hora": dates,
+            "PM2.5": np.linspace(10.0, 17.0, 8),
+            "PM2.5__miss": [0, 1, 0, 1, 0, 1, 0, 1],
+            "PM2.5_lag_1": np.linspace(8.0, 15.0, 8),
+            "Temperatura": np.linspace(20.0, 27.0, 8),
+            "hour_sin": np.linspace(0.0, 1.0, 8),
+            "Estacao": ["Cascata"] * 8,
+        }
+    )
+    station_stats = compute_station_stats(df)
+    dataset = Seq2SeqDataset(
+        df=df,
+        in_seq_len=3,
+        out_seq_len=2,
+        target_col="PM2.5",
+        station_stats=station_stats,
+        decoder_exog_mode="known_future",
+        device="cpu",
+    )
+
+    sample = dataset.get_batch(torch.tensor([0]))
+    decoder_input = sample["decoder_input"][0].cpu().numpy()
+
+    # target input + known-future Temperatura + hour_sin + station one-hot
+    assert decoder_input.shape == (2, 4)
+    assert decoder_input[0, 0] == pytest.approx(sample["encoder_input"][0, -1, dataset.target_idx].item())
+    assert decoder_input[1, 0] == pytest.approx(sample["target_normalized"][0, 0].item())

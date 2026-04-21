@@ -116,6 +116,41 @@ def test_create_xgboost_features_returns_prediction_metadata():
     assert list(metadata["dates"][0]) == [dates[2].to_datetime64(), dates[3].to_datetime64()]
 
 
+def test_create_xgboost_features_can_append_known_future_inputs_without_target_leakage():
+    dates = pd.date_range("2020-01-01", periods=6, freq="h")
+    df = pd.DataFrame(
+        {
+            "Data e Hora": dates,
+            "Estacao": ["A"] * 6,
+            "PM2.5": np.arange(6, dtype=float),
+            "PM2.5__miss": [0, 1, 0, 1, 0, 1],
+            "PM2.5_lag_1": np.arange(6, dtype=float) - 1.0,
+            "Temperatura": np.linspace(20.0, 25.0, 6),
+        }
+    )
+
+    X_base, _, _ = create_xgboost_features(
+        df=df,
+        target_col="PM2.5",
+        in_seq_len=2,
+        out_seq_len=2,
+        return_metadata=True,
+    )
+    X_fair, _, _ = create_xgboost_features(
+        df=df,
+        target_col="PM2.5",
+        in_seq_len=2,
+        out_seq_len=2,
+        return_metadata=True,
+        append_known_future_inputs=True,
+    )
+
+    assert X_base.shape == (3, 6)
+    assert X_fair.shape == (3, 8)
+    # Apenas Temperatura é anexada do bloco futuro.
+    np.testing.assert_allclose(X_fair[0, -2:], np.array([22.0, 23.0], dtype=np.float32))
+
+
 def test_baseline_window_artifact_preserves_sparse_horizon_labels():
     y_true = np.array([[10.0, 20.0], [30.0, 40.0]], dtype=float)
     y_pred = np.array([[11.0, 19.0], [29.0, 41.0]], dtype=float)

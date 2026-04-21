@@ -15,6 +15,7 @@ from omegaconf import DictConfig, OmegaConf
 from sklearn.metrics import mean_absolute_error, mean_squared_error, r2_score
 from src.training.trainer import run_optuna_study, run_final_model_training
 from src.data import processing
+from src.data import datasets as dataset_utils
 
 # NOTA: Tasks de modelo (HPO, treinamento) NÃO usam cache do Prefect porque:
 # 1. Cada run tem um parent_run_id diferente (invalidaria o cache de qualquer forma)
@@ -176,17 +177,21 @@ def create_xgboost_features(
     in_seq_len: int,
     out_seq_len: int,
     return_metadata: bool = False,
+    append_known_future_inputs: bool = False,
 ):
     """Cria features de janela deslizante para XGBoost."""
     X_list, y_list = [], []
     dates_list, stations_list, observed_masks_list = [], [], []
-    non_feature_cols = ['Data e Hora', target_col, 'Estacao']
+    non_feature_cols = ['Data e Hora', 'Estacao']
     total_window = in_seq_len + out_seq_len
 
     for station, group in df.groupby('Estacao'):
         group = group.sort_values('Data e Hora').reset_index(drop=True)
-        feature_cols = [col for col in group.columns if
-                        col not in non_feature_cols and pd.api.types.is_numeric_dtype(group[col])]
+        numeric_cols = [
+            col for col in group.columns
+            if col not in non_feature_cols and pd.api.types.is_numeric_dtype(group[col])
+        ]
+        feature_cols = [col for col in numeric_cols if col != target_col]
         if not feature_cols:
             continue
         features = group[feature_cols].to_numpy(dtype=np.float32)
@@ -198,6 +203,20 @@ def create_xgboost_features(
             if target_missing_col in group.columns
             else np.zeros(len(group), dtype=np.float32)
         )
+        future_known_features = None
+        if append_known_future_inputs:
+            known_future_indices = dataset_utils.resolve_known_future_feature_indices(
+                numeric_cols=numeric_cols,
+                target_col=target_col,
+                num_stations=0,
+            )
+            future_known_cols = [
+                numeric_cols[idx]
+                for idx in known_future_indices
+                if idx < len(numeric_cols) and numeric_cols[idx] != target_col
+            ]
+            if future_known_cols:
+                future_known_features = group[future_known_cols].to_numpy(dtype=np.float32)
         n_samples = features.shape[0]
         if n_samples < total_window:
             continue
@@ -207,8 +226,15 @@ def create_xgboost_features(
             y_windows = sliding_window_view(target, window_shape=out_seq_len, axis=0)
             date_windows = sliding_window_view(target_dates, window_shape=out_seq_len, axis=0)
             missing_windows = sliding_window_view(target_missing, window_shape=out_seq_len, axis=0)
+            future_windows = None
+            if future_known_features is not None:
+                future_windows = sliding_window_view(future_known_features, window_shape=out_seq_len, axis=0)
             max_start = n_samples - total_window + 1
-            X_list.append(x_windows[:max_start].reshape(max_start, -1))
+            x_flat = x_windows[:max_start].reshape(max_start, -1)
+            if future_windows is not None:
+                future_flat = future_windows[in_seq_len: in_seq_len + max_start].reshape(max_start, -1)
+                x_flat = np.concatenate([x_flat, future_flat], axis=1)
+            X_list.append(x_flat)
             y_list.append(y_windows[in_seq_len: in_seq_len + max_start])
             if return_metadata:
                 dates_list.append(date_windows[in_seq_len: in_seq_len + max_start])
@@ -217,6 +243,9 @@ def create_xgboost_features(
         except Exception:
             for i in range(n_samples - total_window + 1):
                 x_window = features[i: i + in_seq_len].reshape(-1)
+                if future_known_features is not None:
+                    future_window = future_known_features[i + in_seq_len: i + in_seq_len + out_seq_len].reshape(-1)
+                    x_window = np.concatenate([x_window, future_window], axis=0)
                 y_window = target[i + in_seq_len: i + in_seq_len + out_seq_len]
                 X_list.append(x_window)
                 y_list.append(y_window)
@@ -449,6 +478,7 @@ def train_evaluate_xgboost_baseline_task(
     horizon_labels = [h + 1 for h in horizon_indices]
     parallel_horizons = bool(baseline_cfg.get("parallel_horizons", False))
     log_models = bool(baseline_cfg.get("log_models", True))
+    append_known_future_inputs = bool(baseline_cfg.get("append_known_future_inputs", False))
 
     logger.info("=" * 50)
     logger.info("🌲 BASELINE XGBOOST (GPU-OPTIMIZED)")
@@ -493,6 +523,7 @@ def train_evaluate_xgboost_baseline_task(
             mlflow.log_param("xgb_horizons", horizon_labels)
             mlflow.log_param("xgb_parallel_horizons", parallel_horizons)
             mlflow.log_param("xgb_log_models", log_models)
+            mlflow.log_param("xgb_append_known_future_inputs", append_known_future_inputs)
 
             df_full = processing.load_dataset(dataset_path, parse_dates=["Data e Hora"])
             unique_dates = sorted(df_full["Data e Hora"].unique())
@@ -511,6 +542,7 @@ def train_evaluate_xgboost_baseline_task(
                 in_seq_len,
                 out_seq_len,
                 return_metadata=True,
+                append_known_future_inputs=append_known_future_inputs,
             )
             X_val, y_val, val_metadata = create_xgboost_features(
                 df_val,
@@ -518,6 +550,7 @@ def train_evaluate_xgboost_baseline_task(
                 in_seq_len,
                 out_seq_len,
                 return_metadata=True,
+                append_known_future_inputs=append_known_future_inputs,
             )
             X_test, y_test, test_metadata = create_xgboost_features(
                 df_test,
@@ -525,6 +558,7 @@ def train_evaluate_xgboost_baseline_task(
                 in_seq_len,
                 out_seq_len,
                 return_metadata=True,
+                append_known_future_inputs=append_known_future_inputs,
             )
 
             logger.info(f"📊 Dados preparados:")

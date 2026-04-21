@@ -33,6 +33,7 @@ decoder_exog_gate_temperature: 1.0
 use_wide_connection: true
 use_moe: false
 num_experts: 4
+decoder_exog_mode: "default"
 decoder_exog_allowlist_prefixes:
   - "sin_"
   - "cos_"
