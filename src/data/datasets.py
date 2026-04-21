@@ -19,6 +19,29 @@ def _matches_allowlist(col: str, allow_prefixes: List[str], allow_exact: List[st
     return any(col.startswith(prefix) for prefix in allow_prefixes)
 
 
+def is_target_derived_feature(col: str, target_col: str) -> bool:
+    return (
+        col == target_col
+        or col.startswith(f"{target_col}_")
+        or col.startswith(f"{target_col}__")
+    )
+
+
+def resolve_known_future_feature_indices(
+        numeric_cols: List[str],
+        target_col: str,
+        num_stations: int,
+) -> List[int]:
+    known_future_indices = [
+        i for i, col in enumerate(numeric_cols)
+        if not is_target_derived_feature(col, target_col)
+    ]
+    station_start = len(numeric_cols)
+    station_end = station_start + max(0, int(num_stations))
+    known_future_indices.extend(range(station_start, station_end))
+    return known_future_indices
+
+
 def resolve_decoder_exog_indices(
         numeric_cols: List[str],
         target_col: str,
@@ -258,6 +281,15 @@ class FastTensorDataset(Dataset):
             decoder_exog_exclude_prefixes=decoder_exog_exclude_prefixes,
         )
         self._exog_indices = torch.tensor(exog_indices, dtype=torch.long, device=self.device)
+        known_future_indices = resolve_known_future_feature_indices(
+            self.numeric_cols,
+            target_col,
+            self.num_stations if self.include_station_features else 0,
+        )
+        self._known_future_indices = torch.tensor(known_future_indices, dtype=torch.long, device=self.device)
+        self._known_future_mask = torch.zeros(self.feature_dim, dtype=torch.bool, device=self.device)
+        if self._known_future_indices.numel() > 0:
+            self._known_future_mask[self._known_future_indices] = True
         if full_target_indices is None:
             full_target_indices = list(range(self.num_numeric))
         self._full_target_indices = torch.tensor(full_target_indices, dtype=torch.long, device=self.device)
@@ -305,6 +337,7 @@ class FastTensorDataset(Dataset):
         decoder_input = None
         full_target = None
         future_inputs = None
+        future_known_mask = None
         if self.model_type == "seq2seq":
             decoder_input_dim = 1 + int(self._exog_indices.numel())
             decoder_input = torch.empty((batch_size, self.out_seq_len, decoder_input_dim), device=device, dtype=dtype)
@@ -315,11 +348,12 @@ class FastTensorDataset(Dataset):
                 dtype=dtype,
             )
         if self.return_future_inputs:
-            future_inputs = torch.empty(
+            future_inputs = torch.zeros(
                 (batch_size, self.out_seq_len, self.feature_dim),
                 device=device,
                 dtype=dtype,
             )
+            future_known_mask = self._known_future_mask.clone()
 
         unique_blocks = torch.unique(block_ids)
         unique_blocks_list = unique_blocks.tolist()
@@ -358,7 +392,15 @@ class FastTensorDataset(Dataset):
 
             if self.return_future_inputs:
                 future_block = windows[:, self.in_seq_len:self.in_seq_len + self.out_seq_len, :]
-                future_inputs[batch_positions] = future_block
+                if self._known_future_indices.numel() > 0:
+                    known_future = future_block.index_select(2, self._known_future_indices)
+                    future_batch = torch.zeros(
+                        (batch_positions.shape[0], self.out_seq_len, self.feature_dim),
+                        device=device,
+                        dtype=dtype,
+                    )
+                    future_batch[:, :, self._known_future_indices] = known_future
+                    future_inputs[batch_positions] = future_batch
 
             if self.return_full_target:
                 future_block = windows[:, self.in_seq_len:self.in_seq_len + self.out_seq_len, :]
@@ -383,6 +425,7 @@ class FastTensorDataset(Dataset):
             res["std_features"] = self.std_features.index_select(0, block_ids_device)
         if self.return_future_inputs:
             res["future_inputs"] = future_inputs
+            res["future_known_mask"] = future_known_mask
 
         if self.model_type == "lstm":
             res["input"] = encoder_input

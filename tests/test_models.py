@@ -1,4 +1,5 @@
 import torch
+import torch.nn as nn
 from omegaconf import OmegaConf
 from src.models.base import BaseLightningModule
 from src.models.lstm_recursive import RecursiveLSTMLightningModule
@@ -68,6 +69,53 @@ def test_lstm_recursive_smoke():
     means, stds = model.predict_step(batch)
     assert means.shape == (BATCH_SIZE, OUT_SEQ_LEN)
     assert stds.shape == (BATCH_SIZE, OUT_SEQ_LEN)
+
+
+def test_lstm_recursive_only_overlays_known_future_inputs():
+    class FakeRecursiveCore(nn.Module):
+        def __init__(self):
+            super().__init__()
+            self.calls = []
+            self.counter = 0
+
+        def forward(self, x, hidden_cell=None):
+            self.calls.append(x.detach().clone())
+            self.counter += 1
+            batch_size = x.shape[0]
+            mean = torch.full((batch_size,), float(self.counter), dtype=x.dtype, device=x.device)
+            logvar = torch.zeros((batch_size,), dtype=x.dtype, device=x.device)
+            return mean, logvar, hidden_cell
+
+    model = RecursiveLSTMLightningModule(
+        input_dim=4,
+        hidden_dim=8,
+        num_layers=1,
+        dropout=0.0,
+        lr=LR,
+        out_seq_len=3,
+        target_idx_in_numeric=0,
+    )
+    fake_core = FakeRecursiveCore()
+    model.model = fake_core
+
+    batch = {
+        "input": torch.tensor(
+            [[[0.0, 10.0, 20.0, 30.0], [5.0, 11.0, 21.0, 31.0]]],
+            dtype=torch.float32,
+        ),
+        "future_inputs": torch.tensor(
+            [[[999.0, 100.0, 200.0, 300.0], [999.0, 110.0, 210.0, 310.0], [999.0, 120.0, 220.0, 320.0]]],
+            dtype=torch.float32,
+        ),
+        "future_known_mask": torch.tensor([False, True, False, True]),
+    }
+
+    means, stds = model.predict_step(batch)
+
+    assert means.shape == (1, 3)
+    assert stds.shape == (1, 3)
+    second_call_input = fake_core.calls[1].squeeze(1)
+    assert torch.allclose(second_call_input[0], torch.tensor([1.0, 110.0, 21.0, 310.0]))
 
 def test_lstm_direct_smoke():
     model = DirectLSTMLightningModule(
