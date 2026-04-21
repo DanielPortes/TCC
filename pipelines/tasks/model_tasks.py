@@ -57,6 +57,15 @@ def _xgb_gpu_available() -> bool:
         return False
 
 
+def _resolve_xgb_runtime_device(baseline_cfg: Dict[str, Any]) -> str:
+    use_gpu_cfg = str(baseline_cfg.get("use_gpu", "auto")).lower().strip()
+    if use_gpu_cfg in {"false", "0", "no", "off", "cpu"}:
+        return "cpu"
+    if torch.cuda.is_available() and _xgb_gpu_available():
+        return "cuda"
+    return "cpu"
+
+
 def _resolve_xgb_n_jobs(baseline_cfg: Dict[str, Any], parallel_horizons: bool) -> int:
     cpu_count = os.cpu_count() or 1
     if parallel_horizons:
@@ -170,7 +179,7 @@ def create_xgboost_features(
 ):
     """Cria features de janela deslizante para XGBoost."""
     X_list, y_list = [], []
-    dates_list, stations_list = [], []
+    dates_list, stations_list, observed_masks_list = [], [], []
     non_feature_cols = ['Data e Hora', target_col, 'Estacao']
     total_window = in_seq_len + out_seq_len
 
@@ -183,6 +192,12 @@ def create_xgboost_features(
         features = group[feature_cols].to_numpy(dtype=np.float32)
         target = group[target_col].to_numpy(dtype=np.float32)
         target_dates = group["Data e Hora"].to_numpy(dtype="datetime64[ns]")
+        target_missing_col = f"{target_col}__miss"
+        target_missing = (
+            group[target_missing_col].to_numpy(dtype=np.float32)
+            if target_missing_col in group.columns
+            else np.zeros(len(group), dtype=np.float32)
+        )
         n_samples = features.shape[0]
         if n_samples < total_window:
             continue
@@ -191,12 +206,14 @@ def create_xgboost_features(
             x_windows = sliding_window_view(features, window_shape=in_seq_len, axis=0)
             y_windows = sliding_window_view(target, window_shape=out_seq_len, axis=0)
             date_windows = sliding_window_view(target_dates, window_shape=out_seq_len, axis=0)
+            missing_windows = sliding_window_view(target_missing, window_shape=out_seq_len, axis=0)
             max_start = n_samples - total_window + 1
             X_list.append(x_windows[:max_start].reshape(max_start, -1))
             y_list.append(y_windows[in_seq_len: in_seq_len + max_start])
             if return_metadata:
                 dates_list.append(date_windows[in_seq_len: in_seq_len + max_start])
                 stations_list.append(np.full((max_start,), station, dtype=object))
+                observed_masks_list.append((missing_windows[in_seq_len: in_seq_len + max_start] < 0.5).astype(bool))
         except Exception:
             for i in range(n_samples - total_window + 1):
                 x_window = features[i: i + in_seq_len].reshape(-1)
@@ -206,6 +223,9 @@ def create_xgboost_features(
                 if return_metadata:
                     dates_list.append(target_dates[i + in_seq_len: i + in_seq_len + out_seq_len][None, :])
                     stations_list.append(np.array([station], dtype=object))
+                    observed_masks_list.append(
+                        (target_missing[i + in_seq_len: i + in_seq_len + out_seq_len] < 0.5).astype(bool)[None, :]
+                    )
 
     if not X_list:
         empty_x = np.empty((0, 0), dtype=np.float32)
@@ -215,6 +235,7 @@ def create_xgboost_features(
         metadata = {
             "dates": np.empty((0, out_seq_len), dtype="datetime64[ns]"),
             "stations": np.empty((0,), dtype=object),
+            "target_observed_mask": np.empty((0, out_seq_len), dtype=bool),
         }
         return empty_x, empty_y, metadata
     X = np.concatenate(X_list, axis=0)
@@ -224,6 +245,7 @@ def create_xgboost_features(
     metadata = {
         "dates": np.concatenate(dates_list, axis=0),
         "stations": np.concatenate(stations_list, axis=0),
+        "target_observed_mask": np.concatenate(observed_masks_list, axis=0),
     }
     return X, y, metadata
 
@@ -234,6 +256,7 @@ def _build_window_level_prediction_frame(
     dates: np.ndarray,
     stations: np.ndarray,
     horizon_steps: List[int] | None = None,
+    observed_mask: np.ndarray | None = None,
 ) -> pd.DataFrame:
     if y_true.size == 0 or y_pred.size == 0:
         return pd.DataFrame(
@@ -251,7 +274,7 @@ def _build_window_level_prediction_frame(
                 f"({horizon}), recebido {horizon_labels.shape[0]}."
             )
 
-    return pd.DataFrame(
+    frame = pd.DataFrame(
         {
             "sample_idx": np.repeat(np.arange(num_samples), horizon),
             "horizon_step": np.tile(horizon_labels, num_samples),
@@ -262,6 +285,15 @@ def _build_window_level_prediction_frame(
             "y_true": np.asarray(y_true, dtype=float).reshape(-1),
         }
     )
+    if observed_mask is not None:
+        observed_mask_arr = np.asarray(observed_mask, dtype=bool)
+        if observed_mask_arr.shape != (num_samples, horizon):
+            raise ValueError(
+                "observed_mask deve ter o mesmo shape de y_true/y_pred "
+                f"({(num_samples, horizon)}), recebido {observed_mask_arr.shape}."
+            )
+        frame = frame[observed_mask_arr.reshape(-1)].copy()
+    return frame
 
 
 def _aggregate_prediction_frame(df: pd.DataFrame) -> pd.DataFrame:
@@ -400,6 +432,7 @@ def train_evaluate_xgboost_baseline_task(
     horizon_indices = _resolve_horizon_indices(out_seq_len, baseline_cfg)
     horizon_labels = [h + 1 for h in horizon_indices]
     parallel_horizons = bool(baseline_cfg.get("parallel_horizons", False))
+    log_models = bool(baseline_cfg.get("log_models", True))
 
     logger.info("=" * 50)
     logger.info("🌲 BASELINE XGBOOST (GPU-OPTIMIZED)")
@@ -419,21 +452,12 @@ def train_evaluate_xgboost_baseline_task(
             mlflow.set_tag("model_type", "xgboost_baseline")
             mlflow.set_tag("parent_run_tag", run_tag)
 
-            # GPU É OBRIGATÓRIA para baseline XGBoost
-            # Falha rápido se GPU não estiver disponível
-            if not torch.cuda.is_available():
-                raise RuntimeError(
-                    "❌ GPU não disponível! O baseline XGBoost requer CUDA.\n"
-                    "   Verifique se o driver NVIDIA está instalado e funcionando."
-                )
-            if not _xgb_gpu_available():
-                raise RuntimeError(
-                    "❌ XGBoost não foi compilado com suporte a CUDA!\n"
-                    "   Reinstale com: pip install xgboost --upgrade\n"
-                    "   Ou: conda install -c conda-forge py-xgboost-gpu"
-                )
-
-            logger.info("🚀 GPU OBRIGATÓRIA: XGBoost rodará em CUDA")
+            xgb_device = _resolve_xgb_runtime_device(baseline_cfg)
+            xgb_use_gpu = xgb_device == "cuda"
+            if xgb_use_gpu:
+                logger.info("🚀 XGBoost rodará em CUDA")
+            else:
+                logger.info("🧠 CUDA indisponível ou desativada: XGBoost rodará em CPU")
 
             xgb_params = {
                 "n_estimators": baseline_cfg.get("n_estimators", 500),
@@ -442,15 +466,17 @@ def train_evaluate_xgboost_baseline_task(
                 "subsample": baseline_cfg.get("subsample", 0.8),
                 "colsample_bytree": baseline_cfg.get("colsample_bytree", 0.8),
                 "early_stopping_rounds": baseline_cfg.get("early_stopping_rounds", 20),
-                "tree_method": "hist",      # Optimized for GPU when device=cuda
-                "device": "cuda",           # SEMPRE CUDA
+                "tree_method": "hist",
+                "device": xgb_device,
                 "verbosity": 0,  # Reduz overhead de logging
             }
 
             mlflow.log_params({f"xgb_{k}": v for k, v in xgb_params.items()})
-            mlflow.log_param("xgb_use_gpu", True)  # Sempre True agora
+            mlflow.log_param("xgb_use_gpu", xgb_use_gpu)
+            mlflow.log_param("xgb_device", xgb_device)
             mlflow.log_param("xgb_horizons", horizon_labels)
             mlflow.log_param("xgb_parallel_horizons", parallel_horizons)
+            mlflow.log_param("xgb_log_models", log_models)
 
             df_full = processing.load_dataset(dataset_path, parse_dates=["Data e Hora"])
             unique_dates = sorted(df_full["Data e Hora"].unique())
@@ -463,8 +489,20 @@ def train_evaluate_xgboost_baseline_task(
             target_col = cfg_full.data_source.target_col
             in_seq_len = cfg_full.experiment.in_seq_len
 
-            X_train, y_train = create_xgboost_features(df_train, target_col, in_seq_len, out_seq_len)
-            X_val, y_val = create_xgboost_features(df_val, target_col, in_seq_len, out_seq_len)
+            X_train, y_train, train_metadata = create_xgboost_features(
+                df_train,
+                target_col,
+                in_seq_len,
+                out_seq_len,
+                return_metadata=True,
+            )
+            X_val, y_val, val_metadata = create_xgboost_features(
+                df_val,
+                target_col,
+                in_seq_len,
+                out_seq_len,
+                return_metadata=True,
+            )
             X_test, y_test, test_metadata = create_xgboost_features(
                 df_test,
                 target_col,
@@ -488,30 +526,18 @@ def train_evaluate_xgboost_baseline_task(
             models: List[xgb.XGBRegressor] = []
             horizon_metrics = []
 
-            # ============================================================
-            # OTIMIZAÇÃO GPU: Criar DMatrix UMA VEZ e reutilizar
-            # Evita conversão NumPy → DMatrix a cada horizonte
-            # ============================================================
-            logger.info("🚀 Criando DMatrix para GPU (uma única vez)...")
-
-            # DMatrix para treino e validação (features são fixas, só label muda)
-            dtrain = xgb.DMatrix(X_train)
-            dval = xgb.DMatrix(X_val)
+            logger.info("🚀 Criando DMatrix de teste...")
             dtest = xgb.DMatrix(X_test)
-
-            logger.info(f"   ✓ DMatrix criadas: train={dtrain.num_row()}, val={dval.num_row()}, test={dtest.num_row()}")
+            logger.info(f"   ✓ DMatrix de teste criada: test={dtest.num_row()}")
 
             logger.info("-" * 50)
             logger.info(f"🔄 Treinando {len(horizon_indices)} modelos (um por horizonte)...")
 
-            # GPU sempre ativa, então n_jobs=1 para XGBoost interno
-            n_jobs = _resolve_xgb_n_jobs(baseline_cfg, parallel_horizons=True)
+            n_jobs = _resolve_xgb_n_jobs(baseline_cfg, parallel_horizons=False)
 
-            # Parâmetros para API nativa do XGBoost (GPU obrigatória)
             native_params = {
                 "objective": "reg:squarederror",
-                "tree_method": "hist",      # Optimized for GPU when device=cuda
-                "device": "cuda",           # SEMPRE CUDA
+                "tree_method": "hist",
                 "max_depth": xgb_params["max_depth"],
                 "learning_rate": xgb_params["learning_rate"],
                 "subsample": xgb_params["subsample"],
@@ -519,16 +545,41 @@ def train_evaluate_xgboost_baseline_task(
                 "verbosity": 0,
                 "seed": cfg_full.seed,
             }
+            if xgb_use_gpu:
+                native_params["device"] = "cuda"
+            else:
+                native_params["nthread"] = int(n_jobs)
 
-            # Cache de predições para evitar múltiplas transferências GPU→CPU
             all_predictions = np.zeros((X_test.shape[0], len(horizon_indices)), dtype=np.float32)
+            train_mask = np.asarray(train_metadata["target_observed_mask"], dtype=bool)
+            val_mask = np.asarray(val_metadata["target_observed_mask"], dtype=bool)
+            test_mask = np.asarray(test_metadata["target_observed_mask"], dtype=bool)
 
             for i, h_idx in enumerate(horizon_indices):
-                # Atualizar labels nas DMatrix existentes (não recria a estrutura)
-                dtrain.set_label(y_train[:, h_idx])
-                dval.set_label(y_val[:, h_idx])
+                train_selector = train_mask[:, h_idx]
+                val_selector = val_mask[:, h_idx]
+                test_selector = test_mask[:, h_idx]
+                if not np.any(train_selector):
+                    logger.warning(
+                        f"   ⚠️ Horizonte t+{h_idx + 1} sem alvos observados no treino; pulando."
+                    )
+                    all_predictions[:, i] = np.nan
+                    continue
+                if not np.any(val_selector):
+                    logger.warning(
+                        f"   ⚠️ Horizonte t+{h_idx + 1} sem alvos observados na validação; "
+                        "usando treino como conjunto de early stopping."
+                    )
+                    X_val_h = X_train[train_selector]
+                    y_val_h = y_train[train_selector, h_idx]
+                else:
+                    X_val_h = X_val[val_selector]
+                    y_val_h = y_val[val_selector, h_idx]
 
-                # Treinar usando API nativa (mais eficiente que sklearn wrapper com GPU)
+                X_train_h = X_train[train_selector]
+                y_train_h = y_train[train_selector, h_idx]
+                dtrain = xgb.DMatrix(X_train_h, label=y_train_h)
+                dval = xgb.DMatrix(X_val_h, label=y_val_h)
                 evals = [(dtrain, "train"), (dval, "eval")]
                 bst = xgb.train(
                     native_params,
@@ -539,11 +590,10 @@ def train_evaluate_xgboost_baseline_task(
                     verbose_eval=False,
                 )
 
-                # Predição usando DMatrix (evita conversão)
                 y_pred_h = np.clip(bst.predict(dtest), a_min=0.0, a_max=None)
                 all_predictions[:, i] = y_pred_h
 
-                mae_h = mean_absolute_error(y_test[:, h_idx], y_pred_h)
+                mae_h = mean_absolute_error(y_test[test_selector, h_idx], y_pred_h[test_selector])
 
                 # Criar wrapper XGBRegressor para compatibilidade com MLflow
                 model_wrapper = xgb.XGBRegressor()
@@ -557,15 +607,22 @@ def train_evaluate_xgboost_baseline_task(
             logger.info("-" * 50)
             logger.info("✅ Todos os modelos treinados!")
 
-            # Usar predições já calculadas (evita nova transferência GPU→CPU)
             y_pred = all_predictions
             y_test_subset = y_test[:, horizon_indices]
             test_dates_subset = test_metadata["dates"][:, horizon_indices]
+            test_mask_subset = test_mask[:, horizon_indices]
+            finite_eval_mask = test_mask_subset & np.isfinite(y_pred) & np.isfinite(y_test_subset)
 
-            mae_overall = mean_absolute_error(y_test_subset, y_pred)
-            rmse_overall = np.sqrt(mean_squared_error(y_test_subset, y_pred))
-            r2_overall = r2_score(y_test_subset, y_pred)
-            mbe_overall = np.mean(y_pred - y_test_subset)
+            if not np.any(finite_eval_mask):
+                logger.error("❌ Nenhuma observação válida restou para avaliar o baseline XGBoost.")
+                return {}
+
+            y_true_eval = y_test_subset[finite_eval_mask]
+            y_pred_eval = y_pred[finite_eval_mask]
+            mae_overall = mean_absolute_error(y_true_eval, y_pred_eval)
+            rmse_overall = np.sqrt(mean_squared_error(y_true_eval, y_pred_eval))
+            r2_overall = r2_score(y_true_eval, y_pred_eval)
+            mbe_overall = np.mean(y_pred_eval - y_true_eval)
 
             window_df = _build_window_level_prediction_frame(
                 y_true=y_test_subset,
@@ -573,6 +630,7 @@ def train_evaluate_xgboost_baseline_task(
                 dates=test_dates_subset,
                 stations=test_metadata["stations"],
                 horizon_steps=horizon_labels,
+                observed_mask=finite_eval_mask,
             )
             timeline_df = _aggregate_prediction_frame(window_df)
             timeline_mae = mean_absolute_error(timeline_df["y_true"], timeline_df["y_pred"])
@@ -589,6 +647,7 @@ def train_evaluate_xgboost_baseline_task(
                 "test/timeline_overall_rmse": timeline_rmse,
                 "test/timeline_overall_r2": timeline_r2,
                 "test/timeline_overall_mbe": timeline_mbe,
+                "test/observed_point_count": float(finite_eval_mask.sum()),
             }
 
             # Log métricas no MLflow
@@ -611,29 +670,31 @@ def train_evaluate_xgboost_baseline_task(
                     step=int(hm["horizon"]),
                 )
 
-            # Salvar modelos SEM fazer predict novamente (usa predições cacheadas)
-            logger.info("💾 Salvando modelos no MLflow...")
+            if log_models:
+                # Salvar modelos SEM fazer predict novamente (usa predições cacheadas)
+                logger.info("💾 Salvando modelos no MLflow...")
 
-            # Criar signature uma única vez usando predições já calculadas
-            sample_input = X_test[:3, :]
-            sample_output = all_predictions[:3, 0]  # Usar primeira predição como exemplo
+                sample_input = X_test[:3, :]
+                for i, model in enumerate(models):
+                    horizon_label = f"h{horizon_indices[i] + 1}"
+                    from mlflow.models.signature import ModelSignature
+                    from mlflow.types.schema import Schema, TensorSpec
 
-            for i, model in enumerate(models):
-                horizon_label = f"h{horizon_indices[i] + 1}"
-                # Criar signature manualmente sem chamar predict
-                from mlflow.models.signature import ModelSignature
-                from mlflow.types.schema import Schema, TensorSpec
-                input_schema = Schema([TensorSpec(np.dtype("float32"), (-1, X_train.shape[1]))])
-                output_schema = Schema([TensorSpec(np.dtype("float32"), (-1,))])
-                signature = ModelSignature(inputs=input_schema, outputs=output_schema)
+                    input_schema = Schema([TensorSpec(np.dtype("float32"), (-1, X_train.shape[1]))])
+                    output_schema = Schema([TensorSpec(np.dtype("float32"), (-1,))])
+                    signature = ModelSignature(inputs=input_schema, outputs=output_schema)
 
-                mlflow.xgboost.log_model(
-                    model,
-                    f"xgboost_model_{horizon_label}",
-                    signature=signature,
-                    input_example=sample_input,
-                )
-                logger.info(f"   ✓ Modelo horizonte {horizon_indices[i] + 1} salvo: xgboost_model_{horizon_label}")
+                    mlflow.xgboost.log_model(
+                        model,
+                        f"xgboost_model_{horizon_label}",
+                        signature=signature,
+                        input_example=sample_input,
+                    )
+                    logger.info(
+                        f"   ✓ Modelo horizonte {horizon_indices[i] + 1} salvo: xgboost_model_{horizon_label}"
+                    )
+            else:
+                logger.info("⏭️ Pulando log dos 24 modelos XGBoost no MLflow para reduzir overhead de file-store.")
 
             # Salvar métricas por horizonte como artefato CSV
             horizon_df = pd.DataFrame(horizon_metrics)

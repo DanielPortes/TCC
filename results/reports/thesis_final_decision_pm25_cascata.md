@@ -3,82 +3,82 @@
 ## Final Scope
 
 - Final technical scope: `PM2.5`, `Cascata`, `48 -> 24`
-- Final thesis story: repaired benchmark plus compact recurrent-model comparison and failure analysis of `seq2seq_attention`
-- Official baseline reference: `XGBoost` run `962ba98b65a44b269d3808eb798c7b86`
-- Official recurrent reference: `lstm_direct` run `2189ba5226814e289038d3c384ce5bdc`
-- Secondary recurrent reference: `lstm_recursive` run `fb98350af45548918e273b2ef042ae9e`
-- Official advanced-model comparison: `seq2seq_attention` run `40b5b80c898c49c7acd1fc8174cdf4b0`
-- Evaluated and rejected fallback: `seq2seq_attention` `48 -> 12` run `5f4d1b066d3f44c6998267f8b4a569ba`
+- Evaluation contract: observed-only on the same masked targets for all models, including `XGBoost`
+- Official baseline reference: `XGBoost` run `b658ef982e5e4eb29509ffb6de2e6ed5`
+- Direct LSTM reference: `lstm_direct` run `1e7b329831d249b596f7598b5b5b3138`
+- Final champion: `lstm_recursive` run `22368308fa4444a0bd00b8ea60babde6`
+- Best seq2seq found after reruns: `seq2seq_attention` run `e15e24f593a349249599e9621446ead9`
 
 ## Decision
 
-The final thesis does not claim that the advanced attention-based sequence model is better than simpler alternatives.
-Under the repaired causal split and repaired window-level metric contract, `lstm_direct` is the best tested model on headline error, while the repaired `XGBoost` remains the official non-neural baseline reference.
+The repaired final comparison no longer supports the old conclusion that every model loses to `XGBoost`.
+After fixing the evaluation mask contract and repairing the recursive use of known future inputs, the ranking is now:
 
-The compact `48 -> 24` comparison now looks like this:
+- `lstm_recursive`: `MAE=3.6939`, `RMSE=5.3606`, `R²=0.6314`, `peak35_mae=14.6502`
+- `seq2seq_attention`: `MAE=4.7617`, `RMSE=6.8456`, `R²=0.3989`, `peak35_mae=22.3876`
+- `xgboost_baseline`: `MAE=4.7686`, `RMSE=6.9033`, `R²=0.3888`, `peak35_mae=22.4811`
+- `lstm_direct`: `MAE=4.8230`, `RMSE=6.9653`, `R²=0.3777`, `peak35_mae=22.7535`
 
-- `overall_mae`: `4.6294` `lstm_direct`, `4.9773` baseline, `5.3524` `lstm_recursive`, `6.5901` `seq2seq_attention`
-- `overall_rmse`: `6.8409` `lstm_direct`, `7.2437` baseline, `7.7159` `lstm_recursive`, `9.5887` `seq2seq_attention`
-- `peak35_mae`: `23.1072` `lstm_direct`, `23.5918` baseline, `22.3055` `lstm_recursive`, `20.8389` `seq2seq_attention`
-- `peak35_under_rate`: `1.0000` `lstm_direct`, `0.9996` baseline, `0.9959` `lstm_recursive`, `0.9171` `seq2seq_attention`
+The final thesis winner is now `lstm_recursive`, not `lstm_direct`.
+That change is structural, not cosmetic: once the recursive model was allowed to consume known future exogenous inputs instead of freezing them after the first step, it became clearly superior on headline error and on peak-aware error.
 
-`lstm_direct` is the only tested model that officially beats the repaired baseline under the locked beat-baseline rule, because it improves both `overall_mae` and `overall_rmse` while keeping `peak35_mae` within tolerance.
-It still does not satisfy the stronger adequacy gate for the thesis because `peak35_mae` remains far above the `<= 15` target and peak underestimation remains effectively total.
+The best `seq2seq_attention` found in the reruns is no longer a pure failure case.
+It now beats both `xgboost_baseline` and `lstm_direct` on `overall_mae`, `overall_rmse`, and `overall_r2`.
+However, it still fails the stronger adequacy test because it underestimates essentially every `35+` and `50+` event (`peak35_under_rate=1.0`, `peak50_under_rate=1.0`) and remains far behind the repaired `lstm_recursive` on peaks.
 
-The `48 -> 24` `seq2seq_attention` run reduced peak underestimation relative to the baseline and the simpler LSTMs, but it lost badly on headline error and therefore does not justify the extra complexity.
+## Interpretation
 
-The `48 -> 12` fallback was worse overall and is rejected:
+- The original fairness problem is fixed. All four final models are scored on the same `140,337` observed test targets.
+- The original `lstm_recursive` comparison was invalid because the decoder stopped using future covariates after `t+1`. That design bug is fixed and materially changes the outcome.
+- The `seq2seq_attention` family improved substantially after reconfiguration.
+  It moved from a clearly negative result to a model that is competitive on average error.
+- Even after multiple reruns, the seq2seq family still collapses the upper tail too aggressively.
+  It became better calibrated globally, but not enough to win on both averages and peaks at the same time.
 
-- `overall_mae`: `9.1638`
-- `overall_rmse`: `11.8769`
-- `peak35_mae`: `16.4025`
-- `h12/h1 MAE`: `3.6082`
+## Final Position
 
-## Why This Scope Stays Final
-
-- It now has one clean baseline run and three clean recurrent-model runs under the same repaired protocol.
-- `lstm_direct` is a real improvement over the non-neural baseline on headline error, which makes the final table more useful than a pure negative result.
-- The stronger peak-aware adequacy target still fails across all tested models, so there is no justification for claiming reliable operational PM2.5 forecasting.
-- The fallback `48 -> 12` did not rescue the thesis.
-- Reopening `PM10` would require extra threshold, metric, and visualization integration work plus a new experiment chain, while the current PM2.5 evidence already supports a defensible benchmark/failure-analysis thesis.
+- Use `lstm_recursive` as the final best model in the thesis.
+- Use `XGBoost` as the fair non-neural baseline reference.
+- Use the tuned `seq2seq_attention` as evidence that the architecture can surpass simpler baselines on global metrics, but still fails on peak fidelity.
+- Present the main technical contribution as the repaired evaluation contract plus the corrected architectural comparison, not as a seq2seq superiority claim.
 
 ## Required Artifacts
 
 - Final metrics table: `results/reports/thesis_final_metrics_pm25_cascata.csv`
-- Baseline plots: `mlruns/34/962ba98b65a44b269d3808eb798c7b86/artifacts/plots/`
-- `lstm_direct` plots: `mlruns/34/2189ba5226814e289038d3c384ce5bdc/artifacts/plots/`
-- `lstm_recursive` plots: `mlruns/34/fb98350af45548918e273b2ef042ae9e/artifacts/plots/`
-- Final negative comparison plots: `mlruns/34/40b5b80c898c49c7acd1fc8174cdf4b0/artifacts/plots/`
-- Rejected fallback plots: `mlartifacts/35/5f4d1b066d3f44c6998267f8b4a569ba/artifacts/plots/`
-
-Recommended presentation plots:
-
-- `prediction_vs_actual.png`
-- `error_by_pollution_level.png`
-- `horizon_degradation.png`
-- `scatter_real_vs_pred.png`
-
-## Limitations Note
-
-- The repaired `PM2.5/Cascata` comparison is reproducible and usable, but peak behavior remains weak across all tested models.
-- `lstm_direct` is the best tested model on MAE/RMSE, but its `peak35_under_rate=1.0` shows that the practical reliability of peak forecasts is still poor.
-- The current `seq2seq_attention` family did not justify a superiority claim and is worse than both simpler LSTM references on headline error.
-- The technical contribution is the repaired evaluation contract, trustworthy compact comparison, and honest limitation analysis, not a strong operational forecasting win.
+- Baseline artifacts: `/home/portes/TCC/TCC-wsl/mlruns/555171154295849261/b658ef982e5e4eb29509ffb6de2e6ed5/artifacts`
+- `lstm_direct` artifacts: `/home/portes/TCC/TCC-wsl/mlruns/555171154295849261/1e7b329831d249b596f7598b5b5b3138/artifacts`
+- `lstm_recursive` artifacts: `/home/portes/TCC/TCC-wsl/mlruns/555171154295849261/22368308fa4444a0bd00b8ea60babde6/artifacts`
+- Best `seq2seq_attention` artifacts: `/home/portes/TCC/TCC-wsl/runtime/mlflow/seq2seq_final_store/981748924786578234/e15e24f593a349249599e9621446ead9/artifacts`
 
 ## Rerun Commands
 
 ```bash
-PREFECT_API_URL=http://127.0.0.1:4200/api .venv/bin/python scripts/run_locked_scope_baseline.py thesis_pm25_cascata_48x24
+PREFECT_API_URL=http://127.0.0.1:4200/api \
+PYTHONPATH=/home/portes/TCC/TCC-wsl \
+MLFLOW_TRACKING_URI=file:///home/portes/TCC/TCC-wsl/mlruns \
+.venv/bin/python scripts/run_locked_scope_baseline.py thesis_pm25_cascata_48x24
 
-PREFECT_API_URL=http://127.0.0.1:4200/api MLFLOW_TRACKING_URI=http://127.0.0.1:5000 PYTHONPATH=/home/portes/TCC/TCC-wsl .venv/bin/python -c "from pipelines.flows.main_experiment import main_experiment_flow; main_experiment_flow(config_name='thesis_pm25_cascata_48x24', config_overrides=['baseline.enabled=false','model=lstm_direct'])"
+PREFECT_API_URL=http://127.0.0.1:4200/api \
+PYTHONPATH=/home/portes/TCC/TCC-wsl \
+MLFLOW_TRACKING_URI=file:///home/portes/TCC/TCC-wsl/mlruns \
+.venv/bin/python scripts/run_config_flow.py thesis_pm25_cascata_48x24 \
+  --override baseline.enabled=false \
+  --override optimization.n_trials=0 \
+  --override model=lstm_direct
 
-PREFECT_API_URL=http://127.0.0.1:4200/api MLFLOW_TRACKING_URI=http://127.0.0.1:5000 PYTHONPATH=/home/portes/TCC/TCC-wsl .venv/bin/python -c "from pipelines.flows.main_experiment import main_experiment_flow; main_experiment_flow(config_name='thesis_pm25_cascata_48x24', config_overrides=['baseline.enabled=false','model=lstm_recursive'])"
+PREFECT_API_URL=http://127.0.0.1:4200/api \
+PYTHONPATH=/home/portes/TCC/TCC-wsl \
+MLFLOW_TRACKING_URI=file:///home/portes/TCC/TCC-wsl/mlruns \
+.venv/bin/python scripts/run_config_flow.py thesis_pm25_cascata_48x24 \
+  --override baseline.enabled=false \
+  --override optimization.n_trials=0 \
+  --override model=lstm_recursive
 
-PREFECT_API_URL=http://127.0.0.1:4200/api MLFLOW_TRACKING_URI=http://127.0.0.1:5000 PYTHONPATH=/home/portes/TCC/TCC-wsl .venv/bin/python -c "from pipelines.flows.main_experiment import main_experiment_flow; main_experiment_flow(config_name='thesis_pm25_cascata_48x24', config_overrides=['baseline.enabled=false'])"
-
-PREFECT_API_URL=http://127.0.0.1:4200/api MLFLOW_TRACKING_URI=http://127.0.0.1:5000 PYTHONPATH=/home/portes/TCC/TCC-wsl .venv/bin/python -c "from pipelines.flows.main_experiment import main_experiment_flow; main_experiment_flow(config_name='thesis_pm25_cascata_48x12', config_overrides=['baseline.enabled=false'])"
+PREFECT_API_URL=http://127.0.0.1:4200/api \
+PYTHONPATH=/home/portes/TCC/TCC-wsl \
+MLFLOW_TRACKING_URI=file:///home/portes/TCC/TCC-wsl/runtime/mlflow/seq2seq_final_store \
+.venv/bin/python scripts/run_config_flow.py thesis_pm25_cascata_48x24 \
+  --override baseline.enabled=false \
+  --override optimization.n_trials=0 \
+  --override model=seq2seq_attention
 ```
-
-## Writing Handoff
-
-Use `lstm_direct` as the best-tested headline result, `XGBoost` as the official non-neural baseline, and the `48 -> 24` `seq2seq_attention` run as the main counterexample showing that extra architectural complexity did not pay off here. Treat `48 -> 12` only as rejected fallback evidence, not as a live candidate.

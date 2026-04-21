@@ -72,6 +72,7 @@ class RecursiveLSTMLightningModule(BaseLightningModule):
 
     def predict_step(self, batch):
         x_initial_input = batch["input"]
+        future_inputs = batch.get("future_inputs")
         batch_size = x_initial_input.size(0)
         device = x_initial_input.device
         dtype = x_initial_input.dtype
@@ -88,36 +89,19 @@ class RecursiveLSTMLightningModule(BaseLightningModule):
         predictions_norm[:, 0] = mean_norm_t
         logvars_norm[:, 0] = logvar_norm_t
         
-        # Preparar input para o passo seguinte (t=1 em diante)
-        # O modelo Recursive assume que as features futuras são "repetidas" ou conhecidas?
-        # Na implementação original:
-        # next_input_features = current_input_window[:, 1:, :]
-        # new_last_step = current_input_window[:, -1:, :]
-        # new_last_step[:, 0, target_idx] = mean
-        # current_input_window = concat(...)
-        
-        # O que importa para o LSTM stateful é apenas o INPUT do passo atual.
-        # O input do passo t (para prever t+1) é composto pelas features do tempo t.
-        # No caso recursivo, usamos a previsão de t-1 como o valor do target em t.
-        # E as outras features? A implementação original pegava o último passo da janela e replicava.
-        # Vamos replicar essa lógica de forma eficiente.
-        
-        # Pegamos o último vetor de entrada da janela inicial para servir de base para os inputs futuros
-        # current_input_vector mantém o estado das features para o passo atual
-        current_input_vector = x_initial_input[:, -1, :].clone() # [Batch, Input_Dim]
-        
+        # Quando o dataset fornece future_inputs, usamos as covariáveis conhecidas de cada
+        # horizonte e substituímos apenas o target pela previsão autoregressiva anterior.
+        # Isso alinha o contrato do modelo recursivo ao dos demais modelos multi-step.
+        current_input_vector = x_initial_input[:, -1, :].clone()
+
         for t in range(1, self.hparams.out_seq_len):
-            # IMPORTANTE: Clonar para evitar erro de in-place operation no autograd
-            # Criamos um novo tensor para o input deste passo
-            step_input_vector = current_input_vector.clone()
-            
-            # Atualizar o valor do target no vetor de entrada com a previsão anterior (t-1)
+            if future_inputs is not None:
+                step_input_vector = future_inputs[:, t, :].clone()
+            else:
+                step_input_vector = current_input_vector.clone()
+
             step_input_vector[:, self.hparams.target_idx_in_numeric] = mean_norm_t.detach()
-            
-            # Input para o LSTM deve ter shape [Batch, Seq_Len=1, Input_Dim]
             lstm_input_step = step_input_vector.unsqueeze(1)
-            
-            # Forward stateful: Passamos apenas o step atual e o hidden state anterior
             mean_norm_t, logvar_norm_t, hidden_cell_state = self.model(
                 lstm_input_step, hidden_cell_state
             )
