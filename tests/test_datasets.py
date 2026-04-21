@@ -211,7 +211,7 @@ def test_future_inputs_exclude_target_derived_columns():
     assert np.allclose(future_inputs[:, station_idx], 1.0)
 
 
-def test_seq2seq_decoder_known_future_mode_excludes_target_derived_columns():
+def test_seq2seq_decoder_known_future_mode_respects_allowlists_without_leakage():
     dates = pd.to_datetime(pd.date_range(start="2023-01-01", periods=8, freq="h"))
     df = pd.DataFrame(
         {
@@ -221,6 +221,7 @@ def test_seq2seq_decoder_known_future_mode_excludes_target_derived_columns():
             "PM2.5_lag_1": np.linspace(8.0, 15.0, 8),
             "Temperatura": np.linspace(20.0, 27.0, 8),
             "hour_sin": np.linspace(0.0, 1.0, 8),
+            "Temperatura_proxy_exante": np.linspace(30.0, 37.0, 8),
             "Estacao": ["Cascata"] * 8,
         }
     )
@@ -232,13 +233,26 @@ def test_seq2seq_decoder_known_future_mode_excludes_target_derived_columns():
         target_col="PM2.5",
         station_stats=station_stats,
         decoder_exog_mode="known_future",
+        decoder_exog_allowlist_prefixes=["hour_"],
+        decoder_exog_allowlist_exact=["Temperatura_proxy_exante"],
         device="cpu",
     )
 
     sample = dataset.get_batch(torch.tensor([0]))
     decoder_input = sample["decoder_input"][0].cpu().numpy()
+    block_data = dataset.data_blocks[0]["data"].cpu().numpy()
+    hour_idx = dataset.numeric_cols.index("hour_sin")
+    proxy_idx = dataset.numeric_cols.index("Temperatura_proxy_exante")
+    exog_names = [
+        dataset.numeric_cols[idx] if idx < len(dataset.numeric_cols) else "__station__"
+        for idx in dataset._exog_indices.tolist()
+    ]
 
-    # target input + known-future Temperatura + hour_sin + station one-hot
+    # target input + allowlisted known-future hour_sin + exact allowlisted proxy + station one-hot
     assert decoder_input.shape == (2, 4)
+    assert exog_names == ["Temperatura_proxy_exante", "hour_sin", "__station__"]
     assert decoder_input[0, 0] == pytest.approx(sample["encoder_input"][0, -1, dataset.target_idx].item())
     assert decoder_input[1, 0] == pytest.approx(sample["target_normalized"][0, 0].item())
+    np.testing.assert_allclose(decoder_input[:, 1], block_data[3:5, proxy_idx])
+    np.testing.assert_allclose(decoder_input[:, 2], block_data[3:5, hour_idx])
+    np.testing.assert_allclose(decoder_input[:, 3], np.ones(2, dtype=np.float32))
