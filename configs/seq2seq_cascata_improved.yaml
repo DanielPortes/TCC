@@ -1,0 +1,42 @@
+defaults:
+  - thesis_pm25_cascata_48x24_fair
+  - _self_
+  - override model: seq2seq_attention_fair
+
+baseline:
+  enabled: false
+
+training:
+  batch_size_train: 2048
+  batch_size_val: 4096
+  batch_size_test: 4096
+  max_epochs_final: 96
+  patience_final: 24
+  accumulate_grad_batches: 2
+  dataset_device: "cuda"
+  enable_rich_progress: false
+  enable_lr_monitor: false
+  log_attention: false
+  log_learning_curves: false
+  log_test_artifacts: true
+  log_test_artifacts_max_rows: 2000000
+  monitor_metric_final: "val/selection_score"
+  monitor_mode_final: "min"
+  scheduler:
+    enabled: true
+    warmup_epochs: 5
+
+dataset:
+  train_window_stride: 4
+  eval_window_stride: 1
+
+optimization:
+  n_trials: 0
+
+model:
+  attention_conditioning: "previous_state"
+  decoder_exog_allowlist_prefixes: null
+  decoder_exog_allowlist_exact: null
+
+mlflow:
+  experiment_name: "Seq2Seq_Cascata_Improved"

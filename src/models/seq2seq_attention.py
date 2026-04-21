@@ -14,11 +14,36 @@ from src.training.callbacks import TeacherForcingScheduler
 class Attention(nn.Module):
     """Bahdanau-style additive attention over encoder timesteps."""
 
-    def __init__(self, hidden_dim_encoder: int, hidden_dim_decoder: int):
+    def __init__(
+        self,
+        hidden_dim_encoder: int,
+        hidden_dim_decoder: int,
+        bias_mode: str = "none",
+        recency_strength: float = 0.0,
+    ):
         super().__init__()
         self.attn_W_h = nn.Linear(hidden_dim_decoder, hidden_dim_decoder, bias=False)
         self.attn_W_s = nn.Linear(hidden_dim_encoder, hidden_dim_decoder, bias=False)
         self.attn_v = nn.Linear(hidden_dim_decoder, 1, bias=False)
+        self.bias_mode = str(bias_mode or "none").lower().strip()
+        self.recency_strength = float(recency_strength or 0.0)
+        if self.bias_mode not in {"none", "recency"}:
+            raise ValueError(f"attention bias_mode must be 'none' or 'recency', got {bias_mode!r}")
+
+    def _position_bias(self, encoder_outputs: torch.Tensor) -> Optional[torch.Tensor]:
+        if self.bias_mode != "recency" or self.recency_strength <= 0.0:
+            return None
+        seq_len = int(encoder_outputs.size(1))
+        if seq_len <= 1:
+            return None
+        positions = torch.linspace(
+            0.0,
+            1.0,
+            steps=seq_len,
+            device=encoder_outputs.device,
+            dtype=encoder_outputs.dtype,
+        )
+        return positions.unsqueeze(0) * self.recency_strength
 
     def forward(
         self,
@@ -29,6 +54,9 @@ class Attention(nn.Module):
         key_proj = self.attn_W_s(encoder_outputs)
         energy = torch.tanh(query_proj + key_proj)
         attention_scores = self.attn_v(energy).squeeze(2)
+        position_bias = self._position_bias(encoder_outputs)
+        if position_bias is not None:
+            attention_scores = attention_scores + position_bias
         return F.softmax(attention_scores, dim=1)
 
 
@@ -257,6 +285,11 @@ class DecoderWithAttention(nn.Module):
         decoder_exog_gate_use_softmax: bool = True,
         decoder_exog_gate_temperature: float = 1.0,
         attention_conditioning: str = "current_state",
+        attention_bias_mode: str = "none",
+        attention_recency_strength: float = 0.0,
+        decoder_strategy: str = "autoregressive",
+        horizon_embedding_dim: int = 0,
+        out_seq_len: int = 1,
         num_station_features: int = 0,
         station_embedding_dim: int = 0,
         station_embedding_mode: str = "replace",
@@ -274,6 +307,13 @@ class DecoderWithAttention(nn.Module):
                 "attention_conditioning must be 'current_state' or 'previous_state', "
                 f"got {attention_conditioning!r}"
             )
+        self.decoder_strategy = str(decoder_strategy or "autoregressive").lower().strip()
+        if self.decoder_strategy not in {"autoregressive", "semi_direct"}:
+            raise ValueError(
+                "decoder_strategy must be 'autoregressive' or 'semi_direct', "
+                f"got {decoder_strategy!r}"
+            )
+        self.horizon_embedding_dim = max(0, int(horizon_embedding_dim or 0))
         self.station_adapter = StationEmbeddingAdapter(
             input_dim=input_dim_decoder_step,
             num_station_features=num_station_features,
@@ -284,7 +324,15 @@ class DecoderWithAttention(nn.Module):
         self.target_dim = int(self.target_dim)
         self.decoder_exog_dim = max(0, effective_decoder_input_dim - self.target_dim)
         encoder_output_dim = hidden_dim_encoder * 2 if bidirectional_encoder else hidden_dim_encoder
-        self.attention = Attention(encoder_output_dim, hidden_dim_decoder)
+        self.attention = Attention(
+            encoder_output_dim,
+            hidden_dim_decoder,
+            bias_mode=attention_bias_mode,
+            recency_strength=attention_recency_strength,
+        )
+        self.horizon_embedding = None
+        if self.horizon_embedding_dim > 0:
+            self.horizon_embedding = nn.Embedding(max(1, int(out_seq_len)), self.horizon_embedding_dim)
 
         if self.use_decoder_exog_gate:
             self.decoder_exog_gate = ContextualFeatureGate(
@@ -297,7 +345,7 @@ class DecoderWithAttention(nn.Module):
                 scale_features=True,
             )
         input_feeding_dim = hidden_dim_decoder if self.use_input_feeding else 0
-        recurrent_input_dim = effective_decoder_input_dim + input_feeding_dim
+        recurrent_input_dim = effective_decoder_input_dim + input_feeding_dim + self.horizon_embedding_dim
         lstm_input_dim = (
             recurrent_input_dim + encoder_output_dim
             if self.attention_conditioning == "previous_state"
@@ -331,6 +379,7 @@ class DecoderWithAttention(nn.Module):
         prev_decoder_cell: torch.Tensor,
         encoder_outputs: torch.Tensor,
         prev_attentional_vector: Optional[torch.Tensor] = None,
+        decoder_step_idx: int = 0,
     ) -> Tuple[torch.Tensor, torch.Tensor, torch.Tensor, torch.Tensor, torch.Tensor, Optional[torch.Tensor], torch.Tensor, Optional[torch.Tensor]]:
         if x_step_full.dtype == torch.float64:
             x_step_full = x_step_full.float()
@@ -357,6 +406,18 @@ class DecoderWithAttention(nn.Module):
             recurrent_input = torch.cat((x_step_processed, prev_attentional_vector), dim=2)
         else:
             recurrent_input = x_step_processed
+
+        if self.horizon_embedding is not None:
+            step_ids = torch.full(
+                (batch_size,),
+                int(decoder_step_idx),
+                device=x_step_processed.device,
+                dtype=torch.long,
+            )
+            recurrent_input = torch.cat(
+                (recurrent_input, self.horizon_embedding(step_ids).unsqueeze(1)),
+                dim=2,
+            )
 
         if self.attention_conditioning == "previous_state":
             query_hidden = prev_decoder_hidden[-1]
@@ -414,6 +475,7 @@ class Seq2SeqAttention(nn.Module):
         decoder_input_dim_target_only: int,
         event_head: Optional[nn.Module] = None,
         residual_learning: bool = True,
+        decoder_strategy: str = "autoregressive",
     ):
         super().__init__()
         self.encoder = encoder
@@ -424,6 +486,12 @@ class Seq2SeqAttention(nn.Module):
         self.decoder_input_dim_target_only = int(decoder_input_dim_target_only)
         self.event_head = event_head
         self.residual_learning = bool(residual_learning)
+        self.decoder_strategy = str(decoder_strategy or "autoregressive").lower().strip()
+        if self.decoder_strategy not in {"autoregressive", "semi_direct"}:
+            raise ValueError(
+                "decoder_strategy must be 'autoregressive' or 'semi_direct', "
+                f"got {decoder_strategy!r}"
+            )
         self.latest_encoder_feature_weights: Optional[torch.Tensor] = None
         self.latest_decoder_exog_weights: Optional[torch.Tensor] = None
         self.latest_event_logits: Optional[torch.Tensor] = None
@@ -463,7 +531,8 @@ class Seq2SeqAttention(nn.Module):
         decoder_exog_weights_all = []
 
         current_step_input = decoder_input[:, 0, :].unsqueeze(1)
-        last_prediction = current_step_input[:, 0, 0]
+        anchor_target = current_step_input[:, 0, 0]
+        last_prediction = anchor_target
         prev_attentional_vector = None
 
         use_tf_votes = torch.rand((batch_size, self.out_seq_len), device=device) < teacher_forcing_ratio
@@ -484,10 +553,12 @@ class Seq2SeqAttention(nn.Module):
                 cell,
                 encoder_outputs,
                 prev_attentional_vector,
+                decoder_step_idx=t,
             )
 
             if self.residual_learning:
-                step_prediction = last_prediction + delta_mean
+                residual_base = last_prediction if self.decoder_strategy == "autoregressive" else anchor_target
+                step_prediction = residual_base + delta_mean
             else:
                 step_prediction = delta_mean
 
@@ -500,7 +571,9 @@ class Seq2SeqAttention(nn.Module):
             prev_attentional_vector = attentional_hidden.unsqueeze(1)
 
             if t < self.out_seq_len - 1:
-                if target_normalized is not None:
+                if self.decoder_strategy == "semi_direct":
+                    next_val = anchor_target
+                elif target_normalized is not None:
                     use_teacher_force = use_tf_votes[:, t]
                     target_t = target_normalized[:, t]
                     next_val = torch.where(use_teacher_force, target_t, step_prediction.detach())
@@ -553,6 +626,10 @@ class Seq2SeqAttnScheduledLightningModule(BaseLightningModule):
         decoder_exog_gate_use_softmax: bool = True,
         decoder_exog_gate_temperature: float = 1.0,
         attention_conditioning: str = "current_state",
+        attention_bias_mode: str = "none",
+        attention_recency_strength: float = 0.0,
+        decoder_strategy: str = "autoregressive",
+        horizon_embedding_dim: int = 0,
         num_station_features: int = 0,
         station_embedding_dim: int = 0,
         station_embedding_mode: str = "replace",
@@ -615,6 +692,11 @@ class Seq2SeqAttnScheduledLightningModule(BaseLightningModule):
             decoder_exog_gate_use_softmax=decoder_exog_gate_use_softmax,
             decoder_exog_gate_temperature=decoder_exog_gate_temperature,
             attention_conditioning=attention_conditioning,
+            attention_bias_mode=attention_bias_mode,
+            attention_recency_strength=attention_recency_strength,
+            decoder_strategy=decoder_strategy,
+            horizon_embedding_dim=horizon_embedding_dim,
+            out_seq_len=out_seq_len,
             num_station_features=num_station_features,
             station_embedding_dim=station_embedding_dim,
             station_embedding_mode=station_embedding_mode,
@@ -649,6 +731,7 @@ class Seq2SeqAttnScheduledLightningModule(BaseLightningModule):
             decoder_input_dim_target_only=decoder_input_dim_target_only,
             event_head=event_head,
             residual_learning=residual_learning,
+            decoder_strategy=decoder_strategy,
         )
 
         if compile_model and hasattr(torch, "compile"):

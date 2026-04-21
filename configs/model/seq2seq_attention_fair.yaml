@@ -15,6 +15,8 @@ input_attention_use_softmax: true
 input_attention_temperature: 1.0
 input_attention_scale_features: true
 attention_conditioning: "current_state"
+attention_bias_mode: "none"
+attention_recency_strength: 0.0
 station_embedding_dim: 0
 station_embedding_mode: "replace"
 use_input_feeding: true
@@ -22,6 +24,8 @@ use_decoder_exog_gate: false
 decoder_exog_gate_hidden_dim: 64
 decoder_exog_gate_use_softmax: true
 decoder_exog_gate_temperature: 1.0
+decoder_strategy: "autoregressive"
+horizon_embedding_dim: 0
 use_wide_connection: true
 use_moe: false
 num_experts: 4
@@ -47,6 +51,16 @@ decoder_exog_allowlist_exact:
 
 loss_config:
   type: "default"
+  moderate_pollution_threshold: 15.0
+  high_pollution_threshold: 35.0
+  moderate_weight: 1.5
+  high_weight: 3.0
+  high_underestimate_factor: 2.0
+  huber_delta: 1.0
+  future_severity_boost: 0.0
+  future_severity_start: 25.0
+  future_severity_end: 35.0
+  future_severity_power: 1.0
 
 aux_event:
   thresholds: [25.0, 35.0, 50.0]
