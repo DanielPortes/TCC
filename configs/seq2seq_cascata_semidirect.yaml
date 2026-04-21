@@ -1,0 +1,9 @@
+defaults:
+  - seq2seq_cascata_improved
+  - _self_
+
+model:
+  decoder_strategy: "semi_direct"
+
+mlflow:
+  experiment_name: "Seq2Seq_Cascata_SemiDirect"

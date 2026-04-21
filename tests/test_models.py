@@ -1,3 +1,4 @@
+import pytest
 import torch
 import torch.nn as nn
 from omegaconf import OmegaConf
@@ -151,6 +152,28 @@ def test_lstm_direct_can_condition_on_known_future_inputs():
     means_b, _ = model.predict_step({"input": x, "future_inputs": future_b})
 
     assert not torch.allclose(means_a, means_b)
+
+
+def test_lstm_direct_forward_passes_future_inputs_and_requires_them_when_enabled():
+    torch.manual_seed(0)
+    model = DirectLSTMLightningModule(
+        input_dim=INPUT_DIM_LSTM,
+        hidden_dim=32,
+        num_layers=1,
+        dropout=0.0,
+        lr=LR,
+        out_seq_len=OUT_SEQ_LEN,
+        use_known_future_inputs=True,
+    )
+    x = torch.randn(BATCH_SIZE, IN_SEQ_LEN, INPUT_DIM_LSTM)
+    future_inputs = torch.randn(BATCH_SIZE, OUT_SEQ_LEN, INPUT_DIM_LSTM)
+
+    predict_means, _ = model.predict_step({"input": x, "future_inputs": future_inputs})
+    forward_means = model(x, future_inputs=future_inputs)
+
+    assert torch.allclose(forward_means, predict_means)
+    with pytest.raises(ValueError, match="future_inputs"):
+        model(x)
 
 def test_seq2seq_basic_smoke():
     model = Seq2SeqLightningModule(

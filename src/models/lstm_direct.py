@@ -64,6 +64,10 @@ class DirectLSTM(nn.Module):
     def forward(self, x, future_inputs=None):
         if x.dtype == torch.float64:
             x = x.float()  # Garantir float32 para LayerNorm
+        if self.use_known_future_inputs and future_inputs is None:
+            raise ValueError(
+                "future_inputs must be provided when use_known_future_inputs=True"
+            )
         x = self.station_adapter(x)
         x_norm = self.layernorm(x)
         lstm_out, _ = self.lstm(x_norm)
@@ -109,10 +113,10 @@ class DirectLSTMLightningModule(BaseLightningModule):
         if compile_model and hasattr(torch, "compile"):
             self.model = torch.compile(self.model, mode=compile_mode)
 
-    def forward(self, x):
+    def forward(self, x, future_inputs=None):
         self.eval()
         with torch.no_grad():
-            means_norm, _ = self.model(x)
+            means_norm, _ = self.model(x, future_inputs=future_inputs)
         return means_norm
 
     def predict_step(self, batch):
