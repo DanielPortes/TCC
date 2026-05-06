@@ -531,17 +531,20 @@ def _run_campaign_baselines(configs_to_run: list) -> None:
 
     logger.info(f"🌲 Baselines em modo campaign_end: {len(unique_configs)} configurações únicas.")
     for key, cfg_dict in unique_configs.items():
-        cached_metrics = _read_baseline_cache(key)
-        if cached_metrics:
-            logger.info(f"   ♻️  Baseline cacheado detectado: {key} (sem re-treino)")
-        else:
-            logger.info(f"   🆕 Treinando baseline para: {key}")
-
         cfg_full = OmegaConf.create(cfg_dict)
         OmegaConf.set_struct(cfg_full, False)
         run_name_tag = f"baseline_{key}"
         OmegaConf.update(cfg_full, "run_name_tag", run_name_tag)
         OmegaConf.set_struct(cfg_full, True)
+
+        baseline_cache_disabled = _cache_disabled_for_cfg(cfg_full)
+        cached_metrics = None if baseline_cache_disabled else _read_baseline_cache(key)
+        if baseline_cache_disabled:
+            logger.info(f"   ⚠️  Cache de baseline desativado; treinando novo baseline para: {key}")
+        elif cached_metrics:
+            logger.info(f"   ♻️  Baseline cacheado detectado: {key} (sem re-treino)")
+        else:
+            logger.info(f"   🆕 Treinando baseline para: {key}")
 
         set_or_create_mlflow_experiment(cfg_full.mlflow.experiment_name)
         with mlflow.start_run(run_name=run_name_tag) as parent_run:
@@ -564,7 +567,8 @@ def _run_campaign_baselines(configs_to_run: list) -> None:
             if baseline_metrics:
                 metrics_to_log = {f"baseline_{k.replace('test/', '')}": v for k, v in baseline_metrics.items()}
                 mlflow.log_metrics(metrics_to_log)
-                _write_baseline_cache(key, baseline_metrics)
+                if not baseline_cache_disabled:
+                    _write_baseline_cache(key, baseline_metrics)
 
 
 @flow(name="Generate Final Report Flow", log_prints=True)

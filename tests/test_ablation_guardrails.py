@@ -6,6 +6,7 @@ from pipelines.flows.main_experiment import (
     _apply_ablation_guardrails,
     _baseline_cache_is_current,
     _baseline_signature,
+    _cache_disabled_for_cfg,
     _get_data_config_key,
     _get_data_config_key_from_dict,
 )
@@ -64,6 +65,14 @@ def test_baseline_disk_cache_rejects_stale_input_contract_version():
 
     assert _baseline_cache_is_current(current_metrics)
     assert not _baseline_cache_is_current(stale_metrics)
+
+
+def test_cache_disabled_for_cfg_respects_env(monkeypatch):
+    cfg = OmegaConf.create({"data_source": {"disable_cache": False}})
+
+    monkeypatch.setenv("DISABLE_DATASET_CACHE", "1")
+
+    assert _cache_disabled_for_cfg(cfg) is True
 
 
 def test_baseline_data_config_key_changes_when_holdout_split_changes():
