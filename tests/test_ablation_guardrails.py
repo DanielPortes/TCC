@@ -4,6 +4,7 @@ from omegaconf import OmegaConf
 
 from pipelines.flows.main_experiment import (
     _apply_ablation_guardrails,
+    _baseline_cache_is_current,
     _baseline_signature,
     _get_data_config_key,
     _get_data_config_key_from_dict,
@@ -30,6 +31,7 @@ def test_baseline_signature_changes_when_known_future_contract_changes():
         "horizons": None,
         "n_estimators": 50,
         "learning_rate": 0.05,
+        "multi_strategy": "multi_output_tree",
         "append_known_future_inputs": True,
     }
 
@@ -42,9 +44,26 @@ def test_baseline_signature_changes_when_known_future_contract_changes():
     no_future_signature = _baseline_signature(
         {**common_cfg, "append_known_future_inputs": False}
     )
+    different_xgb_strategy_signature = _baseline_signature(
+        {**common_cfg, "multi_strategy": "unsupported_strategy"}
+    )
 
     assert strict_signature != oracle_signature
     assert strict_signature != no_future_signature
+    assert strict_signature != different_xgb_strategy_signature
+
+
+def test_baseline_disk_cache_rejects_stale_input_contract_version():
+    current_metrics = {
+        "test/input_contract_version": 3.0,
+        "test/overall_mae": 1.0,
+        "test/overall_mape": 10.0,
+        "test/timeline_overall_mape": 9.0,
+    }
+    stale_metrics = {**current_metrics, "test/input_contract_version": 2.0}
+
+    assert _baseline_cache_is_current(current_metrics)
+    assert not _baseline_cache_is_current(stale_metrics)
 
 
 def test_baseline_data_config_key_changes_when_holdout_split_changes():

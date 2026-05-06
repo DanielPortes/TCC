@@ -58,7 +58,7 @@ BASELINE_CACHE_REQUIRED_METRICS = (
     "test/overall_mape",
     "test/timeline_overall_mape",
 )
-BASELINE_INPUT_CONTRACT_VERSION = 2
+BASELINE_INPUT_CONTRACT_VERSION = 3
 
 
 def _baseline_cache_path(key: str) -> Path:
@@ -66,7 +66,12 @@ def _baseline_cache_path(key: str) -> Path:
 
 
 def _baseline_cache_is_current(metrics: dict) -> bool:
-    return all(metric in metrics for metric in BASELINE_CACHE_REQUIRED_METRICS)
+    if not all(metric in metrics for metric in BASELINE_CACHE_REQUIRED_METRICS):
+        return False
+    try:
+        return float(metrics.get("test/input_contract_version")) == float(BASELINE_INPUT_CONTRACT_VERSION)
+    except Exception:
+        return False
 
 
 def _load_baseline_cache_from_disk() -> None:
@@ -143,6 +148,7 @@ def _baseline_signature(baseline_cfg: dict) -> str:
         "horizons",
         "max_horizons",
         "horizon_stride",
+        "multi_strategy",
         "train_window_stride",
         "eval_window_stride",
         "include_historical_target",
@@ -207,6 +213,8 @@ def _baseline_input_contract_signature(cfg: Any) -> str:
         "include_historical_target": bool(baseline_cfg.get("include_historical_target", True)),
         "include_station_features": bool(model_cfg.get("include_station_features", True)),
         "regular_hourly_windows": True,
+        "xgb_multi_strategy": str(baseline_cfg.get("multi_strategy", "multi_output_tree") or "multi_output_tree"),
+        "xgb_target_contract": "complete_rows_all_selected_horizons",
         "append_known_future_inputs": append_known_future_inputs,
     }
     if append_known_future_inputs:

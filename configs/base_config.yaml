@@ -97,14 +97,13 @@ baseline:
   enabled: true
   mode: "per_experiment"  # per_experiment | campaign_end
   use_gpu: "auto"
-  horizons: [1, 6, 12, 24]  # Lista 1-based (baseline enxuto)
+  horizons: null            # null avalia todos os passos, como os modelos DL
   max_horizons: null      # Treina apenas os N primeiros horizontes
   horizon_stride: 1       # Pula horizontes (ex: 2 treina t+1, t+3,...)
-  parallel_horizons: true
-  max_parallel_horizons: "auto"
+  multi_strategy: "multi_output_tree"
   n_jobs: "auto"
   log_models: false
-  append_known_future_inputs: false
+  append_known_future_inputs: true
   known_future_mode: "strict_causal"
   include_historical_target: true
   train_window_stride: null  # null herda dataset.train_window_stride para comparacao justa com DL

@@ -13,9 +13,11 @@ import src.visualization.test_artifacts as test_artifacts
 from pipelines.tasks.model_tasks import (
     _build_window_level_prediction_frame,
     _build_station_metrics,
+    _complete_horizon_selector,
     _generate_baseline_visualizations,
     _masked_horizon_mae,
     _resolve_holdout_dates,
+    _resolve_xgb_multi_strategy,
     create_xgboost_features,
 )
 from pipelines.tasks.data_tasks import (
@@ -153,7 +155,7 @@ def test_create_xgboost_features_can_append_known_future_inputs_without_target_l
         out_seq_len=2,
         return_metadata=True,
     )
-    X_fair, _, _ = create_xgboost_features(
+    X_with_future, _, _ = create_xgboost_features(
         df=df,
         target_col="PM2.5",
         in_seq_len=2,
@@ -163,10 +165,10 @@ def test_create_xgboost_features_can_append_known_future_inputs_without_target_l
     )
 
     assert X_base.shape == (3, 12)
-    assert X_fair.shape == (3, 16)
+    assert X_with_future.shape == (3, 16)
     # Apenas features ex-ante/deterministicas sao anexadas do bloco futuro.
     np.testing.assert_allclose(
-        X_fair[0, -4:],
+        X_with_future[0, -4:],
         np.array([21.0, 22.0, 0.2, 0.3], dtype=np.float32),
     )
 
@@ -246,7 +248,7 @@ def test_create_xgboost_features_can_match_dl_encoder_information_contract():
         out_seq_len=1,
         return_metadata=True,
     )
-    X_fair, _, metadata = create_xgboost_features(
+    X_with_future, _, metadata = create_xgboost_features(
         df=df,
         target_col="PM2.5",
         in_seq_len=2,
@@ -257,7 +259,7 @@ def test_create_xgboost_features_can_match_dl_encoder_information_contract():
     )
 
     assert X_base.shape == (6, 2)
-    assert X_fair.shape == (6, 8)
+    assert X_with_future.shape == (6, 8)
     assert metadata["stations"].tolist() == ["A", "A", "A", "B", "B", "B"]
 
 
@@ -302,6 +304,28 @@ def test_masked_horizon_mae_scores_only_observed_targets():
     mae = _masked_horizon_mae(y_true, y_pred, selector)
 
     assert mae == pytest.approx(1.5)
+
+
+def test_complete_horizon_selector_requires_all_selected_targets_observed():
+    observed_mask = np.array(
+        [
+            [True, True, True],
+            [True, False, True],
+            [False, True, True],
+            [True, True, False],
+        ]
+    )
+
+    selector = _complete_horizon_selector(observed_mask, [0, 2])
+
+    assert selector.tolist() == [True, True, False, False]
+
+
+def test_xgboost_baseline_allows_only_native_multi_output_tree():
+    assert _resolve_xgb_multi_strategy({}) == "multi_output_tree"
+    assert _resolve_xgb_multi_strategy({"multi_strategy": "multi_output_tree"}) == "multi_output_tree"
+    with pytest.raises(ValueError, match="multi_output_tree"):
+        _resolve_xgb_multi_strategy({"multi_strategy": "unsupported_strategy"})
 
 
 def test_save_predictions_csv_keeps_legacy_window_level_filename():
@@ -375,8 +399,10 @@ def test_locked_scope_configs_score_all_forecast_steps():
 
     assert cfg_24.experiment.out_seq_len == 24
     assert cfg_24.baseline.horizons is None
+    assert cfg_24.baseline.multi_strategy == "multi_output_tree"
     assert cfg_12.experiment.out_seq_len == 12
     assert cfg_12.baseline.horizons is None
+    assert cfg_12.baseline.multi_strategy == "multi_output_tree"
 
 
 def test_build_station_metrics_uses_timeline_frame_per_station():
