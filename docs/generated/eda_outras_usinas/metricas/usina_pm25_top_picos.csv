@@ -1,0 +1,681 @@
+usina_slug,arquivo,municipio,estacao,rotulo,rank_pm25,timestamp,split,pm25
+barra-longa-centro,consolidado-barra-longa-centro.csv,Barra Longa,Centro,Barra Longa / Centro,1,2019-01-12 03:00:00,val,109.0
+barra-longa-centro,consolidado-barra-longa-centro.csv,Barra Longa,Centro,Barra Longa / Centro,2,2019-01-17 03:00:00,val,104.0
+barra-longa-centro,consolidado-barra-longa-centro.csv,Barra Longa,Centro,Barra Longa / Centro,3,2016-06-14 17:00:00,train,82.0
+barra-longa-centro,consolidado-barra-longa-centro.csv,Barra Longa,Centro,Barra Longa / Centro,4,2020-09-28 21:00:00,test,72.0
+barra-longa-centro,consolidado-barra-longa-centro.csv,Barra Longa,Centro,Barra Longa / Centro,5,2019-05-22 14:00:00,val,68.0
+barra-longa-centro,consolidado-barra-longa-centro.csv,Barra Longa,Centro,Barra Longa / Centro,6,2016-12-01 02:00:00,train,63.0
+barra-longa-centro,consolidado-barra-longa-centro.csv,Barra Longa,Centro,Barra Longa / Centro,7,2018-03-12 20:00:00,train,63.0
+barra-longa-centro,consolidado-barra-longa-centro.csv,Barra Longa,Centro,Barra Longa / Centro,8,2016-09-15 03:00:00,train,62.0
+barra-longa-centro,consolidado-barra-longa-centro.csv,Barra Longa,Centro,Barra Longa / Centro,9,2018-12-26 03:00:00,train,60.0
+barra-longa-centro,consolidado-barra-longa-centro.csv,Barra Longa,Centro,Barra Longa / Centro,10,2020-09-10 17:00:00,test,59.0
+barra-longa-centro,consolidado-barra-longa-centro.csv,Barra Longa,Centro,Barra Longa / Centro,11,2019-12-24 20:00:00,val,58.0
+barra-longa-centro,consolidado-barra-longa-centro.csv,Barra Longa,Centro,Barra Longa / Centro,12,2016-12-25 03:00:00,train,58.0
+barra-longa-centro,consolidado-barra-longa-centro.csv,Barra Longa,Centro,Barra Longa / Centro,13,2016-09-24 16:00:00,train,56.0
+barra-longa-centro,consolidado-barra-longa-centro.csv,Barra Longa,Centro,Barra Longa / Centro,14,2019-07-08 15:00:00,val,51.0
+barra-longa-centro,consolidado-barra-longa-centro.csv,Barra Longa,Centro,Barra Longa / Centro,15,2018-07-05 17:00:00,train,50.0
+barra-longa-centro,consolidado-barra-longa-centro.csv,Barra Longa,Centro,Barra Longa / Centro,16,2019-01-28 03:00:00,val,50.0
+barra-longa-centro,consolidado-barra-longa-centro.csv,Barra Longa,Centro,Barra Longa / Centro,17,2019-01-31 03:00:00,val,50.0
+barra-longa-centro,consolidado-barra-longa-centro.csv,Barra Longa,Centro,Barra Longa / Centro,18,2017-02-14 03:00:00,train,49.0
+barra-longa-centro,consolidado-barra-longa-centro.csv,Barra Longa,Centro,Barra Longa / Centro,19,2016-06-27 17:00:00,train,48.0
+barra-longa-centro,consolidado-barra-longa-centro.csv,Barra Longa,Centro,Barra Longa / Centro,20,2017-10-14 04:00:00,train,48.0
+barra-longa-gesteira,consolidado-barra-longa-gesteira.csv,Barra Longa,Gesteira,Barra Longa / Gesteira,1,2020-09-29 09:00:00,test,95.6
+barra-longa-gesteira,consolidado-barra-longa-gesteira.csv,Barra Longa,Gesteira,Barra Longa / Gesteira,2,2020-04-18 14:00:00,test,80.4
+barra-longa-gesteira,consolidado-barra-longa-gesteira.csv,Barra Longa,Gesteira,Barra Longa / Gesteira,3,2020-07-12 14:00:00,test,58.0
+barra-longa-gesteira,consolidado-barra-longa-gesteira.csv,Barra Longa,Gesteira,Barra Longa / Gesteira,4,2020-08-08 12:00:00,test,55.8
+barra-longa-gesteira,consolidado-barra-longa-gesteira.csv,Barra Longa,Gesteira,Barra Longa / Gesteira,5,2020-08-08 14:00:00,test,49.4
+barra-longa-gesteira,consolidado-barra-longa-gesteira.csv,Barra Longa,Gesteira,Barra Longa / Gesteira,6,2020-06-16 14:00:00,test,42.0
+barra-longa-gesteira,consolidado-barra-longa-gesteira.csv,Barra Longa,Gesteira,Barra Longa / Gesteira,7,2020-04-23 10:00:00,test,38.1
+barra-longa-gesteira,consolidado-barra-longa-gesteira.csv,Barra Longa,Gesteira,Barra Longa / Gesteira,8,2020-03-27 15:00:00,test,37.8
+barra-longa-gesteira,consolidado-barra-longa-gesteira.csv,Barra Longa,Gesteira,Barra Longa / Gesteira,9,2020-08-10 15:00:00,test,35.7
+barra-longa-gesteira,consolidado-barra-longa-gesteira.csv,Barra Longa,Gesteira,Barra Longa / Gesteira,10,2020-05-13 17:00:00,test,33.9
+barra-longa-gesteira,consolidado-barra-longa-gesteira.csv,Barra Longa,Gesteira,Barra Longa / Gesteira,11,2020-10-03 08:00:00,test,31.6
+barra-longa-gesteira,consolidado-barra-longa-gesteira.csv,Barra Longa,Gesteira,Barra Longa / Gesteira,12,2020-08-29 19:00:00,test,31.2
+barra-longa-gesteira,consolidado-barra-longa-gesteira.csv,Barra Longa,Gesteira,Barra Longa / Gesteira,13,2020-09-15 17:00:00,test,31.1
+barra-longa-gesteira,consolidado-barra-longa-gesteira.csv,Barra Longa,Gesteira,Barra Longa / Gesteira,14,2020-11-21 17:00:00,test,29.7
+barra-longa-gesteira,consolidado-barra-longa-gesteira.csv,Barra Longa,Gesteira,Barra Longa / Gesteira,15,2020-09-06 07:00:00,test,29.6
+barra-longa-gesteira,consolidado-barra-longa-gesteira.csv,Barra Longa,Gesteira,Barra Longa / Gesteira,16,2020-08-29 18:00:00,test,29.5
+barra-longa-gesteira,consolidado-barra-longa-gesteira.csv,Barra Longa,Gesteira,Barra Longa / Gesteira,17,2020-07-05 15:00:00,test,28.4
+barra-longa-gesteira,consolidado-barra-longa-gesteira.csv,Barra Longa,Gesteira,Barra Longa / Gesteira,18,2020-09-20 20:00:00,test,27.9
+barra-longa-gesteira,consolidado-barra-longa-gesteira.csv,Barra Longa,Gesteira,Barra Longa / Gesteira,19,2020-05-30 04:00:00,test,27.6
+barra-longa-gesteira,consolidado-barra-longa-gesteira.csv,Barra Longa,Gesteira,Barra Longa / Gesteira,20,2020-07-10 16:00:00,test,27.5
+barra-longa-volta-da-capela,consolidado-barra-longa-volta-da-capela.csv,Barra Longa,Volta Da Capela,Barra Longa / Volta Da Capela,1,2020-09-20 17:00:00,test,38.0
+barra-longa-volta-da-capela,consolidado-barra-longa-volta-da-capela.csv,Barra Longa,Volta Da Capela,Barra Longa / Volta Da Capela,2,2020-09-28 19:00:00,test,37.0
+barra-longa-volta-da-capela,consolidado-barra-longa-volta-da-capela.csv,Barra Longa,Volta Da Capela,Barra Longa / Volta Da Capela,3,2020-09-29 08:00:00,test,36.0
+barra-longa-volta-da-capela,consolidado-barra-longa-volta-da-capela.csv,Barra Longa,Volta Da Capela,Barra Longa / Volta Da Capela,4,2020-04-29 18:00:00,test,35.0
+barra-longa-volta-da-capela,consolidado-barra-longa-volta-da-capela.csv,Barra Longa,Volta Da Capela,Barra Longa / Volta Da Capela,5,2020-09-29 18:00:00,test,33.0
+barra-longa-volta-da-capela,consolidado-barra-longa-volta-da-capela.csv,Barra Longa,Volta Da Capela,Barra Longa / Volta Da Capela,6,2020-09-28 20:00:00,test,33.0
+barra-longa-volta-da-capela,consolidado-barra-longa-volta-da-capela.csv,Barra Longa,Volta Da Capela,Barra Longa / Volta Da Capela,7,2020-10-10 18:00:00,test,33.0
+barra-longa-volta-da-capela,consolidado-barra-longa-volta-da-capela.csv,Barra Longa,Volta Da Capela,Barra Longa / Volta Da Capela,8,2020-09-28 21:00:00,test,33.0
+barra-longa-volta-da-capela,consolidado-barra-longa-volta-da-capela.csv,Barra Longa,Volta Da Capela,Barra Longa / Volta Da Capela,9,2020-09-19 07:00:00,test,33.0
+barra-longa-volta-da-capela,consolidado-barra-longa-volta-da-capela.csv,Barra Longa,Volta Da Capela,Barra Longa / Volta Da Capela,10,2020-09-20 20:00:00,test,32.0
+barra-longa-volta-da-capela,consolidado-barra-longa-volta-da-capela.csv,Barra Longa,Volta Da Capela,Barra Longa / Volta Da Capela,11,2020-04-29 17:00:00,test,32.0
+barra-longa-volta-da-capela,consolidado-barra-longa-volta-da-capela.csv,Barra Longa,Volta Da Capela,Barra Longa / Volta Da Capela,12,2020-09-20 22:00:00,test,32.0
+barra-longa-volta-da-capela,consolidado-barra-longa-volta-da-capela.csv,Barra Longa,Volta Da Capela,Barra Longa / Volta Da Capela,13,2020-09-29 19:00:00,test,32.0
+barra-longa-volta-da-capela,consolidado-barra-longa-volta-da-capela.csv,Barra Longa,Volta Da Capela,Barra Longa / Volta Da Capela,14,2020-09-20 21:00:00,test,31.0
+barra-longa-volta-da-capela,consolidado-barra-longa-volta-da-capela.csv,Barra Longa,Volta Da Capela,Barra Longa / Volta Da Capela,15,2020-09-29 09:00:00,test,31.0
+barra-longa-volta-da-capela,consolidado-barra-longa-volta-da-capela.csv,Barra Longa,Volta Da Capela,Barra Longa / Volta Da Capela,16,2020-09-27 19:00:00,test,31.0
+barra-longa-volta-da-capela,consolidado-barra-longa-volta-da-capela.csv,Barra Longa,Volta Da Capela,Barra Longa / Volta Da Capela,17,2020-09-27 18:00:00,test,30.0
+barra-longa-volta-da-capela,consolidado-barra-longa-volta-da-capela.csv,Barra Longa,Volta Da Capela,Barra Longa / Volta Da Capela,18,2020-09-29 17:00:00,test,30.0
+barra-longa-volta-da-capela,consolidado-barra-longa-volta-da-capela.csv,Barra Longa,Volta Da Capela,Barra Longa / Volta Da Capela,19,2020-09-20 19:00:00,test,29.0
+barra-longa-volta-da-capela,consolidado-barra-longa-volta-da-capela.csv,Barra Longa,Volta Da Capela,Barra Longa / Volta Da Capela,20,2020-10-18 10:00:00,test,29.0
+belo-horizonte-centro-av-contorno,consolidado-belo-horizonte-centro-av-contorno.csv,Belo Horizonte,Centro Av Contorno,Belo Horizonte / Centro Av Contorno,1,2016-06-11 00:00:00,train,254.0
+belo-horizonte-centro-av-contorno,consolidado-belo-horizonte-centro-av-contorno.csv,Belo Horizonte,Centro Av Contorno,Belo Horizonte / Centro Av Contorno,2,2016-06-09 10:00:00,train,193.0
+belo-horizonte-centro-av-contorno,consolidado-belo-horizonte-centro-av-contorno.csv,Belo Horizonte,Centro Av Contorno,Belo Horizonte / Centro Av Contorno,3,2016-04-02 13:00:00,train,171.0
+belo-horizonte-centro-av-contorno,consolidado-belo-horizonte-centro-av-contorno.csv,Belo Horizonte,Centro Av Contorno,Belo Horizonte / Centro Av Contorno,4,2019-10-16 22:00:00,val,164.0
+belo-horizonte-centro-av-contorno,consolidado-belo-horizonte-centro-av-contorno.csv,Belo Horizonte,Centro Av Contorno,Belo Horizonte / Centro Av Contorno,5,2019-07-04 13:00:00,val,153.0
+belo-horizonte-centro-av-contorno,consolidado-belo-horizonte-centro-av-contorno.csv,Belo Horizonte,Centro Av Contorno,Belo Horizonte / Centro Av Contorno,6,2016-03-11 02:00:00,train,153.0
+belo-horizonte-centro-av-contorno,consolidado-belo-horizonte-centro-av-contorno.csv,Belo Horizonte,Centro Av Contorno,Belo Horizonte / Centro Av Contorno,7,2019-09-18 21:00:00,val,150.0
+belo-horizonte-centro-av-contorno,consolidado-belo-horizonte-centro-av-contorno.csv,Belo Horizonte,Centro Av Contorno,Belo Horizonte / Centro Av Contorno,8,2016-05-16 06:00:00,train,126.0
+belo-horizonte-centro-av-contorno,consolidado-belo-horizonte-centro-av-contorno.csv,Belo Horizonte,Centro Av Contorno,Belo Horizonte / Centro Av Contorno,9,2016-07-13 16:00:00,train,126.0
+belo-horizonte-centro-av-contorno,consolidado-belo-horizonte-centro-av-contorno.csv,Belo Horizonte,Centro Av Contorno,Belo Horizonte / Centro Av Contorno,10,2019-10-16 21:00:00,val,121.0
+belo-horizonte-centro-av-contorno,consolidado-belo-horizonte-centro-av-contorno.csv,Belo Horizonte,Centro Av Contorno,Belo Horizonte / Centro Av Contorno,11,2016-01-03 00:00:00,train,119.0
+belo-horizonte-centro-av-contorno,consolidado-belo-horizonte-centro-av-contorno.csv,Belo Horizonte,Centro Av Contorno,Belo Horizonte / Centro Av Contorno,12,2019-08-19 00:00:00,val,118.0
+belo-horizonte-centro-av-contorno,consolidado-belo-horizonte-centro-av-contorno.csv,Belo Horizonte,Centro Av Contorno,Belo Horizonte / Centro Av Contorno,13,2019-10-18 17:00:00,val,112.0
+belo-horizonte-centro-av-contorno,consolidado-belo-horizonte-centro-av-contorno.csv,Belo Horizonte,Centro Av Contorno,Belo Horizonte / Centro Av Contorno,14,2019-08-19 01:00:00,val,111.0
+belo-horizonte-centro-av-contorno,consolidado-belo-horizonte-centro-av-contorno.csv,Belo Horizonte,Centro Av Contorno,Belo Horizonte / Centro Av Contorno,15,2019-09-19 19:00:00,val,108.0
+belo-horizonte-centro-av-contorno,consolidado-belo-horizonte-centro-av-contorno.csv,Belo Horizonte,Centro Av Contorno,Belo Horizonte / Centro Av Contorno,16,2017-08-09 23:00:00,train,106.0
+belo-horizonte-centro-av-contorno,consolidado-belo-horizonte-centro-av-contorno.csv,Belo Horizonte,Centro Av Contorno,Belo Horizonte / Centro Av Contorno,17,2016-01-01 23:00:00,train,105.0
+belo-horizonte-centro-av-contorno,consolidado-belo-horizonte-centro-av-contorno.csv,Belo Horizonte,Centro Av Contorno,Belo Horizonte / Centro Av Contorno,18,2019-10-17 20:00:00,val,102.0
+belo-horizonte-centro-av-contorno,consolidado-belo-horizonte-centro-av-contorno.csv,Belo Horizonte,Centro Av Contorno,Belo Horizonte / Centro Av Contorno,19,2020-10-03 01:00:00,test,101.0
+belo-horizonte-centro-av-contorno,consolidado-belo-horizonte-centro-av-contorno.csv,Belo Horizonte,Centro Av Contorno,Belo Horizonte / Centro Av Contorno,20,2019-10-18 18:00:00,val,98.0
+belo-horizonte-delegacia-amazonas-vallourec,consolidado-belo-horizonte-delegacia-amazonas-vallourec.csv,Belo Horizonte,Delegacia Amazonas Vallourec,Belo Horizonte / Delegacia Amazonas Vallourec,1,2019-10-31 20:00:00,val,139.0
+belo-horizonte-delegacia-amazonas-vallourec,consolidado-belo-horizonte-delegacia-amazonas-vallourec.csv,Belo Horizonte,Delegacia Amazonas Vallourec,Belo Horizonte / Delegacia Amazonas Vallourec,2,2019-07-04 15:00:00,val,134.0
+belo-horizonte-delegacia-amazonas-vallourec,consolidado-belo-horizonte-delegacia-amazonas-vallourec.csv,Belo Horizonte,Delegacia Amazonas Vallourec,Belo Horizonte / Delegacia Amazonas Vallourec,3,2020-09-14 15:00:00,test,114.0
+belo-horizonte-delegacia-amazonas-vallourec,consolidado-belo-horizonte-delegacia-amazonas-vallourec.csv,Belo Horizonte,Delegacia Amazonas Vallourec,Belo Horizonte / Delegacia Amazonas Vallourec,4,2019-09-18 21:00:00,val,114.0
+belo-horizonte-delegacia-amazonas-vallourec,consolidado-belo-horizonte-delegacia-amazonas-vallourec.csv,Belo Horizonte,Delegacia Amazonas Vallourec,Belo Horizonte / Delegacia Amazonas Vallourec,5,2019-10-18 18:00:00,val,113.0
+belo-horizonte-delegacia-amazonas-vallourec,consolidado-belo-horizonte-delegacia-amazonas-vallourec.csv,Belo Horizonte,Delegacia Amazonas Vallourec,Belo Horizonte / Delegacia Amazonas Vallourec,6,2019-09-15 17:00:00,val,107.0
+belo-horizonte-delegacia-amazonas-vallourec,consolidado-belo-horizonte-delegacia-amazonas-vallourec.csv,Belo Horizonte,Delegacia Amazonas Vallourec,Belo Horizonte / Delegacia Amazonas Vallourec,7,2019-10-18 19:00:00,val,105.0
+belo-horizonte-delegacia-amazonas-vallourec,consolidado-belo-horizonte-delegacia-amazonas-vallourec.csv,Belo Horizonte,Delegacia Amazonas Vallourec,Belo Horizonte / Delegacia Amazonas Vallourec,8,2019-10-16 20:00:00,val,98.0
+belo-horizonte-delegacia-amazonas-vallourec,consolidado-belo-horizonte-delegacia-amazonas-vallourec.csv,Belo Horizonte,Delegacia Amazonas Vallourec,Belo Horizonte / Delegacia Amazonas Vallourec,9,2019-09-19 19:00:00,val,96.0
+belo-horizonte-delegacia-amazonas-vallourec,consolidado-belo-horizonte-delegacia-amazonas-vallourec.csv,Belo Horizonte,Delegacia Amazonas Vallourec,Belo Horizonte / Delegacia Amazonas Vallourec,10,2016-06-29 16:00:00,train,96.0
+belo-horizonte-delegacia-amazonas-vallourec,consolidado-belo-horizonte-delegacia-amazonas-vallourec.csv,Belo Horizonte,Delegacia Amazonas Vallourec,Belo Horizonte / Delegacia Amazonas Vallourec,11,2017-08-10 07:00:00,train,94.0
+belo-horizonte-delegacia-amazonas-vallourec,consolidado-belo-horizonte-delegacia-amazonas-vallourec.csv,Belo Horizonte,Delegacia Amazonas Vallourec,Belo Horizonte / Delegacia Amazonas Vallourec,12,2019-09-18 22:00:00,val,92.0
+belo-horizonte-delegacia-amazonas-vallourec,consolidado-belo-horizonte-delegacia-amazonas-vallourec.csv,Belo Horizonte,Delegacia Amazonas Vallourec,Belo Horizonte / Delegacia Amazonas Vallourec,13,2019-09-20 18:00:00,val,86.0
+belo-horizonte-delegacia-amazonas-vallourec,consolidado-belo-horizonte-delegacia-amazonas-vallourec.csv,Belo Horizonte,Delegacia Amazonas Vallourec,Belo Horizonte / Delegacia Amazonas Vallourec,14,2019-10-17 20:00:00,val,85.0
+belo-horizonte-delegacia-amazonas-vallourec,consolidado-belo-horizonte-delegacia-amazonas-vallourec.csv,Belo Horizonte,Delegacia Amazonas Vallourec,Belo Horizonte / Delegacia Amazonas Vallourec,15,2019-06-25 13:00:00,val,85.0
+belo-horizonte-delegacia-amazonas-vallourec,consolidado-belo-horizonte-delegacia-amazonas-vallourec.csv,Belo Horizonte,Delegacia Amazonas Vallourec,Belo Horizonte / Delegacia Amazonas Vallourec,16,2016-06-25 13:00:00,train,84.0
+belo-horizonte-delegacia-amazonas-vallourec,consolidado-belo-horizonte-delegacia-amazonas-vallourec.csv,Belo Horizonte,Delegacia Amazonas Vallourec,Belo Horizonte / Delegacia Amazonas Vallourec,17,2016-05-23 08:00:00,train,81.0
+belo-horizonte-delegacia-amazonas-vallourec,consolidado-belo-horizonte-delegacia-amazonas-vallourec.csv,Belo Horizonte,Delegacia Amazonas Vallourec,Belo Horizonte / Delegacia Amazonas Vallourec,18,2016-08-24 11:00:00,train,79.0
+belo-horizonte-delegacia-amazonas-vallourec,consolidado-belo-horizonte-delegacia-amazonas-vallourec.csv,Belo Horizonte,Delegacia Amazonas Vallourec,Belo Horizonte / Delegacia Amazonas Vallourec,19,2016-01-01 01:00:00,train,78.0
+belo-horizonte-delegacia-amazonas-vallourec,consolidado-belo-horizonte-delegacia-amazonas-vallourec.csv,Belo Horizonte,Delegacia Amazonas Vallourec,Belo Horizonte / Delegacia Amazonas Vallourec,20,2016-08-24 12:00:00,train,78.0
+belo-horizonte-puc-barreiro,consolidado-belo-horizonte-puc-barreiro.csv,Belo Horizonte,Puc Barreiro,Belo Horizonte / Puc Barreiro,1,2020-09-27 23:00:00,test,205.0
+belo-horizonte-puc-barreiro,consolidado-belo-horizonte-puc-barreiro.csv,Belo Horizonte,Puc Barreiro,Belo Horizonte / Puc Barreiro,2,2019-10-18 18:00:00,val,132.0
+belo-horizonte-puc-barreiro,consolidado-belo-horizonte-puc-barreiro.csv,Belo Horizonte,Puc Barreiro,Belo Horizonte / Puc Barreiro,3,2018-05-12 03:00:00,train,126.0
+belo-horizonte-puc-barreiro,consolidado-belo-horizonte-puc-barreiro.csv,Belo Horizonte,Puc Barreiro,Belo Horizonte / Puc Barreiro,4,2019-10-18 19:00:00,val,118.0
+belo-horizonte-puc-barreiro,consolidado-belo-horizonte-puc-barreiro.csv,Belo Horizonte,Puc Barreiro,Belo Horizonte / Puc Barreiro,5,2019-07-13 09:00:00,val,108.0
+belo-horizonte-puc-barreiro,consolidado-belo-horizonte-puc-barreiro.csv,Belo Horizonte,Puc Barreiro,Belo Horizonte / Puc Barreiro,6,2019-09-18 21:00:00,val,93.0
+belo-horizonte-puc-barreiro,consolidado-belo-horizonte-puc-barreiro.csv,Belo Horizonte,Puc Barreiro,Belo Horizonte / Puc Barreiro,7,2019-09-18 22:00:00,val,92.0
+belo-horizonte-puc-barreiro,consolidado-belo-horizonte-puc-barreiro.csv,Belo Horizonte,Puc Barreiro,Belo Horizonte / Puc Barreiro,8,2018-05-13 20:00:00,train,89.0
+belo-horizonte-puc-barreiro,consolidado-belo-horizonte-puc-barreiro.csv,Belo Horizonte,Puc Barreiro,Belo Horizonte / Puc Barreiro,9,2019-07-11 19:00:00,val,87.0
+belo-horizonte-puc-barreiro,consolidado-belo-horizonte-puc-barreiro.csv,Belo Horizonte,Puc Barreiro,Belo Horizonte / Puc Barreiro,10,2020-10-19 05:00:00,test,86.0
+belo-horizonte-puc-barreiro,consolidado-belo-horizonte-puc-barreiro.csv,Belo Horizonte,Puc Barreiro,Belo Horizonte / Puc Barreiro,11,2020-10-16 17:00:00,test,86.0
+belo-horizonte-puc-barreiro,consolidado-belo-horizonte-puc-barreiro.csv,Belo Horizonte,Puc Barreiro,Belo Horizonte / Puc Barreiro,12,2019-06-21 05:00:00,val,85.0
+belo-horizonte-puc-barreiro,consolidado-belo-horizonte-puc-barreiro.csv,Belo Horizonte,Puc Barreiro,Belo Horizonte / Puc Barreiro,13,2019-09-20 18:00:00,val,85.0
+belo-horizonte-puc-barreiro,consolidado-belo-horizonte-puc-barreiro.csv,Belo Horizonte,Puc Barreiro,Belo Horizonte / Puc Barreiro,14,2018-08-09 20:00:00,train,84.0
+belo-horizonte-puc-barreiro,consolidado-belo-horizonte-puc-barreiro.csv,Belo Horizonte,Puc Barreiro,Belo Horizonte / Puc Barreiro,15,2019-07-11 21:00:00,val,84.0
+belo-horizonte-puc-barreiro,consolidado-belo-horizonte-puc-barreiro.csv,Belo Horizonte,Puc Barreiro,Belo Horizonte / Puc Barreiro,16,2020-09-27 22:00:00,test,84.0
+belo-horizonte-puc-barreiro,consolidado-belo-horizonte-puc-barreiro.csv,Belo Horizonte,Puc Barreiro,Belo Horizonte / Puc Barreiro,17,2019-09-19 19:00:00,val,84.0
+belo-horizonte-puc-barreiro,consolidado-belo-horizonte-puc-barreiro.csv,Belo Horizonte,Puc Barreiro,Belo Horizonte / Puc Barreiro,18,2019-10-18 20:00:00,val,81.0
+belo-horizonte-puc-barreiro,consolidado-belo-horizonte-puc-barreiro.csv,Belo Horizonte,Puc Barreiro,Belo Horizonte / Puc Barreiro,19,2019-08-11 19:00:00,val,78.0
+belo-horizonte-puc-barreiro,consolidado-belo-horizonte-puc-barreiro.csv,Belo Horizonte,Puc Barreiro,Belo Horizonte / Puc Barreiro,20,2018-07-30 06:00:00,train,77.0
+belo-horizonte-puc-sao-gabriel,consolidado-belo-horizonte-puc-sao-gabriel.csv,Belo Horizonte,Puc Sao Gabriel,Belo Horizonte / Puc Sao Gabriel,1,2019-09-18 21:00:00,val,251.0
+belo-horizonte-puc-sao-gabriel,consolidado-belo-horizonte-puc-sao-gabriel.csv,Belo Horizonte,Puc Sao Gabriel,Belo Horizonte / Puc Sao Gabriel,2,2019-09-18 22:00:00,val,187.0
+belo-horizonte-puc-sao-gabriel,consolidado-belo-horizonte-puc-sao-gabriel.csv,Belo Horizonte,Puc Sao Gabriel,Belo Horizonte / Puc Sao Gabriel,3,2019-09-18 20:00:00,val,185.0
+belo-horizonte-puc-sao-gabriel,consolidado-belo-horizonte-puc-sao-gabriel.csv,Belo Horizonte,Puc Sao Gabriel,Belo Horizonte / Puc Sao Gabriel,4,2019-10-16 00:00:00,val,171.0
+belo-horizonte-puc-sao-gabriel,consolidado-belo-horizonte-puc-sao-gabriel.csv,Belo Horizonte,Puc Sao Gabriel,Belo Horizonte / Puc Sao Gabriel,5,2019-09-19 20:00:00,val,159.0
+belo-horizonte-puc-sao-gabriel,consolidado-belo-horizonte-puc-sao-gabriel.csv,Belo Horizonte,Puc Sao Gabriel,Belo Horizonte / Puc Sao Gabriel,6,2019-10-16 22:00:00,val,133.0
+belo-horizonte-puc-sao-gabriel,consolidado-belo-horizonte-puc-sao-gabriel.csv,Belo Horizonte,Puc Sao Gabriel,Belo Horizonte / Puc Sao Gabriel,7,2019-10-17 21:00:00,val,132.0
+belo-horizonte-puc-sao-gabriel,consolidado-belo-horizonte-puc-sao-gabriel.csv,Belo Horizonte,Puc Sao Gabriel,Belo Horizonte / Puc Sao Gabriel,8,2019-09-19 21:00:00,val,128.0
+belo-horizonte-puc-sao-gabriel,consolidado-belo-horizonte-puc-sao-gabriel.csv,Belo Horizonte,Puc Sao Gabriel,Belo Horizonte / Puc Sao Gabriel,9,2019-10-17 22:00:00,val,124.0
+belo-horizonte-puc-sao-gabriel,consolidado-belo-horizonte-puc-sao-gabriel.csv,Belo Horizonte,Puc Sao Gabriel,Belo Horizonte / Puc Sao Gabriel,10,2019-08-02 19:00:00,val,115.0
+belo-horizonte-puc-sao-gabriel,consolidado-belo-horizonte-puc-sao-gabriel.csv,Belo Horizonte,Puc Sao Gabriel,Belo Horizonte / Puc Sao Gabriel,11,2019-10-17 00:00:00,val,115.0
+belo-horizonte-puc-sao-gabriel,consolidado-belo-horizonte-puc-sao-gabriel.csv,Belo Horizonte,Puc Sao Gabriel,Belo Horizonte / Puc Sao Gabriel,12,2019-10-18 20:00:00,val,114.0
+belo-horizonte-puc-sao-gabriel,consolidado-belo-horizonte-puc-sao-gabriel.csv,Belo Horizonte,Puc Sao Gabriel,Belo Horizonte / Puc Sao Gabriel,13,2019-10-18 22:00:00,val,113.0
+belo-horizonte-puc-sao-gabriel,consolidado-belo-horizonte-puc-sao-gabriel.csv,Belo Horizonte,Puc Sao Gabriel,Belo Horizonte / Puc Sao Gabriel,14,2019-10-15 22:00:00,val,107.0
+belo-horizonte-puc-sao-gabriel,consolidado-belo-horizonte-puc-sao-gabriel.csv,Belo Horizonte,Puc Sao Gabriel,Belo Horizonte / Puc Sao Gabriel,15,2019-10-16 21:00:00,val,106.0
+belo-horizonte-puc-sao-gabriel,consolidado-belo-horizonte-puc-sao-gabriel.csv,Belo Horizonte,Puc Sao Gabriel,Belo Horizonte / Puc Sao Gabriel,16,2019-10-19 02:00:00,val,106.0
+belo-horizonte-puc-sao-gabriel,consolidado-belo-horizonte-puc-sao-gabriel.csv,Belo Horizonte,Puc Sao Gabriel,Belo Horizonte / Puc Sao Gabriel,17,2019-09-19 22:00:00,val,105.0
+belo-horizonte-puc-sao-gabriel,consolidado-belo-horizonte-puc-sao-gabriel.csv,Belo Horizonte,Puc Sao Gabriel,Belo Horizonte / Puc Sao Gabriel,18,2019-10-17 01:00:00,val,104.0
+belo-horizonte-puc-sao-gabriel,consolidado-belo-horizonte-puc-sao-gabriel.csv,Belo Horizonte,Puc Sao Gabriel,Belo Horizonte / Puc Sao Gabriel,19,2019-10-18 17:00:00,val,103.0
+belo-horizonte-puc-sao-gabriel,consolidado-belo-horizonte-puc-sao-gabriel.csv,Belo Horizonte,Puc Sao Gabriel,Belo Horizonte / Puc Sao Gabriel,20,2020-07-19 12:00:00,test,103.0
+betim-alterosa,consolidado-betim-alterosa.csv,Betim,Alterosa,Betim / Alterosa,1,2017-05-05 14:00:00,train,985.0
+betim-alterosa,consolidado-betim-alterosa.csv,Betim,Alterosa,Betim / Alterosa,2,2017-06-22 12:00:00,train,985.0
+betim-alterosa,consolidado-betim-alterosa.csv,Betim,Alterosa,Betim / Alterosa,3,2017-06-22 13:00:00,train,985.0
+betim-alterosa,consolidado-betim-alterosa.csv,Betim,Alterosa,Betim / Alterosa,4,2017-02-15 14:00:00,train,985.0
+betim-alterosa,consolidado-betim-alterosa.csv,Betim,Alterosa,Betim / Alterosa,5,2017-05-05 13:00:00,train,985.0
+betim-alterosa,consolidado-betim-alterosa.csv,Betim,Alterosa,Betim / Alterosa,6,2017-08-17 15:00:00,train,985.0
+betim-alterosa,consolidado-betim-alterosa.csv,Betim,Alterosa,Betim / Alterosa,7,2017-11-02 10:00:00,train,985.0
+betim-alterosa,consolidado-betim-alterosa.csv,Betim,Alterosa,Betim / Alterosa,8,2017-07-10 11:00:00,train,985.0
+betim-alterosa,consolidado-betim-alterosa.csv,Betim,Alterosa,Betim / Alterosa,9,2017-11-14 14:00:00,train,985.0
+betim-alterosa,consolidado-betim-alterosa.csv,Betim,Alterosa,Betim / Alterosa,10,2017-03-07 14:00:00,train,985.0
+betim-alterosa,consolidado-betim-alterosa.csv,Betim,Alterosa,Betim / Alterosa,11,2017-03-07 15:00:00,train,985.0
+betim-alterosa,consolidado-betim-alterosa.csv,Betim,Alterosa,Betim / Alterosa,12,2017-04-24 14:00:00,train,985.0
+betim-alterosa,consolidado-betim-alterosa.csv,Betim,Alterosa,Betim / Alterosa,13,2017-08-17 14:00:00,train,985.0
+betim-alterosa,consolidado-betim-alterosa.csv,Betim,Alterosa,Betim / Alterosa,14,2018-07-22 11:00:00,train,921.0
+betim-alterosa,consolidado-betim-alterosa.csv,Betim,Alterosa,Betim / Alterosa,15,2017-01-17 23:00:00,train,648.0
+betim-alterosa,consolidado-betim-alterosa.csv,Betim,Alterosa,Betim / Alterosa,16,2017-01-14 22:00:00,train,426.0
+betim-alterosa,consolidado-betim-alterosa.csv,Betim,Alterosa,Betim / Alterosa,17,2017-02-03 17:00:00,train,258.0
+betim-alterosa,consolidado-betim-alterosa.csv,Betim,Alterosa,Betim / Alterosa,18,2017-02-01 16:00:00,train,248.0
+betim-alterosa,consolidado-betim-alterosa.csv,Betim,Alterosa,Betim / Alterosa,19,2019-06-08 04:00:00,val,234.0
+betim-alterosa,consolidado-betim-alterosa.csv,Betim,Alterosa,Betim / Alterosa,20,2017-02-11 13:00:00,train,224.0
+betim-centro-administrativo,consolidado-betim-centro-administrativo.csv,Betim,Centro Administrativo,Betim / Centro Administrativo,1,2020-09-09 05:00:00,test,202.0
+betim-centro-administrativo,consolidado-betim-centro-administrativo.csv,Betim,Centro Administrativo,Betim / Centro Administrativo,2,2016-07-14 00:00:00,train,202.0
+betim-centro-administrativo,consolidado-betim-centro-administrativo.csv,Betim,Centro Administrativo,Betim / Centro Administrativo,3,2016-08-09 01:00:00,train,179.0
+betim-centro-administrativo,consolidado-betim-centro-administrativo.csv,Betim,Centro Administrativo,Betim / Centro Administrativo,4,2020-09-12 04:00:00,test,177.0
+betim-centro-administrativo,consolidado-betim-centro-administrativo.csv,Betim,Centro Administrativo,Betim / Centro Administrativo,5,2019-01-03 01:00:00,val,176.0
+betim-centro-administrativo,consolidado-betim-centro-administrativo.csv,Betim,Centro Administrativo,Betim / Centro Administrativo,6,2016-08-08 05:00:00,train,175.0
+betim-centro-administrativo,consolidado-betim-centro-administrativo.csv,Betim,Centro Administrativo,Betim / Centro Administrativo,7,2019-07-13 09:00:00,val,175.0
+betim-centro-administrativo,consolidado-betim-centro-administrativo.csv,Betim,Centro Administrativo,Betim / Centro Administrativo,8,2018-07-04 01:00:00,train,170.0
+betim-centro-administrativo,consolidado-betim-centro-administrativo.csv,Betim,Centro Administrativo,Betim / Centro Administrativo,9,2020-09-12 07:00:00,test,167.0
+betim-centro-administrativo,consolidado-betim-centro-administrativo.csv,Betim,Centro Administrativo,Betim / Centro Administrativo,10,2020-09-12 06:00:00,test,167.0
+betim-centro-administrativo,consolidado-betim-centro-administrativo.csv,Betim,Centro Administrativo,Betim / Centro Administrativo,11,2019-09-19 05:00:00,val,165.0
+betim-centro-administrativo,consolidado-betim-centro-administrativo.csv,Betim,Centro Administrativo,Betim / Centro Administrativo,12,2016-08-10 03:00:00,train,164.0
+betim-centro-administrativo,consolidado-betim-centro-administrativo.csv,Betim,Centro Administrativo,Betim / Centro Administrativo,13,2016-07-26 06:00:00,train,163.0
+betim-centro-administrativo,consolidado-betim-centro-administrativo.csv,Betim,Centro Administrativo,Betim / Centro Administrativo,14,2016-06-19 00:00:00,train,162.0
+betim-centro-administrativo,consolidado-betim-centro-administrativo.csv,Betim,Centro Administrativo,Betim / Centro Administrativo,15,2016-08-08 04:00:00,train,161.0
+betim-centro-administrativo,consolidado-betim-centro-administrativo.csv,Betim,Centro Administrativo,Betim / Centro Administrativo,16,2016-08-10 08:00:00,train,158.0
+betim-centro-administrativo,consolidado-betim-centro-administrativo.csv,Betim,Centro Administrativo,Betim / Centro Administrativo,17,2020-09-17 07:00:00,test,157.0
+betim-centro-administrativo,consolidado-betim-centro-administrativo.csv,Betim,Centro Administrativo,Betim / Centro Administrativo,18,2020-09-17 05:00:00,test,157.0
+betim-centro-administrativo,consolidado-betim-centro-administrativo.csv,Betim,Centro Administrativo,Betim / Centro Administrativo,19,2016-08-09 06:00:00,train,154.0
+betim-centro-administrativo,consolidado-betim-centro-administrativo.csv,Betim,Centro Administrativo,Betim / Centro Administrativo,20,2020-09-12 03:00:00,test,152.0
+brumadinho-comunidade-do-feijao,consolidado-brumadinho-comunidade-do-feijao.csv,Brumadinho,Comunidade Do Feijao,Brumadinho / Comunidade Do Feijao,1,2019-10-26 17:00:00,val,199.69
+brumadinho-comunidade-do-feijao,consolidado-brumadinho-comunidade-do-feijao.csv,Brumadinho,Comunidade Do Feijao,Brumadinho / Comunidade Do Feijao,2,2020-10-06 23:00:00,test,120.48
+brumadinho-comunidade-do-feijao,consolidado-brumadinho-comunidade-do-feijao.csv,Brumadinho,Comunidade Do Feijao,Brumadinho / Comunidade Do Feijao,3,2020-10-07 00:00:00,test,111.18
+brumadinho-comunidade-do-feijao,consolidado-brumadinho-comunidade-do-feijao.csv,Brumadinho,Comunidade Do Feijao,Brumadinho / Comunidade Do Feijao,4,2020-10-06 22:00:00,test,96.37
+brumadinho-comunidade-do-feijao,consolidado-brumadinho-comunidade-do-feijao.csv,Brumadinho,Comunidade Do Feijao,Brumadinho / Comunidade Do Feijao,5,2020-10-07 01:00:00,test,93.07
+brumadinho-comunidade-do-feijao,consolidado-brumadinho-comunidade-do-feijao.csv,Brumadinho,Comunidade Do Feijao,Brumadinho / Comunidade Do Feijao,6,2020-10-07 02:00:00,test,87.88
+brumadinho-comunidade-do-feijao,consolidado-brumadinho-comunidade-do-feijao.csv,Brumadinho,Comunidade Do Feijao,Brumadinho / Comunidade Do Feijao,7,2020-10-04 01:00:00,test,85.47
+brumadinho-comunidade-do-feijao,consolidado-brumadinho-comunidade-do-feijao.csv,Brumadinho,Comunidade Do Feijao,Brumadinho / Comunidade Do Feijao,8,2020-10-07 03:00:00,test,83.63
+brumadinho-comunidade-do-feijao,consolidado-brumadinho-comunidade-do-feijao.csv,Brumadinho,Comunidade Do Feijao,Brumadinho / Comunidade Do Feijao,9,2020-10-07 06:00:00,test,81.07
+brumadinho-comunidade-do-feijao,consolidado-brumadinho-comunidade-do-feijao.csv,Brumadinho,Comunidade Do Feijao,Brumadinho / Comunidade Do Feijao,10,2020-10-04 02:00:00,test,80.86
+brumadinho-comunidade-do-feijao,consolidado-brumadinho-comunidade-do-feijao.csv,Brumadinho,Comunidade Do Feijao,Brumadinho / Comunidade Do Feijao,11,2020-10-07 04:00:00,test,80.65
+brumadinho-comunidade-do-feijao,consolidado-brumadinho-comunidade-do-feijao.csv,Brumadinho,Comunidade Do Feijao,Brumadinho / Comunidade Do Feijao,12,2020-09-07 09:00:00,test,79.57
+brumadinho-comunidade-do-feijao,consolidado-brumadinho-comunidade-do-feijao.csv,Brumadinho,Comunidade Do Feijao,Brumadinho / Comunidade Do Feijao,13,2020-10-04 03:00:00,test,77.25
+brumadinho-comunidade-do-feijao,consolidado-brumadinho-comunidade-do-feijao.csv,Brumadinho,Comunidade Do Feijao,Brumadinho / Comunidade Do Feijao,14,2020-10-04 00:00:00,test,76.45
+brumadinho-comunidade-do-feijao,consolidado-brumadinho-comunidade-do-feijao.csv,Brumadinho,Comunidade Do Feijao,Brumadinho / Comunidade Do Feijao,15,2020-10-07 07:00:00,test,75.78
+brumadinho-comunidade-do-feijao,consolidado-brumadinho-comunidade-do-feijao.csv,Brumadinho,Comunidade Do Feijao,Brumadinho / Comunidade Do Feijao,16,2020-09-07 10:00:00,test,74.22
+brumadinho-comunidade-do-feijao,consolidado-brumadinho-comunidade-do-feijao.csv,Brumadinho,Comunidade Do Feijao,Brumadinho / Comunidade Do Feijao,17,2020-10-07 05:00:00,test,74.19
+brumadinho-comunidade-do-feijao,consolidado-brumadinho-comunidade-do-feijao.csv,Brumadinho,Comunidade Do Feijao,Brumadinho / Comunidade Do Feijao,18,2020-10-06 21:00:00,test,74.06
+brumadinho-comunidade-do-feijao,consolidado-brumadinho-comunidade-do-feijao.csv,Brumadinho,Comunidade Do Feijao,Brumadinho / Comunidade Do Feijao,19,2020-09-17 14:00:00,test,72.91
+brumadinho-comunidade-do-feijao,consolidado-brumadinho-comunidade-do-feijao.csv,Brumadinho,Comunidade Do Feijao,Brumadinho / Comunidade Do Feijao,20,2020-10-04 04:00:00,test,69.34
+brumadinho-e-m-pe-vicente-assuncao,consolidado-brumadinho-e-m-pe-vicente-assuncao.csv,Brumadinho,E M Pe Vicente Assuncao,Brumadinho / E M Pe Vicente Assuncao,1,2020-10-03 23:00:00,test,77.9
+brumadinho-e-m-pe-vicente-assuncao,consolidado-brumadinho-e-m-pe-vicente-assuncao.csv,Brumadinho,E M Pe Vicente Assuncao,Brumadinho / E M Pe Vicente Assuncao,2,2020-10-04 00:00:00,test,75.9
+brumadinho-e-m-pe-vicente-assuncao,consolidado-brumadinho-e-m-pe-vicente-assuncao.csv,Brumadinho,E M Pe Vicente Assuncao,Brumadinho / E M Pe Vicente Assuncao,3,2020-10-03 22:00:00,test,69.8
+brumadinho-e-m-pe-vicente-assuncao,consolidado-brumadinho-e-m-pe-vicente-assuncao.csv,Brumadinho,E M Pe Vicente Assuncao,Brumadinho / E M Pe Vicente Assuncao,4,2020-10-04 01:00:00,test,69.1
+brumadinho-e-m-pe-vicente-assuncao,consolidado-brumadinho-e-m-pe-vicente-assuncao.csv,Brumadinho,E M Pe Vicente Assuncao,Brumadinho / E M Pe Vicente Assuncao,5,2020-10-04 02:00:00,test,67.7
+brumadinho-e-m-pe-vicente-assuncao,consolidado-brumadinho-e-m-pe-vicente-assuncao.csv,Brumadinho,E M Pe Vicente Assuncao,Brumadinho / E M Pe Vicente Assuncao,6,2020-10-04 08:00:00,test,66.0
+brumadinho-e-m-pe-vicente-assuncao,consolidado-brumadinho-e-m-pe-vicente-assuncao.csv,Brumadinho,E M Pe Vicente Assuncao,Brumadinho / E M Pe Vicente Assuncao,7,2019-10-14 23:00:00,val,64.6
+brumadinho-e-m-pe-vicente-assuncao,consolidado-brumadinho-e-m-pe-vicente-assuncao.csv,Brumadinho,E M Pe Vicente Assuncao,Brumadinho / E M Pe Vicente Assuncao,8,2020-10-03 21:00:00,test,63.1
+brumadinho-e-m-pe-vicente-assuncao,consolidado-brumadinho-e-m-pe-vicente-assuncao.csv,Brumadinho,E M Pe Vicente Assuncao,Brumadinho / E M Pe Vicente Assuncao,9,2020-10-04 07:00:00,test,63.0
+brumadinho-e-m-pe-vicente-assuncao,consolidado-brumadinho-e-m-pe-vicente-assuncao.csv,Brumadinho,E M Pe Vicente Assuncao,Brumadinho / E M Pe Vicente Assuncao,10,2020-10-04 09:00:00,test,62.8
+brumadinho-e-m-pe-vicente-assuncao,consolidado-brumadinho-e-m-pe-vicente-assuncao.csv,Brumadinho,E M Pe Vicente Assuncao,Brumadinho / E M Pe Vicente Assuncao,11,2019-10-15 01:00:00,val,62.5
+brumadinho-e-m-pe-vicente-assuncao,consolidado-brumadinho-e-m-pe-vicente-assuncao.csv,Brumadinho,E M Pe Vicente Assuncao,Brumadinho / E M Pe Vicente Assuncao,12,2019-11-28 09:00:00,val,61.8
+brumadinho-e-m-pe-vicente-assuncao,consolidado-brumadinho-e-m-pe-vicente-assuncao.csv,Brumadinho,E M Pe Vicente Assuncao,Brumadinho / E M Pe Vicente Assuncao,13,2019-10-17 20:00:00,val,60.3
+brumadinho-e-m-pe-vicente-assuncao,consolidado-brumadinho-e-m-pe-vicente-assuncao.csv,Brumadinho,E M Pe Vicente Assuncao,Brumadinho / E M Pe Vicente Assuncao,14,2019-10-13 19:00:00,val,60.1
+brumadinho-e-m-pe-vicente-assuncao,consolidado-brumadinho-e-m-pe-vicente-assuncao.csv,Brumadinho,E M Pe Vicente Assuncao,Brumadinho / E M Pe Vicente Assuncao,15,2020-09-16 15:00:00,test,59.0
+brumadinho-e-m-pe-vicente-assuncao,consolidado-brumadinho-e-m-pe-vicente-assuncao.csv,Brumadinho,E M Pe Vicente Assuncao,Brumadinho / E M Pe Vicente Assuncao,16,2020-10-04 06:00:00,test,58.9
+brumadinho-e-m-pe-vicente-assuncao,consolidado-brumadinho-e-m-pe-vicente-assuncao.csv,Brumadinho,E M Pe Vicente Assuncao,Brumadinho / E M Pe Vicente Assuncao,17,2020-10-04 03:00:00,test,58.4
+brumadinho-e-m-pe-vicente-assuncao,consolidado-brumadinho-e-m-pe-vicente-assuncao.csv,Brumadinho,E M Pe Vicente Assuncao,Brumadinho / E M Pe Vicente Assuncao,18,2019-10-18 11:00:00,val,57.3
+brumadinho-e-m-pe-vicente-assuncao,consolidado-brumadinho-e-m-pe-vicente-assuncao.csv,Brumadinho,E M Pe Vicente Assuncao,Brumadinho / E M Pe Vicente Assuncao,19,2020-10-04 10:00:00,test,56.2
+brumadinho-e-m-pe-vicente-assuncao,consolidado-brumadinho-e-m-pe-vicente-assuncao.csv,Brumadinho,E M Pe Vicente Assuncao,Brumadinho / E M Pe Vicente Assuncao,20,2020-10-03 20:00:00,test,55.0
+brumadinho-parque-da-cachoeira,consolidado-brumadinho-parque-da-cachoeira.csv,Brumadinho,Parque Da Cachoeira,Brumadinho / Parque Da Cachoeira,1,2019-09-19 17:00:00,val,205.4
+brumadinho-parque-da-cachoeira,consolidado-brumadinho-parque-da-cachoeira.csv,Brumadinho,Parque Da Cachoeira,Brumadinho / Parque Da Cachoeira,2,2019-10-12 14:00:00,val,194.4
+brumadinho-parque-da-cachoeira,consolidado-brumadinho-parque-da-cachoeira.csv,Brumadinho,Parque Da Cachoeira,Brumadinho / Parque Da Cachoeira,3,2019-12-15 11:00:00,val,164.1
+brumadinho-parque-da-cachoeira,consolidado-brumadinho-parque-da-cachoeira.csv,Brumadinho,Parque Da Cachoeira,Brumadinho / Parque Da Cachoeira,4,2019-10-24 22:00:00,val,146.2
+brumadinho-parque-da-cachoeira,consolidado-brumadinho-parque-da-cachoeira.csv,Brumadinho,Parque Da Cachoeira,Brumadinho / Parque Da Cachoeira,5,2020-10-03 23:00:00,test,136.2
+brumadinho-parque-da-cachoeira,consolidado-brumadinho-parque-da-cachoeira.csv,Brumadinho,Parque Da Cachoeira,Brumadinho / Parque Da Cachoeira,6,2020-10-04 00:00:00,test,120.0
+brumadinho-parque-da-cachoeira,consolidado-brumadinho-parque-da-cachoeira.csv,Brumadinho,Parque Da Cachoeira,Brumadinho / Parque Da Cachoeira,7,2019-10-22 22:00:00,val,111.1
+brumadinho-parque-da-cachoeira,consolidado-brumadinho-parque-da-cachoeira.csv,Brumadinho,Parque Da Cachoeira,Brumadinho / Parque Da Cachoeira,8,2019-12-01 22:00:00,val,105.7
+brumadinho-parque-da-cachoeira,consolidado-brumadinho-parque-da-cachoeira.csv,Brumadinho,Parque Da Cachoeira,Brumadinho / Parque Da Cachoeira,9,2019-10-12 15:00:00,val,103.8
+brumadinho-parque-da-cachoeira,consolidado-brumadinho-parque-da-cachoeira.csv,Brumadinho,Parque Da Cachoeira,Brumadinho / Parque Da Cachoeira,10,2019-09-18 23:00:00,val,99.2
+brumadinho-parque-da-cachoeira,consolidado-brumadinho-parque-da-cachoeira.csv,Brumadinho,Parque Da Cachoeira,Brumadinho / Parque Da Cachoeira,11,2019-09-14 18:00:00,val,95.9
+brumadinho-parque-da-cachoeira,consolidado-brumadinho-parque-da-cachoeira.csv,Brumadinho,Parque Da Cachoeira,Brumadinho / Parque Da Cachoeira,12,2019-08-06 11:00:00,val,94.9
+brumadinho-parque-da-cachoeira,consolidado-brumadinho-parque-da-cachoeira.csv,Brumadinho,Parque Da Cachoeira,Brumadinho / Parque Da Cachoeira,13,2019-10-12 13:00:00,val,93.8
+brumadinho-parque-da-cachoeira,consolidado-brumadinho-parque-da-cachoeira.csv,Brumadinho,Parque Da Cachoeira,Brumadinho / Parque Da Cachoeira,14,2019-08-19 05:00:00,val,87.9
+brumadinho-parque-da-cachoeira,consolidado-brumadinho-parque-da-cachoeira.csv,Brumadinho,Parque Da Cachoeira,Brumadinho / Parque Da Cachoeira,15,2019-10-12 16:00:00,val,85.8
+brumadinho-parque-da-cachoeira,consolidado-brumadinho-parque-da-cachoeira.csv,Brumadinho,Parque Da Cachoeira,Brumadinho / Parque Da Cachoeira,16,2019-09-20 22:00:00,val,80.1
+brumadinho-parque-da-cachoeira,consolidado-brumadinho-parque-da-cachoeira.csv,Brumadinho,Parque Da Cachoeira,Brumadinho / Parque Da Cachoeira,17,2019-10-12 17:00:00,val,78.1
+brumadinho-parque-da-cachoeira,consolidado-brumadinho-parque-da-cachoeira.csv,Brumadinho,Parque Da Cachoeira,Brumadinho / Parque Da Cachoeira,18,2019-09-03 12:00:00,val,77.8
+brumadinho-parque-da-cachoeira,consolidado-brumadinho-parque-da-cachoeira.csv,Brumadinho,Parque Da Cachoeira,Brumadinho / Parque Da Cachoeira,19,2019-09-20 07:00:00,val,76.6
+brumadinho-parque-da-cachoeira,consolidado-brumadinho-parque-da-cachoeira.csv,Brumadinho,Parque Da Cachoeira,Brumadinho / Parque Da Cachoeira,20,2019-09-21 08:00:00,val,76.4
+conceicao-do-mato-dentro-aeroporto-cmd,consolidado-conceicao-do-mato-dentro-aeroporto-cmd.csv,Conceição do Mato Dentro,Aeroporto Cmd,Conceição do Mato Dentro / Aeroporto Cmd,1,2019-08-30 12:00:00,val,302.0
+conceicao-do-mato-dentro-aeroporto-cmd,consolidado-conceicao-do-mato-dentro-aeroporto-cmd.csv,Conceição do Mato Dentro,Aeroporto Cmd,Conceição do Mato Dentro / Aeroporto Cmd,2,2020-06-03 17:00:00,test,153.0
+conceicao-do-mato-dentro-aeroporto-cmd,consolidado-conceicao-do-mato-dentro-aeroporto-cmd.csv,Conceição do Mato Dentro,Aeroporto Cmd,Conceição do Mato Dentro / Aeroporto Cmd,3,2017-10-27 08:00:00,train,143.0
+conceicao-do-mato-dentro-aeroporto-cmd,consolidado-conceicao-do-mato-dentro-aeroporto-cmd.csv,Conceição do Mato Dentro,Aeroporto Cmd,Conceição do Mato Dentro / Aeroporto Cmd,4,2017-08-26 10:00:00,train,132.0
+conceicao-do-mato-dentro-aeroporto-cmd,consolidado-conceicao-do-mato-dentro-aeroporto-cmd.csv,Conceição do Mato Dentro,Aeroporto Cmd,Conceição do Mato Dentro / Aeroporto Cmd,5,2019-10-19 21:00:00,val,127.0
+conceicao-do-mato-dentro-aeroporto-cmd,consolidado-conceicao-do-mato-dentro-aeroporto-cmd.csv,Conceição do Mato Dentro,Aeroporto Cmd,Conceição do Mato Dentro / Aeroporto Cmd,6,2017-09-25 02:00:00,train,117.0
+conceicao-do-mato-dentro-aeroporto-cmd,consolidado-conceicao-do-mato-dentro-aeroporto-cmd.csv,Conceição do Mato Dentro,Aeroporto Cmd,Conceição do Mato Dentro / Aeroporto Cmd,7,2020-06-02 18:00:00,test,104.0
+conceicao-do-mato-dentro-aeroporto-cmd,consolidado-conceicao-do-mato-dentro-aeroporto-cmd.csv,Conceição do Mato Dentro,Aeroporto Cmd,Conceição do Mato Dentro / Aeroporto Cmd,8,2019-10-20 00:00:00,val,99.0
+conceicao-do-mato-dentro-aeroporto-cmd,consolidado-conceicao-do-mato-dentro-aeroporto-cmd.csv,Conceição do Mato Dentro,Aeroporto Cmd,Conceição do Mato Dentro / Aeroporto Cmd,9,2019-10-19 14:00:00,val,99.0
+conceicao-do-mato-dentro-aeroporto-cmd,consolidado-conceicao-do-mato-dentro-aeroporto-cmd.csv,Conceição do Mato Dentro,Aeroporto Cmd,Conceição do Mato Dentro / Aeroporto Cmd,10,2020-09-16 21:00:00,test,97.0
+conceicao-do-mato-dentro-aeroporto-cmd,consolidado-conceicao-do-mato-dentro-aeroporto-cmd.csv,Conceição do Mato Dentro,Aeroporto Cmd,Conceição do Mato Dentro / Aeroporto Cmd,11,2019-10-19 13:00:00,val,96.0
+conceicao-do-mato-dentro-aeroporto-cmd,consolidado-conceicao-do-mato-dentro-aeroporto-cmd.csv,Conceição do Mato Dentro,Aeroporto Cmd,Conceição do Mato Dentro / Aeroporto Cmd,12,2019-10-20 01:00:00,val,94.0
+conceicao-do-mato-dentro-aeroporto-cmd,consolidado-conceicao-do-mato-dentro-aeroporto-cmd.csv,Conceição do Mato Dentro,Aeroporto Cmd,Conceição do Mato Dentro / Aeroporto Cmd,13,2019-10-18 19:00:00,val,89.0
+conceicao-do-mato-dentro-aeroporto-cmd,consolidado-conceicao-do-mato-dentro-aeroporto-cmd.csv,Conceição do Mato Dentro,Aeroporto Cmd,Conceição do Mato Dentro / Aeroporto Cmd,14,2019-10-19 19:00:00,val,88.0
+conceicao-do-mato-dentro-aeroporto-cmd,consolidado-conceicao-do-mato-dentro-aeroporto-cmd.csv,Conceição do Mato Dentro,Aeroporto Cmd,Conceição do Mato Dentro / Aeroporto Cmd,15,2019-10-18 21:00:00,val,87.0
+conceicao-do-mato-dentro-aeroporto-cmd,consolidado-conceicao-do-mato-dentro-aeroporto-cmd.csv,Conceição do Mato Dentro,Aeroporto Cmd,Conceição do Mato Dentro / Aeroporto Cmd,16,2019-10-19 20:00:00,val,84.0
+conceicao-do-mato-dentro-aeroporto-cmd,consolidado-conceicao-do-mato-dentro-aeroporto-cmd.csv,Conceição do Mato Dentro,Aeroporto Cmd,Conceição do Mato Dentro / Aeroporto Cmd,17,2019-10-18 20:00:00,val,83.0
+conceicao-do-mato-dentro-aeroporto-cmd,consolidado-conceicao-do-mato-dentro-aeroporto-cmd.csv,Conceição do Mato Dentro,Aeroporto Cmd,Conceição do Mato Dentro / Aeroporto Cmd,18,2017-10-27 09:00:00,train,82.0
+conceicao-do-mato-dentro-aeroporto-cmd,consolidado-conceicao-do-mato-dentro-aeroporto-cmd.csv,Conceição do Mato Dentro,Aeroporto Cmd,Conceição do Mato Dentro / Aeroporto Cmd,19,2019-10-18 22:00:00,val,82.0
+conceicao-do-mato-dentro-aeroporto-cmd,consolidado-conceicao-do-mato-dentro-aeroporto-cmd.csv,Conceição do Mato Dentro,Aeroporto Cmd,Conceição do Mato Dentro / Aeroporto Cmd,20,2019-10-19 17:00:00,val,81.0
+conceicao-do-mato-dentro-corregos,consolidado-conceicao-do-mato-dentro-corregos.csv,Conceição do Mato Dentro,Corregos,Conceição do Mato Dentro / Corregos,1,2020-07-01 16:00:00,test,578.0
+conceicao-do-mato-dentro-corregos,consolidado-conceicao-do-mato-dentro-corregos.csv,Conceição do Mato Dentro,Corregos,Conceição do Mato Dentro / Corregos,2,2020-06-20 17:00:00,test,442.0
+conceicao-do-mato-dentro-corregos,consolidado-conceicao-do-mato-dentro-corregos.csv,Conceição do Mato Dentro,Corregos,Conceição do Mato Dentro / Corregos,3,2020-07-01 17:00:00,test,378.0
+conceicao-do-mato-dentro-corregos,consolidado-conceicao-do-mato-dentro-corregos.csv,Conceição do Mato Dentro,Corregos,Conceição do Mato Dentro / Corregos,4,2020-06-18 17:00:00,test,292.0
+conceicao-do-mato-dentro-corregos,consolidado-conceicao-do-mato-dentro-corregos.csv,Conceição do Mato Dentro,Corregos,Conceição do Mato Dentro / Corregos,5,2017-07-20 19:00:00,train,266.0
+conceicao-do-mato-dentro-corregos,consolidado-conceicao-do-mato-dentro-corregos.csv,Conceição do Mato Dentro,Corregos,Conceição do Mato Dentro / Corregos,6,2017-04-13 17:00:00,train,236.0
+conceicao-do-mato-dentro-corregos,consolidado-conceicao-do-mato-dentro-corregos.csv,Conceição do Mato Dentro,Corregos,Conceição do Mato Dentro / Corregos,7,2020-06-20 18:00:00,test,224.0
+conceicao-do-mato-dentro-corregos,consolidado-conceicao-do-mato-dentro-corregos.csv,Conceição do Mato Dentro,Corregos,Conceição do Mato Dentro / Corregos,8,2017-07-21 19:00:00,train,222.0
+conceicao-do-mato-dentro-corregos,consolidado-conceicao-do-mato-dentro-corregos.csv,Conceição do Mato Dentro,Corregos,Conceição do Mato Dentro / Corregos,9,2017-04-13 18:00:00,train,213.0
+conceicao-do-mato-dentro-corregos,consolidado-conceicao-do-mato-dentro-corregos.csv,Conceição do Mato Dentro,Corregos,Conceição do Mato Dentro / Corregos,10,2020-06-20 16:00:00,test,200.0
+conceicao-do-mato-dentro-corregos,consolidado-conceicao-do-mato-dentro-corregos.csv,Conceição do Mato Dentro,Corregos,Conceição do Mato Dentro / Corregos,11,2018-12-28 13:00:00,train,192.0
+conceicao-do-mato-dentro-corregos,consolidado-conceicao-do-mato-dentro-corregos.csv,Conceição do Mato Dentro,Corregos,Conceição do Mato Dentro / Corregos,12,2020-07-06 17:00:00,test,188.0
+conceicao-do-mato-dentro-corregos,consolidado-conceicao-do-mato-dentro-corregos.csv,Conceição do Mato Dentro,Corregos,Conceição do Mato Dentro / Corregos,13,2017-07-22 19:00:00,train,186.0
+conceicao-do-mato-dentro-corregos,consolidado-conceicao-do-mato-dentro-corregos.csv,Conceição do Mato Dentro,Corregos,Conceição do Mato Dentro / Corregos,14,2019-01-29 19:00:00,val,174.0
+conceicao-do-mato-dentro-corregos,consolidado-conceicao-do-mato-dentro-corregos.csv,Conceição do Mato Dentro,Corregos,Conceição do Mato Dentro / Corregos,15,2019-08-10 16:00:00,val,163.0
+conceicao-do-mato-dentro-corregos,consolidado-conceicao-do-mato-dentro-corregos.csv,Conceição do Mato Dentro,Corregos,Conceição do Mato Dentro / Corregos,16,2020-06-27 17:00:00,test,162.0
+conceicao-do-mato-dentro-corregos,consolidado-conceicao-do-mato-dentro-corregos.csv,Conceição do Mato Dentro,Corregos,Conceição do Mato Dentro / Corregos,17,2019-01-30 18:00:00,val,157.0
+conceicao-do-mato-dentro-corregos,consolidado-conceicao-do-mato-dentro-corregos.csv,Conceição do Mato Dentro,Corregos,Conceição do Mato Dentro / Corregos,18,2020-07-01 18:00:00,test,153.0
+conceicao-do-mato-dentro-corregos,consolidado-conceicao-do-mato-dentro-corregos.csv,Conceição do Mato Dentro,Corregos,Conceição do Mato Dentro / Corregos,19,2020-06-18 19:00:00,test,148.0
+conceicao-do-mato-dentro-corregos,consolidado-conceicao-do-mato-dentro-corregos.csv,Conceição do Mato Dentro,Corregos,Conceição do Mato Dentro / Corregos,20,2017-07-20 20:00:00,train,145.0
+conceicao-do-mato-dentro-sapo,consolidado-conceicao-do-mato-dentro-sapo.csv,Conceição do Mato Dentro,Sapo,Conceição do Mato Dentro / Sapo,1,2017-07-03 21:00:00,train,126.0
+conceicao-do-mato-dentro-sapo,consolidado-conceicao-do-mato-dentro-sapo.csv,Conceição do Mato Dentro,Sapo,Conceição do Mato Dentro / Sapo,2,2019-10-19 22:00:00,val,110.0
+conceicao-do-mato-dentro-sapo,consolidado-conceicao-do-mato-dentro-sapo.csv,Conceição do Mato Dentro,Sapo,Conceição do Mato Dentro / Sapo,3,2019-10-18 07:00:00,val,109.0
+conceicao-do-mato-dentro-sapo,consolidado-conceicao-do-mato-dentro-sapo.csv,Conceição do Mato Dentro,Sapo,Conceição do Mato Dentro / Sapo,4,2017-08-05 20:00:00,train,109.0
+conceicao-do-mato-dentro-sapo,consolidado-conceicao-do-mato-dentro-sapo.csv,Conceição do Mato Dentro,Sapo,Conceição do Mato Dentro / Sapo,5,2017-09-18 09:00:00,train,109.0
+conceicao-do-mato-dentro-sapo,consolidado-conceicao-do-mato-dentro-sapo.csv,Conceição do Mato Dentro,Sapo,Conceição do Mato Dentro / Sapo,6,2019-10-18 19:00:00,val,107.0
+conceicao-do-mato-dentro-sapo,consolidado-conceicao-do-mato-dentro-sapo.csv,Conceição do Mato Dentro,Sapo,Conceição do Mato Dentro / Sapo,7,2019-10-19 21:00:00,val,106.0
+conceicao-do-mato-dentro-sapo,consolidado-conceicao-do-mato-dentro-sapo.csv,Conceição do Mato Dentro,Sapo,Conceição do Mato Dentro / Sapo,8,2019-10-19 08:00:00,val,104.0
+conceicao-do-mato-dentro-sapo,consolidado-conceicao-do-mato-dentro-sapo.csv,Conceição do Mato Dentro,Sapo,Conceição do Mato Dentro / Sapo,9,2019-10-20 01:00:00,val,100.0
+conceicao-do-mato-dentro-sapo,consolidado-conceicao-do-mato-dentro-sapo.csv,Conceição do Mato Dentro,Sapo,Conceição do Mato Dentro / Sapo,10,2019-10-20 02:00:00,val,98.0
+conceicao-do-mato-dentro-sapo,consolidado-conceicao-do-mato-dentro-sapo.csv,Conceição do Mato Dentro,Sapo,Conceição do Mato Dentro / Sapo,11,2019-10-18 17:00:00,val,98.0
+conceicao-do-mato-dentro-sapo,consolidado-conceicao-do-mato-dentro-sapo.csv,Conceição do Mato Dentro,Sapo,Conceição do Mato Dentro / Sapo,12,2019-10-18 18:00:00,val,98.0
+conceicao-do-mato-dentro-sapo,consolidado-conceicao-do-mato-dentro-sapo.csv,Conceição do Mato Dentro,Sapo,Conceição do Mato Dentro / Sapo,13,2019-10-19 19:00:00,val,97.0
+conceicao-do-mato-dentro-sapo,consolidado-conceicao-do-mato-dentro-sapo.csv,Conceição do Mato Dentro,Sapo,Conceição do Mato Dentro / Sapo,14,2019-10-19 20:00:00,val,96.0
+conceicao-do-mato-dentro-sapo,consolidado-conceicao-do-mato-dentro-sapo.csv,Conceição do Mato Dentro,Sapo,Conceição do Mato Dentro / Sapo,15,2019-10-19 14:00:00,val,93.0
+conceicao-do-mato-dentro-sapo,consolidado-conceicao-do-mato-dentro-sapo.csv,Conceição do Mato Dentro,Sapo,Conceição do Mato Dentro / Sapo,16,2019-10-20 14:00:00,val,91.0
+conceicao-do-mato-dentro-sapo,consolidado-conceicao-do-mato-dentro-sapo.csv,Conceição do Mato Dentro,Sapo,Conceição do Mato Dentro / Sapo,17,2019-10-20 15:00:00,val,91.0
+conceicao-do-mato-dentro-sapo,consolidado-conceicao-do-mato-dentro-sapo.csv,Conceição do Mato Dentro,Sapo,Conceição do Mato Dentro / Sapo,18,2019-10-18 20:00:00,val,90.0
+conceicao-do-mato-dentro-sapo,consolidado-conceicao-do-mato-dentro-sapo.csv,Conceição do Mato Dentro,Sapo,Conceição do Mato Dentro / Sapo,19,2019-10-19 17:00:00,val,88.0
+conceicao-do-mato-dentro-sapo,consolidado-conceicao-do-mato-dentro-sapo.csv,Conceição do Mato Dentro,Sapo,Conceição do Mato Dentro / Sapo,20,2019-10-19 09:00:00,val,88.0
+congonhas-basilica,consolidado-congonhas-basilica.csv,Congonhas,Basilica,Congonhas / Basilica,1,2019-09-08 17:00:00,val,259.0
+congonhas-basilica,consolidado-congonhas-basilica.csv,Congonhas,Basilica,Congonhas / Basilica,2,2019-09-05 15:00:00,val,244.0
+congonhas-basilica,consolidado-congonhas-basilica.csv,Congonhas,Basilica,Congonhas / Basilica,3,2019-07-22 17:00:00,val,161.0
+congonhas-basilica,consolidado-congonhas-basilica.csv,Congonhas,Basilica,Congonhas / Basilica,4,2019-10-05 18:00:00,val,144.0
+congonhas-basilica,consolidado-congonhas-basilica.csv,Congonhas,Basilica,Congonhas / Basilica,5,2019-08-11 00:00:00,val,126.0
+congonhas-basilica,consolidado-congonhas-basilica.csv,Congonhas,Basilica,Congonhas / Basilica,6,2019-09-20 18:00:00,val,126.0
+congonhas-basilica,consolidado-congonhas-basilica.csv,Congonhas,Basilica,Congonhas / Basilica,7,2019-07-11 15:00:00,val,122.0
+congonhas-basilica,consolidado-congonhas-basilica.csv,Congonhas,Basilica,Congonhas / Basilica,8,2019-07-04 15:00:00,val,101.0
+congonhas-basilica,consolidado-congonhas-basilica.csv,Congonhas,Basilica,Congonhas / Basilica,9,2020-07-31 17:00:00,test,101.0
+congonhas-basilica,consolidado-congonhas-basilica.csv,Congonhas,Basilica,Congonhas / Basilica,10,2019-07-24 18:00:00,val,99.0
+congonhas-basilica,consolidado-congonhas-basilica.csv,Congonhas,Basilica,Congonhas / Basilica,11,2019-10-18 23:00:00,val,94.0
+congonhas-basilica,consolidado-congonhas-basilica.csv,Congonhas,Basilica,Congonhas / Basilica,12,2019-10-17 23:00:00,val,93.0
+congonhas-basilica,consolidado-congonhas-basilica.csv,Congonhas,Basilica,Congonhas / Basilica,13,2019-07-22 16:00:00,val,90.0
+congonhas-basilica,consolidado-congonhas-basilica.csv,Congonhas,Basilica,Congonhas / Basilica,14,2019-09-08 18:00:00,val,86.0
+congonhas-basilica,consolidado-congonhas-basilica.csv,Congonhas,Basilica,Congonhas / Basilica,15,2019-09-11 18:00:00,val,83.0
+congonhas-basilica,consolidado-congonhas-basilica.csv,Congonhas,Basilica,Congonhas / Basilica,16,2019-08-20 06:00:00,val,82.0
+congonhas-basilica,consolidado-congonhas-basilica.csv,Congonhas,Basilica,Congonhas / Basilica,17,2019-09-18 20:00:00,val,82.0
+congonhas-basilica,consolidado-congonhas-basilica.csv,Congonhas,Basilica,Congonhas / Basilica,18,2019-09-13 00:00:00,val,80.0
+congonhas-basilica,consolidado-congonhas-basilica.csv,Congonhas,Basilica,Congonhas / Basilica,19,2019-09-21 23:00:00,val,78.0
+congonhas-basilica,consolidado-congonhas-basilica.csv,Congonhas,Basilica,Congonhas / Basilica,20,2019-09-18 19:00:00,val,76.0
+congonhas-lobo-leite,consolidado-congonhas-lobo-leite.csv,Congonhas,Lobo Leite,Congonhas / Lobo Leite,1,2018-08-25 11:00:00,train,407.0
+congonhas-lobo-leite,consolidado-congonhas-lobo-leite.csv,Congonhas,Lobo Leite,Congonhas / Lobo Leite,2,2019-07-02 19:00:00,val,311.0
+congonhas-lobo-leite,consolidado-congonhas-lobo-leite.csv,Congonhas,Lobo Leite,Congonhas / Lobo Leite,3,2019-07-02 20:00:00,val,296.0
+congonhas-lobo-leite,consolidado-congonhas-lobo-leite.csv,Congonhas,Lobo Leite,Congonhas / Lobo Leite,4,2019-08-07 13:00:00,val,273.0
+congonhas-lobo-leite,consolidado-congonhas-lobo-leite.csv,Congonhas,Lobo Leite,Congonhas / Lobo Leite,5,2019-08-19 08:00:00,val,175.0
+congonhas-lobo-leite,consolidado-congonhas-lobo-leite.csv,Congonhas,Lobo Leite,Congonhas / Lobo Leite,6,2020-07-22 05:00:00,test,167.0
+congonhas-lobo-leite,consolidado-congonhas-lobo-leite.csv,Congonhas,Lobo Leite,Congonhas / Lobo Leite,7,2019-09-04 23:00:00,val,152.0
+congonhas-lobo-leite,consolidado-congonhas-lobo-leite.csv,Congonhas,Lobo Leite,Congonhas / Lobo Leite,8,2020-07-13 08:00:00,test,148.0
+congonhas-lobo-leite,consolidado-congonhas-lobo-leite.csv,Congonhas,Lobo Leite,Congonhas / Lobo Leite,9,2019-08-19 09:00:00,val,141.0
+congonhas-lobo-leite,consolidado-congonhas-lobo-leite.csv,Congonhas,Lobo Leite,Congonhas / Lobo Leite,10,2019-08-19 06:00:00,val,140.0
+congonhas-lobo-leite,consolidado-congonhas-lobo-leite.csv,Congonhas,Lobo Leite,Congonhas / Lobo Leite,11,2018-06-23 22:00:00,train,139.0
+congonhas-lobo-leite,consolidado-congonhas-lobo-leite.csv,Congonhas,Lobo Leite,Congonhas / Lobo Leite,12,2019-09-04 22:00:00,val,138.0
+congonhas-lobo-leite,consolidado-congonhas-lobo-leite.csv,Congonhas,Lobo Leite,Congonhas / Lobo Leite,13,2019-03-28 09:00:00,val,138.0
+congonhas-lobo-leite,consolidado-congonhas-lobo-leite.csv,Congonhas,Lobo Leite,Congonhas / Lobo Leite,14,2019-07-24 06:00:00,val,136.0
+congonhas-lobo-leite,consolidado-congonhas-lobo-leite.csv,Congonhas,Lobo Leite,Congonhas / Lobo Leite,15,2020-09-14 00:00:00,test,131.0
+congonhas-lobo-leite,consolidado-congonhas-lobo-leite.csv,Congonhas,Lobo Leite,Congonhas / Lobo Leite,16,2019-09-13 07:00:00,val,126.0
+congonhas-lobo-leite,consolidado-congonhas-lobo-leite.csv,Congonhas,Lobo Leite,Congonhas / Lobo Leite,17,2020-09-11 04:00:00,test,122.0
+congonhas-lobo-leite,consolidado-congonhas-lobo-leite.csv,Congonhas,Lobo Leite,Congonhas / Lobo Leite,18,2020-07-23 07:00:00,test,119.0
+congonhas-lobo-leite,consolidado-congonhas-lobo-leite.csv,Congonhas,Lobo Leite,Congonhas / Lobo Leite,19,2020-05-10 07:00:00,test,117.0
+congonhas-lobo-leite,consolidado-congonhas-lobo-leite.csv,Congonhas,Lobo Leite,Congonhas / Lobo Leite,20,2020-09-16 17:00:00,test,116.0
+congonhas-matriz,consolidado-congonhas-matriz.csv,Congonhas,Matriz,Congonhas / Matriz,1,2017-09-24 19:00:00,train,175.0
+congonhas-matriz,consolidado-congonhas-matriz.csv,Congonhas,Matriz,Congonhas / Matriz,2,2020-09-13 17:00:00,test,166.0
+congonhas-matriz,consolidado-congonhas-matriz.csv,Congonhas,Matriz,Congonhas / Matriz,3,2017-09-24 18:00:00,train,153.0
+congonhas-matriz,consolidado-congonhas-matriz.csv,Congonhas,Matriz,Congonhas / Matriz,4,2017-08-09 18:00:00,train,143.0
+congonhas-matriz,consolidado-congonhas-matriz.csv,Congonhas,Matriz,Congonhas / Matriz,5,2019-09-20 17:00:00,val,130.0
+congonhas-matriz,consolidado-congonhas-matriz.csv,Congonhas,Matriz,Congonhas / Matriz,6,2019-09-13 20:00:00,val,129.0
+congonhas-matriz,consolidado-congonhas-matriz.csv,Congonhas,Matriz,Congonhas / Matriz,7,2017-10-20 22:00:00,train,114.0
+congonhas-matriz,consolidado-congonhas-matriz.csv,Congonhas,Matriz,Congonhas / Matriz,8,2019-09-01 23:00:00,val,111.0
+congonhas-matriz,consolidado-congonhas-matriz.csv,Congonhas,Matriz,Congonhas / Matriz,9,2017-10-20 23:00:00,train,111.0
+congonhas-matriz,consolidado-congonhas-matriz.csv,Congonhas,Matriz,Congonhas / Matriz,10,2017-10-21 00:00:00,train,111.0
+congonhas-matriz,consolidado-congonhas-matriz.csv,Congonhas,Matriz,Congonhas / Matriz,11,2017-09-24 20:00:00,train,105.0
+congonhas-matriz,consolidado-congonhas-matriz.csv,Congonhas,Matriz,Congonhas / Matriz,12,2017-10-20 21:00:00,train,105.0
+congonhas-matriz,consolidado-congonhas-matriz.csv,Congonhas,Matriz,Congonhas / Matriz,13,2019-09-12 18:00:00,val,105.0
+congonhas-matriz,consolidado-congonhas-matriz.csv,Congonhas,Matriz,Congonhas / Matriz,14,2019-07-25 07:00:00,val,103.0
+congonhas-matriz,consolidado-congonhas-matriz.csv,Congonhas,Matriz,Congonhas / Matriz,15,2017-10-21 01:00:00,train,101.0
+congonhas-matriz,consolidado-congonhas-matriz.csv,Congonhas,Matriz,Congonhas / Matriz,16,2019-09-15 02:00:00,val,98.0
+congonhas-matriz,consolidado-congonhas-matriz.csv,Congonhas,Matriz,Congonhas / Matriz,17,2019-09-15 00:00:00,val,96.0
+congonhas-matriz,consolidado-congonhas-matriz.csv,Congonhas,Matriz,Congonhas / Matriz,18,2017-10-19 22:00:00,train,95.0
+congonhas-matriz,consolidado-congonhas-matriz.csv,Congonhas,Matriz,Congonhas / Matriz,19,2017-10-20 20:00:00,train,93.0
+congonhas-matriz,consolidado-congonhas-matriz.csv,Congonhas,Matriz,Congonhas / Matriz,20,2017-10-19 23:00:00,train,93.0
+congonhas-novo-plataforma,consolidado-congonhas-novo-plataforma.csv,Congonhas,Novo Plataforma,Congonhas / Novo Plataforma,1,2019-09-12 19:00:00,val,175.0
+congonhas-novo-plataforma,consolidado-congonhas-novo-plataforma.csv,Congonhas,Novo Plataforma,Congonhas / Novo Plataforma,2,2019-09-13 21:00:00,val,102.0
+congonhas-novo-plataforma,consolidado-congonhas-novo-plataforma.csv,Congonhas,Novo Plataforma,Congonhas / Novo Plataforma,3,2019-09-13 22:00:00,val,99.0
+congonhas-novo-plataforma,consolidado-congonhas-novo-plataforma.csv,Congonhas,Novo Plataforma,Congonhas / Novo Plataforma,4,2019-09-20 18:00:00,val,97.0
+congonhas-novo-plataforma,consolidado-congonhas-novo-plataforma.csv,Congonhas,Novo Plataforma,Congonhas / Novo Plataforma,5,2019-09-13 20:00:00,val,96.0
+congonhas-novo-plataforma,consolidado-congonhas-novo-plataforma.csv,Congonhas,Novo Plataforma,Congonhas / Novo Plataforma,6,2019-09-19 23:00:00,val,86.0
+congonhas-novo-plataforma,consolidado-congonhas-novo-plataforma.csv,Congonhas,Novo Plataforma,Congonhas / Novo Plataforma,7,2019-08-19 19:00:00,val,81.0
+congonhas-novo-plataforma,consolidado-congonhas-novo-plataforma.csv,Congonhas,Novo Plataforma,Congonhas / Novo Plataforma,8,2019-09-15 03:00:00,val,81.0
+congonhas-novo-plataforma,consolidado-congonhas-novo-plataforma.csv,Congonhas,Novo Plataforma,Congonhas / Novo Plataforma,9,2019-09-15 04:00:00,val,74.0
+congonhas-novo-plataforma,consolidado-congonhas-novo-plataforma.csv,Congonhas,Novo Plataforma,Congonhas / Novo Plataforma,10,2019-09-18 10:00:00,val,74.0
+congonhas-novo-plataforma,consolidado-congonhas-novo-plataforma.csv,Congonhas,Novo Plataforma,Congonhas / Novo Plataforma,11,2020-07-04 21:00:00,test,72.0
+congonhas-novo-plataforma,consolidado-congonhas-novo-plataforma.csv,Congonhas,Novo Plataforma,Congonhas / Novo Plataforma,12,2019-10-19 13:00:00,val,71.0
+congonhas-novo-plataforma,consolidado-congonhas-novo-plataforma.csv,Congonhas,Novo Plataforma,Congonhas / Novo Plataforma,13,2019-09-15 02:00:00,val,71.0
+congonhas-novo-plataforma,consolidado-congonhas-novo-plataforma.csv,Congonhas,Novo Plataforma,Congonhas / Novo Plataforma,14,2020-06-30 15:00:00,test,70.0
+congonhas-novo-plataforma,consolidado-congonhas-novo-plataforma.csv,Congonhas,Novo Plataforma,Congonhas / Novo Plataforma,15,2019-09-15 01:00:00,val,69.0
+congonhas-novo-plataforma,consolidado-congonhas-novo-plataforma.csv,Congonhas,Novo Plataforma,Congonhas / Novo Plataforma,16,2019-10-06 16:00:00,val,68.0
+congonhas-novo-plataforma,consolidado-congonhas-novo-plataforma.csv,Congonhas,Novo Plataforma,Congonhas / Novo Plataforma,17,2019-09-15 07:00:00,val,66.0
+congonhas-novo-plataforma,consolidado-congonhas-novo-plataforma.csv,Congonhas,Novo Plataforma,Congonhas / Novo Plataforma,18,2019-10-19 02:00:00,val,64.0
+congonhas-novo-plataforma,consolidado-congonhas-novo-plataforma.csv,Congonhas,Novo Plataforma,Congonhas / Novo Plataforma,19,2020-09-21 10:00:00,test,64.0
+congonhas-novo-plataforma,consolidado-congonhas-novo-plataforma.csv,Congonhas,Novo Plataforma,Congonhas / Novo Plataforma,20,2019-10-19 18:00:00,val,62.0
+contagem-cidade-industrial-vallourec,consolidado-contagem-cidade-industrial-vallourec.csv,Contagem,Cidade Industrial Vallourec,Contagem / Cidade Industrial Vallourec,1,2016-03-23 06:00:00,train,133.0
+contagem-cidade-industrial-vallourec,consolidado-contagem-cidade-industrial-vallourec.csv,Contagem,Cidade Industrial Vallourec,Contagem / Cidade Industrial Vallourec,2,2019-04-14 12:00:00,val,132.0
+contagem-cidade-industrial-vallourec,consolidado-contagem-cidade-industrial-vallourec.csv,Contagem,Cidade Industrial Vallourec,Contagem / Cidade Industrial Vallourec,3,2016-03-13 11:00:00,train,128.0
+contagem-cidade-industrial-vallourec,consolidado-contagem-cidade-industrial-vallourec.csv,Contagem,Cidade Industrial Vallourec,Contagem / Cidade Industrial Vallourec,4,2016-03-23 07:00:00,train,127.0
+contagem-cidade-industrial-vallourec,consolidado-contagem-cidade-industrial-vallourec.csv,Contagem,Cidade Industrial Vallourec,Contagem / Cidade Industrial Vallourec,5,2018-07-18 06:00:00,train,116.0
+contagem-cidade-industrial-vallourec,consolidado-contagem-cidade-industrial-vallourec.csv,Contagem,Cidade Industrial Vallourec,Contagem / Cidade Industrial Vallourec,6,2019-09-03 06:00:00,val,114.0
+contagem-cidade-industrial-vallourec,consolidado-contagem-cidade-industrial-vallourec.csv,Contagem,Cidade Industrial Vallourec,Contagem / Cidade Industrial Vallourec,7,2019-09-19 19:00:00,val,113.0
+contagem-cidade-industrial-vallourec,consolidado-contagem-cidade-industrial-vallourec.csv,Contagem,Cidade Industrial Vallourec,Contagem / Cidade Industrial Vallourec,8,2020-09-18 19:00:00,test,113.0
+contagem-cidade-industrial-vallourec,consolidado-contagem-cidade-industrial-vallourec.csv,Contagem,Cidade Industrial Vallourec,Contagem / Cidade Industrial Vallourec,9,2019-09-18 22:00:00,val,110.0
+contagem-cidade-industrial-vallourec,consolidado-contagem-cidade-industrial-vallourec.csv,Contagem,Cidade Industrial Vallourec,Contagem / Cidade Industrial Vallourec,10,2020-09-17 22:00:00,test,110.0
+contagem-cidade-industrial-vallourec,consolidado-contagem-cidade-industrial-vallourec.csv,Contagem,Cidade Industrial Vallourec,Contagem / Cidade Industrial Vallourec,11,2016-09-21 17:00:00,train,109.0
+contagem-cidade-industrial-vallourec,consolidado-contagem-cidade-industrial-vallourec.csv,Contagem,Cidade Industrial Vallourec,Contagem / Cidade Industrial Vallourec,12,2019-05-09 06:00:00,val,106.0
+contagem-cidade-industrial-vallourec,consolidado-contagem-cidade-industrial-vallourec.csv,Contagem,Cidade Industrial Vallourec,Contagem / Cidade Industrial Vallourec,13,2018-07-02 06:00:00,train,106.0
+contagem-cidade-industrial-vallourec,consolidado-contagem-cidade-industrial-vallourec.csv,Contagem,Cidade Industrial Vallourec,Contagem / Cidade Industrial Vallourec,14,2018-06-18 06:00:00,train,103.0
+contagem-cidade-industrial-vallourec,consolidado-contagem-cidade-industrial-vallourec.csv,Contagem,Cidade Industrial Vallourec,Contagem / Cidade Industrial Vallourec,15,2018-07-31 06:00:00,train,102.0
+contagem-cidade-industrial-vallourec,consolidado-contagem-cidade-industrial-vallourec.csv,Contagem,Cidade Industrial Vallourec,Contagem / Cidade Industrial Vallourec,16,2018-11-03 11:00:00,train,102.0
+contagem-cidade-industrial-vallourec,consolidado-contagem-cidade-industrial-vallourec.csv,Contagem,Cidade Industrial Vallourec,Contagem / Cidade Industrial Vallourec,17,2020-09-11 06:00:00,test,99.0
+contagem-cidade-industrial-vallourec,consolidado-contagem-cidade-industrial-vallourec.csv,Contagem,Cidade Industrial Vallourec,Contagem / Cidade Industrial Vallourec,18,2019-09-12 06:00:00,val,99.0
+contagem-cidade-industrial-vallourec,consolidado-contagem-cidade-industrial-vallourec.csv,Contagem,Cidade Industrial Vallourec,Contagem / Cidade Industrial Vallourec,19,2019-05-22 06:00:00,val,97.0
+contagem-cidade-industrial-vallourec,consolidado-contagem-cidade-industrial-vallourec.csv,Contagem,Cidade Industrial Vallourec,Contagem / Cidade Industrial Vallourec,20,2016-07-12 21:00:00,train,95.0
+coronel-fabriciano-senac,consolidado-coronel-fabriciano-senac.csv,Coronel Fabriciano,Senac,Coronel Fabriciano / Senac,1,2020-07-09 18:00:00,test,161.0
+coronel-fabriciano-senac,consolidado-coronel-fabriciano-senac.csv,Coronel Fabriciano,Senac,Coronel Fabriciano / Senac,2,2020-06-02 18:00:00,test,141.0
+coronel-fabriciano-senac,consolidado-coronel-fabriciano-senac.csv,Coronel Fabriciano,Senac,Coronel Fabriciano / Senac,3,2020-07-09 19:00:00,test,109.0
+coronel-fabriciano-senac,consolidado-coronel-fabriciano-senac.csv,Coronel Fabriciano,Senac,Coronel Fabriciano / Senac,4,2020-05-28 18:00:00,test,88.0
+coronel-fabriciano-senac,consolidado-coronel-fabriciano-senac.csv,Coronel Fabriciano,Senac,Coronel Fabriciano / Senac,5,2020-06-09 18:00:00,test,84.0
+coronel-fabriciano-senac,consolidado-coronel-fabriciano-senac.csv,Coronel Fabriciano,Senac,Coronel Fabriciano / Senac,6,2020-04-29 20:00:00,test,82.0
+coronel-fabriciano-senac,consolidado-coronel-fabriciano-senac.csv,Coronel Fabriciano,Senac,Coronel Fabriciano / Senac,7,2020-05-29 18:00:00,test,81.0
+coronel-fabriciano-senac,consolidado-coronel-fabriciano-senac.csv,Coronel Fabriciano,Senac,Coronel Fabriciano / Senac,8,2020-05-27 18:00:00,test,79.0
+coronel-fabriciano-senac,consolidado-coronel-fabriciano-senac.csv,Coronel Fabriciano,Senac,Coronel Fabriciano / Senac,9,2020-06-02 19:00:00,test,77.0
+coronel-fabriciano-senac,consolidado-coronel-fabriciano-senac.csv,Coronel Fabriciano,Senac,Coronel Fabriciano / Senac,10,2020-07-09 20:00:00,test,74.0
+coronel-fabriciano-senac,consolidado-coronel-fabriciano-senac.csv,Coronel Fabriciano,Senac,Coronel Fabriciano / Senac,11,2020-06-18 18:00:00,test,72.0
+coronel-fabriciano-senac,consolidado-coronel-fabriciano-senac.csv,Coronel Fabriciano,Senac,Coronel Fabriciano / Senac,12,2020-09-04 21:00:00,test,71.0
+coronel-fabriciano-senac,consolidado-coronel-fabriciano-senac.csv,Coronel Fabriciano,Senac,Coronel Fabriciano / Senac,13,2020-09-05 19:00:00,test,70.0
+coronel-fabriciano-senac,consolidado-coronel-fabriciano-senac.csv,Coronel Fabriciano,Senac,Coronel Fabriciano / Senac,14,2020-06-03 18:00:00,test,69.0
+coronel-fabriciano-senac,consolidado-coronel-fabriciano-senac.csv,Coronel Fabriciano,Senac,Coronel Fabriciano / Senac,15,2020-07-09 21:00:00,test,69.0
+coronel-fabriciano-senac,consolidado-coronel-fabriciano-senac.csv,Coronel Fabriciano,Senac,Coronel Fabriciano / Senac,16,2020-08-01 19:00:00,test,67.0
+coronel-fabriciano-senac,consolidado-coronel-fabriciano-senac.csv,Coronel Fabriciano,Senac,Coronel Fabriciano / Senac,17,2020-04-29 21:00:00,test,66.0
+coronel-fabriciano-senac,consolidado-coronel-fabriciano-senac.csv,Coronel Fabriciano,Senac,Coronel Fabriciano / Senac,18,2020-06-25 19:00:00,test,66.0
+coronel-fabriciano-senac,consolidado-coronel-fabriciano-senac.csv,Coronel Fabriciano,Senac,Coronel Fabriciano / Senac,19,2020-07-14 19:00:00,test,65.0
+coronel-fabriciano-senac,consolidado-coronel-fabriciano-senac.csv,Coronel Fabriciano,Senac,Coronel Fabriciano / Senac,20,2020-09-04 19:00:00,test,64.0
+ibirite-cascata,consolidado-ibirite-cascata.csv,Ibirité,Cascata,Ibirité / Cascata,1,2019-10-18 19:00:00,val,106.0
+ibirite-cascata,consolidado-ibirite-cascata.csv,Ibirité,Cascata,Ibirité / Cascata,2,2016-06-18 22:00:00,train,101.0
+ibirite-cascata,consolidado-ibirite-cascata.csv,Ibirité,Cascata,Ibirité / Cascata,3,2019-10-18 20:00:00,val,98.0
+ibirite-cascata,consolidado-ibirite-cascata.csv,Ibirité,Cascata,Ibirité / Cascata,4,2019-09-18 22:00:00,val,94.0
+ibirite-cascata,consolidado-ibirite-cascata.csv,Ibirité,Cascata,Ibirité / Cascata,5,2016-09-15 18:00:00,train,84.0
+ibirite-cascata,consolidado-ibirite-cascata.csv,Ibirité,Cascata,Ibirité / Cascata,6,2019-06-08 20:00:00,val,84.0
+ibirite-cascata,consolidado-ibirite-cascata.csv,Ibirité,Cascata,Ibirité / Cascata,7,2019-07-03 08:00:00,val,84.0
+ibirite-cascata,consolidado-ibirite-cascata.csv,Ibirité,Cascata,Ibirité / Cascata,8,2019-08-23 14:00:00,val,81.0
+ibirite-cascata,consolidado-ibirite-cascata.csv,Ibirité,Cascata,Ibirité / Cascata,9,2019-06-08 21:00:00,val,80.0
+ibirite-cascata,consolidado-ibirite-cascata.csv,Ibirité,Cascata,Ibirité / Cascata,10,2019-09-19 19:00:00,val,80.0
+ibirite-cascata,consolidado-ibirite-cascata.csv,Ibirité,Cascata,Ibirité / Cascata,11,2018-08-11 20:00:00,train,79.0
+ibirite-cascata,consolidado-ibirite-cascata.csv,Ibirité,Cascata,Ibirité / Cascata,12,2020-05-09 19:00:00,test,78.0
+ibirite-cascata,consolidado-ibirite-cascata.csv,Ibirité,Cascata,Ibirité / Cascata,13,2020-05-09 20:00:00,test,77.0
+ibirite-cascata,consolidado-ibirite-cascata.csv,Ibirité,Cascata,Ibirité / Cascata,14,2016-09-15 17:00:00,train,77.0
+ibirite-cascata,consolidado-ibirite-cascata.csv,Ibirité,Cascata,Ibirité / Cascata,15,2019-06-08 22:00:00,val,75.0
+ibirite-cascata,consolidado-ibirite-cascata.csv,Ibirité,Cascata,Ibirité / Cascata,16,2016-09-15 19:00:00,train,74.0
+ibirite-cascata,consolidado-ibirite-cascata.csv,Ibirité,Cascata,Ibirité / Cascata,17,2018-06-13 22:00:00,train,74.0
+ibirite-cascata,consolidado-ibirite-cascata.csv,Ibirité,Cascata,Ibirité / Cascata,18,2019-09-18 21:00:00,val,73.0
+ibirite-cascata,consolidado-ibirite-cascata.csv,Ibirité,Cascata,Ibirité / Cascata,19,2020-09-17 18:00:00,test,72.0
+ibirite-cascata,consolidado-ibirite-cascata.csv,Ibirité,Cascata,Ibirité / Cascata,20,2016-06-16 19:00:00,train,71.0
+ibirite-piratininga,consolidado-ibirite-piratininga.csv,Ibirité,Piratininga,Ibirité / Piratininga,1,2019-08-28 12:00:00,val,144.0
+ibirite-piratininga,consolidado-ibirite-piratininga.csv,Ibirité,Piratininga,Ibirité / Piratininga,2,2016-08-27 17:00:00,train,133.0
+ibirite-piratininga,consolidado-ibirite-piratininga.csv,Ibirité,Piratininga,Ibirité / Piratininga,3,2016-08-27 22:00:00,train,129.0
+ibirite-piratininga,consolidado-ibirite-piratininga.csv,Ibirité,Piratininga,Ibirité / Piratininga,4,2020-09-15 10:00:00,test,125.0
+ibirite-piratininga,consolidado-ibirite-piratininga.csv,Ibirité,Piratininga,Ibirité / Piratininga,5,2019-10-18 19:00:00,val,107.0
+ibirite-piratininga,consolidado-ibirite-piratininga.csv,Ibirité,Piratininga,Ibirité / Piratininga,6,2020-06-05 08:00:00,test,100.0
+ibirite-piratininga,consolidado-ibirite-piratininga.csv,Ibirité,Piratininga,Ibirité / Piratininga,7,2020-06-24 07:00:00,test,98.0
+ibirite-piratininga,consolidado-ibirite-piratininga.csv,Ibirité,Piratininga,Ibirité / Piratininga,8,2016-07-17 02:00:00,train,96.0
+ibirite-piratininga,consolidado-ibirite-piratininga.csv,Ibirité,Piratininga,Ibirité / Piratininga,9,2020-05-02 09:00:00,test,94.0
+ibirite-piratininga,consolidado-ibirite-piratininga.csv,Ibirité,Piratininga,Ibirité / Piratininga,10,2020-08-21 23:00:00,test,87.0
+ibirite-piratininga,consolidado-ibirite-piratininga.csv,Ibirité,Piratininga,Ibirité / Piratininga,11,2020-03-12 19:00:00,test,84.0
+ibirite-piratininga,consolidado-ibirite-piratininga.csv,Ibirité,Piratininga,Ibirité / Piratininga,12,2016-11-12 01:00:00,train,83.0
+ibirite-piratininga,consolidado-ibirite-piratininga.csv,Ibirité,Piratininga,Ibirité / Piratininga,13,2020-09-15 09:00:00,test,83.0
+ibirite-piratininga,consolidado-ibirite-piratininga.csv,Ibirité,Piratininga,Ibirité / Piratininga,14,2020-09-18 08:00:00,test,82.0
+ibirite-piratininga,consolidado-ibirite-piratininga.csv,Ibirité,Piratininga,Ibirité / Piratininga,15,2020-04-13 22:00:00,test,82.0
+ibirite-piratininga,consolidado-ibirite-piratininga.csv,Ibirité,Piratininga,Ibirité / Piratininga,16,2020-12-01 16:00:00,test,79.0
+ibirite-piratininga,consolidado-ibirite-piratininga.csv,Ibirité,Piratininga,Ibirité / Piratininga,17,2020-02-08 17:00:00,test,79.0
+ibirite-piratininga,consolidado-ibirite-piratininga.csv,Ibirité,Piratininga,Ibirité / Piratininga,18,2016-08-28 02:00:00,train,78.0
+ibirite-piratininga,consolidado-ibirite-piratininga.csv,Ibirité,Piratininga,Ibirité / Piratininga,19,2020-04-24 18:00:00,test,77.0
+ibirite-piratininga,consolidado-ibirite-piratininga.csv,Ibirité,Piratininga,Ibirité / Piratininga,20,2020-10-03 22:00:00,test,77.0
+ipatinga-bom-retiro,consolidado-ipatinga-bom-retiro.csv,Ipatinga,Bom Retiro,Ipatinga / Bom Retiro,1,2019-09-22 22:00:00,val,126.0
+ipatinga-bom-retiro,consolidado-ipatinga-bom-retiro.csv,Ipatinga,Bom Retiro,Ipatinga / Bom Retiro,2,2019-09-13 08:00:00,val,100.0
+ipatinga-bom-retiro,consolidado-ipatinga-bom-retiro.csv,Ipatinga,Bom Retiro,Ipatinga / Bom Retiro,3,2019-10-19 07:00:00,val,71.0
+ipatinga-bom-retiro,consolidado-ipatinga-bom-retiro.csv,Ipatinga,Bom Retiro,Ipatinga / Bom Retiro,4,2017-04-11 14:00:00,train,70.0
+ipatinga-bom-retiro,consolidado-ipatinga-bom-retiro.csv,Ipatinga,Bom Retiro,Ipatinga / Bom Retiro,5,2019-10-19 10:00:00,val,68.0
+ipatinga-bom-retiro,consolidado-ipatinga-bom-retiro.csv,Ipatinga,Bom Retiro,Ipatinga / Bom Retiro,6,2019-10-19 08:00:00,val,67.0
+ipatinga-bom-retiro,consolidado-ipatinga-bom-retiro.csv,Ipatinga,Bom Retiro,Ipatinga / Bom Retiro,7,2019-09-13 05:00:00,val,64.0
+ipatinga-bom-retiro,consolidado-ipatinga-bom-retiro.csv,Ipatinga,Bom Retiro,Ipatinga / Bom Retiro,8,2019-08-20 08:00:00,val,63.0
+ipatinga-bom-retiro,consolidado-ipatinga-bom-retiro.csv,Ipatinga,Bom Retiro,Ipatinga / Bom Retiro,9,2019-10-20 12:00:00,val,62.0
+ipatinga-bom-retiro,consolidado-ipatinga-bom-retiro.csv,Ipatinga,Bom Retiro,Ipatinga / Bom Retiro,10,2019-10-20 13:00:00,val,62.0
+ipatinga-bom-retiro,consolidado-ipatinga-bom-retiro.csv,Ipatinga,Bom Retiro,Ipatinga / Bom Retiro,11,2016-08-18 10:00:00,train,61.0
+ipatinga-bom-retiro,consolidado-ipatinga-bom-retiro.csv,Ipatinga,Bom Retiro,Ipatinga / Bom Retiro,12,2019-10-20 09:00:00,val,61.0
+ipatinga-bom-retiro,consolidado-ipatinga-bom-retiro.csv,Ipatinga,Bom Retiro,Ipatinga / Bom Retiro,13,2019-09-13 04:00:00,val,60.0
+ipatinga-bom-retiro,consolidado-ipatinga-bom-retiro.csv,Ipatinga,Bom Retiro,Ipatinga / Bom Retiro,14,2019-09-13 07:00:00,val,60.0
+ipatinga-bom-retiro,consolidado-ipatinga-bom-retiro.csv,Ipatinga,Bom Retiro,Ipatinga / Bom Retiro,15,2019-10-19 05:00:00,val,60.0
+ipatinga-bom-retiro,consolidado-ipatinga-bom-retiro.csv,Ipatinga,Bom Retiro,Ipatinga / Bom Retiro,16,2019-09-13 06:00:00,val,59.0
+ipatinga-bom-retiro,consolidado-ipatinga-bom-retiro.csv,Ipatinga,Bom Retiro,Ipatinga / Bom Retiro,17,2019-10-19 06:00:00,val,59.0
+ipatinga-bom-retiro,consolidado-ipatinga-bom-retiro.csv,Ipatinga,Bom Retiro,Ipatinga / Bom Retiro,18,2019-10-20 01:00:00,val,58.0
+ipatinga-bom-retiro,consolidado-ipatinga-bom-retiro.csv,Ipatinga,Bom Retiro,Ipatinga / Bom Retiro,19,2018-07-09 10:00:00,train,57.0
+ipatinga-bom-retiro,consolidado-ipatinga-bom-retiro.csv,Ipatinga,Bom Retiro,Ipatinga / Bom Retiro,20,2019-10-19 04:00:00,val,55.0
+ipatinga-cariru,consolidado-ipatinga-cariru.csv,Ipatinga,Cariru,Ipatinga / Cariru,1,2017-02-22 20:00:00,train,94.0
+ipatinga-cariru,consolidado-ipatinga-cariru.csv,Ipatinga,Cariru,Ipatinga / Cariru,2,2018-07-09 10:00:00,train,87.0
+ipatinga-cariru,consolidado-ipatinga-cariru.csv,Ipatinga,Cariru,Ipatinga / Cariru,3,2019-10-19 11:00:00,val,79.0
+ipatinga-cariru,consolidado-ipatinga-cariru.csv,Ipatinga,Cariru,Ipatinga / Cariru,4,2019-08-20 08:00:00,val,72.0
+ipatinga-cariru,consolidado-ipatinga-cariru.csv,Ipatinga,Cariru,Ipatinga / Cariru,5,2019-10-19 07:00:00,val,71.0
+ipatinga-cariru,consolidado-ipatinga-cariru.csv,Ipatinga,Cariru,Ipatinga / Cariru,6,2019-09-13 08:00:00,val,71.0
+ipatinga-cariru,consolidado-ipatinga-cariru.csv,Ipatinga,Cariru,Ipatinga / Cariru,7,2016-02-16 09:00:00,train,70.0
+ipatinga-cariru,consolidado-ipatinga-cariru.csv,Ipatinga,Cariru,Ipatinga / Cariru,8,2019-10-19 08:00:00,val,70.0
+ipatinga-cariru,consolidado-ipatinga-cariru.csv,Ipatinga,Cariru,Ipatinga / Cariru,9,2019-10-19 12:00:00,val,68.0
+ipatinga-cariru,consolidado-ipatinga-cariru.csv,Ipatinga,Cariru,Ipatinga / Cariru,10,2018-02-23 08:00:00,train,61.0
+ipatinga-cariru,consolidado-ipatinga-cariru.csv,Ipatinga,Cariru,Ipatinga / Cariru,11,2020-10-04 11:00:00,test,60.0
+ipatinga-cariru,consolidado-ipatinga-cariru.csv,Ipatinga,Cariru,Ipatinga / Cariru,12,2019-10-19 06:00:00,val,59.0
+ipatinga-cariru,consolidado-ipatinga-cariru.csv,Ipatinga,Cariru,Ipatinga / Cariru,13,2017-02-22 21:00:00,train,59.0
+ipatinga-cariru,consolidado-ipatinga-cariru.csv,Ipatinga,Cariru,Ipatinga / Cariru,14,2019-07-14 10:00:00,val,58.0
+ipatinga-cariru,consolidado-ipatinga-cariru.csv,Ipatinga,Cariru,Ipatinga / Cariru,15,2020-10-08 08:00:00,test,57.0
+ipatinga-cariru,consolidado-ipatinga-cariru.csv,Ipatinga,Cariru,Ipatinga / Cariru,16,2019-08-20 05:00:00,val,56.0
+ipatinga-cariru,consolidado-ipatinga-cariru.csv,Ipatinga,Cariru,Ipatinga / Cariru,17,2020-04-30 09:00:00,test,56.0
+ipatinga-cariru,consolidado-ipatinga-cariru.csv,Ipatinga,Cariru,Ipatinga / Cariru,18,2019-10-18 16:00:00,val,56.0
+ipatinga-cariru,consolidado-ipatinga-cariru.csv,Ipatinga,Cariru,Ipatinga / Cariru,19,2020-04-30 10:00:00,test,55.0
+ipatinga-cariru,consolidado-ipatinga-cariru.csv,Ipatinga,Cariru,Ipatinga / Cariru,20,2016-02-15 15:00:00,train,55.0
+ipatinga-cidade-nobre,consolidado-ipatinga-cidade-nobre.csv,Ipatinga,Cidade Nobre,Ipatinga / Cidade Nobre,1,2020-12-04 13:00:00,test,26.0
+ipatinga-cidade-nobre,consolidado-ipatinga-cidade-nobre.csv,Ipatinga,Cidade Nobre,Ipatinga / Cidade Nobre,2,2020-11-18 12:00:00,test,23.0
+ipatinga-cidade-nobre,consolidado-ipatinga-cidade-nobre.csv,Ipatinga,Cidade Nobre,Ipatinga / Cidade Nobre,3,2020-12-24 23:00:00,test,23.0
+ipatinga-cidade-nobre,consolidado-ipatinga-cidade-nobre.csv,Ipatinga,Cidade Nobre,Ipatinga / Cidade Nobre,4,2020-12-11 15:00:00,test,22.0
+ipatinga-cidade-nobre,consolidado-ipatinga-cidade-nobre.csv,Ipatinga,Cidade Nobre,Ipatinga / Cidade Nobre,5,2020-12-10 09:00:00,test,22.0
+ipatinga-cidade-nobre,consolidado-ipatinga-cidade-nobre.csv,Ipatinga,Cidade Nobre,Ipatinga / Cidade Nobre,6,2020-12-24 01:00:00,test,22.0
+ipatinga-cidade-nobre,consolidado-ipatinga-cidade-nobre.csv,Ipatinga,Cidade Nobre,Ipatinga / Cidade Nobre,7,2020-12-04 14:00:00,test,21.0
+ipatinga-cidade-nobre,consolidado-ipatinga-cidade-nobre.csv,Ipatinga,Cidade Nobre,Ipatinga / Cidade Nobre,8,2020-12-04 12:00:00,test,20.0
+ipatinga-cidade-nobre,consolidado-ipatinga-cidade-nobre.csv,Ipatinga,Cidade Nobre,Ipatinga / Cidade Nobre,9,2020-12-23 19:00:00,test,20.0
+ipatinga-cidade-nobre,consolidado-ipatinga-cidade-nobre.csv,Ipatinga,Cidade Nobre,Ipatinga / Cidade Nobre,10,2020-12-31 22:00:00,test,19.0
+ipatinga-cidade-nobre,consolidado-ipatinga-cidade-nobre.csv,Ipatinga,Cidade Nobre,Ipatinga / Cidade Nobre,11,2020-12-29 19:00:00,test,18.0
+ipatinga-cidade-nobre,consolidado-ipatinga-cidade-nobre.csv,Ipatinga,Cidade Nobre,Ipatinga / Cidade Nobre,12,2020-12-11 18:00:00,test,18.0
+ipatinga-cidade-nobre,consolidado-ipatinga-cidade-nobre.csv,Ipatinga,Cidade Nobre,Ipatinga / Cidade Nobre,13,2020-11-14 23:00:00,test,18.0
+ipatinga-cidade-nobre,consolidado-ipatinga-cidade-nobre.csv,Ipatinga,Cidade Nobre,Ipatinga / Cidade Nobre,14,2020-12-24 21:00:00,test,18.0
+ipatinga-cidade-nobre,consolidado-ipatinga-cidade-nobre.csv,Ipatinga,Cidade Nobre,Ipatinga / Cidade Nobre,15,2020-11-30 23:00:00,test,17.0
+ipatinga-cidade-nobre,consolidado-ipatinga-cidade-nobre.csv,Ipatinga,Cidade Nobre,Ipatinga / Cidade Nobre,16,2020-12-31 23:00:00,test,17.0
+ipatinga-cidade-nobre,consolidado-ipatinga-cidade-nobre.csv,Ipatinga,Cidade Nobre,Ipatinga / Cidade Nobre,17,2020-12-11 14:00:00,test,16.0
+ipatinga-cidade-nobre,consolidado-ipatinga-cidade-nobre.csv,Ipatinga,Cidade Nobre,Ipatinga / Cidade Nobre,18,2020-12-31 21:00:00,test,16.0
+ipatinga-cidade-nobre,consolidado-ipatinga-cidade-nobre.csv,Ipatinga,Cidade Nobre,Ipatinga / Cidade Nobre,19,2020-11-18 13:00:00,test,16.0
+ipatinga-cidade-nobre,consolidado-ipatinga-cidade-nobre.csv,Ipatinga,Cidade Nobre,Ipatinga / Cidade Nobre,20,2020-11-02 12:00:00,test,16.0
+ipatinga-veneza,consolidado-ipatinga-veneza.csv,Ipatinga,Veneza,Ipatinga / Veneza,1,2019-11-13 03:00:00,val,95.0
+ipatinga-veneza,consolidado-ipatinga-veneza.csv,Ipatinga,Veneza,Ipatinga / Veneza,2,2020-09-17 21:00:00,test,80.0
+ipatinga-veneza,consolidado-ipatinga-veneza.csv,Ipatinga,Veneza,Ipatinga / Veneza,3,2020-10-03 20:00:00,test,69.0
+ipatinga-veneza,consolidado-ipatinga-veneza.csv,Ipatinga,Veneza,Ipatinga / Veneza,4,2020-10-03 22:00:00,test,69.0
+ipatinga-veneza,consolidado-ipatinga-veneza.csv,Ipatinga,Veneza,Ipatinga / Veneza,5,2020-09-12 23:00:00,test,66.0
+ipatinga-veneza,consolidado-ipatinga-veneza.csv,Ipatinga,Veneza,Ipatinga / Veneza,6,2020-06-17 18:00:00,test,66.0
+ipatinga-veneza,consolidado-ipatinga-veneza.csv,Ipatinga,Veneza,Ipatinga / Veneza,7,2018-10-28 09:00:00,train,66.0
+ipatinga-veneza,consolidado-ipatinga-veneza.csv,Ipatinga,Veneza,Ipatinga / Veneza,8,2020-06-23 19:00:00,test,65.0
+ipatinga-veneza,consolidado-ipatinga-veneza.csv,Ipatinga,Veneza,Ipatinga / Veneza,9,2020-08-06 19:00:00,test,64.0
+ipatinga-veneza,consolidado-ipatinga-veneza.csv,Ipatinga,Veneza,Ipatinga / Veneza,10,2020-08-07 09:00:00,test,63.0
+ipatinga-veneza,consolidado-ipatinga-veneza.csv,Ipatinga,Veneza,Ipatinga / Veneza,11,2019-10-15 19:00:00,val,62.0
+ipatinga-veneza,consolidado-ipatinga-veneza.csv,Ipatinga,Veneza,Ipatinga / Veneza,12,2020-10-03 19:00:00,test,62.0
+ipatinga-veneza,consolidado-ipatinga-veneza.csv,Ipatinga,Veneza,Ipatinga / Veneza,13,2019-10-18 22:00:00,val,61.0
+ipatinga-veneza,consolidado-ipatinga-veneza.csv,Ipatinga,Veneza,Ipatinga / Veneza,14,2020-06-22 20:00:00,test,61.0
+ipatinga-veneza,consolidado-ipatinga-veneza.csv,Ipatinga,Veneza,Ipatinga / Veneza,15,2020-10-04 02:00:00,test,59.0
+ipatinga-veneza,consolidado-ipatinga-veneza.csv,Ipatinga,Veneza,Ipatinga / Veneza,16,2020-09-11 20:00:00,test,59.0
+ipatinga-veneza,consolidado-ipatinga-veneza.csv,Ipatinga,Veneza,Ipatinga / Veneza,17,2019-10-15 20:00:00,val,58.0
+ipatinga-veneza,consolidado-ipatinga-veneza.csv,Ipatinga,Veneza,Ipatinga / Veneza,18,2020-06-09 21:00:00,test,58.0
+ipatinga-veneza,consolidado-ipatinga-veneza.csv,Ipatinga,Veneza,Ipatinga / Veneza,19,2020-10-02 23:00:00,test,58.0
+ipatinga-veneza,consolidado-ipatinga-veneza.csv,Ipatinga,Veneza,Ipatinga / Veneza,20,2020-08-14 23:00:00,test,58.0
+mariana-paracatu-baixo,consolidado-mariana-paracatu-baixo.csv,Mariana,Paracatu Baixo,Mariana / Paracatu Baixo,1,2020-12-05 21:00:00,test,286.9
+mariana-paracatu-baixo,consolidado-mariana-paracatu-baixo.csv,Mariana,Paracatu Baixo,Mariana / Paracatu Baixo,2,2020-04-08 17:00:00,test,171.6
+mariana-paracatu-baixo,consolidado-mariana-paracatu-baixo.csv,Mariana,Paracatu Baixo,Mariana / Paracatu Baixo,3,2020-12-05 22:00:00,test,156.4
+mariana-paracatu-baixo,consolidado-mariana-paracatu-baixo.csv,Mariana,Paracatu Baixo,Mariana / Paracatu Baixo,4,2020-04-22 12:00:00,test,106.7
+mariana-paracatu-baixo,consolidado-mariana-paracatu-baixo.csv,Mariana,Paracatu Baixo,Mariana / Paracatu Baixo,5,2020-03-19 18:00:00,test,96.1
+mariana-paracatu-baixo,consolidado-mariana-paracatu-baixo.csv,Mariana,Paracatu Baixo,Mariana / Paracatu Baixo,6,2020-07-01 16:00:00,test,95.4
+mariana-paracatu-baixo,consolidado-mariana-paracatu-baixo.csv,Mariana,Paracatu Baixo,Mariana / Paracatu Baixo,7,2020-06-23 10:00:00,test,92.5
+mariana-paracatu-baixo,consolidado-mariana-paracatu-baixo.csv,Mariana,Paracatu Baixo,Mariana / Paracatu Baixo,8,2020-09-28 17:00:00,test,85.5
+mariana-paracatu-baixo,consolidado-mariana-paracatu-baixo.csv,Mariana,Paracatu Baixo,Mariana / Paracatu Baixo,9,2020-06-14 10:00:00,test,84.2
+mariana-paracatu-baixo,consolidado-mariana-paracatu-baixo.csv,Mariana,Paracatu Baixo,Mariana / Paracatu Baixo,10,2020-07-02 16:00:00,test,74.8
+mariana-paracatu-baixo,consolidado-mariana-paracatu-baixo.csv,Mariana,Paracatu Baixo,Mariana / Paracatu Baixo,11,2020-06-10 09:00:00,test,70.7
+mariana-paracatu-baixo,consolidado-mariana-paracatu-baixo.csv,Mariana,Paracatu Baixo,Mariana / Paracatu Baixo,12,2020-12-05 20:00:00,test,66.4
+mariana-paracatu-baixo,consolidado-mariana-paracatu-baixo.csv,Mariana,Paracatu Baixo,Mariana / Paracatu Baixo,13,2020-11-17 16:00:00,test,65.1
+mariana-paracatu-baixo,consolidado-mariana-paracatu-baixo.csv,Mariana,Paracatu Baixo,Mariana / Paracatu Baixo,14,2020-12-27 14:00:00,test,64.9
+mariana-paracatu-baixo,consolidado-mariana-paracatu-baixo.csv,Mariana,Paracatu Baixo,Mariana / Paracatu Baixo,15,2020-04-02 18:00:00,test,63.5
+mariana-paracatu-baixo,consolidado-mariana-paracatu-baixo.csv,Mariana,Paracatu Baixo,Mariana / Paracatu Baixo,16,2020-03-15 21:00:00,test,63.1
+mariana-paracatu-baixo,consolidado-mariana-paracatu-baixo.csv,Mariana,Paracatu Baixo,Mariana / Paracatu Baixo,17,2020-10-09 15:00:00,test,62.2
+mariana-paracatu-baixo,consolidado-mariana-paracatu-baixo.csv,Mariana,Paracatu Baixo,Mariana / Paracatu Baixo,18,2020-06-23 09:00:00,test,61.3
+mariana-paracatu-baixo,consolidado-mariana-paracatu-baixo.csv,Mariana,Paracatu Baixo,Mariana / Paracatu Baixo,19,2020-11-07 14:00:00,test,61.1
+mariana-paracatu-baixo,consolidado-mariana-paracatu-baixo.csv,Mariana,Paracatu Baixo,Mariana / Paracatu Baixo,20,2020-10-07 07:00:00,test,61.0
+paracatu-clube-do-uniao,consolidado-paracatu-clube-do-uniao.csv,Paracatu,Clube Do Uniao,Paracatu / Clube Do Uniao,1,2020-09-16 01:00:00,test,552.0
+paracatu-clube-do-uniao,consolidado-paracatu-clube-do-uniao.csv,Paracatu,Clube Do Uniao,Paracatu / Clube Do Uniao,2,2017-05-10 20:00:00,train,513.0
+paracatu-clube-do-uniao,consolidado-paracatu-clube-do-uniao.csv,Paracatu,Clube Do Uniao,Paracatu / Clube Do Uniao,3,2017-05-10 19:00:00,train,499.0
+paracatu-clube-do-uniao,consolidado-paracatu-clube-do-uniao.csv,Paracatu,Clube Do Uniao,Paracatu / Clube Do Uniao,4,2019-09-21 22:00:00,val,321.0
+paracatu-clube-do-uniao,consolidado-paracatu-clube-do-uniao.csv,Paracatu,Clube Do Uniao,Paracatu / Clube Do Uniao,5,2019-09-22 02:00:00,val,315.0
+paracatu-clube-do-uniao,consolidado-paracatu-clube-do-uniao.csv,Paracatu,Clube Do Uniao,Paracatu / Clube Do Uniao,6,2019-09-22 00:00:00,val,309.0
+paracatu-clube-do-uniao,consolidado-paracatu-clube-do-uniao.csv,Paracatu,Clube Do Uniao,Paracatu / Clube Do Uniao,7,2019-07-14 18:00:00,val,297.0
+paracatu-clube-do-uniao,consolidado-paracatu-clube-do-uniao.csv,Paracatu,Clube Do Uniao,Paracatu / Clube Do Uniao,8,2019-09-21 21:00:00,val,294.0
+paracatu-clube-do-uniao,consolidado-paracatu-clube-do-uniao.csv,Paracatu,Clube Do Uniao,Paracatu / Clube Do Uniao,9,2019-09-21 20:00:00,val,279.0
+paracatu-clube-do-uniao,consolidado-paracatu-clube-do-uniao.csv,Paracatu,Clube Do Uniao,Paracatu / Clube Do Uniao,10,2020-09-11 14:00:00,test,276.0
+paracatu-clube-do-uniao,consolidado-paracatu-clube-do-uniao.csv,Paracatu,Clube Do Uniao,Paracatu / Clube Do Uniao,11,2019-09-21 23:00:00,val,269.0
+paracatu-clube-do-uniao,consolidado-paracatu-clube-do-uniao.csv,Paracatu,Clube Do Uniao,Paracatu / Clube Do Uniao,12,2016-06-01 23:00:00,train,224.0
+paracatu-clube-do-uniao,consolidado-paracatu-clube-do-uniao.csv,Paracatu,Clube Do Uniao,Paracatu / Clube Do Uniao,13,2019-09-22 03:00:00,val,222.0
+paracatu-clube-do-uniao,consolidado-paracatu-clube-do-uniao.csv,Paracatu,Clube Do Uniao,Paracatu / Clube Do Uniao,14,2019-07-14 19:00:00,val,183.0
+paracatu-clube-do-uniao,consolidado-paracatu-clube-do-uniao.csv,Paracatu,Clube Do Uniao,Paracatu / Clube Do Uniao,15,2017-05-10 18:00:00,train,179.0
+paracatu-clube-do-uniao,consolidado-paracatu-clube-do-uniao.csv,Paracatu,Clube Do Uniao,Paracatu / Clube Do Uniao,16,2019-09-22 04:00:00,val,176.0
+paracatu-clube-do-uniao,consolidado-paracatu-clube-do-uniao.csv,Paracatu,Clube Do Uniao,Paracatu / Clube Do Uniao,17,2016-06-02 02:00:00,train,172.0
+paracatu-clube-do-uniao,consolidado-paracatu-clube-do-uniao.csv,Paracatu,Clube Do Uniao,Paracatu / Clube Do Uniao,18,2016-06-02 00:00:00,train,170.0
+paracatu-clube-do-uniao,consolidado-paracatu-clube-do-uniao.csv,Paracatu,Clube Do Uniao,Paracatu / Clube Do Uniao,19,2019-09-21 19:00:00,val,168.0
+paracatu-clube-do-uniao,consolidado-paracatu-clube-do-uniao.csv,Paracatu,Clube Do Uniao,Paracatu / Clube Do Uniao,20,2016-06-02 01:00:00,train,164.0
+paracatu-sergio-ulhoa,consolidado-paracatu-sergio-ulhoa.csv,Paracatu,Sergio Ulhoa,Paracatu / Sergio Ulhoa,1,2019-09-21 06:00:00,val,359.0
+paracatu-sergio-ulhoa,consolidado-paracatu-sergio-ulhoa.csv,Paracatu,Sergio Ulhoa,Paracatu / Sergio Ulhoa,2,2019-09-22 02:00:00,val,317.0
+paracatu-sergio-ulhoa,consolidado-paracatu-sergio-ulhoa.csv,Paracatu,Sergio Ulhoa,Paracatu / Sergio Ulhoa,3,2019-09-22 03:00:00,val,311.0
+paracatu-sergio-ulhoa,consolidado-paracatu-sergio-ulhoa.csv,Paracatu,Sergio Ulhoa,Paracatu / Sergio Ulhoa,4,2019-09-21 05:00:00,val,289.0
+paracatu-sergio-ulhoa,consolidado-paracatu-sergio-ulhoa.csv,Paracatu,Sergio Ulhoa,Paracatu / Sergio Ulhoa,5,2019-09-21 23:00:00,val,289.0
+paracatu-sergio-ulhoa,consolidado-paracatu-sergio-ulhoa.csv,Paracatu,Sergio Ulhoa,Paracatu / Sergio Ulhoa,6,2019-09-22 00:00:00,val,275.0
+paracatu-sergio-ulhoa,consolidado-paracatu-sergio-ulhoa.csv,Paracatu,Sergio Ulhoa,Paracatu / Sergio Ulhoa,7,2019-09-22 04:00:00,val,273.0
+paracatu-sergio-ulhoa,consolidado-paracatu-sergio-ulhoa.csv,Paracatu,Sergio Ulhoa,Paracatu / Sergio Ulhoa,8,2019-09-22 01:00:00,val,264.0
+paracatu-sergio-ulhoa,consolidado-paracatu-sergio-ulhoa.csv,Paracatu,Sergio Ulhoa,Paracatu / Sergio Ulhoa,9,2016-05-05 16:00:00,train,256.0
+paracatu-sergio-ulhoa,consolidado-paracatu-sergio-ulhoa.csv,Paracatu,Sergio Ulhoa,Paracatu / Sergio Ulhoa,10,2019-09-21 22:00:00,val,239.0
+paracatu-sergio-ulhoa,consolidado-paracatu-sergio-ulhoa.csv,Paracatu,Sergio Ulhoa,Paracatu / Sergio Ulhoa,11,2016-05-05 14:00:00,train,234.0
+paracatu-sergio-ulhoa,consolidado-paracatu-sergio-ulhoa.csv,Paracatu,Sergio Ulhoa,Paracatu / Sergio Ulhoa,12,2017-07-21 20:00:00,train,231.0
+paracatu-sergio-ulhoa,consolidado-paracatu-sergio-ulhoa.csv,Paracatu,Sergio Ulhoa,Paracatu / Sergio Ulhoa,13,2016-09-21 23:00:00,train,228.0
+paracatu-sergio-ulhoa,consolidado-paracatu-sergio-ulhoa.csv,Paracatu,Sergio Ulhoa,Paracatu / Sergio Ulhoa,14,2019-09-22 05:00:00,val,217.0
+paracatu-sergio-ulhoa,consolidado-paracatu-sergio-ulhoa.csv,Paracatu,Sergio Ulhoa,Paracatu / Sergio Ulhoa,15,2019-09-20 08:00:00,val,201.0
+paracatu-sergio-ulhoa,consolidado-paracatu-sergio-ulhoa.csv,Paracatu,Sergio Ulhoa,Paracatu / Sergio Ulhoa,16,2017-10-14 21:00:00,train,201.0
+paracatu-sergio-ulhoa,consolidado-paracatu-sergio-ulhoa.csv,Paracatu,Sergio Ulhoa,Paracatu / Sergio Ulhoa,17,2017-10-14 20:00:00,train,196.0
+paracatu-sergio-ulhoa,consolidado-paracatu-sergio-ulhoa.csv,Paracatu,Sergio Ulhoa,Paracatu / Sergio Ulhoa,18,2019-09-21 07:00:00,val,194.0
+paracatu-sergio-ulhoa,consolidado-paracatu-sergio-ulhoa.csv,Paracatu,Sergio Ulhoa,Paracatu / Sergio Ulhoa,19,2016-09-19 02:00:00,train,180.0
+paracatu-sergio-ulhoa,consolidado-paracatu-sergio-ulhoa.csv,Paracatu,Sergio Ulhoa,Paracatu / Sergio Ulhoa,20,2017-05-14 21:00:00,train,180.0
+rio-doce-estacao-principal,consolidado-rio-doce-estacao-principal.csv,Rio Doce,Estacao Principal,Rio Doce / Estacao Principal,1,2020-11-14 08:00:00,test,53.0
+rio-doce-estacao-principal,consolidado-rio-doce-estacao-principal.csv,Rio Doce,Estacao Principal,Rio Doce / Estacao Principal,2,2020-09-06 08:00:00,test,51.9
+rio-doce-estacao-principal,consolidado-rio-doce-estacao-principal.csv,Rio Doce,Estacao Principal,Rio Doce / Estacao Principal,3,2020-04-14 09:00:00,test,46.4
+rio-doce-estacao-principal,consolidado-rio-doce-estacao-principal.csv,Rio Doce,Estacao Principal,Rio Doce / Estacao Principal,4,2020-10-10 16:00:00,test,42.8
+rio-doce-estacao-principal,consolidado-rio-doce-estacao-principal.csv,Rio Doce,Estacao Principal,Rio Doce / Estacao Principal,5,2020-10-01 07:00:00,test,37.7
+rio-doce-estacao-principal,consolidado-rio-doce-estacao-principal.csv,Rio Doce,Estacao Principal,Rio Doce / Estacao Principal,6,2020-09-15 20:00:00,test,34.7
+rio-doce-estacao-principal,consolidado-rio-doce-estacao-principal.csv,Rio Doce,Estacao Principal,Rio Doce / Estacao Principal,7,2020-05-01 16:00:00,test,34.5
+rio-doce-estacao-principal,consolidado-rio-doce-estacao-principal.csv,Rio Doce,Estacao Principal,Rio Doce / Estacao Principal,8,2020-09-29 16:00:00,test,34.1
+rio-doce-estacao-principal,consolidado-rio-doce-estacao-principal.csv,Rio Doce,Estacao Principal,Rio Doce / Estacao Principal,9,2020-09-20 21:00:00,test,33.1
+rio-doce-estacao-principal,consolidado-rio-doce-estacao-principal.csv,Rio Doce,Estacao Principal,Rio Doce / Estacao Principal,10,2020-09-20 20:00:00,test,32.7
+rio-doce-estacao-principal,consolidado-rio-doce-estacao-principal.csv,Rio Doce,Estacao Principal,Rio Doce / Estacao Principal,11,2020-09-20 19:00:00,test,31.6
+rio-doce-estacao-principal,consolidado-rio-doce-estacao-principal.csv,Rio Doce,Estacao Principal,Rio Doce / Estacao Principal,12,2020-09-15 19:00:00,test,31.5
+rio-doce-estacao-principal,consolidado-rio-doce-estacao-principal.csv,Rio Doce,Estacao Principal,Rio Doce / Estacao Principal,13,2020-10-07 18:00:00,test,30.5
+rio-doce-estacao-principal,consolidado-rio-doce-estacao-principal.csv,Rio Doce,Estacao Principal,Rio Doce / Estacao Principal,14,2020-08-13 04:00:00,test,30.5
+rio-doce-estacao-principal,consolidado-rio-doce-estacao-principal.csv,Rio Doce,Estacao Principal,Rio Doce / Estacao Principal,15,2020-09-15 17:00:00,test,30.3
+rio-doce-estacao-principal,consolidado-rio-doce-estacao-principal.csv,Rio Doce,Estacao Principal,Rio Doce / Estacao Principal,16,2020-09-20 17:00:00,test,30.1
+rio-doce-estacao-principal,consolidado-rio-doce-estacao-principal.csv,Rio Doce,Estacao Principal,Rio Doce / Estacao Principal,17,2020-09-27 16:00:00,test,30.1
+rio-doce-estacao-principal,consolidado-rio-doce-estacao-principal.csv,Rio Doce,Estacao Principal,Rio Doce / Estacao Principal,18,2020-09-20 22:00:00,test,29.9
+rio-doce-estacao-principal,consolidado-rio-doce-estacao-principal.csv,Rio Doce,Estacao Principal,Rio Doce / Estacao Principal,19,2020-09-29 15:00:00,test,29.9
+rio-doce-estacao-principal,consolidado-rio-doce-estacao-principal.csv,Rio Doce,Estacao Principal,Rio Doce / Estacao Principal,20,2020-09-20 18:00:00,test,29.5
+rio-doce-santana-do-deserto,consolidado-rio-doce-santana-do-deserto.csv,Rio Doce,Santana Do Deserto,Rio Doce / Santana Do Deserto,1,2020-08-13 06:00:00,test,45.0
+rio-doce-santana-do-deserto,consolidado-rio-doce-santana-do-deserto.csv,Rio Doce,Santana Do Deserto,Rio Doce / Santana Do Deserto,2,2020-09-15 18:00:00,test,44.0
+rio-doce-santana-do-deserto,consolidado-rio-doce-santana-do-deserto.csv,Rio Doce,Santana Do Deserto,Rio Doce / Santana Do Deserto,3,2020-09-05 18:00:00,test,43.0
+rio-doce-santana-do-deserto,consolidado-rio-doce-santana-do-deserto.csv,Rio Doce,Santana Do Deserto,Rio Doce / Santana Do Deserto,4,2020-08-13 07:00:00,test,42.0
+rio-doce-santana-do-deserto,consolidado-rio-doce-santana-do-deserto.csv,Rio Doce,Santana Do Deserto,Rio Doce / Santana Do Deserto,5,2020-09-16 07:00:00,test,41.0
+rio-doce-santana-do-deserto,consolidado-rio-doce-santana-do-deserto.csv,Rio Doce,Santana Do Deserto,Rio Doce / Santana Do Deserto,6,2020-09-08 18:00:00,test,41.0
+rio-doce-santana-do-deserto,consolidado-rio-doce-santana-do-deserto.csv,Rio Doce,Santana Do Deserto,Rio Doce / Santana Do Deserto,7,2020-09-26 20:00:00,test,40.0
+rio-doce-santana-do-deserto,consolidado-rio-doce-santana-do-deserto.csv,Rio Doce,Santana Do Deserto,Rio Doce / Santana Do Deserto,8,2020-10-03 10:00:00,test,39.0
+rio-doce-santana-do-deserto,consolidado-rio-doce-santana-do-deserto.csv,Rio Doce,Santana Do Deserto,Rio Doce / Santana Do Deserto,9,2020-09-29 16:00:00,test,38.0
+rio-doce-santana-do-deserto,consolidado-rio-doce-santana-do-deserto.csv,Rio Doce,Santana Do Deserto,Rio Doce / Santana Do Deserto,10,2020-09-07 18:00:00,test,37.0
+rio-doce-santana-do-deserto,consolidado-rio-doce-santana-do-deserto.csv,Rio Doce,Santana Do Deserto,Rio Doce / Santana Do Deserto,11,2020-09-02 18:00:00,test,37.0
+rio-doce-santana-do-deserto,consolidado-rio-doce-santana-do-deserto.csv,Rio Doce,Santana Do Deserto,Rio Doce / Santana Do Deserto,12,2020-09-09 18:00:00,test,37.0
+rio-doce-santana-do-deserto,consolidado-rio-doce-santana-do-deserto.csv,Rio Doce,Santana Do Deserto,Rio Doce / Santana Do Deserto,13,2020-09-28 15:00:00,test,36.0
+rio-doce-santana-do-deserto,consolidado-rio-doce-santana-do-deserto.csv,Rio Doce,Santana Do Deserto,Rio Doce / Santana Do Deserto,14,2020-09-15 19:00:00,test,36.0
+rio-doce-santana-do-deserto,consolidado-rio-doce-santana-do-deserto.csv,Rio Doce,Santana Do Deserto,Rio Doce / Santana Do Deserto,15,2020-09-15 17:00:00,test,35.0
+rio-doce-santana-do-deserto,consolidado-rio-doce-santana-do-deserto.csv,Rio Doce,Santana Do Deserto,Rio Doce / Santana Do Deserto,16,2020-08-31 18:00:00,test,35.0
+rio-doce-santana-do-deserto,consolidado-rio-doce-santana-do-deserto.csv,Rio Doce,Santana Do Deserto,Rio Doce / Santana Do Deserto,17,2020-10-06 17:00:00,test,34.0
+rio-doce-santana-do-deserto,consolidado-rio-doce-santana-do-deserto.csv,Rio Doce,Santana Do Deserto,Rio Doce / Santana Do Deserto,18,2020-09-30 11:00:00,test,34.0
+rio-doce-santana-do-deserto,consolidado-rio-doce-santana-do-deserto.csv,Rio Doce,Santana Do Deserto,Rio Doce / Santana Do Deserto,19,2020-09-01 18:00:00,test,33.0
+rio-doce-santana-do-deserto,consolidado-rio-doce-santana-do-deserto.csv,Rio Doce,Santana Do Deserto,Rio Doce / Santana Do Deserto,20,2020-10-06 19:00:00,test,33.0
+sao-jose-da-lapa-filhinha-gama,consolidado-sao-jose-da-lapa-filhinha-gama.csv,São José da Lapa,Filhinha Gama,São José da Lapa / Filhinha Gama,1,2020-09-03 18:00:00,test,344.0
+sao-jose-da-lapa-filhinha-gama,consolidado-sao-jose-da-lapa-filhinha-gama.csv,São José da Lapa,Filhinha Gama,São José da Lapa / Filhinha Gama,2,2020-09-03 19:00:00,test,343.0
+sao-jose-da-lapa-filhinha-gama,consolidado-sao-jose-da-lapa-filhinha-gama.csv,São José da Lapa,Filhinha Gama,São José da Lapa / Filhinha Gama,3,2020-03-26 10:00:00,test,181.0
+sao-jose-da-lapa-filhinha-gama,consolidado-sao-jose-da-lapa-filhinha-gama.csv,São José da Lapa,Filhinha Gama,São José da Lapa / Filhinha Gama,4,2020-05-27 22:00:00,test,126.0
+sao-jose-da-lapa-filhinha-gama,consolidado-sao-jose-da-lapa-filhinha-gama.csv,São José da Lapa,Filhinha Gama,São José da Lapa / Filhinha Gama,5,2020-09-03 20:00:00,test,103.0
+sao-jose-da-lapa-filhinha-gama,consolidado-sao-jose-da-lapa-filhinha-gama.csv,São José da Lapa,Filhinha Gama,São José da Lapa / Filhinha Gama,6,2020-07-09 18:00:00,test,101.0
+sao-jose-da-lapa-filhinha-gama,consolidado-sao-jose-da-lapa-filhinha-gama.csv,São José da Lapa,Filhinha Gama,São José da Lapa / Filhinha Gama,7,2020-05-28 13:00:00,test,94.0
+sao-jose-da-lapa-filhinha-gama,consolidado-sao-jose-da-lapa-filhinha-gama.csv,São José da Lapa,Filhinha Gama,São José da Lapa / Filhinha Gama,8,2020-07-09 20:00:00,test,90.0
+sao-jose-da-lapa-filhinha-gama,consolidado-sao-jose-da-lapa-filhinha-gama.csv,São José da Lapa,Filhinha Gama,São José da Lapa / Filhinha Gama,9,2020-08-25 21:00:00,test,85.0
+sao-jose-da-lapa-filhinha-gama,consolidado-sao-jose-da-lapa-filhinha-gama.csv,São José da Lapa,Filhinha Gama,São José da Lapa / Filhinha Gama,10,2020-05-27 23:00:00,test,84.0
+sao-jose-da-lapa-filhinha-gama,consolidado-sao-jose-da-lapa-filhinha-gama.csv,São José da Lapa,Filhinha Gama,São José da Lapa / Filhinha Gama,11,2020-05-28 14:00:00,test,83.0
+sao-jose-da-lapa-filhinha-gama,consolidado-sao-jose-da-lapa-filhinha-gama.csv,São José da Lapa,Filhinha Gama,São José da Lapa / Filhinha Gama,12,2020-07-14 19:00:00,test,83.0
+sao-jose-da-lapa-filhinha-gama,consolidado-sao-jose-da-lapa-filhinha-gama.csv,São José da Lapa,Filhinha Gama,São José da Lapa / Filhinha Gama,13,2020-10-10 07:00:00,test,79.0
+sao-jose-da-lapa-filhinha-gama,consolidado-sao-jose-da-lapa-filhinha-gama.csv,São José da Lapa,Filhinha Gama,São José da Lapa / Filhinha Gama,14,2020-03-11 15:00:00,test,78.0
+sao-jose-da-lapa-filhinha-gama,consolidado-sao-jose-da-lapa-filhinha-gama.csv,São José da Lapa,Filhinha Gama,São José da Lapa / Filhinha Gama,15,2020-07-09 05:00:00,test,77.0
+sao-jose-da-lapa-filhinha-gama,consolidado-sao-jose-da-lapa-filhinha-gama.csv,São José da Lapa,Filhinha Gama,São José da Lapa / Filhinha Gama,16,2020-04-25 21:00:00,test,72.0
+sao-jose-da-lapa-filhinha-gama,consolidado-sao-jose-da-lapa-filhinha-gama.csv,São José da Lapa,Filhinha Gama,São José da Lapa / Filhinha Gama,17,2020-05-27 07:00:00,test,71.0
+sao-jose-da-lapa-filhinha-gama,consolidado-sao-jose-da-lapa-filhinha-gama.csv,São José da Lapa,Filhinha Gama,São José da Lapa / Filhinha Gama,18,2020-09-01 19:00:00,test,70.0
+sao-jose-da-lapa-filhinha-gama,consolidado-sao-jose-da-lapa-filhinha-gama.csv,São José da Lapa,Filhinha Gama,São José da Lapa / Filhinha Gama,19,2020-01-12 01:00:00,test,70.0
+sao-jose-da-lapa-filhinha-gama,consolidado-sao-jose-da-lapa-filhinha-gama.csv,São José da Lapa,Filhinha Gama,São José da Lapa / Filhinha Gama,20,2020-05-27 04:00:00,test,70.0
+sao-jose-da-lapa-jardim-encantado,consolidado-sao-jose-da-lapa-jardim-encantado.csv,São José da Lapa,Jardim Encantado,São José da Lapa / Jardim Encantado,1,2019-10-18 20:00:00,val,285.0
+sao-jose-da-lapa-jardim-encantado,consolidado-sao-jose-da-lapa-jardim-encantado.csv,São José da Lapa,Jardim Encantado,São José da Lapa / Jardim Encantado,2,2019-10-17 21:00:00,val,252.0
+sao-jose-da-lapa-jardim-encantado,consolidado-sao-jose-da-lapa-jardim-encantado.csv,São José da Lapa,Jardim Encantado,São José da Lapa / Jardim Encantado,3,2019-09-13 20:00:00,val,235.0
+sao-jose-da-lapa-jardim-encantado,consolidado-sao-jose-da-lapa-jardim-encantado.csv,São José da Lapa,Jardim Encantado,São José da Lapa / Jardim Encantado,4,2019-10-18 18:00:00,val,226.0
+sao-jose-da-lapa-jardim-encantado,consolidado-sao-jose-da-lapa-jardim-encantado.csv,São José da Lapa,Jardim Encantado,São José da Lapa / Jardim Encantado,5,2019-07-15 21:00:00,val,211.0
+sao-jose-da-lapa-jardim-encantado,consolidado-sao-jose-da-lapa-jardim-encantado.csv,São José da Lapa,Jardim Encantado,São José da Lapa / Jardim Encantado,6,2019-10-17 22:00:00,val,208.0
+sao-jose-da-lapa-jardim-encantado,consolidado-sao-jose-da-lapa-jardim-encantado.csv,São José da Lapa,Jardim Encantado,São José da Lapa / Jardim Encantado,7,2019-08-31 21:00:00,val,208.0
+sao-jose-da-lapa-jardim-encantado,consolidado-sao-jose-da-lapa-jardim-encantado.csv,São José da Lapa,Jardim Encantado,São José da Lapa / Jardim Encantado,8,2019-10-18 22:00:00,val,200.0
+sao-jose-da-lapa-jardim-encantado,consolidado-sao-jose-da-lapa-jardim-encantado.csv,São José da Lapa,Jardim Encantado,São José da Lapa / Jardim Encantado,9,2019-10-18 19:00:00,val,195.0
+sao-jose-da-lapa-jardim-encantado,consolidado-sao-jose-da-lapa-jardim-encantado.csv,São José da Lapa,Jardim Encantado,São José da Lapa / Jardim Encantado,10,2019-10-18 23:00:00,val,194.0
+sao-jose-da-lapa-jardim-encantado,consolidado-sao-jose-da-lapa-jardim-encantado.csv,São José da Lapa,Jardim Encantado,São José da Lapa / Jardim Encantado,11,2019-10-19 02:00:00,val,185.0
+sao-jose-da-lapa-jardim-encantado,consolidado-sao-jose-da-lapa-jardim-encantado.csv,São José da Lapa,Jardim Encantado,São José da Lapa / Jardim Encantado,12,2019-10-15 21:00:00,val,182.0
+sao-jose-da-lapa-jardim-encantado,consolidado-sao-jose-da-lapa-jardim-encantado.csv,São José da Lapa,Jardim Encantado,São José da Lapa / Jardim Encantado,13,2019-10-19 07:00:00,val,180.0
+sao-jose-da-lapa-jardim-encantado,consolidado-sao-jose-da-lapa-jardim-encantado.csv,São José da Lapa,Jardim Encantado,São José da Lapa / Jardim Encantado,14,2019-09-19 19:00:00,val,179.0
+sao-jose-da-lapa-jardim-encantado,consolidado-sao-jose-da-lapa-jardim-encantado.csv,São José da Lapa,Jardim Encantado,São José da Lapa / Jardim Encantado,15,2019-10-18 05:00:00,val,177.0
+sao-jose-da-lapa-jardim-encantado,consolidado-sao-jose-da-lapa-jardim-encantado.csv,São José da Lapa,Jardim Encantado,São José da Lapa / Jardim Encantado,16,2019-10-19 03:00:00,val,175.0
+sao-jose-da-lapa-jardim-encantado,consolidado-sao-jose-da-lapa-jardim-encantado.csv,São José da Lapa,Jardim Encantado,São José da Lapa / Jardim Encantado,17,2019-10-19 08:00:00,val,173.0
+sao-jose-da-lapa-jardim-encantado,consolidado-sao-jose-da-lapa-jardim-encantado.csv,São José da Lapa,Jardim Encantado,São José da Lapa / Jardim Encantado,18,2019-09-18 21:00:00,val,172.0
+sao-jose-da-lapa-jardim-encantado,consolidado-sao-jose-da-lapa-jardim-encantado.csv,São José da Lapa,Jardim Encantado,São José da Lapa / Jardim Encantado,19,2019-10-15 19:00:00,val,172.0
+sao-jose-da-lapa-jardim-encantado,consolidado-sao-jose-da-lapa-jardim-encantado.csv,São José da Lapa,Jardim Encantado,São José da Lapa / Jardim Encantado,20,2019-02-05 20:00:00,val,169.0

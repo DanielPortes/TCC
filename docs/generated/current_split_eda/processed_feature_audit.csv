@@ -1,0 +1,10 @@
+feature_group,n_features,examples
+target,1,PM2.5
+missing_flags,12,"Umidade Relativa__miss, Dióxido de Enxofre__miss, PM10__miss, PM2.5__miss, Direção do Vento__miss, Monóxido de Carbono__miss, Precipitação__miss, Dióxido de Nitrogênio__miss, Temperatura__miss, Ozônio__miss, Radiação Solar__miss, Velocidade do Vento__miss"
+time_raw,3,"hour, day_of_week, month"
+fourier,20,"sin_6h_harm1, cos_6h_harm1, sin_6h_harm2, cos_6h_harm2, sin_12h_harm1, cos_12h_harm1, sin_12h_harm2, cos_12h_harm2, sin_24h_harm1, cos_24h_harm1, sin_24h_harm2, cos_24h_harm2"
+target_lag_roll,1,PM2.5_lag_24
+physics,6,"wind_u, wind_v, ventilation_index, is_raining, rain_accum_3h, temp_change_3h"
+causal_proxies,12,"Temperatura_proxy_exante, Temperatura_trend_exante, Umidade Relativa_proxy_exante, Umidade Relativa_trend_exante, Velocidade do Vento_proxy_exante, Velocidade do Vento_trend_exante, Direção do Vento_proxy_exante, Direção do Vento_trend_exante, Precipitação_proxy_exante, Precipitação_trend_exante, Radiação Solar_proxy_exante, Radiação Solar_trend_exante"
+raw_numeric_or_other,11,"PM10, Temperatura, Direção do Vento, Monóxido de Carbono, Ozônio, Velocidade do Vento, Radiação Solar, Precipitação, Umidade Relativa, Dióxido de Enxofre, Dióxido de Nitrogênio"
+total_numeric,66,

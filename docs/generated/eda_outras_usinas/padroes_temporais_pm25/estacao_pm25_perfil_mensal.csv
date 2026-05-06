@@ -1,0 +1,457 @@
+usina_slug,arquivo,municipio,estacao,rotulo,periodicidade,valor_periodo,horas_observadas,media,mediana,p90,p95
+barra-longa-centro,consolidado-barra-longa-centro.csv,Barra Longa,Centro,Barra Longa / Centro,mes_do_ano,1,5290,6.100756143667296,6.0,10.0,12.0
+barra-longa-centro,consolidado-barra-longa-centro.csv,Barra Longa,Centro,Barra Longa / Centro,mes_do_ano,2,5123,6.164552020300605,6.0,10.0,12.0
+barra-longa-centro,consolidado-barra-longa-centro.csv,Barra Longa,Centro,Barra Longa / Centro,mes_do_ano,3,5528,7.246020260492041,7.0,12.0,14.0
+barra-longa-centro,consolidado-barra-longa-centro.csv,Barra Longa,Centro,Barra Longa / Centro,mes_do_ano,4,5243,7.5851611672706465,7.0,13.0,15.0
+barra-longa-centro,consolidado-barra-longa-centro.csv,Barra Longa,Centro,Barra Longa / Centro,mes_do_ano,5,5613,7.895421343310173,7.0,13.0,15.0
+barra-longa-centro,consolidado-barra-longa-centro.csv,Barra Longa,Centro,Barra Longa / Centro,mes_do_ano,6,5173,8.813841098008892,8.0,15.0,17.399999999999636
+barra-longa-centro,consolidado-barra-longa-centro.csv,Barra Longa,Centro,Barra Longa / Centro,mes_do_ano,7,5524,9.778421433743665,9.0,16.0,18.0
+barra-longa-centro,consolidado-barra-longa-centro.csv,Barra Longa,Centro,Barra Longa / Centro,mes_do_ano,8,6053,10.244341648769206,9.0,18.0,20.0
+barra-longa-centro,consolidado-barra-longa-centro.csv,Barra Longa,Centro,Barra Longa / Centro,mes_do_ano,9,6141,13.2641263637844,11.0,24.0,28.0
+barra-longa-centro,consolidado-barra-longa-centro.csv,Barra Longa,Centro,Barra Longa / Centro,mes_do_ano,10,6322,10.662290414425815,10.0,18.0,22.0
+barra-longa-centro,consolidado-barra-longa-centro.csv,Barra Longa,Centro,Barra Longa / Centro,mes_do_ano,11,5977,7.844905470972059,7.0,13.0,16.0
+barra-longa-centro,consolidado-barra-longa-centro.csv,Barra Longa,Centro,Barra Longa / Centro,mes_do_ano,12,6221,6.6490917858865135,6.0,11.0,13.0
+barra-longa-gesteira,consolidado-barra-longa-gesteira.csv,Barra Longa,Gesteira,Barra Longa / Gesteira,mes_do_ano,1,2758,5.409282088469905,5.1,9.0,10.4
+barra-longa-gesteira,consolidado-barra-longa-gesteira.csv,Barra Longa,Gesteira,Barra Longa / Gesteira,mes_do_ano,2,2139,5.910705937353904,5.6,9.4,11.1
+barra-longa-gesteira,consolidado-barra-longa-gesteira.csv,Barra Longa,Gesteira,Barra Longa / Gesteira,mes_do_ano,3,3276,5.989255189255189,5.5,10.2,12.0
+barra-longa-gesteira,consolidado-barra-longa-gesteira.csv,Barra Longa,Gesteira,Barra Longa / Gesteira,mes_do_ano,4,3302,6.097032101756511,5.5,10.8,12.5
+barra-longa-gesteira,consolidado-barra-longa-gesteira.csv,Barra Longa,Gesteira,Barra Longa / Gesteira,mes_do_ano,5,3389,7.253762171732074,6.6,12.1,14.2
+barra-longa-gesteira,consolidado-barra-longa-gesteira.csv,Barra Longa,Gesteira,Barra Longa / Gesteira,mes_do_ano,6,3398,7.502707474985285,6.7,13.1,15.5
+barra-longa-gesteira,consolidado-barra-longa-gesteira.csv,Barra Longa,Gesteira,Barra Longa / Gesteira,mes_do_ano,7,3031,8.573738040250742,7.4,15.5,18.4
+barra-longa-gesteira,consolidado-barra-longa-gesteira.csv,Barra Longa,Gesteira,Barra Longa / Gesteira,mes_do_ano,8,3297,8.851653017895057,7.8,16.1,19.3
+barra-longa-gesteira,consolidado-barra-longa-gesteira.csv,Barra Longa,Gesteira,Barra Longa / Gesteira,mes_do_ano,9,3417,12.500351185250219,10.9,22.5,27.519999999999982
+barra-longa-gesteira,consolidado-barra-longa-gesteira.csv,Barra Longa,Gesteira,Barra Longa / Gesteira,mes_do_ano,10,3466,9.086901327178303,8.2,15.7,19.6
+barra-longa-gesteira,consolidado-barra-longa-gesteira.csv,Barra Longa,Gesteira,Barra Longa / Gesteira,mes_do_ano,11,3038,7.292988808426597,6.6,12.7,15.4
+barra-longa-gesteira,consolidado-barra-longa-gesteira.csv,Barra Longa,Gesteira,Barra Longa / Gesteira,mes_do_ano,12,2500,6.082520000000001,5.6,10.1,11.604999999999972
+barra-longa-volta-da-capela,consolidado-barra-longa-volta-da-capela.csv,Barra Longa,Volta Da Capela,Barra Longa / Volta Da Capela,mes_do_ano,1,1366,7.828696925329429,7.0,13.0,16.0
+barra-longa-volta-da-capela,consolidado-barra-longa-volta-da-capela.csv,Barra Longa,Volta Da Capela,Barra Longa / Volta Da Capela,mes_do_ano,2,1281,7.379391100702576,7.0,12.0,15.0
+barra-longa-volta-da-capela,consolidado-barra-longa-volta-da-capela.csv,Barra Longa,Volta Da Capela,Barra Longa / Volta Da Capela,mes_do_ano,3,1736,7.803571428571429,7.0,13.0,15.0
+barra-longa-volta-da-capela,consolidado-barra-longa-volta-da-capela.csv,Barra Longa,Volta Da Capela,Barra Longa / Volta Da Capela,mes_do_ano,4,1900,8.419473684210526,8.0,14.0,16.0
+barra-longa-volta-da-capela,consolidado-barra-longa-volta-da-capela.csv,Barra Longa,Volta Da Capela,Barra Longa / Volta Da Capela,mes_do_ano,5,1745,8.838968481375359,8.0,15.0,17.0
+barra-longa-volta-da-capela,consolidado-barra-longa-volta-da-capela.csv,Barra Longa,Volta Da Capela,Barra Longa / Volta Da Capela,mes_do_ano,6,1434,9.439330543933055,8.0,16.0,18.0
+barra-longa-volta-da-capela,consolidado-barra-longa-volta-da-capela.csv,Barra Longa,Volta Da Capela,Barra Longa / Volta Da Capela,mes_do_ano,7,1450,9.296551724137931,9.0,15.0,17.0
+barra-longa-volta-da-capela,consolidado-barra-longa-volta-da-capela.csv,Barra Longa,Volta Da Capela,Barra Longa / Volta Da Capela,mes_do_ano,8,1925,9.432207792207793,9.0,16.0,19.0
+barra-longa-volta-da-capela,consolidado-barra-longa-volta-da-capela.csv,Barra Longa,Volta Da Capela,Barra Longa / Volta Da Capela,mes_do_ano,9,1930,14.365284974093264,13.0,26.0,31.0
+barra-longa-volta-da-capela,consolidado-barra-longa-volta-da-capela.csv,Barra Longa,Volta Da Capela,Barra Longa / Volta Da Capela,mes_do_ano,10,1998,10.40990990990991,9.0,19.0,22.0
+barra-longa-volta-da-capela,consolidado-barra-longa-volta-da-capela.csv,Barra Longa,Volta Da Capela,Barra Longa / Volta Da Capela,mes_do_ano,11,1858,6.556512378902045,6.0,11.0,13.0
+barra-longa-volta-da-capela,consolidado-barra-longa-volta-da-capela.csv,Barra Longa,Volta Da Capela,Barra Longa / Volta Da Capela,mes_do_ano,12,2034,7.0673549655850545,7.0,11.0,13.0
+belo-horizonte-centro-av-contorno,consolidado-belo-horizonte-centro-av-contorno.csv,Belo Horizonte,Centro Av Contorno,Belo Horizonte / Centro Av Contorno,mes_do_ano,1,5228,8.172532517214997,7.0,15.0,17.0
+belo-horizonte-centro-av-contorno,consolidado-belo-horizonte-centro-av-contorno.csv,Belo Horizonte,Centro Av Contorno,Belo Horizonte / Centro Av Contorno,mes_do_ano,2,5382,8.949646971386102,8.0,16.0,18.0
+belo-horizonte-centro-av-contorno,consolidado-belo-horizonte-centro-av-contorno.csv,Belo Horizonte,Centro Av Contorno,Belo Horizonte / Centro Av Contorno,mes_do_ano,3,5829,8.9941670955567,8.0,16.0,18.0
+belo-horizonte-centro-av-contorno,consolidado-belo-horizonte-centro-av-contorno.csv,Belo Horizonte,Centro Av Contorno,Belo Horizonte / Centro Av Contorno,mes_do_ano,4,5761,9.744141642076029,9.0,17.0,20.0
+belo-horizonte-centro-av-contorno,consolidado-belo-horizonte-centro-av-contorno.csv,Belo Horizonte,Centro Av Contorno,Belo Horizonte / Centro Av Contorno,mes_do_ano,5,6211,12.849460634358396,12.0,22.0,27.0
+belo-horizonte-centro-av-contorno,consolidado-belo-horizonte-centro-av-contorno.csv,Belo Horizonte,Centro Av Contorno,Belo Horizonte / Centro Av Contorno,mes_do_ano,6,5389,13.15086286880683,11.0,24.0,29.0
+belo-horizonte-centro-av-contorno,consolidado-belo-horizonte-centro-av-contorno.csv,Belo Horizonte,Centro Av Contorno,Belo Horizonte / Centro Av Contorno,mes_do_ano,7,6250,13.66784,12.0,23.0,28.0
+belo-horizonte-centro-av-contorno,consolidado-belo-horizonte-centro-av-contorno.csv,Belo Horizonte,Centro Av Contorno,Belo Horizonte / Centro Av Contorno,mes_do_ano,8,6242,14.057033002242871,13.0,24.0,29.0
+belo-horizonte-centro-av-contorno,consolidado-belo-horizonte-centro-av-contorno.csv,Belo Horizonte,Centro Av Contorno,Belo Horizonte / Centro Av Contorno,mes_do_ano,9,6091,17.698079133147267,15.0,32.0,41.0
+belo-horizonte-centro-av-contorno,consolidado-belo-horizonte-centro-av-contorno.csv,Belo Horizonte,Centro Av Contorno,Belo Horizonte / Centro Av Contorno,mes_do_ano,10,6201,13.070472504434768,11.0,23.0,28.0
+belo-horizonte-centro-av-contorno,consolidado-belo-horizonte-centro-av-contorno.csv,Belo Horizonte,Centro Av Contorno,Belo Horizonte / Centro Av Contorno,mes_do_ano,11,6067,9.313828910499423,9.0,16.0,18.0
+belo-horizonte-centro-av-contorno,consolidado-belo-horizonte-centro-av-contorno.csv,Belo Horizonte,Centro Av Contorno,Belo Horizonte / Centro Av Contorno,mes_do_ano,12,5645,8.225863596102746,8.0,15.0,17.0
+belo-horizonte-cidade-administrativa-minas-gerais,consolidado-belo-horizonte-cidade-administrativa-minas-gerais.csv,Belo Horizonte,Cidade Administrativa Minas Gerais,Belo Horizonte / Cidade Administrativa Minas Gerais,mes_do_ano,1,1343,10.693224125093074,10.0,20.0,23.0
+belo-horizonte-cidade-administrativa-minas-gerais,consolidado-belo-horizonte-cidade-administrativa-minas-gerais.csv,Belo Horizonte,Cidade Administrativa Minas Gerais,Belo Horizonte / Cidade Administrativa Minas Gerais,mes_do_ano,2,973,11.987667009249742,12.0,21.0,23.0
+belo-horizonte-cidade-administrativa-minas-gerais,consolidado-belo-horizonte-cidade-administrativa-minas-gerais.csv,Belo Horizonte,Cidade Administrativa Minas Gerais,Belo Horizonte / Cidade Administrativa Minas Gerais,mes_do_ano,3,1429,8.578026592022393,7.0,17.0,20.0
+belo-horizonte-cidade-administrativa-minas-gerais,consolidado-belo-horizonte-cidade-administrativa-minas-gerais.csv,Belo Horizonte,Cidade Administrativa Minas Gerais,Belo Horizonte / Cidade Administrativa Minas Gerais,mes_do_ano,4,1388,10.121037463976945,9.0,18.0,24.0
+belo-horizonte-cidade-administrativa-minas-gerais,consolidado-belo-horizonte-cidade-administrativa-minas-gerais.csv,Belo Horizonte,Cidade Administrativa Minas Gerais,Belo Horizonte / Cidade Administrativa Minas Gerais,mes_do_ano,5,1008,15.28670634920635,13.0,27.300000000000068,35.0
+belo-horizonte-cidade-administrativa-minas-gerais,consolidado-belo-horizonte-cidade-administrativa-minas-gerais.csv,Belo Horizonte,Cidade Administrativa Minas Gerais,Belo Horizonte / Cidade Administrativa Minas Gerais,mes_do_ano,6,1223,9.8659035159444,9.0,19.0,23.0
+belo-horizonte-cidade-administrativa-minas-gerais,consolidado-belo-horizonte-cidade-administrativa-minas-gerais.csv,Belo Horizonte,Cidade Administrativa Minas Gerais,Belo Horizonte / Cidade Administrativa Minas Gerais,mes_do_ano,7,1263,14.027711797307997,12.0,26.0,33.0
+belo-horizonte-cidade-administrativa-minas-gerais,consolidado-belo-horizonte-cidade-administrativa-minas-gerais.csv,Belo Horizonte,Cidade Administrativa Minas Gerais,Belo Horizonte / Cidade Administrativa Minas Gerais,mes_do_ano,8,1160,17.019827586206898,15.0,28.0,36.0
+belo-horizonte-cidade-administrativa-minas-gerais,consolidado-belo-horizonte-cidade-administrativa-minas-gerais.csv,Belo Horizonte,Cidade Administrativa Minas Gerais,Belo Horizonte / Cidade Administrativa Minas Gerais,mes_do_ano,9,1297,18.208943716268312,16.0,30.40000000000009,39.0
+belo-horizonte-cidade-administrativa-minas-gerais,consolidado-belo-horizonte-cidade-administrativa-minas-gerais.csv,Belo Horizonte,Cidade Administrativa Minas Gerais,Belo Horizonte / Cidade Administrativa Minas Gerais,mes_do_ano,10,1376,20.373546511627907,16.0,39.5,56.0
+belo-horizonte-cidade-administrativa-minas-gerais,consolidado-belo-horizonte-cidade-administrativa-minas-gerais.csv,Belo Horizonte,Cidade Administrativa Minas Gerais,Belo Horizonte / Cidade Administrativa Minas Gerais,mes_do_ano,11,1369,10.547114682249818,10.0,17.0,20.0
+belo-horizonte-cidade-administrativa-minas-gerais,consolidado-belo-horizonte-cidade-administrativa-minas-gerais.csv,Belo Horizonte,Cidade Administrativa Minas Gerais,Belo Horizonte / Cidade Administrativa Minas Gerais,mes_do_ano,12,1454,9.936038514442917,9.0,17.0,20.0
+belo-horizonte-delegacia-amazonas-vallourec,consolidado-belo-horizonte-delegacia-amazonas-vallourec.csv,Belo Horizonte,Delegacia Amazonas Vallourec,Belo Horizonte / Delegacia Amazonas Vallourec,mes_do_ano,1,2676,8.736547085201794,8.0,15.0,17.0
+belo-horizonte-delegacia-amazonas-vallourec,consolidado-belo-horizonte-delegacia-amazonas-vallourec.csv,Belo Horizonte,Delegacia Amazonas Vallourec,Belo Horizonte / Delegacia Amazonas Vallourec,mes_do_ano,2,2466,8.253041362530414,7.0,15.0,17.0
+belo-horizonte-delegacia-amazonas-vallourec,consolidado-belo-horizonte-delegacia-amazonas-vallourec.csv,Belo Horizonte,Delegacia Amazonas Vallourec,Belo Horizonte / Delegacia Amazonas Vallourec,mes_do_ano,3,2037,8.60726558664703,7.0,15.0,19.0
+belo-horizonte-delegacia-amazonas-vallourec,consolidado-belo-horizonte-delegacia-amazonas-vallourec.csv,Belo Horizonte,Delegacia Amazonas Vallourec,Belo Horizonte / Delegacia Amazonas Vallourec,mes_do_ano,4,2770,11.320938628158844,10.0,20.0,23.0
+belo-horizonte-delegacia-amazonas-vallourec,consolidado-belo-horizonte-delegacia-amazonas-vallourec.csv,Belo Horizonte,Delegacia Amazonas Vallourec,Belo Horizonte / Delegacia Amazonas Vallourec,mes_do_ano,5,2558,15.870602032838155,13.0,31.0,38.0
+belo-horizonte-delegacia-amazonas-vallourec,consolidado-belo-horizonte-delegacia-amazonas-vallourec.csv,Belo Horizonte,Delegacia Amazonas Vallourec,Belo Horizonte / Delegacia Amazonas Vallourec,mes_do_ano,6,3456,13.008391203703704,10.0,26.0,34.25
+belo-horizonte-delegacia-amazonas-vallourec,consolidado-belo-horizonte-delegacia-amazonas-vallourec.csv,Belo Horizonte,Delegacia Amazonas Vallourec,Belo Horizonte / Delegacia Amazonas Vallourec,mes_do_ano,7,4351,12.894277177660308,10.0,25.0,31.0
+belo-horizonte-delegacia-amazonas-vallourec,consolidado-belo-horizonte-delegacia-amazonas-vallourec.csv,Belo Horizonte,Delegacia Amazonas Vallourec,Belo Horizonte / Delegacia Amazonas Vallourec,mes_do_ano,8,3207,12.998129092609917,11.0,24.0,30.0
+belo-horizonte-delegacia-amazonas-vallourec,consolidado-belo-horizonte-delegacia-amazonas-vallourec.csv,Belo Horizonte,Delegacia Amazonas Vallourec,Belo Horizonte / Delegacia Amazonas Vallourec,mes_do_ano,9,3234,17.738404452690165,16.0,31.0,38.0
+belo-horizonte-delegacia-amazonas-vallourec,consolidado-belo-horizonte-delegacia-amazonas-vallourec.csv,Belo Horizonte,Delegacia Amazonas Vallourec,Belo Horizonte / Delegacia Amazonas Vallourec,mes_do_ano,10,3256,16.242014742014742,13.0,31.0,37.0
+belo-horizonte-delegacia-amazonas-vallourec,consolidado-belo-horizonte-delegacia-amazonas-vallourec.csv,Belo Horizonte,Delegacia Amazonas Vallourec,Belo Horizonte / Delegacia Amazonas Vallourec,mes_do_ano,11,2397,10.507300792657489,9.0,19.0,22.0
+belo-horizonte-delegacia-amazonas-vallourec,consolidado-belo-horizonte-delegacia-amazonas-vallourec.csv,Belo Horizonte,Delegacia Amazonas Vallourec,Belo Horizonte / Delegacia Amazonas Vallourec,mes_do_ano,12,2606,9.911358403683806,9.0,17.0,20.0
+belo-horizonte-puc-barreiro,consolidado-belo-horizonte-puc-barreiro.csv,Belo Horizonte,Puc Barreiro,Belo Horizonte / Puc Barreiro,mes_do_ano,1,4600,9.831304347826087,8.0,17.0,21.0
+belo-horizonte-puc-barreiro,consolidado-belo-horizonte-puc-barreiro.csv,Belo Horizonte,Puc Barreiro,Belo Horizonte / Puc Barreiro,mes_do_ano,2,3319,10.109370292256704,9.0,18.0,21.0
+belo-horizonte-puc-barreiro,consolidado-belo-horizonte-puc-barreiro.csv,Belo Horizonte,Puc Barreiro,Belo Horizonte / Puc Barreiro,mes_do_ano,3,3240,10.24320987654321,9.0,17.0,19.0
+belo-horizonte-puc-barreiro,consolidado-belo-horizonte-puc-barreiro.csv,Belo Horizonte,Puc Barreiro,Belo Horizonte / Puc Barreiro,mes_do_ano,4,3264,10.892463235294118,9.0,20.0,25.0
+belo-horizonte-puc-barreiro,consolidado-belo-horizonte-puc-barreiro.csv,Belo Horizonte,Puc Barreiro,Belo Horizonte / Puc Barreiro,mes_do_ano,5,4045,13.77132262051916,11.0,26.0,33.0
+belo-horizonte-puc-barreiro,consolidado-belo-horizonte-puc-barreiro.csv,Belo Horizonte,Puc Barreiro,Belo Horizonte / Puc Barreiro,mes_do_ano,6,4652,14.764402407566639,13.0,28.0,35.0
+belo-horizonte-puc-barreiro,consolidado-belo-horizonte-puc-barreiro.csv,Belo Horizonte,Puc Barreiro,Belo Horizonte / Puc Barreiro,mes_do_ano,7,4180,13.804066985645933,11.0,25.0,33.0
+belo-horizonte-puc-barreiro,consolidado-belo-horizonte-puc-barreiro.csv,Belo Horizonte,Puc Barreiro,Belo Horizonte / Puc Barreiro,mes_do_ano,8,3868,15.319544984488108,13.0,28.0,35.0
+belo-horizonte-puc-barreiro,consolidado-belo-horizonte-puc-barreiro.csv,Belo Horizonte,Puc Barreiro,Belo Horizonte / Puc Barreiro,mes_do_ano,9,4080,22.97671568627451,19.0,42.0,54.0
+belo-horizonte-puc-barreiro,consolidado-belo-horizonte-puc-barreiro.csv,Belo Horizonte,Puc Barreiro,Belo Horizonte / Puc Barreiro,mes_do_ano,10,4653,15.329679776488288,13.0,26.0,34.0
+belo-horizonte-puc-barreiro,consolidado-belo-horizonte-puc-barreiro.csv,Belo Horizonte,Puc Barreiro,Belo Horizonte / Puc Barreiro,mes_do_ano,11,4006,11.438092860708936,10.0,20.0,24.0
+belo-horizonte-puc-barreiro,consolidado-belo-horizonte-puc-barreiro.csv,Belo Horizonte,Puc Barreiro,Belo Horizonte / Puc Barreiro,mes_do_ano,12,4310,10.68259860788863,9.0,18.0,21.0
+belo-horizonte-puc-sao-gabriel,consolidado-belo-horizonte-puc-sao-gabriel.csv,Belo Horizonte,Puc Sao Gabriel,Belo Horizonte / Puc Sao Gabriel,mes_do_ano,1,3422,8.293977206312098,8.0,14.0,16.0
+belo-horizonte-puc-sao-gabriel,consolidado-belo-horizonte-puc-sao-gabriel.csv,Belo Horizonte,Puc Sao Gabriel,Belo Horizonte / Puc Sao Gabriel,mes_do_ano,2,3443,8.629973860005808,8.0,15.0,17.0
+belo-horizonte-puc-sao-gabriel,consolidado-belo-horizonte-puc-sao-gabriel.csv,Belo Horizonte,Puc Sao Gabriel,Belo Horizonte / Puc Sao Gabriel,mes_do_ano,3,3450,9.704927536231883,9.0,15.0,18.0
+belo-horizonte-puc-sao-gabriel,consolidado-belo-horizonte-puc-sao-gabriel.csv,Belo Horizonte,Puc Sao Gabriel,Belo Horizonte / Puc Sao Gabriel,mes_do_ano,4,3541,11.1219994351878,10.0,17.0,20.0
+belo-horizonte-puc-sao-gabriel,consolidado-belo-horizonte-puc-sao-gabriel.csv,Belo Horizonte,Puc Sao Gabriel,Belo Horizonte / Puc Sao Gabriel,mes_do_ano,5,3927,13.407690348866819,12.0,21.0,25.699999999999818
+belo-horizonte-puc-sao-gabriel,consolidado-belo-horizonte-puc-sao-gabriel.csv,Belo Horizonte,Puc Sao Gabriel,Belo Horizonte / Puc Sao Gabriel,mes_do_ano,6,4019,14.284647922368748,13.0,22.0,27.0
+belo-horizonte-puc-sao-gabriel,consolidado-belo-horizonte-puc-sao-gabriel.csv,Belo Horizonte,Puc Sao Gabriel,Belo Horizonte / Puc Sao Gabriel,mes_do_ano,7,4105,14.98148599269184,14.0,23.0,28.0
+belo-horizonte-puc-sao-gabriel,consolidado-belo-horizonte-puc-sao-gabriel.csv,Belo Horizonte,Puc Sao Gabriel,Belo Horizonte / Puc Sao Gabriel,mes_do_ano,8,4159,14.337100264486656,13.0,25.0,31.0
+belo-horizonte-puc-sao-gabriel,consolidado-belo-horizonte-puc-sao-gabriel.csv,Belo Horizonte,Puc Sao Gabriel,Belo Horizonte / Puc Sao Gabriel,mes_do_ano,9,3604,20.642619311875695,16.0,38.0,48.0
+belo-horizonte-puc-sao-gabriel,consolidado-belo-horizonte-puc-sao-gabriel.csv,Belo Horizonte,Puc Sao Gabriel,Belo Horizonte / Puc Sao Gabriel,mes_do_ano,10,3668,15.139312977099237,13.0,24.0,32.0
+belo-horizonte-puc-sao-gabriel,consolidado-belo-horizonte-puc-sao-gabriel.csv,Belo Horizonte,Puc Sao Gabriel,Belo Horizonte / Puc Sao Gabriel,mes_do_ano,11,3654,11.122331691297209,10.0,18.0,21.0
+belo-horizonte-puc-sao-gabriel,consolidado-belo-horizonte-puc-sao-gabriel.csv,Belo Horizonte,Puc Sao Gabriel,Belo Horizonte / Puc Sao Gabriel,mes_do_ano,12,3842,9.655908381051535,9.0,15.0,17.0
+betim-alterosa,consolidado-betim-alterosa.csv,Betim,Alterosa,Betim / Alterosa,mes_do_ano,1,3357,15.531128984212094,14.0,24.0,29.0
+betim-alterosa,consolidado-betim-alterosa.csv,Betim,Alterosa,Betim / Alterosa,mes_do_ano,2,3418,16.22352252779403,14.0,24.0,29.0
+betim-alterosa,consolidado-betim-alterosa.csv,Betim,Alterosa,Betim / Alterosa,mes_do_ano,3,3591,17.751601225285437,16.0,27.0,31.0
+betim-alterosa,consolidado-betim-alterosa.csv,Betim,Alterosa,Betim / Alterosa,mes_do_ano,4,3336,21.37230215827338,19.0,34.0,41.0
+betim-alterosa,consolidado-betim-alterosa.csv,Betim,Alterosa,Betim / Alterosa,mes_do_ano,5,2974,27.288500336247477,23.0,44.0,52.0
+betim-alterosa,consolidado-betim-alterosa.csv,Betim,Alterosa,Betim / Alterosa,mes_do_ano,6,3199,28.225070334479526,24.0,47.0,55.0
+betim-alterosa,consolidado-betim-alterosa.csv,Betim,Alterosa,Betim / Alterosa,mes_do_ano,7,3689,25.755218216318784,22.0,43.20000000000027,53.0
+betim-alterosa,consolidado-betim-alterosa.csv,Betim,Alterosa,Betim / Alterosa,mes_do_ano,8,3953,22.5727295724766,20.0,37.0,45.0
+betim-alterosa,consolidado-betim-alterosa.csv,Betim,Alterosa,Betim / Alterosa,mes_do_ano,9,3882,25.03142709943328,22.0,41.90000000000009,52.94999999999982
+betim-alterosa,consolidado-betim-alterosa.csv,Betim,Alterosa,Betim / Alterosa,mes_do_ano,10,3903,19.785037150909556,18.0,33.0,39.0
+betim-alterosa,consolidado-betim-alterosa.csv,Betim,Alterosa,Betim / Alterosa,mes_do_ano,11,3892,15.682425488180884,13.0,25.0,31.0
+betim-alterosa,consolidado-betim-alterosa.csv,Betim,Alterosa,Betim / Alterosa,mes_do_ano,12,4333,14.070159243018693,12.0,23.0,27.0
+betim-centro-administrativo,consolidado-betim-centro-administrativo.csv,Betim,Centro Administrativo,Betim / Centro Administrativo,mes_do_ano,1,4455,8.459034792368126,6.0,17.0,23.0
+betim-centro-administrativo,consolidado-betim-centro-administrativo.csv,Betim,Centro Administrativo,Betim / Centro Administrativo,mes_do_ano,2,4140,8.578019323671498,6.0,18.0,24.0
+betim-centro-administrativo,consolidado-betim-centro-administrativo.csv,Betim,Centro Administrativo,Betim / Centro Administrativo,mes_do_ano,3,4807,10.508217183274391,8.0,22.0,27.0
+betim-centro-administrativo,consolidado-betim-centro-administrativo.csv,Betim,Centro Administrativo,Betim / Centro Administrativo,mes_do_ano,4,4803,13.366854049552362,10.0,28.0,37.0
+betim-centro-administrativo,consolidado-betim-centro-administrativo.csv,Betim,Centro Administrativo,Betim / Centro Administrativo,mes_do_ano,5,5173,18.21225594432631,13.0,39.0,47.0
+betim-centro-administrativo,consolidado-betim-centro-administrativo.csv,Betim,Centro Administrativo,Betim / Centro Administrativo,mes_do_ano,6,5020,21.589043824701196,16.0,47.0,58.0
+betim-centro-administrativo,consolidado-betim-centro-administrativo.csv,Betim,Centro Administrativo,Betim / Centro Administrativo,mes_do_ano,7,4865,23.479958890030833,15.0,54.0,68.80000000000018
+betim-centro-administrativo,consolidado-betim-centro-administrativo.csv,Betim,Centro Administrativo,Betim / Centro Administrativo,mes_do_ano,8,4616,19.577772963604854,13.0,42.0,60.0
+betim-centro-administrativo,consolidado-betim-centro-administrativo.csv,Betim,Centro Administrativo,Betim / Centro Administrativo,mes_do_ano,9,4420,19.18076923076923,14.0,36.0,53.0
+betim-centro-administrativo,consolidado-betim-centro-administrativo.csv,Betim,Centro Administrativo,Betim / Centro Administrativo,mes_do_ano,10,4375,13.551542857142858,10.0,26.0,35.0
+betim-centro-administrativo,consolidado-betim-centro-administrativo.csv,Betim,Centro Administrativo,Betim / Centro Administrativo,mes_do_ano,11,4999,8.90378075615123,7.0,17.0,22.0
+betim-centro-administrativo,consolidado-betim-centro-administrativo.csv,Betim,Centro Administrativo,Betim / Centro Administrativo,mes_do_ano,12,4573,8.100371747211897,6.0,16.0,20.0
+brumadinho-comunidade-do-feijao,consolidado-brumadinho-comunidade-do-feijao.csv,Brumadinho,Comunidade Do Feijao,Brumadinho / Comunidade Do Feijao,mes_do_ano,1,1264,4.15371835443038,3.4050000000000002,7.91,9.813999999999997
+brumadinho-comunidade-do-feijao,consolidado-brumadinho-comunidade-do-feijao.csv,Brumadinho,Comunidade Do Feijao,Brumadinho / Comunidade Do Feijao,mes_do_ano,2,1234,3.7836385737439224,3.12,6.27,8.5535
+brumadinho-comunidade-do-feijao,consolidado-brumadinho-comunidade-do-feijao.csv,Brumadinho,Comunidade Do Feijao,Brumadinho / Comunidade Do Feijao,mes_do_ano,3,1234,4.007512155591573,3.0,6.587000000000001,9.85849999999999
+brumadinho-comunidade-do-feijao,consolidado-brumadinho-comunidade-do-feijao.csv,Brumadinho,Comunidade Do Feijao,Brumadinho / Comunidade Do Feijao,mes_do_ano,4,747,4.56239625167336,3.62,8.171999999999999,11.071999999999976
+brumadinho-comunidade-do-feijao,consolidado-brumadinho-comunidade-do-feijao.csv,Brumadinho,Comunidade Do Feijao,Brumadinho / Comunidade Do Feijao,mes_do_ano,5,995,5.31113567839196,3.87,10.71,12.456
+brumadinho-comunidade-do-feijao,consolidado-brumadinho-comunidade-do-feijao.csv,Brumadinho,Comunidade Do Feijao,Brumadinho / Comunidade Do Feijao,mes_do_ano,6,1168,5.033587328767123,3.705,11.031999999999998,14.028999999999993
+brumadinho-comunidade-do-feijao,consolidado-brumadinho-comunidade-do-feijao.csv,Brumadinho,Comunidade Do Feijao,Brumadinho / Comunidade Do Feijao,mes_do_ano,7,2365,6.390207188160676,4.96,13.505999999999998,16.668
+brumadinho-comunidade-do-feijao,consolidado-brumadinho-comunidade-do-feijao.csv,Brumadinho,Comunidade Do Feijao,Brumadinho / Comunidade Do Feijao,mes_do_ano,8,3304,7.557878329297821,5.515,16.4,20.267
+brumadinho-comunidade-do-feijao,consolidado-brumadinho-comunidade-do-feijao.csv,Brumadinho,Comunidade Do Feijao,Brumadinho / Comunidade Do Feijao,mes_do_ano,9,2968,14.808659029649597,11.774999999999999,32.09300000000004,39.853
+brumadinho-comunidade-do-feijao,consolidado-brumadinho-comunidade-do-feijao.csv,Brumadinho,Comunidade Do Feijao,Brumadinho / Comunidade Do Feijao,mes_do_ano,10,3064,10.094255874673628,6.325,20.517000000000003,30.702499999999997
+brumadinho-comunidade-do-feijao,consolidado-brumadinho-comunidade-do-feijao.csv,Brumadinho,Comunidade Do Feijao,Brumadinho / Comunidade Do Feijao,mes_do_ano,11,2570,5.955151750972763,3.8,12.58,15.98049999999997
+brumadinho-comunidade-do-feijao,consolidado-brumadinho-comunidade-do-feijao.csv,Brumadinho,Comunidade Do Feijao,Brumadinho / Comunidade Do Feijao,mes_do_ano,12,2773,2.9165308330328163,2.29,5.744000000000005,7.594
+brumadinho-e-m-pe-vicente-assuncao,consolidado-brumadinho-e-m-pe-vicente-assuncao.csv,Brumadinho,E M Pe Vicente Assuncao,Brumadinho / E M Pe Vicente Assuncao,mes_do_ano,1,2380,6.673697478991597,5.7,11.4,13.8
+brumadinho-e-m-pe-vicente-assuncao,consolidado-brumadinho-e-m-pe-vicente-assuncao.csv,Brumadinho,E M Pe Vicente Assuncao,Brumadinho / E M Pe Vicente Assuncao,mes_do_ano,2,1474,7.441587516960651,7.0,12.4,14.0
+brumadinho-e-m-pe-vicente-assuncao,consolidado-brumadinho-e-m-pe-vicente-assuncao.csv,Brumadinho,E M Pe Vicente Assuncao,Brumadinho / E M Pe Vicente Assuncao,mes_do_ano,3,2068,8.317408123791104,7.8,13.529999999999996,15.764999999999986
+brumadinho-e-m-pe-vicente-assuncao,consolidado-brumadinho-e-m-pe-vicente-assuncao.csv,Brumadinho,E M Pe Vicente Assuncao,Brumadinho / E M Pe Vicente Assuncao,mes_do_ano,4,2056,8.924075875486382,8.0,15.2,17.2
+brumadinho-e-m-pe-vicente-assuncao,consolidado-brumadinho-e-m-pe-vicente-assuncao.csv,Brumadinho,E M Pe Vicente Assuncao,Brumadinho / E M Pe Vicente Assuncao,mes_do_ano,5,2555,10.684422700587087,9.9,18.7,21.1
+brumadinho-e-m-pe-vicente-assuncao,consolidado-brumadinho-e-m-pe-vicente-assuncao.csv,Brumadinho,E M Pe Vicente Assuncao,Brumadinho / E M Pe Vicente Assuncao,mes_do_ano,6,2808,12.610185185185182,11.9,20.9,23.6
+brumadinho-e-m-pe-vicente-assuncao,consolidado-brumadinho-e-m-pe-vicente-assuncao.csv,Brumadinho,E M Pe Vicente Assuncao,Brumadinho / E M Pe Vicente Assuncao,mes_do_ano,7,2914,13.086273164035688,12.1,22.3,25.7
+brumadinho-e-m-pe-vicente-assuncao,consolidado-brumadinho-e-m-pe-vicente-assuncao.csv,Brumadinho,E M Pe Vicente Assuncao,Brumadinho / E M Pe Vicente Assuncao,mes_do_ano,8,2900,13.71548275862069,12.7,24.0,27.2
+brumadinho-e-m-pe-vicente-assuncao,consolidado-brumadinho-e-m-pe-vicente-assuncao.csv,Brumadinho,E M Pe Vicente Assuncao,Brumadinho / E M Pe Vicente Assuncao,mes_do_ano,9,2739,19.86013143483023,17.7,36.020000000000024,41.209999999999994
+brumadinho-e-m-pe-vicente-assuncao,consolidado-brumadinho-e-m-pe-vicente-assuncao.csv,Brumadinho,E M Pe Vicente Assuncao,Brumadinho / E M Pe Vicente Assuncao,mes_do_ano,10,3222,13.203569211669771,11.2,24.4,29.594999999999985
+brumadinho-e-m-pe-vicente-assuncao,consolidado-brumadinho-e-m-pe-vicente-assuncao.csv,Brumadinho,E M Pe Vicente Assuncao,Brumadinho / E M Pe Vicente Assuncao,mes_do_ano,11,3206,9.382626325639427,8.4,16.6,19.275
+brumadinho-e-m-pe-vicente-assuncao,consolidado-brumadinho-e-m-pe-vicente-assuncao.csv,Brumadinho,E M Pe Vicente Assuncao,Brumadinho / E M Pe Vicente Assuncao,mes_do_ano,12,3041,7.908484051298914,7.0,13.5,15.8
+brumadinho-parque-da-cachoeira,consolidado-brumadinho-parque-da-cachoeira.csv,Brumadinho,Parque Da Cachoeira,Brumadinho / Parque Da Cachoeira,mes_do_ano,1,2270,6.297709251101321,4.9,11.9,14.4
+brumadinho-parque-da-cachoeira,consolidado-brumadinho-parque-da-cachoeira.csv,Brumadinho,Parque Da Cachoeira,Brumadinho / Parque Da Cachoeira,mes_do_ano,2,2464,6.407305194805195,5.3,11.7,13.9
+brumadinho-parque-da-cachoeira,consolidado-brumadinho-parque-da-cachoeira.csv,Brumadinho,Parque Da Cachoeira,Brumadinho / Parque Da Cachoeira,mes_do_ano,3,2761,8.162223831944948,7.1,14.4,17.5
+brumadinho-parque-da-cachoeira,consolidado-brumadinho-parque-da-cachoeira.csv,Brumadinho,Parque Da Cachoeira,Brumadinho / Parque Da Cachoeira,mes_do_ano,4,2595,8.28092485549133,7.1,14.9,17.6
+brumadinho-parque-da-cachoeira,consolidado-brumadinho-parque-da-cachoeira.csv,Brumadinho,Parque Da Cachoeira,Brumadinho / Parque Da Cachoeira,mes_do_ano,5,2413,8.803937007874016,7.2,17.0,20.0
+brumadinho-parque-da-cachoeira,consolidado-brumadinho-parque-da-cachoeira.csv,Brumadinho,Parque Da Cachoeira,Brumadinho / Parque Da Cachoeira,mes_do_ano,6,2309,9.906539627544392,8.8,18.1,21.6
+brumadinho-parque-da-cachoeira,consolidado-brumadinho-parque-da-cachoeira.csv,Brumadinho,Parque Da Cachoeira,Brumadinho / Parque Da Cachoeira,mes_do_ano,7,2858,10.317949615115465,9.2,18.13000000000002,21.8
+brumadinho-parque-da-cachoeira,consolidado-brumadinho-parque-da-cachoeira.csv,Brumadinho,Parque Da Cachoeira,Brumadinho / Parque Da Cachoeira,mes_do_ano,8,3148,11.179320203303686,9.9,20.4,24.064999999999966
+brumadinho-parque-da-cachoeira,consolidado-brumadinho-parque-da-cachoeira.csv,Brumadinho,Parque Da Cachoeira,Brumadinho / Parque Da Cachoeira,mes_do_ano,9,2293,20.849847361535108,15.6,43.8,53.74000000000001
+brumadinho-parque-da-cachoeira,consolidado-brumadinho-parque-da-cachoeira.csv,Brumadinho,Parque Da Cachoeira,Brumadinho / Parque Da Cachoeira,mes_do_ano,10,3307,12.654550952524946,10.2,23.64000000000001,31.039999999999964
+brumadinho-parque-da-cachoeira,consolidado-brumadinho-parque-da-cachoeira.csv,Brumadinho,Parque Da Cachoeira,Brumadinho / Parque Da Cachoeira,mes_do_ano,11,3139,8.25871296591271,7.0,15.4,18.4
+brumadinho-parque-da-cachoeira,consolidado-brumadinho-parque-da-cachoeira.csv,Brumadinho,Parque Da Cachoeira,Brumadinho / Parque Da Cachoeira,mes_do_ano,12,2821,6.601028004253811,5.5,11.7,13.9
+conceicao-do-mato-dentro-aeroporto-cmd,consolidado-conceicao-do-mato-dentro-aeroporto-cmd.csv,Conceição do Mato Dentro,Aeroporto Cmd,Conceição do Mato Dentro / Aeroporto Cmd,mes_do_ano,1,3500,7.006,6.0,12.0,15.0
+conceicao-do-mato-dentro-aeroporto-cmd,consolidado-conceicao-do-mato-dentro-aeroporto-cmd.csv,Conceição do Mato Dentro,Aeroporto Cmd,Conceição do Mato Dentro / Aeroporto Cmd,mes_do_ano,2,3184,6.423680904522613,6.0,11.0,13.0
+conceicao-do-mato-dentro-aeroporto-cmd,consolidado-conceicao-do-mato-dentro-aeroporto-cmd.csv,Conceição do Mato Dentro,Aeroporto Cmd,Conceição do Mato Dentro / Aeroporto Cmd,mes_do_ano,3,4484,6.808652988403211,6.0,12.0,14.0
+conceicao-do-mato-dentro-aeroporto-cmd,consolidado-conceicao-do-mato-dentro-aeroporto-cmd.csv,Conceição do Mato Dentro,Aeroporto Cmd,Conceição do Mato Dentro / Aeroporto Cmd,mes_do_ano,4,4311,8.333565298074692,8.0,14.0,16.0
+conceicao-do-mato-dentro-aeroporto-cmd,consolidado-conceicao-do-mato-dentro-aeroporto-cmd.csv,Conceição do Mato Dentro,Aeroporto Cmd,Conceição do Mato Dentro / Aeroporto Cmd,mes_do_ano,5,4303,8.13757843365094,7.0,15.0,17.0
+conceicao-do-mato-dentro-aeroporto-cmd,consolidado-conceicao-do-mato-dentro-aeroporto-cmd.csv,Conceição do Mato Dentro,Aeroporto Cmd,Conceição do Mato Dentro / Aeroporto Cmd,mes_do_ano,6,3904,8.598104508196721,7.0,15.0,18.0
+conceicao-do-mato-dentro-aeroporto-cmd,consolidado-conceicao-do-mato-dentro-aeroporto-cmd.csv,Conceição do Mato Dentro,Aeroporto Cmd,Conceição do Mato Dentro / Aeroporto Cmd,mes_do_ano,7,4462,9.61250560286867,8.0,17.0,21.0
+conceicao-do-mato-dentro-aeroporto-cmd,consolidado-conceicao-do-mato-dentro-aeroporto-cmd.csv,Conceição do Mato Dentro,Aeroporto Cmd,Conceição do Mato Dentro / Aeroporto Cmd,mes_do_ano,8,4906,10.928047289033836,9.0,19.0,23.0
+conceicao-do-mato-dentro-aeroporto-cmd,consolidado-conceicao-do-mato-dentro-aeroporto-cmd.csv,Conceição do Mato Dentro,Aeroporto Cmd,Conceição do Mato Dentro / Aeroporto Cmd,mes_do_ano,9,4327,14.673676912410446,13.0,26.0,31.0
+conceicao-do-mato-dentro-aeroporto-cmd,consolidado-conceicao-do-mato-dentro-aeroporto-cmd.csv,Conceição do Mato Dentro,Aeroporto Cmd,Conceição do Mato Dentro / Aeroporto Cmd,mes_do_ano,10,4823,14.365540120257101,12.0,25.0,31.0
+conceicao-do-mato-dentro-aeroporto-cmd,consolidado-conceicao-do-mato-dentro-aeroporto-cmd.csv,Conceição do Mato Dentro,Aeroporto Cmd,Conceição do Mato Dentro / Aeroporto Cmd,mes_do_ano,11,4341,9.566459341165631,9.0,16.0,19.0
+conceicao-do-mato-dentro-aeroporto-cmd,consolidado-conceicao-do-mato-dentro-aeroporto-cmd.csv,Conceição do Mato Dentro,Aeroporto Cmd,Conceição do Mato Dentro / Aeroporto Cmd,mes_do_ano,12,4492,8.840382902938558,8.0,16.0,17.0
+conceicao-do-mato-dentro-corregos,consolidado-conceicao-do-mato-dentro-corregos.csv,Conceição do Mato Dentro,Corregos,Conceição do Mato Dentro / Corregos,mes_do_ano,1,3682,8.114340032590983,7.0,14.0,17.0
+conceicao-do-mato-dentro-corregos,consolidado-conceicao-do-mato-dentro-corregos.csv,Conceição do Mato Dentro,Corregos,Conceição do Mato Dentro / Corregos,mes_do_ano,2,3817,6.3390096934765525,6.0,11.0,12.0
+conceicao-do-mato-dentro-corregos,consolidado-conceicao-do-mato-dentro-corregos.csv,Conceição do Mato Dentro,Corregos,Conceição do Mato Dentro / Corregos,mes_do_ano,3,4119,6.714008254430687,6.0,12.0,14.0
+conceicao-do-mato-dentro-corregos,consolidado-conceicao-do-mato-dentro-corregos.csv,Conceição do Mato Dentro,Corregos,Conceição do Mato Dentro / Corregos,mes_do_ano,4,3916,7.57073544433095,7.0,13.0,16.0
+conceicao-do-mato-dentro-corregos,consolidado-conceicao-do-mato-dentro-corregos.csv,Conceição do Mato Dentro,Corregos,Conceição do Mato Dentro / Corregos,mes_do_ano,5,3874,8.266133195663397,7.0,15.0,19.0
+conceicao-do-mato-dentro-corregos,consolidado-conceicao-do-mato-dentro-corregos.csv,Conceição do Mato Dentro,Corregos,Conceição do Mato Dentro / Corregos,mes_do_ano,6,3034,9.873434410019776,8.0,17.0,21.0
+conceicao-do-mato-dentro-corregos,consolidado-conceicao-do-mato-dentro-corregos.csv,Conceição do Mato Dentro,Corregos,Conceição do Mato Dentro / Corregos,mes_do_ano,7,4089,10.654925409635608,8.0,20.0,25.0
+conceicao-do-mato-dentro-corregos,consolidado-conceicao-do-mato-dentro-corregos.csv,Conceição do Mato Dentro,Corregos,Conceição do Mato Dentro / Corregos,mes_do_ano,8,4350,10.610114942528735,9.0,20.0,24.550000000000182
+conceicao-do-mato-dentro-corregos,consolidado-conceicao-do-mato-dentro-corregos.csv,Conceição do Mato Dentro,Corregos,Conceição do Mato Dentro / Corregos,mes_do_ano,9,4136,15.72340425531915,14.0,29.0,36.0
+conceicao-do-mato-dentro-corregos,consolidado-conceicao-do-mato-dentro-corregos.csv,Conceição do Mato Dentro,Corregos,Conceição do Mato Dentro / Corregos,mes_do_ano,10,4324,14.990055504162813,13.0,27.0,34.0
+conceicao-do-mato-dentro-corregos,consolidado-conceicao-do-mato-dentro-corregos.csv,Conceição do Mato Dentro,Corregos,Conceição do Mato Dentro / Corregos,mes_do_ano,11,4147,10.565469013744876,9.0,20.0,25.0
+conceicao-do-mato-dentro-corregos,consolidado-conceicao-do-mato-dentro-corregos.csv,Conceição do Mato Dentro,Corregos,Conceição do Mato Dentro / Corregos,mes_do_ano,12,4601,10.106063899152359,9.0,17.0,20.0
+conceicao-do-mato-dentro-sapo,consolidado-conceicao-do-mato-dentro-sapo.csv,Conceição do Mato Dentro,Sapo,Conceição do Mato Dentro / Sapo,mes_do_ano,1,3998,10.423961980990494,10.0,17.0,19.0
+conceicao-do-mato-dentro-sapo,consolidado-conceicao-do-mato-dentro-sapo.csv,Conceição do Mato Dentro,Sapo,Conceição do Mato Dentro / Sapo,mes_do_ano,2,3657,9.988241728192508,10.0,16.0,18.0
+conceicao-do-mato-dentro-sapo,consolidado-conceicao-do-mato-dentro-sapo.csv,Conceição do Mato Dentro,Sapo,Conceição do Mato Dentro / Sapo,mes_do_ano,3,4593,9.500762029174831,10.0,16.0,17.0
+conceicao-do-mato-dentro-sapo,consolidado-conceicao-do-mato-dentro-sapo.csv,Conceição do Mato Dentro,Sapo,Conceição do Mato Dentro / Sapo,mes_do_ano,4,4511,10.231212591443139,10.0,17.0,18.0
+conceicao-do-mato-dentro-sapo,consolidado-conceicao-do-mato-dentro-sapo.csv,Conceição do Mato Dentro,Sapo,Conceição do Mato Dentro / Sapo,mes_do_ano,5,4710,10.241188959660297,10.0,17.0,20.0
+conceicao-do-mato-dentro-sapo,consolidado-conceicao-do-mato-dentro-sapo.csv,Conceição do Mato Dentro,Sapo,Conceição do Mato Dentro / Sapo,mes_do_ano,6,4144,10.876930501930502,11.0,18.0,20.0
+conceicao-do-mato-dentro-sapo,consolidado-conceicao-do-mato-dentro-sapo.csv,Conceição do Mato Dentro,Sapo,Conceição do Mato Dentro / Sapo,mes_do_ano,7,4809,11.393221043876066,11.0,19.0,22.0
+conceicao-do-mato-dentro-sapo,consolidado-conceicao-do-mato-dentro-sapo.csv,Conceição do Mato Dentro,Sapo,Conceição do Mato Dentro / Sapo,mes_do_ano,8,4619,11.883741069495562,11.0,20.0,23.0
+conceicao-do-mato-dentro-sapo,consolidado-conceicao-do-mato-dentro-sapo.csv,Conceição do Mato Dentro,Sapo,Conceição do Mato Dentro / Sapo,mes_do_ano,9,4199,15.896165753750893,14.0,29.0,35.0
+conceicao-do-mato-dentro-sapo,consolidado-conceicao-do-mato-dentro-sapo.csv,Conceição do Mato Dentro,Sapo,Conceição do Mato Dentro / Sapo,mes_do_ano,10,3996,16.46921921921922,14.0,29.0,37.0
+conceicao-do-mato-dentro-sapo,consolidado-conceicao-do-mato-dentro-sapo.csv,Conceição do Mato Dentro,Sapo,Conceição do Mato Dentro / Sapo,mes_do_ano,11,4059,11.726779995072677,11.0,19.0,22.0
+conceicao-do-mato-dentro-sapo,consolidado-conceicao-do-mato-dentro-sapo.csv,Conceição do Mato Dentro,Sapo,Conceição do Mato Dentro / Sapo,mes_do_ano,12,3910,8.962659846547314,8.0,15.0,17.0
+congonhas-basilica,consolidado-congonhas-basilica.csv,Congonhas,Basilica,Congonhas / Basilica,mes_do_ano,1,2926,9.838687628161312,9.0,15.0,17.0
+congonhas-basilica,consolidado-congonhas-basilica.csv,Congonhas,Basilica,Congonhas / Basilica,mes_do_ano,2,2658,9.265989465763733,9.0,14.0,16.0
+congonhas-basilica,consolidado-congonhas-basilica.csv,Congonhas,Basilica,Congonhas / Basilica,mes_do_ano,3,2881,10.165914612981604,10.0,16.0,17.0
+congonhas-basilica,consolidado-congonhas-basilica.csv,Congonhas,Basilica,Congonhas / Basilica,mes_do_ano,4,2825,11.411327433628319,11.0,17.0,19.799999999999727
+congonhas-basilica,consolidado-congonhas-basilica.csv,Congonhas,Basilica,Congonhas / Basilica,mes_do_ano,5,2938,12.73213070115725,12.0,19.0,22.0
+congonhas-basilica,consolidado-congonhas-basilica.csv,Congonhas,Basilica,Congonhas / Basilica,mes_do_ano,6,3371,14.31385345594779,13.0,21.0,24.0
+congonhas-basilica,consolidado-congonhas-basilica.csv,Congonhas,Basilica,Congonhas / Basilica,mes_do_ano,7,3637,15.064888644487215,13.0,23.0,26.0
+congonhas-basilica,consolidado-congonhas-basilica.csv,Congonhas,Basilica,Congonhas / Basilica,mes_do_ano,8,3617,14.464196848216755,13.0,23.0,26.0
+congonhas-basilica,consolidado-congonhas-basilica.csv,Congonhas,Basilica,Congonhas / Basilica,mes_do_ano,9,3506,20.250713063320024,17.0,33.0,41.0
+congonhas-basilica,consolidado-congonhas-basilica.csv,Congonhas,Basilica,Congonhas / Basilica,mes_do_ano,10,3590,14.655988857938718,13.0,22.0,27.0
+congonhas-basilica,consolidado-congonhas-basilica.csv,Congonhas,Basilica,Congonhas / Basilica,mes_do_ano,11,3523,12.115526539880783,11.0,19.0,22.0
+congonhas-basilica,consolidado-congonhas-basilica.csv,Congonhas,Basilica,Congonhas / Basilica,mes_do_ano,12,3622,10.319712865819989,10.0,16.0,17.0
+congonhas-lobo-leite,consolidado-congonhas-lobo-leite.csv,Congonhas,Lobo Leite,Congonhas / Lobo Leite,mes_do_ano,1,3772,10.82847295864263,9.0,20.0,24.0
+congonhas-lobo-leite,consolidado-congonhas-lobo-leite.csv,Congonhas,Lobo Leite,Congonhas / Lobo Leite,mes_do_ano,2,3389,10.117143700206551,9.0,18.0,22.0
+congonhas-lobo-leite,consolidado-congonhas-lobo-leite.csv,Congonhas,Lobo Leite,Congonhas / Lobo Leite,mes_do_ano,3,3833,12.3999478215497,11.0,22.0,27.0
+congonhas-lobo-leite,consolidado-congonhas-lobo-leite.csv,Congonhas,Lobo Leite,Congonhas / Lobo Leite,mes_do_ano,4,3958,13.370894391106619,12.0,22.0,27.0
+congonhas-lobo-leite,consolidado-congonhas-lobo-leite.csv,Congonhas,Lobo Leite,Congonhas / Lobo Leite,mes_do_ano,5,4101,15.205559619604974,13.0,26.0,33.0
+congonhas-lobo-leite,consolidado-congonhas-lobo-leite.csv,Congonhas,Lobo Leite,Congonhas / Lobo Leite,mes_do_ano,6,4116,15.053449951409135,13.0,25.0,30.0
+congonhas-lobo-leite,consolidado-congonhas-lobo-leite.csv,Congonhas,Lobo Leite,Congonhas / Lobo Leite,mes_do_ano,7,4315,16.01460023174971,13.0,27.0,36.0
+congonhas-lobo-leite,consolidado-congonhas-lobo-leite.csv,Congonhas,Lobo Leite,Congonhas / Lobo Leite,mes_do_ano,8,4075,15.50478527607362,13.0,27.0,35.0
+congonhas-lobo-leite,consolidado-congonhas-lobo-leite.csv,Congonhas,Lobo Leite,Congonhas / Lobo Leite,mes_do_ano,9,3778,19.39385918475384,15.0,37.0,48.0
+congonhas-lobo-leite,consolidado-congonhas-lobo-leite.csv,Congonhas,Lobo Leite,Congonhas / Lobo Leite,mes_do_ano,10,4121,13.796893957777238,11.0,26.0,34.0
+congonhas-lobo-leite,consolidado-congonhas-lobo-leite.csv,Congonhas,Lobo Leite,Congonhas / Lobo Leite,mes_do_ano,11,4035,11.137794299876084,9.0,20.0,24.0
+congonhas-lobo-leite,consolidado-congonhas-lobo-leite.csv,Congonhas,Lobo Leite,Congonhas / Lobo Leite,mes_do_ano,12,4072,10.302554027504911,9.0,19.90000000000009,24.0
+congonhas-matriz,consolidado-congonhas-matriz.csv,Congonhas,Matriz,Congonhas / Matriz,mes_do_ano,1,3307,11.845479286362261,8.0,23.0,29.0
+congonhas-matriz,consolidado-congonhas-matriz.csv,Congonhas,Matriz,Congonhas / Matriz,mes_do_ano,2,3257,11.497390236413878,9.0,19.0,27.0
+congonhas-matriz,consolidado-congonhas-matriz.csv,Congonhas,Matriz,Congonhas / Matriz,mes_do_ano,3,3849,12.43699662249935,11.0,23.0,29.0
+congonhas-matriz,consolidado-congonhas-matriz.csv,Congonhas,Matriz,Congonhas / Matriz,mes_do_ano,4,3270,14.12691131498471,12.0,25.0,31.0
+congonhas-matriz,consolidado-congonhas-matriz.csv,Congonhas,Matriz,Congonhas / Matriz,mes_do_ano,5,3470,17.171469740634006,14.0,31.0,38.0
+congonhas-matriz,consolidado-congonhas-matriz.csv,Congonhas,Matriz,Congonhas / Matriz,mes_do_ano,6,3792,18.380537974683545,17.0,31.90000000000009,38.0
+congonhas-matriz,consolidado-congonhas-matriz.csv,Congonhas,Matriz,Congonhas / Matriz,mes_do_ano,7,5086,18.477978765237907,17.0,31.0,38.0
+congonhas-matriz,consolidado-congonhas-matriz.csv,Congonhas,Matriz,Congonhas / Matriz,mes_do_ano,8,4880,18.87889344262295,17.0,32.0,38.0
+congonhas-matriz,consolidado-congonhas-matriz.csv,Congonhas,Matriz,Congonhas / Matriz,mes_do_ano,9,4537,22.556535155389025,19.0,41.0,48.0
+congonhas-matriz,consolidado-congonhas-matriz.csv,Congonhas,Matriz,Congonhas / Matriz,mes_do_ano,10,4384,15.742016423357665,13.0,28.0,35.0
+congonhas-matriz,consolidado-congonhas-matriz.csv,Congonhas,Matriz,Congonhas / Matriz,mes_do_ano,11,3665,12.621828103683493,11.0,23.0,28.0
+congonhas-matriz,consolidado-congonhas-matriz.csv,Congonhas,Matriz,Congonhas / Matriz,mes_do_ano,12,4014,10.859740906826108,9.0,20.0,25.0
+congonhas-novo-plataforma,consolidado-congonhas-novo-plataforma.csv,Congonhas,Novo Plataforma,Congonhas / Novo Plataforma,mes_do_ano,1,2406,5.727348295926849,5.0,10.0,11.0
+congonhas-novo-plataforma,consolidado-congonhas-novo-plataforma.csv,Congonhas,Novo Plataforma,Congonhas / Novo Plataforma,mes_do_ano,2,2157,5.9633750579508575,6.0,10.0,12.0
+congonhas-novo-plataforma,consolidado-congonhas-novo-plataforma.csv,Congonhas,Novo Plataforma,Congonhas / Novo Plataforma,mes_do_ano,3,2623,7.259245139153641,7.0,12.0,16.0
+congonhas-novo-plataforma,consolidado-congonhas-novo-plataforma.csv,Congonhas,Novo Plataforma,Congonhas / Novo Plataforma,mes_do_ano,4,2650,8.778867924528301,8.0,16.0,18.0
+congonhas-novo-plataforma,consolidado-congonhas-novo-plataforma.csv,Congonhas,Novo Plataforma,Congonhas / Novo Plataforma,mes_do_ano,5,2831,10.477569763334511,9.0,18.0,21.0
+congonhas-novo-plataforma,consolidado-congonhas-novo-plataforma.csv,Congonhas,Novo Plataforma,Congonhas / Novo Plataforma,mes_do_ano,6,2767,12.460787856884712,11.0,22.0,25.0
+congonhas-novo-plataforma,consolidado-congonhas-novo-plataforma.csv,Congonhas,Novo Plataforma,Congonhas / Novo Plataforma,mes_do_ano,7,2852,12.947405329593268,12.0,22.0,25.0
+congonhas-novo-plataforma,consolidado-congonhas-novo-plataforma.csv,Congonhas,Novo Plataforma,Congonhas / Novo Plataforma,mes_do_ano,8,3121,11.390900352451137,10.0,21.0,25.0
+congonhas-novo-plataforma,consolidado-congonhas-novo-plataforma.csv,Congonhas,Novo Plataforma,Congonhas / Novo Plataforma,mes_do_ano,9,3425,17.16058394160584,14.0,32.0,41.0
+congonhas-novo-plataforma,consolidado-congonhas-novo-plataforma.csv,Congonhas,Novo Plataforma,Congonhas / Novo Plataforma,mes_do_ano,10,3335,10.228185907046477,8.0,19.0,24.0
+congonhas-novo-plataforma,consolidado-congonhas-novo-plataforma.csv,Congonhas,Novo Plataforma,Congonhas / Novo Plataforma,mes_do_ano,11,3006,8.02694610778443,7.0,16.0,19.0
+congonhas-novo-plataforma,consolidado-congonhas-novo-plataforma.csv,Congonhas,Novo Plataforma,Congonhas / Novo Plataforma,mes_do_ano,12,3126,6.300063979526551,6.0,11.0,13.0
+contagem-cidade-industrial-vallourec,consolidado-contagem-cidade-industrial-vallourec.csv,Contagem,Cidade Industrial Vallourec,Contagem / Cidade Industrial Vallourec,mes_do_ano,1,1374,14.250363901018924,13.0,23.0,27.0
+contagem-cidade-industrial-vallourec,consolidado-contagem-cidade-industrial-vallourec.csv,Contagem,Cidade Industrial Vallourec,Contagem / Cidade Industrial Vallourec,mes_do_ano,2,2038,17.159470068694798,16.0,25.0,29.0
+contagem-cidade-industrial-vallourec,consolidado-contagem-cidade-industrial-vallourec.csv,Contagem,Cidade Industrial Vallourec,Contagem / Cidade Industrial Vallourec,mes_do_ano,3,2583,18.13704994192799,17.0,27.0,31.0
+contagem-cidade-industrial-vallourec,consolidado-contagem-cidade-industrial-vallourec.csv,Contagem,Cidade Industrial Vallourec,Contagem / Cidade Industrial Vallourec,mes_do_ano,4,3304,18.1955205811138,17.0,27.0,32.0
+contagem-cidade-industrial-vallourec,consolidado-contagem-cidade-industrial-vallourec.csv,Contagem,Cidade Industrial Vallourec,Contagem / Cidade Industrial Vallourec,mes_do_ano,5,2979,21.467270896273916,19.0,34.0,44.0
+contagem-cidade-industrial-vallourec,consolidado-contagem-cidade-industrial-vallourec.csv,Contagem,Cidade Industrial Vallourec,Contagem / Cidade Industrial Vallourec,mes_do_ano,6,3198,20.34302689180738,18.0,32.0,38.0
+contagem-cidade-industrial-vallourec,consolidado-contagem-cidade-industrial-vallourec.csv,Contagem,Cidade Industrial Vallourec,Contagem / Cidade Industrial Vallourec,mes_do_ano,7,3796,21.211011591148576,19.0,33.0,42.0
+contagem-cidade-industrial-vallourec,consolidado-contagem-cidade-industrial-vallourec.csv,Contagem,Cidade Industrial Vallourec,Contagem / Cidade Industrial Vallourec,mes_do_ano,8,3616,20.61200221238938,19.0,31.0,36.0
+contagem-cidade-industrial-vallourec,consolidado-contagem-cidade-industrial-vallourec.csv,Contagem,Cidade Industrial Vallourec,Contagem / Cidade Industrial Vallourec,mes_do_ano,9,3879,25.300592936323795,22.0,41.0,48.0
+contagem-cidade-industrial-vallourec,consolidado-contagem-cidade-industrial-vallourec.csv,Contagem,Cidade Industrial Vallourec,Contagem / Cidade Industrial Vallourec,mes_do_ano,10,3187,22.49042987135237,20.0,37.0,44.0
+contagem-cidade-industrial-vallourec,consolidado-contagem-cidade-industrial-vallourec.csv,Contagem,Cidade Industrial Vallourec,Contagem / Cidade Industrial Vallourec,mes_do_ano,11,1807,17.657996679579412,17.0,26.0,30.0
+contagem-cidade-industrial-vallourec,consolidado-contagem-cidade-industrial-vallourec.csv,Contagem,Cidade Industrial Vallourec,Contagem / Cidade Industrial Vallourec,mes_do_ano,12,2366,16.792476754015215,16.0,25.0,28.0
+coronel-fabriciano-senac,consolidado-coronel-fabriciano-senac.csv,Coronel Fabriciano,Senac,Coronel Fabriciano / Senac,mes_do_ano,1,1656,10.204106280193237,9.0,16.0,18.0
+coronel-fabriciano-senac,consolidado-coronel-fabriciano-senac.csv,Coronel Fabriciano,Senac,Coronel Fabriciano / Senac,mes_do_ano,2,1854,11.072815533980583,10.0,18.0,21.0
+coronel-fabriciano-senac,consolidado-coronel-fabriciano-senac.csv,Coronel Fabriciano,Senac,Coronel Fabriciano / Senac,mes_do_ano,3,2744,14.52295918367347,13.0,25.0,28.0
+coronel-fabriciano-senac,consolidado-coronel-fabriciano-senac.csv,Coronel Fabriciano,Senac,Coronel Fabriciano / Senac,mes_do_ano,4,3030,15.915841584158416,15.0,25.0,30.0
+coronel-fabriciano-senac,consolidado-coronel-fabriciano-senac.csv,Coronel Fabriciano,Senac,Coronel Fabriciano / Senac,mes_do_ano,5,3426,16.989492119089316,16.0,27.0,33.0
+coronel-fabriciano-senac,consolidado-coronel-fabriciano-senac.csv,Coronel Fabriciano,Senac,Coronel Fabriciano / Senac,mes_do_ano,6,3289,18.019154758285193,16.0,29.0,35.0
+coronel-fabriciano-senac,consolidado-coronel-fabriciano-senac.csv,Coronel Fabriciano,Senac,Coronel Fabriciano / Senac,mes_do_ano,7,3515,17.96159317211949,16.0,29.0,35.0
+coronel-fabriciano-senac,consolidado-coronel-fabriciano-senac.csv,Coronel Fabriciano,Senac,Coronel Fabriciano / Senac,mes_do_ano,8,3433,17.2167200699097,15.0,28.0,33.0
+coronel-fabriciano-senac,consolidado-coronel-fabriciano-senac.csv,Coronel Fabriciano,Senac,Coronel Fabriciano / Senac,mes_do_ano,9,2829,18.76069282431955,16.0,34.0,42.0
+coronel-fabriciano-senac,consolidado-coronel-fabriciano-senac.csv,Coronel Fabriciano,Senac,Coronel Fabriciano / Senac,mes_do_ano,10,2207,15.159492523787948,13.0,25.0,33.0
+coronel-fabriciano-senac,consolidado-coronel-fabriciano-senac.csv,Coronel Fabriciano,Senac,Coronel Fabriciano / Senac,mes_do_ano,11,2028,14.03155818540434,13.0,22.299999999999955,26.0
+coronel-fabriciano-senac,consolidado-coronel-fabriciano-senac.csv,Coronel Fabriciano,Senac,Coronel Fabriciano / Senac,mes_do_ano,12,2154,12.545961002785516,12.0,20.0,23.0
+ibirite-cascata,consolidado-ibirite-cascata.csv,Ibirité,Cascata,Ibirité / Cascata,mes_do_ano,1,3660,6.94672131147541,6.0,13.0,16.0
+ibirite-cascata,consolidado-ibirite-cascata.csv,Ibirité,Cascata,Ibirité / Cascata,mes_do_ano,2,3645,7.441975308641975,7.0,13.0,17.0
+ibirite-cascata,consolidado-ibirite-cascata.csv,Ibirité,Cascata,Ibirité / Cascata,mes_do_ano,3,3864,8.361027432712216,7.0,15.0,17.0
+ibirite-cascata,consolidado-ibirite-cascata.csv,Ibirité,Cascata,Ibirité / Cascata,mes_do_ano,4,4066,9.85612395474668,8.0,18.0,22.0
+ibirite-cascata,consolidado-ibirite-cascata.csv,Ibirité,Cascata,Ibirité / Cascata,mes_do_ano,5,4898,14.06676194365047,12.0,26.0,32.0
+ibirite-cascata,consolidado-ibirite-cascata.csv,Ibirité,Cascata,Ibirité / Cascata,mes_do_ano,6,5090,15.070137524557957,12.0,30.0,36.0
+ibirite-cascata,consolidado-ibirite-cascata.csv,Ibirité,Cascata,Ibirité / Cascata,mes_do_ano,7,5057,14.225627842594424,12.0,27.0,34.19999999999982
+ibirite-cascata,consolidado-ibirite-cascata.csv,Ibirité,Cascata,Ibirité / Cascata,mes_do_ano,8,5189,12.335132010021198,10.0,23.0,29.0
+ibirite-cascata,consolidado-ibirite-cascata.csv,Ibirité,Cascata,Ibirité / Cascata,mes_do_ano,9,5009,15.379916150928329,13.0,28.0,36.0
+ibirite-cascata,consolidado-ibirite-cascata.csv,Ibirité,Cascata,Ibirité / Cascata,mes_do_ano,10,4530,11.166004415011038,9.0,21.0,27.0
+ibirite-cascata,consolidado-ibirite-cascata.csv,Ibirité,Cascata,Ibirité / Cascata,mes_do_ano,11,4210,7.419714964370546,6.0,14.0,17.0
+ibirite-cascata,consolidado-ibirite-cascata.csv,Ibirité,Cascata,Ibirité / Cascata,mes_do_ano,12,4193,7.508704984497973,6.0,14.0,17.0
+ibirite-piratininga,consolidado-ibirite-piratininga.csv,Ibirité,Piratininga,Ibirité / Piratininga,mes_do_ano,1,4785,7.338975966562174,6.0,14.0,18.0
+ibirite-piratininga,consolidado-ibirite-piratininga.csv,Ibirité,Piratininga,Ibirité / Piratininga,mes_do_ano,2,4672,7.772260273972603,6.0,15.0,18.0
+ibirite-piratininga,consolidado-ibirite-piratininga.csv,Ibirité,Piratininga,Ibirité / Piratininga,mes_do_ano,3,5196,7.8598922247882985,7.0,14.0,17.0
+ibirite-piratininga,consolidado-ibirite-piratininga.csv,Ibirité,Piratininga,Ibirité / Piratininga,mes_do_ano,4,5095,9.459273797841021,8.0,17.0,22.0
+ibirite-piratininga,consolidado-ibirite-piratininga.csv,Ibirité,Piratininga,Ibirité / Piratininga,mes_do_ano,5,5369,11.650959210281243,10.0,21.0,26.0
+ibirite-piratininga,consolidado-ibirite-piratininga.csv,Ibirité,Piratininga,Ibirité / Piratininga,mes_do_ano,6,5034,11.511323003575685,9.0,22.0,27.349999999999454
+ibirite-piratininga,consolidado-ibirite-piratininga.csv,Ibirité,Piratininga,Ibirité / Piratininga,mes_do_ano,7,5204,11.09761721752498,10.0,20.0,24.0
+ibirite-piratininga,consolidado-ibirite-piratininga.csv,Ibirité,Piratininga,Ibirité / Piratininga,mes_do_ano,8,5256,11.656773211567732,10.0,21.0,25.0
+ibirite-piratininga,consolidado-ibirite-piratininga.csv,Ibirité,Piratininga,Ibirité / Piratininga,mes_do_ano,9,4959,15.55192579149022,13.0,29.0,35.0
+ibirite-piratininga,consolidado-ibirite-piratininga.csv,Ibirité,Piratininga,Ibirité / Piratininga,mes_do_ano,10,4995,11.517317317317318,10.0,22.0,27.0
+ibirite-piratininga,consolidado-ibirite-piratininga.csv,Ibirité,Piratininga,Ibirité / Piratininga,mes_do_ano,11,5141,8.085780976463724,7.0,15.0,18.0
+ibirite-piratininga,consolidado-ibirite-piratininga.csv,Ibirité,Piratininga,Ibirité / Piratininga,mes_do_ano,12,4743,7.549019607843137,6.0,14.0,18.0
+ipatinga-bom-retiro,consolidado-ipatinga-bom-retiro.csv,Ipatinga,Bom Retiro,Ipatinga / Bom Retiro,mes_do_ano,1,5478,8.351040525739322,7.0,15.0,18.0
+ipatinga-bom-retiro,consolidado-ipatinga-bom-retiro.csv,Ipatinga,Bom Retiro,Ipatinga / Bom Retiro,mes_do_ano,2,4723,8.789752276095703,8.0,15.0,18.0
+ipatinga-bom-retiro,consolidado-ipatinga-bom-retiro.csv,Ipatinga,Bom Retiro,Ipatinga / Bom Retiro,mes_do_ano,3,5953,8.87216529480934,8.0,15.0,17.0
+ipatinga-bom-retiro,consolidado-ipatinga-bom-retiro.csv,Ipatinga,Bom Retiro,Ipatinga / Bom Retiro,mes_do_ano,4,5636,8.8944286728176,8.0,15.0,17.0
+ipatinga-bom-retiro,consolidado-ipatinga-bom-retiro.csv,Ipatinga,Bom Retiro,Ipatinga / Bom Retiro,mes_do_ano,5,6000,10.105333333333334,9.0,16.0,19.0
+ipatinga-bom-retiro,consolidado-ipatinga-bom-retiro.csv,Ipatinga,Bom Retiro,Ipatinga / Bom Retiro,mes_do_ano,6,5552,10.272154178674352,10.0,17.0,20.0
+ipatinga-bom-retiro,consolidado-ipatinga-bom-retiro.csv,Ipatinga,Bom Retiro,Ipatinga / Bom Retiro,mes_do_ano,7,6090,9.51888341543514,9.0,16.0,19.0
+ipatinga-bom-retiro,consolidado-ipatinga-bom-retiro.csv,Ipatinga,Bom Retiro,Ipatinga / Bom Retiro,mes_do_ano,8,5558,9.772220223101835,9.0,17.0,21.0
+ipatinga-bom-retiro,consolidado-ipatinga-bom-retiro.csv,Ipatinga,Bom Retiro,Ipatinga / Bom Retiro,mes_do_ano,9,5616,12.251068376068377,11.0,21.0,25.0
+ipatinga-bom-retiro,consolidado-ipatinga-bom-retiro.csv,Ipatinga,Bom Retiro,Ipatinga / Bom Retiro,mes_do_ano,10,5784,11.326936376210234,10.0,19.0,23.0
+ipatinga-bom-retiro,consolidado-ipatinga-bom-retiro.csv,Ipatinga,Bom Retiro,Ipatinga / Bom Retiro,mes_do_ano,11,5528,8.3205499276411,7.0,15.0,18.0
+ipatinga-bom-retiro,consolidado-ipatinga-bom-retiro.csv,Ipatinga,Bom Retiro,Ipatinga / Bom Retiro,mes_do_ano,12,6225,8.054779116465863,7.0,14.0,17.0
+ipatinga-cariru,consolidado-ipatinga-cariru.csv,Ipatinga,Cariru,Ipatinga / Cariru,mes_do_ano,1,7415,9.583951449763992,8.0,17.0,20.0
+ipatinga-cariru,consolidado-ipatinga-cariru.csv,Ipatinga,Cariru,Ipatinga / Cariru,mes_do_ano,2,6437,9.392108124902904,8.0,17.0,20.0
+ipatinga-cariru,consolidado-ipatinga-cariru.csv,Ipatinga,Cariru,Ipatinga / Cariru,mes_do_ano,3,7289,9.254355878721361,8.0,17.0,20.0
+ipatinga-cariru,consolidado-ipatinga-cariru.csv,Ipatinga,Cariru,Ipatinga / Cariru,mes_do_ano,4,6867,9.597786515217708,9.0,17.0,20.0
+ipatinga-cariru,consolidado-ipatinga-cariru.csv,Ipatinga,Cariru,Ipatinga / Cariru,mes_do_ano,5,7409,10.977999730058038,10.0,19.0,23.0
+ipatinga-cariru,consolidado-ipatinga-cariru.csv,Ipatinga,Cariru,Ipatinga / Cariru,mes_do_ano,6,7122,10.43288402134232,9.0,19.0,22.0
+ipatinga-cariru,consolidado-ipatinga-cariru.csv,Ipatinga,Cariru,Ipatinga / Cariru,mes_do_ano,7,7306,10.165754174650973,9.0,18.0,22.0
+ipatinga-cariru,consolidado-ipatinga-cariru.csv,Ipatinga,Cariru,Ipatinga / Cariru,mes_do_ano,8,7614,10.157735749934332,9.0,18.0,22.0
+ipatinga-cariru,consolidado-ipatinga-cariru.csv,Ipatinga,Cariru,Ipatinga / Cariru,mes_do_ano,9,7366,11.28427912028238,10.0,21.0,26.0
+ipatinga-cariru,consolidado-ipatinga-cariru.csv,Ipatinga,Cariru,Ipatinga / Cariru,mes_do_ano,10,7298,11.899835571389422,10.0,22.0,27.0
+ipatinga-cariru,consolidado-ipatinga-cariru.csv,Ipatinga,Cariru,Ipatinga / Cariru,mes_do_ano,11,6431,9.60161716684808,8.0,18.0,22.0
+ipatinga-cariru,consolidado-ipatinga-cariru.csv,Ipatinga,Cariru,Ipatinga / Cariru,mes_do_ano,12,7050,8.863687943262411,8.0,17.0,20.0
+ipatinga-cidade-nobre,consolidado-ipatinga-cidade-nobre.csv,Ipatinga,Cidade Nobre,Ipatinga / Cidade Nobre,mes_do_ano,1,2202,8.431425976385105,7.0,16.0,19.0
+ipatinga-cidade-nobre,consolidado-ipatinga-cidade-nobre.csv,Ipatinga,Cidade Nobre,Ipatinga / Cidade Nobre,mes_do_ano,2,2544,7.94811320754717,7.0,15.0,18.0
+ipatinga-cidade-nobre,consolidado-ipatinga-cidade-nobre.csv,Ipatinga,Cidade Nobre,Ipatinga / Cidade Nobre,mes_do_ano,3,2771,7.888848791050163,7.0,13.0,16.0
+ipatinga-cidade-nobre,consolidado-ipatinga-cidade-nobre.csv,Ipatinga,Cidade Nobre,Ipatinga / Cidade Nobre,mes_do_ano,4,2674,11.651832460732985,11.0,18.0,21.0
+ipatinga-cidade-nobre,consolidado-ipatinga-cidade-nobre.csv,Ipatinga,Cidade Nobre,Ipatinga / Cidade Nobre,mes_do_ano,5,2900,12.111379310344828,11.0,19.0,22.0
+ipatinga-cidade-nobre,consolidado-ipatinga-cidade-nobre.csv,Ipatinga,Cidade Nobre,Ipatinga / Cidade Nobre,mes_do_ano,6,2815,12.610301953818828,11.0,20.0,23.0
+ipatinga-cidade-nobre,consolidado-ipatinga-cidade-nobre.csv,Ipatinga,Cidade Nobre,Ipatinga / Cidade Nobre,mes_do_ano,7,2893,12.642239889388179,12.0,21.0,24.0
+ipatinga-cidade-nobre,consolidado-ipatinga-cidade-nobre.csv,Ipatinga,Cidade Nobre,Ipatinga / Cidade Nobre,mes_do_ano,8,2941,12.362461747704863,11.0,21.0,24.0
+ipatinga-cidade-nobre,consolidado-ipatinga-cidade-nobre.csv,Ipatinga,Cidade Nobre,Ipatinga / Cidade Nobre,mes_do_ano,9,2513,14.882212495025865,12.0,28.0,35.0
+ipatinga-cidade-nobre,consolidado-ipatinga-cidade-nobre.csv,Ipatinga,Cidade Nobre,Ipatinga / Cidade Nobre,mes_do_ano,10,2722,11.004408523144747,9.0,19.0,23.0
+ipatinga-cidade-nobre,consolidado-ipatinga-cidade-nobre.csv,Ipatinga,Cidade Nobre,Ipatinga / Cidade Nobre,mes_do_ano,11,2944,10.792459239130435,8.0,24.0,31.0
+ipatinga-cidade-nobre,consolidado-ipatinga-cidade-nobre.csv,Ipatinga,Cidade Nobre,Ipatinga / Cidade Nobre,mes_do_ano,12,3177,8.870003147623544,8.0,16.0,19.0
+ipatinga-veneza,consolidado-ipatinga-veneza.csv,Ipatinga,Veneza,Ipatinga / Veneza,mes_do_ano,1,4075,6.807852760736196,6.0,12.0,16.0
+ipatinga-veneza,consolidado-ipatinga-veneza.csv,Ipatinga,Veneza,Ipatinga / Veneza,mes_do_ano,2,3499,7.022577879394112,6.0,13.0,16.09999999999991
+ipatinga-veneza,consolidado-ipatinga-veneza.csv,Ipatinga,Veneza,Ipatinga / Veneza,mes_do_ano,3,3817,8.050563269583442,7.0,15.0,18.0
+ipatinga-veneza,consolidado-ipatinga-veneza.csv,Ipatinga,Veneza,Ipatinga / Veneza,mes_do_ano,4,3441,10.433885498401628,9.0,18.0,22.0
+ipatinga-veneza,consolidado-ipatinga-veneza.csv,Ipatinga,Veneza,Ipatinga / Veneza,mes_do_ano,5,3631,13.98347562654916,12.0,24.0,29.0
+ipatinga-veneza,consolidado-ipatinga-veneza.csv,Ipatinga,Veneza,Ipatinga / Veneza,mes_do_ano,6,3459,16.22896790980052,15.0,27.0,33.0
+ipatinga-veneza,consolidado-ipatinga-veneza.csv,Ipatinga,Veneza,Ipatinga / Veneza,mes_do_ano,7,3661,14.953837749248839,13.0,27.0,32.0
+ipatinga-veneza,consolidado-ipatinga-veneza.csv,Ipatinga,Veneza,Ipatinga / Veneza,mes_do_ano,8,3572,13.59154535274356,11.0,26.0,32.0
+ipatinga-veneza,consolidado-ipatinga-veneza.csv,Ipatinga,Veneza,Ipatinga / Veneza,mes_do_ano,9,3332,15.418067226890756,12.0,30.0,39.0
+ipatinga-veneza,consolidado-ipatinga-veneza.csv,Ipatinga,Veneza,Ipatinga / Veneza,mes_do_ano,10,3602,11.51082731815658,9.0,21.0,26.0
+ipatinga-veneza,consolidado-ipatinga-veneza.csv,Ipatinga,Veneza,Ipatinga / Veneza,mes_do_ano,11,4894,8.472415202288516,7.0,16.0,20.0
+ipatinga-veneza,consolidado-ipatinga-veneza.csv,Ipatinga,Veneza,Ipatinga / Veneza,mes_do_ano,12,5051,7.753316175014849,7.0,14.0,17.0
+mariana-paracatu-baixo,consolidado-mariana-paracatu-baixo.csv,Mariana,Paracatu Baixo,Mariana / Paracatu Baixo,mes_do_ano,1,2586,7.262993039443155,6.5,12.0,14.6
+mariana-paracatu-baixo,consolidado-mariana-paracatu-baixo.csv,Mariana,Paracatu Baixo,Mariana / Paracatu Baixo,mes_do_ano,2,2394,7.66157059314954,6.7,12.6,15.834999999999992
+mariana-paracatu-baixo,consolidado-mariana-paracatu-baixo.csv,Mariana,Paracatu Baixo,Mariana / Paracatu Baixo,mes_do_ano,3,3115,7.913836276083467,7.0,13.2,16.6
+mariana-paracatu-baixo,consolidado-mariana-paracatu-baixo.csv,Mariana,Paracatu Baixo,Mariana / Paracatu Baixo,mes_do_ano,4,3101,8.403160270880361,7.2,15.0,18.7
+mariana-paracatu-baixo,consolidado-mariana-paracatu-baixo.csv,Mariana,Paracatu Baixo,Mariana / Paracatu Baixo,mes_do_ano,5,3245,10.191217257318952,8.5,18.3,23.67999999999997
+mariana-paracatu-baixo,consolidado-mariana-paracatu-baixo.csv,Mariana,Paracatu Baixo,Mariana / Paracatu Baixo,mes_do_ano,6,3421,11.228675825781934,8.9,20.0,26.0
+mariana-paracatu-baixo,consolidado-mariana-paracatu-baixo.csv,Mariana,Paracatu Baixo,Mariana / Paracatu Baixo,mes_do_ano,7,3009,12.531405782652044,9.8,21.720000000000027,28.45999999999999
+mariana-paracatu-baixo,consolidado-mariana-paracatu-baixo.csv,Mariana,Paracatu Baixo,Mariana / Paracatu Baixo,mes_do_ano,8,2789,11.746109716744353,10.2,20.32000000000003,25.4
+mariana-paracatu-baixo,consolidado-mariana-paracatu-baixo.csv,Mariana,Paracatu Baixo,Mariana / Paracatu Baixo,mes_do_ano,9,3254,16.381929932390904,14.0,28.2,34.8
+mariana-paracatu-baixo,consolidado-mariana-paracatu-baixo.csv,Mariana,Paracatu Baixo,Mariana / Paracatu Baixo,mes_do_ano,10,3329,12.461489936917994,10.4,21.5,26.7
+mariana-paracatu-baixo,consolidado-mariana-paracatu-baixo.csv,Mariana,Paracatu Baixo,Mariana / Paracatu Baixo,mes_do_ano,11,3100,9.024290322580645,8.0,14.9,18.1
+mariana-paracatu-baixo,consolidado-mariana-paracatu-baixo.csv,Mariana,Paracatu Baixo,Mariana / Paracatu Baixo,mes_do_ano,12,3351,8.283527305282005,6.7,12.9,16.4
+paracatu-clube-do-uniao,consolidado-paracatu-clube-do-uniao.csv,Paracatu,Clube Do Uniao,Paracatu / Clube Do Uniao,mes_do_ano,1,5804,9.406271536871124,8.0,18.0,22.0
+paracatu-clube-do-uniao,consolidado-paracatu-clube-do-uniao.csv,Paracatu,Clube Do Uniao,Paracatu / Clube Do Uniao,mes_do_ano,2,6330,8.513112164296999,7.0,17.0,20.0
+paracatu-clube-do-uniao,consolidado-paracatu-clube-do-uniao.csv,Paracatu,Clube Do Uniao,Paracatu / Clube Do Uniao,mes_do_ano,3,6438,8.504193849021435,7.0,18.0,21.0
+paracatu-clube-do-uniao,consolidado-paracatu-clube-do-uniao.csv,Paracatu,Clube Do Uniao,Paracatu / Clube Do Uniao,mes_do_ano,4,5480,8.697627737226277,7.0,17.0,21.0
+paracatu-clube-do-uniao,consolidado-paracatu-clube-do-uniao.csv,Paracatu,Clube Do Uniao,Paracatu / Clube Do Uniao,mes_do_ano,5,5471,11.441235605922135,10.0,20.0,25.0
+paracatu-clube-do-uniao,consolidado-paracatu-clube-do-uniao.csv,Paracatu,Clube Do Uniao,Paracatu / Clube Do Uniao,mes_do_ano,6,5647,12.840800425004428,11.0,22.0,27.0
+paracatu-clube-do-uniao,consolidado-paracatu-clube-do-uniao.csv,Paracatu,Clube Do Uniao,Paracatu / Clube Do Uniao,mes_do_ano,7,6246,13.257764969580531,11.0,24.0,29.0
+paracatu-clube-do-uniao,consolidado-paracatu-clube-do-uniao.csv,Paracatu,Clube Do Uniao,Paracatu / Clube Do Uniao,mes_do_ano,8,5668,14.891672547635851,12.0,27.0,33.0
+paracatu-clube-do-uniao,consolidado-paracatu-clube-do-uniao.csv,Paracatu,Clube Do Uniao,Paracatu / Clube Do Uniao,mes_do_ano,9,5972,20.14735432016075,17.0,34.0,44.0
+paracatu-clube-do-uniao,consolidado-paracatu-clube-do-uniao.csv,Paracatu,Clube Do Uniao,Paracatu / Clube Do Uniao,mes_do_ano,10,6194,15.355343881175331,13.0,28.0,34.349999999999454
+paracatu-clube-do-uniao,consolidado-paracatu-clube-do-uniao.csv,Paracatu,Clube Do Uniao,Paracatu / Clube Do Uniao,mes_do_ano,11,5934,10.031793056959893,9.0,20.0,24.0
+paracatu-clube-do-uniao,consolidado-paracatu-clube-do-uniao.csv,Paracatu,Clube Do Uniao,Paracatu / Clube Do Uniao,mes_do_ano,12,5120,9.99034375,9.0,19.0,22.0
+paracatu-sergio-ulhoa,consolidado-paracatu-sergio-ulhoa.csv,Paracatu,Sergio Ulhoa,Paracatu / Sergio Ulhoa,mes_do_ano,1,4698,13.687952320136228,13.0,23.0,26.0
+paracatu-sergio-ulhoa,consolidado-paracatu-sergio-ulhoa.csv,Paracatu,Sergio Ulhoa,Paracatu / Sergio Ulhoa,mes_do_ano,2,4453,14.185717493824388,13.0,24.0,28.0
+paracatu-sergio-ulhoa,consolidado-paracatu-sergio-ulhoa.csv,Paracatu,Sergio Ulhoa,Paracatu / Sergio Ulhoa,mes_do_ano,3,5307,14.658752590917656,14.0,24.0,28.0
+paracatu-sergio-ulhoa,consolidado-paracatu-sergio-ulhoa.csv,Paracatu,Sergio Ulhoa,Paracatu / Sergio Ulhoa,mes_do_ano,4,5888,15.094089673913043,14.0,25.0,29.0
+paracatu-sergio-ulhoa,consolidado-paracatu-sergio-ulhoa.csv,Paracatu,Sergio Ulhoa,Paracatu / Sergio Ulhoa,mes_do_ano,5,6010,19.10532445923461,18.0,32.0,38.0
+paracatu-sergio-ulhoa,consolidado-paracatu-sergio-ulhoa.csv,Paracatu,Sergio Ulhoa,Paracatu / Sergio Ulhoa,mes_do_ano,6,5937,22.18881590028634,20.0,37.0,45.0
+paracatu-sergio-ulhoa,consolidado-paracatu-sergio-ulhoa.csv,Paracatu,Sergio Ulhoa,Paracatu / Sergio Ulhoa,mes_do_ano,7,6661,23.07491367662513,21.0,38.0,46.0
+paracatu-sergio-ulhoa,consolidado-paracatu-sergio-ulhoa.csv,Paracatu,Sergio Ulhoa,Paracatu / Sergio Ulhoa,mes_do_ano,8,6512,23.24477886977887,21.0,38.0,46.0
+paracatu-sergio-ulhoa,consolidado-paracatu-sergio-ulhoa.csv,Paracatu,Sergio Ulhoa,Paracatu / Sergio Ulhoa,mes_do_ano,9,6268,29.317007019783023,25.0,48.0,62.0
+paracatu-sergio-ulhoa,consolidado-paracatu-sergio-ulhoa.csv,Paracatu,Sergio Ulhoa,Paracatu / Sergio Ulhoa,mes_do_ano,10,5212,24.169224865694552,22.0,40.0,48.0
+paracatu-sergio-ulhoa,consolidado-paracatu-sergio-ulhoa.csv,Paracatu,Sergio Ulhoa,Paracatu / Sergio Ulhoa,mes_do_ano,11,5420,15.435055350553506,15.0,25.0,28.0
+paracatu-sergio-ulhoa,consolidado-paracatu-sergio-ulhoa.csv,Paracatu,Sergio Ulhoa,Paracatu / Sergio Ulhoa,mes_do_ano,12,5537,14.233519956655229,13.0,24.0,29.0
+rio-doce-estacao-principal,consolidado-rio-doce-estacao-principal.csv,Rio Doce,Estacao Principal,Rio Doce / Estacao Principal,mes_do_ano,1,2067,7.216932752781809,6.6,11.9,14.56999999999998
+rio-doce-estacao-principal,consolidado-rio-doce-estacao-principal.csv,Rio Doce,Estacao Principal,Rio Doce / Estacao Principal,mes_do_ano,2,1905,7.191181102362205,6.6,12.060000000000013,14.079999999999995
+rio-doce-estacao-principal,consolidado-rio-doce-estacao-principal.csv,Rio Doce,Estacao Principal,Rio Doce / Estacao Principal,mes_do_ano,3,2443,7.8783053622595185,7.1,13.5,17.19000000000001
+rio-doce-estacao-principal,consolidado-rio-doce-estacao-principal.csv,Rio Doce,Estacao Principal,Rio Doce / Estacao Principal,mes_do_ano,4,2560,7.8648046875,7.2,14.3,17.2
+rio-doce-estacao-principal,consolidado-rio-doce-estacao-principal.csv,Rio Doce,Estacao Principal,Rio Doce / Estacao Principal,mes_do_ano,5,2657,8.489612344749718,7.8,14.8,17.7
+rio-doce-estacao-principal,consolidado-rio-doce-estacao-principal.csv,Rio Doce,Estacao Principal,Rio Doce / Estacao Principal,mes_do_ano,6,2751,8.126208651399491,7.3,14.3,17.3
+rio-doce-estacao-principal,consolidado-rio-doce-estacao-principal.csv,Rio Doce,Estacao Principal,Rio Doce / Estacao Principal,mes_do_ano,7,2658,8.539954853273137,7.7,15.0,17.8
+rio-doce-estacao-principal,consolidado-rio-doce-estacao-principal.csv,Rio Doce,Estacao Principal,Rio Doce / Estacao Principal,mes_do_ano,8,2715,8.858784530386739,8.1,15.5,18.029999999999973
+rio-doce-estacao-principal,consolidado-rio-doce-estacao-principal.csv,Rio Doce,Estacao Principal,Rio Doce / Estacao Principal,mes_do_ano,9,2734,12.490087783467448,11.3,21.3,25.1
+rio-doce-estacao-principal,consolidado-rio-doce-estacao-principal.csv,Rio Doce,Estacao Principal,Rio Doce / Estacao Principal,mes_do_ano,10,2697,10.767259918427882,10.0,18.0,21.3
+rio-doce-estacao-principal,consolidado-rio-doce-estacao-principal.csv,Rio Doce,Estacao Principal,Rio Doce / Estacao Principal,mes_do_ano,11,2437,9.627821091505949,8.3,17.0,21.019999999999982
+rio-doce-estacao-principal,consolidado-rio-doce-estacao-principal.csv,Rio Doce,Estacao Principal,Rio Doce / Estacao Principal,mes_do_ano,12,2341,7.627082443400257,6.9,12.8,15.6
+rio-doce-santana-do-deserto,consolidado-rio-doce-santana-do-deserto.csv,Rio Doce,Santana Do Deserto,Rio Doce / Santana Do Deserto,mes_do_ano,1,2081,6.8867371456030755,6.5,11.0,13.0
+rio-doce-santana-do-deserto,consolidado-rio-doce-santana-do-deserto.csv,Rio Doce,Santana Do Deserto,Rio Doce / Santana Do Deserto,mes_do_ano,2,1814,6.462403528114663,6.0,10.070000000000004,12.0
+rio-doce-santana-do-deserto,consolidado-rio-doce-santana-do-deserto.csv,Rio Doce,Santana Do Deserto,Rio Doce / Santana Do Deserto,mes_do_ano,3,2419,5.1876395204630015,5.0,9.0,11.0
+rio-doce-santana-do-deserto,consolidado-rio-doce-santana-do-deserto.csv,Rio Doce,Santana Do Deserto,Rio Doce / Santana Do Deserto,mes_do_ano,4,2545,6.091080550098232,6.0,11.0,12.779999999999973
+rio-doce-santana-do-deserto,consolidado-rio-doce-santana-do-deserto.csv,Rio Doce,Santana Do Deserto,Rio Doce / Santana Do Deserto,mes_do_ano,5,2724,7.5928046989721,7.0,12.4,14.0
+rio-doce-santana-do-deserto,consolidado-rio-doce-santana-do-deserto.csv,Rio Doce,Santana Do Deserto,Rio Doce / Santana Do Deserto,mes_do_ano,6,2751,7.568447837150127,7.0,13.0,15.0
+rio-doce-santana-do-deserto,consolidado-rio-doce-santana-do-deserto.csv,Rio Doce,Santana Do Deserto,Rio Doce / Santana Do Deserto,mes_do_ano,7,2700,8.149814814814814,8.0,13.5,15.0
+rio-doce-santana-do-deserto,consolidado-rio-doce-santana-do-deserto.csv,Rio Doce,Santana Do Deserto,Rio Doce / Santana Do Deserto,mes_do_ano,8,2802,8.320592433975731,8.0,14.0,16.0
+rio-doce-santana-do-deserto,consolidado-rio-doce-santana-do-deserto.csv,Rio Doce,Santana Do Deserto,Rio Doce / Santana Do Deserto,mes_do_ano,9,2592,12.204398148148147,11.0,21.0,24.0
+rio-doce-santana-do-deserto,consolidado-rio-doce-santana-do-deserto.csv,Rio Doce,Santana Do Deserto,Rio Doce / Santana Do Deserto,mes_do_ano,10,2747,10.194466690935567,9.9,16.0,19.0
+rio-doce-santana-do-deserto,consolidado-rio-doce-santana-do-deserto.csv,Rio Doce,Santana Do Deserto,Rio Doce / Santana Do Deserto,mes_do_ano,11,2455,8.223951120162933,8.0,13.0,16.0
+rio-doce-santana-do-deserto,consolidado-rio-doce-santana-do-deserto.csv,Rio Doce,Santana Do Deserto,Rio Doce / Santana Do Deserto,mes_do_ano,12,2282,6.401314636283961,6.0,11.0,13.0
+sao-jose-da-lapa-celvia,consolidado-sao-jose-da-lapa-celvia.csv,São José da Lapa,Celvia,São José da Lapa / Celvia,mes_do_ano,1,664,6.067771084337349,5.0,10.700000000000045,13.0
+sao-jose-da-lapa-celvia,consolidado-sao-jose-da-lapa-celvia.csv,São José da Lapa,Celvia,São José da Lapa / Celvia,mes_do_ano,2,522,5.385057471264368,5.0,9.0,12.0
+sao-jose-da-lapa-celvia,consolidado-sao-jose-da-lapa-celvia.csv,São José da Lapa,Celvia,São José da Lapa / Celvia,mes_do_ano,3,669,5.850523168908819,5.0,11.0,13.0
+sao-jose-da-lapa-celvia,consolidado-sao-jose-da-lapa-celvia.csv,São José da Lapa,Celvia,São José da Lapa / Celvia,mes_do_ano,4,685,9.564963503649635,8.0,17.0,22.799999999999955
+sao-jose-da-lapa-celvia,consolidado-sao-jose-da-lapa-celvia.csv,São José da Lapa,Celvia,São José da Lapa / Celvia,mes_do_ano,5,710,10.167605633802816,8.0,19.0,24.0
+sao-jose-da-lapa-celvia,consolidado-sao-jose-da-lapa-celvia.csv,São José da Lapa,Celvia,São José da Lapa / Celvia,mes_do_ano,6,677,13.995568685376663,12.0,27.0,32.0
+sao-jose-da-lapa-celvia,consolidado-sao-jose-da-lapa-celvia.csv,São José da Lapa,Celvia,São José da Lapa / Celvia,mes_do_ano,7,716,10.995810055865922,9.0,20.0,24.0
+sao-jose-da-lapa-celvia,consolidado-sao-jose-da-lapa-celvia.csv,São José da Lapa,Celvia,São José da Lapa / Celvia,mes_do_ano,8,724,11.091160220994475,9.0,18.0,22.0
+sao-jose-da-lapa-celvia,consolidado-sao-jose-da-lapa-celvia.csv,São José da Lapa,Celvia,São José da Lapa / Celvia,mes_do_ano,9,708,14.19632768361582,12.0,25.0,30.0
+sao-jose-da-lapa-celvia,consolidado-sao-jose-da-lapa-celvia.csv,São José da Lapa,Celvia,São José da Lapa / Celvia,mes_do_ano,10,701,11.191155492154065,10.0,18.0,21.0
+sao-jose-da-lapa-celvia,consolidado-sao-jose-da-lapa-celvia.csv,São José da Lapa,Celvia,São José da Lapa / Celvia,mes_do_ano,11,684,6.207602339181286,6.0,11.0,12.0
+sao-jose-da-lapa-celvia,consolidado-sao-jose-da-lapa-celvia.csv,São José da Lapa,Celvia,São José da Lapa / Celvia,mes_do_ano,12,645,4.648062015503876,4.0,8.0,9.0
+sao-jose-da-lapa-centro,consolidado-sao-jose-da-lapa-centro.csv,São José da Lapa,Centro,São José da Lapa / Centro,mes_do_ano,1,720,11.05,10.0,18.0,21.049999999999955
+sao-jose-da-lapa-centro,consolidado-sao-jose-da-lapa-centro.csv,São José da Lapa,Centro,São José da Lapa / Centro,mes_do_ano,2,630,12.77936507936508,11.0,22.0,26.0
+sao-jose-da-lapa-centro,consolidado-sao-jose-da-lapa-centro.csv,São José da Lapa,Centro,São José da Lapa / Centro,mes_do_ano,3,717,14.04602510460251,13.0,22.0,26.0
+sao-jose-da-lapa-centro,consolidado-sao-jose-da-lapa-centro.csv,São José da Lapa,Centro,São José da Lapa / Centro,mes_do_ano,4,712,19.69943820224719,18.0,30.0,36.0
+sao-jose-da-lapa-centro,consolidado-sao-jose-da-lapa-centro.csv,São José da Lapa,Centro,São José da Lapa / Centro,mes_do_ano,5,741,23.358974358974358,22.0,36.0,41.0
+sao-jose-da-lapa-centro,consolidado-sao-jose-da-lapa-centro.csv,São José da Lapa,Centro,São José da Lapa / Centro,mes_do_ano,6,705,19.76028368794326,18.0,30.0,35.0
+sao-jose-da-lapa-centro,consolidado-sao-jose-da-lapa-centro.csv,São José da Lapa,Centro,São José da Lapa / Centro,mes_do_ano,7,743,21.617765814266487,20.0,34.0,39.0
+sao-jose-da-lapa-centro,consolidado-sao-jose-da-lapa-centro.csv,São José da Lapa,Centro,São José da Lapa / Centro,mes_do_ano,8,743,18.88829071332436,17.0,28.800000000000068,34.0
+sao-jose-da-lapa-centro,consolidado-sao-jose-da-lapa-centro.csv,São José da Lapa,Centro,São José da Lapa / Centro,mes_do_ano,9,583,27.365351629502573,25.0,43.0,51.0
+sao-jose-da-lapa-centro,consolidado-sao-jose-da-lapa-centro.csv,São José da Lapa,Centro,São José da Lapa / Centro,mes_do_ano,10,727,16.64786795048143,16.0,25.0,29.0
+sao-jose-da-lapa-centro,consolidado-sao-jose-da-lapa-centro.csv,São José da Lapa,Centro,São José da Lapa / Centro,mes_do_ano,11,720,13.569444444444445,13.0,22.0,24.0
+sao-jose-da-lapa-centro,consolidado-sao-jose-da-lapa-centro.csv,São José da Lapa,Centro,São José da Lapa / Centro,mes_do_ano,12,725,14.83448275862069,13.0,25.0,30.0
+sao-jose-da-lapa-filhinha-gama,consolidado-sao-jose-da-lapa-filhinha-gama.csv,São José da Lapa,Filhinha Gama,São José da Lapa / Filhinha Gama,mes_do_ano,1,685,11.71094890510949,11.0,18.0,21.0
+sao-jose-da-lapa-filhinha-gama,consolidado-sao-jose-da-lapa-filhinha-gama.csv,São José da Lapa,Filhinha Gama,São José da Lapa / Filhinha Gama,mes_do_ano,2,696,11.830459770114942,11.0,18.0,22.0
+sao-jose-da-lapa-filhinha-gama,consolidado-sao-jose-da-lapa-filhinha-gama.csv,São José da Lapa,Filhinha Gama,São José da Lapa / Filhinha Gama,mes_do_ano,3,678,11.266961651917404,10.0,16.0,19.0
+sao-jose-da-lapa-filhinha-gama,consolidado-sao-jose-da-lapa-filhinha-gama.csv,São José da Lapa,Filhinha Gama,São José da Lapa / Filhinha Gama,mes_do_ano,4,719,12.96383866481224,12.0,19.0,22.0
+sao-jose-da-lapa-filhinha-gama,consolidado-sao-jose-da-lapa-filhinha-gama.csv,São José da Lapa,Filhinha Gama,São José da Lapa / Filhinha Gama,mes_do_ano,5,693,17.227994227994227,14.0,28.0,39.0
+sao-jose-da-lapa-filhinha-gama,consolidado-sao-jose-da-lapa-filhinha-gama.csv,São José da Lapa,Filhinha Gama,São José da Lapa / Filhinha Gama,mes_do_ano,6,715,17.854545454545455,16.0,31.0,39.0
+sao-jose-da-lapa-filhinha-gama,consolidado-sao-jose-da-lapa-filhinha-gama.csv,São José da Lapa,Filhinha Gama,São José da Lapa / Filhinha Gama,mes_do_ano,7,380,21.43421052631579,17.5,39.0,49.05000000000001
+sao-jose-da-lapa-filhinha-gama,consolidado-sao-jose-da-lapa-filhinha-gama.csv,São José da Lapa,Filhinha Gama,São José da Lapa / Filhinha Gama,mes_do_ano,8,479,14.52400835073069,14.0,22.0,27.0
+sao-jose-da-lapa-filhinha-gama,consolidado-sao-jose-da-lapa-filhinha-gama.csv,São José da Lapa,Filhinha Gama,São José da Lapa / Filhinha Gama,mes_do_ano,9,653,23.64624808575804,21.0,35.0,41.0
+sao-jose-da-lapa-filhinha-gama,consolidado-sao-jose-da-lapa-filhinha-gama.csv,São José da Lapa,Filhinha Gama,São José da Lapa / Filhinha Gama,mes_do_ano,10,302,25.943708609271525,25.0,42.0,45.94999999999999
+sao-jose-da-lapa-filhinha-gama,consolidado-sao-jose-da-lapa-filhinha-gama.csv,São José da Lapa,Filhinha Gama,São José da Lapa / Filhinha Gama,mes_do_ano,11,0,,,,
+sao-jose-da-lapa-filhinha-gama,consolidado-sao-jose-da-lapa-filhinha-gama.csv,São José da Lapa,Filhinha Gama,São José da Lapa / Filhinha Gama,mes_do_ano,12,607,13.194398682042834,12.0,20.399999999999977,23.0
+sao-jose-da-lapa-jardim-encantado,consolidado-sao-jose-da-lapa-jardim-encantado.csv,São José da Lapa,Jardim Encantado,São José da Lapa / Jardim Encantado,mes_do_ano,1,786,17.155216284987276,16.0,27.0,31.0
+sao-jose-da-lapa-jardim-encantado,consolidado-sao-jose-da-lapa-jardim-encantado.csv,São José da Lapa,Jardim Encantado,São José da Lapa / Jardim Encantado,mes_do_ano,2,572,17.183566433566433,16.0,25.0,29.0
+sao-jose-da-lapa-jardim-encantado,consolidado-sao-jose-da-lapa-jardim-encantado.csv,São José da Lapa,Jardim Encantado,São José da Lapa / Jardim Encantado,mes_do_ano,3,1010,15.14059405940594,15.0,24.0,27.0
+sao-jose-da-lapa-jardim-encantado,consolidado-sao-jose-da-lapa-jardim-encantado.csv,São José da Lapa,Jardim Encantado,São José da Lapa / Jardim Encantado,mes_do_ano,4,604,18.410596026490065,17.0,28.0,31.0
+sao-jose-da-lapa-jardim-encantado,consolidado-sao-jose-da-lapa-jardim-encantado.csv,São José da Lapa,Jardim Encantado,São José da Lapa / Jardim Encantado,mes_do_ano,5,1272,17.559748427672957,16.0,28.0,34.0
+sao-jose-da-lapa-jardim-encantado,consolidado-sao-jose-da-lapa-jardim-encantado.csv,São José da Lapa,Jardim Encantado,São José da Lapa / Jardim Encantado,mes_do_ano,6,1217,17.875102711585868,15.0,29.0,38.0
+sao-jose-da-lapa-jardim-encantado,consolidado-sao-jose-da-lapa-jardim-encantado.csv,São José da Lapa,Jardim Encantado,São José da Lapa / Jardim Encantado,mes_do_ano,7,1212,18.465346534653467,16.0,28.0,37.0
+sao-jose-da-lapa-jardim-encantado,consolidado-sao-jose-da-lapa-jardim-encantado.csv,São José da Lapa,Jardim Encantado,São José da Lapa / Jardim Encantado,mes_do_ano,8,1208,20.318708609271525,18.0,34.0,41.0
+sao-jose-da-lapa-jardim-encantado,consolidado-sao-jose-da-lapa-jardim-encantado.csv,São José da Lapa,Jardim Encantado,São José da Lapa / Jardim Encantado,mes_do_ano,9,1190,32.55546218487395,27.0,52.0,65.0
+sao-jose-da-lapa-jardim-encantado,consolidado-sao-jose-da-lapa-jardim-encantado.csv,São José da Lapa,Jardim Encantado,São José da Lapa / Jardim Encantado,mes_do_ano,10,1185,25.960337552742615,19.0,41.0,68.59999999999991
+sao-jose-da-lapa-jardim-encantado,consolidado-sao-jose-da-lapa-jardim-encantado.csv,São José da Lapa,Jardim Encantado,São José da Lapa / Jardim Encantado,mes_do_ano,11,997,16.010030090270813,15.0,26.0,29.0
+sao-jose-da-lapa-jardim-encantado,consolidado-sao-jose-da-lapa-jardim-encantado.csv,São José da Lapa,Jardim Encantado,São José da Lapa / Jardim Encantado,mes_do_ano,12,880,14.222727272727273,14.0,20.0,22.0
+timoteo-hospital-vital-brazil,consolidado-timoteo-hospital-vital-brazil.csv,Timóteo,Hospital Vital Brazil,Timóteo / Hospital Vital Brazil,mes_do_ano,1,650,11.26,10.0,18.0,21.0
+timoteo-hospital-vital-brazil,consolidado-timoteo-hospital-vital-brazil.csv,Timóteo,Hospital Vital Brazil,Timóteo / Hospital Vital Brazil,mes_do_ano,2,623,13.231139646869984,12.0,21.0,25.0
+timoteo-hospital-vital-brazil,consolidado-timoteo-hospital-vital-brazil.csv,Timóteo,Hospital Vital Brazil,Timóteo / Hospital Vital Brazil,mes_do_ano,3,731,13.831737346101232,13.0,21.0,24.0
+timoteo-hospital-vital-brazil,consolidado-timoteo-hospital-vital-brazil.csv,Timóteo,Hospital Vital Brazil,Timóteo / Hospital Vital Brazil,mes_do_ano,4,710,12.914084507042254,12.0,20.0,23.549999999999955
+timoteo-hospital-vital-brazil,consolidado-timoteo-hospital-vital-brazil.csv,Timóteo,Hospital Vital Brazil,Timóteo / Hospital Vital Brazil,mes_do_ano,5,734,15.708446866485014,15.0,24.0,28.0
+timoteo-hospital-vital-brazil,consolidado-timoteo-hospital-vital-brazil.csv,Timóteo,Hospital Vital Brazil,Timóteo / Hospital Vital Brazil,mes_do_ano,6,685,16.005839416058393,15.0,25.0,28.0
+timoteo-hospital-vital-brazil,consolidado-timoteo-hospital-vital-brazil.csv,Timóteo,Hospital Vital Brazil,Timóteo / Hospital Vital Brazil,mes_do_ano,7,725,17.121379310344828,15.0,28.0,34.0
+timoteo-hospital-vital-brazil,consolidado-timoteo-hospital-vital-brazil.csv,Timóteo,Hospital Vital Brazil,Timóteo / Hospital Vital Brazil,mes_do_ano,8,717,14.831241283124129,14.0,25.0,27.0
+timoteo-hospital-vital-brazil,consolidado-timoteo-hospital-vital-brazil.csv,Timóteo,Hospital Vital Brazil,Timóteo / Hospital Vital Brazil,mes_do_ano,9,680,10.472058823529412,9.0,19.0,22.0
+timoteo-hospital-vital-brazil,consolidado-timoteo-hospital-vital-brazil.csv,Timóteo,Hospital Vital Brazil,Timóteo / Hospital Vital Brazil,mes_do_ano,10,723,11.0,10.0,18.0,21.0
+timoteo-hospital-vital-brazil,consolidado-timoteo-hospital-vital-brazil.csv,Timóteo,Hospital Vital Brazil,Timóteo / Hospital Vital Brazil,mes_do_ano,11,701,15.524964336661911,14.0,24.0,28.0
+timoteo-hospital-vital-brazil,consolidado-timoteo-hospital-vital-brazil.csv,Timóteo,Hospital Vital Brazil,Timóteo / Hospital Vital Brazil,mes_do_ano,12,634,10.501577287066246,10.0,18.0,20.0

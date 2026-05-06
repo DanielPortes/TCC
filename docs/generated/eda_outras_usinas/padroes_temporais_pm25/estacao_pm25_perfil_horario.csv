@@ -1,0 +1,913 @@
+usina_slug,arquivo,municipio,estacao,rotulo,periodicidade,valor_periodo,horas_observadas,media,mediana,p90,p95
+barra-longa-centro,consolidado-barra-longa-centro.csv,Barra Longa,Centro,Barra Longa / Centro,hora_do_dia,0,2781,6.865875584322186,6.0,12.0,14.0
+barra-longa-centro,consolidado-barra-longa-centro.csv,Barra Longa,Centro,Barra Longa / Centro,hora_do_dia,1,2747,6.6177648343647615,6.0,11.0,14.0
+barra-longa-centro,consolidado-barra-longa-centro.csv,Barra Longa,Centro,Barra Longa / Centro,hora_do_dia,2,2710,6.492619926199262,6.0,11.0,14.0
+barra-longa-centro,consolidado-barra-longa-centro.csv,Barra Longa,Centro,Barra Longa / Centro,hora_do_dia,3,2688,7.434523809523809,6.0,13.0,18.0
+barra-longa-centro,consolidado-barra-longa-centro.csv,Barra Longa,Centro,Barra Longa / Centro,hora_do_dia,4,2667,7.215598050243719,6.0,13.0,17.0
+barra-longa-centro,consolidado-barra-longa-centro.csv,Barra Longa,Centro,Barra Longa / Centro,hora_do_dia,5,2716,7.0960972017673045,6.0,12.0,15.0
+barra-longa-centro,consolidado-barra-longa-centro.csv,Barra Longa,Centro,Barra Longa / Centro,hora_do_dia,6,2816,7.889204545454546,7.0,14.0,17.0
+barra-longa-centro,consolidado-barra-longa-centro.csv,Barra Longa,Centro,Barra Longa / Centro,hora_do_dia,7,2880,8.925347222222221,8.0,16.0,19.0
+barra-longa-centro,consolidado-barra-longa-centro.csv,Barra Longa,Centro,Barra Longa / Centro,hora_do_dia,8,2890,9.45121107266436,8.0,16.0,20.0
+barra-longa-centro,consolidado-barra-longa-centro.csv,Barra Longa,Centro,Barra Longa / Centro,hora_do_dia,9,2882,9.299097848716169,8.0,16.0,19.0
+barra-longa-centro,consolidado-barra-longa-centro.csv,Barra Longa,Centro,Barra Longa / Centro,hora_do_dia,10,2868,8.989888423988843,8.0,15.0,18.0
+barra-longa-centro,consolidado-barra-longa-centro.csv,Barra Longa,Centro,Barra Longa / Centro,hora_do_dia,11,2862,8.56638714185884,8.0,15.0,17.0
+barra-longa-centro,consolidado-barra-longa-centro.csv,Barra Longa,Centro,Barra Longa / Centro,hora_do_dia,12,2875,8.288,7.0,14.0,17.0
+barra-longa-centro,consolidado-barra-longa-centro.csv,Barra Longa,Centro,Barra Longa / Centro,hora_do_dia,13,2825,8.139823008849557,7.0,14.0,17.0
+barra-longa-centro,consolidado-barra-longa-centro.csv,Barra Longa,Centro,Barra Longa / Centro,hora_do_dia,14,2827,8.128758401131941,7.0,14.0,17.0
+barra-longa-centro,consolidado-barra-longa-centro.csv,Barra Longa,Centro,Barra Longa / Centro,hora_do_dia,15,2868,8.574616457461646,8.0,15.0,18.0
+barra-longa-centro,consolidado-barra-longa-centro.csv,Barra Longa,Centro,Barra Longa / Centro,hora_do_dia,16,2935,9.515161839863714,8.0,17.0,20.0
+barra-longa-centro,consolidado-barra-longa-centro.csv,Barra Longa,Centro,Barra Longa / Centro,hora_do_dia,17,2928,11.103825136612022,10.0,19.0,22.0
+barra-longa-centro,consolidado-barra-longa-centro.csv,Barra Longa,Centro,Barra Longa / Centro,hora_do_dia,18,2934,11.434219495569188,10.0,19.0,22.0
+barra-longa-centro,consolidado-barra-longa-centro.csv,Barra Longa,Centro,Barra Longa / Centro,hora_do_dia,19,2935,11.19625212947189,10.0,18.0,23.0
+barra-longa-centro,consolidado-barra-longa-centro.csv,Barra Longa,Centro,Barra Longa / Centro,hora_do_dia,20,2943,10.219164118246686,9.0,17.0,20.0
+barra-longa-centro,consolidado-barra-longa-centro.csv,Barra Longa,Centro,Barra Longa / Centro,hora_do_dia,21,2919,8.999314833847208,8.0,15.0,18.0
+barra-longa-centro,consolidado-barra-longa-centro.csv,Barra Longa,Centro,Barra Longa / Centro,hora_do_dia,22,2900,7.9255172413793105,7.0,14.0,16.0
+barra-longa-centro,consolidado-barra-longa-centro.csv,Barra Longa,Centro,Barra Longa / Centro,hora_do_dia,23,2812,7.274182076813656,6.0,13.0,15.0
+barra-longa-gesteira,consolidado-barra-longa-gesteira.csv,Barra Longa,Gesteira,Barra Longa / Gesteira,hora_do_dia,0,1565,6.10408945686901,5.3,11.260000000000014,13.879999999999995
+barra-longa-gesteira,consolidado-barra-longa-gesteira.csv,Barra Longa,Gesteira,Barra Longa / Gesteira,hora_do_dia,1,1551,5.973049645390072,5.1,10.8,14.4
+barra-longa-gesteira,consolidado-barra-longa-gesteira.csv,Barra Longa,Gesteira,Barra Longa / Gesteira,hora_do_dia,2,1557,5.894861913937058,5.0,10.9,14.2
+barra-longa-gesteira,consolidado-barra-longa-gesteira.csv,Barra Longa,Gesteira,Barra Longa / Gesteira,hora_do_dia,3,1540,6.036623376623377,5.0,11.8,14.6
+barra-longa-gesteira,consolidado-barra-longa-gesteira.csv,Barra Longa,Gesteira,Barra Longa / Gesteira,hora_do_dia,4,1536,6.0305338541666655,5.0,11.55,14.9
+barra-longa-gesteira,consolidado-barra-longa-gesteira.csv,Barra Longa,Gesteira,Barra Longa / Gesteira,hora_do_dia,5,1540,6.1809740259740265,5.1,12.110000000000014,15.2
+barra-longa-gesteira,consolidado-barra-longa-gesteira.csv,Barra Longa,Gesteira,Barra Longa / Gesteira,hora_do_dia,6,1515,6.450429042904291,5.3,12.460000000000013,16.05999999999999
+barra-longa-gesteira,consolidado-barra-longa-gesteira.csv,Barra Longa,Gesteira,Barra Longa / Gesteira,hora_do_dia,7,1539,7.322742040285901,6.1,13.720000000000004,18.90999999999999
+barra-longa-gesteira,consolidado-barra-longa-gesteira.csv,Barra Longa,Gesteira,Barra Longa / Gesteira,hora_do_dia,8,1509,8.016302186878727,6.5,15.520000000000005,20.15999999999999
+barra-longa-gesteira,consolidado-barra-longa-gesteira.csv,Barra Longa,Gesteira,Barra Longa / Gesteira,hora_do_dia,9,1548,10.052906976744186,8.7,17.329999999999995,21.0
+barra-longa-gesteira,consolidado-barra-longa-gesteira.csv,Barra Longa,Gesteira,Barra Longa / Gesteira,hora_do_dia,10,1580,10.361772151898734,9.4,17.4,20.604999999999997
+barra-longa-gesteira,consolidado-barra-longa-gesteira.csv,Barra Longa,Gesteira,Barra Longa / Gesteira,hora_do_dia,11,1572,10.008142493638676,9.0,16.390000000000008,19.744999999999983
+barra-longa-gesteira,consolidado-barra-longa-gesteira.csv,Barra Longa,Gesteira,Barra Longa / Gesteira,hora_do_dia,12,1573,9.04043229497775,8.2,15.2,18.339999999999986
+barra-longa-gesteira,consolidado-barra-longa-gesteira.csv,Barra Longa,Gesteira,Barra Longa / Gesteira,hora_do_dia,13,1561,9.024087123638692,8.1,15.2,17.9
+barra-longa-gesteira,consolidado-barra-longa-gesteira.csv,Barra Longa,Gesteira,Barra Longa / Gesteira,hora_do_dia,14,1524,9.325721784776903,8.3,15.4,18.984999999999992
+barra-longa-gesteira,consolidado-barra-longa-gesteira.csv,Barra Longa,Gesteira,Barra Longa / Gesteira,hora_do_dia,15,1528,8.848560209424084,7.9,14.729999999999995,17.659999999999947
+barra-longa-gesteira,consolidado-barra-longa-gesteira.csv,Barra Longa,Gesteira,Barra Longa / Gesteira,hora_do_dia,16,1528,8.499607329842933,7.6,14.1,17.164999999999985
+barra-longa-gesteira,consolidado-barra-longa-gesteira.csv,Barra Longa,Gesteira,Barra Longa / Gesteira,hora_do_dia,17,1518,8.700658761528326,7.7,14.629999999999995,18.314999999999987
+barra-longa-gesteira,consolidado-barra-longa-gesteira.csv,Barra Longa,Gesteira,Barra Longa / Gesteira,hora_do_dia,18,1505,7.72172757475083,6.7,13.2,15.879999999999995
+barra-longa-gesteira,consolidado-barra-longa-gesteira.csv,Barra Longa,Gesteira,Barra Longa / Gesteira,hora_do_dia,19,1520,7.255065789473685,6.4,12.2,15.7
+barra-longa-gesteira,consolidado-barra-longa-gesteira.csv,Barra Longa,Gesteira,Barra Longa / Gesteira,hora_do_dia,20,1541,7.301297858533419,6.5,12.6,16.0
+barra-longa-gesteira,consolidado-barra-longa-gesteira.csv,Barra Longa,Gesteira,Barra Longa / Gesteira,hora_do_dia,21,1565,6.93591054313099,6.1,12.2,15.1
+barra-longa-gesteira,consolidado-barra-longa-gesteira.csv,Barra Longa,Gesteira,Barra Longa / Gesteira,hora_do_dia,22,1550,6.647935483870968,5.9,11.5,14.5
+barra-longa-gesteira,consolidado-barra-longa-gesteira.csv,Barra Longa,Gesteira,Barra Longa / Gesteira,hora_do_dia,23,1546,6.443467011642949,5.6,11.350000000000001,14.674999999999999
+barra-longa-volta-da-capela,consolidado-barra-longa-volta-da-capela.csv,Barra Longa,Volta Da Capela,Barra Longa / Volta Da Capela,hora_do_dia,0,865,8.017341040462428,7.0,13.0,16.0
+barra-longa-volta-da-capela,consolidado-barra-longa-volta-da-capela.csv,Barra Longa,Volta Da Capela,Barra Longa / Volta Da Capela,hora_do_dia,1,856,7.503504672897196,7.0,13.0,15.0
+barra-longa-volta-da-capela,consolidado-barra-longa-volta-da-capela.csv,Barra Longa,Volta Da Capela,Barra Longa / Volta Da Capela,hora_do_dia,2,861,7.147502903600465,6.0,12.0,15.0
+barra-longa-volta-da-capela,consolidado-barra-longa-volta-da-capela.csv,Barra Longa,Volta Da Capela,Barra Longa / Volta Da Capela,hora_do_dia,3,842,7.084323040380047,6.0,12.0,15.0
+barra-longa-volta-da-capela,consolidado-barra-longa-volta-da-capela.csv,Barra Longa,Volta Da Capela,Barra Longa / Volta Da Capela,hora_do_dia,4,843,7.103202846975089,6.0,12.0,15.0
+barra-longa-volta-da-capela,consolidado-barra-longa-volta-da-capela.csv,Barra Longa,Volta Da Capela,Barra Longa / Volta Da Capela,hora_do_dia,5,846,7.2695035460992905,6.0,13.0,15.0
+barra-longa-volta-da-capela,consolidado-barra-longa-volta-da-capela.csv,Barra Longa,Volta Da Capela,Barra Longa / Volta Da Capela,hora_do_dia,6,854,8.001170960187354,7.0,14.0,17.0
+barra-longa-volta-da-capela,consolidado-barra-longa-volta-da-capela.csv,Barra Longa,Volta Da Capela,Barra Longa / Volta Da Capela,hora_do_dia,7,863,9.151796060254926,8.0,16.0,19.0
+barra-longa-volta-da-capela,consolidado-barra-longa-volta-da-capela.csv,Barra Longa,Volta Da Capela,Barra Longa / Volta Da Capela,hora_do_dia,8,860,9.511627906976743,8.0,16.0,20.0
+barra-longa-volta-da-capela,consolidado-barra-longa-volta-da-capela.csv,Barra Longa,Volta Da Capela,Barra Longa / Volta Da Capela,hora_do_dia,9,851,9.256169212690951,8.0,16.0,20.0
+barra-longa-volta-da-capela,consolidado-barra-longa-volta-da-capela.csv,Barra Longa,Volta Da Capela,Barra Longa / Volta Da Capela,hora_do_dia,10,836,8.334928229665072,8.0,14.0,18.0
+barra-longa-volta-da-capela,consolidado-barra-longa-volta-da-capela.csv,Barra Longa,Volta Da Capela,Barra Longa / Volta Da Capela,hora_do_dia,11,825,7.917575757575758,7.0,13.0,17.0
+barra-longa-volta-da-capela,consolidado-barra-longa-volta-da-capela.csv,Barra Longa,Volta Da Capela,Barra Longa / Volta Da Capela,hora_do_dia,12,839,7.539928486293206,7.0,13.0,16.0
+barra-longa-volta-da-capela,consolidado-barra-longa-volta-da-capela.csv,Barra Longa,Volta Da Capela,Barra Longa / Volta Da Capela,hora_do_dia,13,848,7.65566037735849,7.0,13.0,17.0
+barra-longa-volta-da-capela,consolidado-barra-longa-volta-da-capela.csv,Barra Longa,Volta Da Capela,Barra Longa / Volta Da Capela,hora_do_dia,14,856,8.038551401869158,7.0,14.0,16.25
+barra-longa-volta-da-capela,consolidado-barra-longa-volta-da-capela.csv,Barra Longa,Volta Da Capela,Barra Longa / Volta Da Capela,hora_do_dia,15,867,8.737024221453288,8.0,15.0,18.0
+barra-longa-volta-da-capela,consolidado-barra-longa-volta-da-capela.csv,Barra Longa,Volta Da Capela,Barra Longa / Volta Da Capela,hora_do_dia,16,865,9.966473988439306,9.0,17.0,20.0
+barra-longa-volta-da-capela,consolidado-barra-longa-volta-da-capela.csv,Barra Longa,Volta Da Capela,Barra Longa / Volta Da Capela,hora_do_dia,17,874,11.842105263157896,11.0,19.0,23.0
+barra-longa-volta-da-capela,consolidado-barra-longa-volta-da-capela.csv,Barra Longa,Volta Da Capela,Barra Longa / Volta Da Capela,hora_do_dia,18,887,12.604284103720406,12.0,20.0,25.0
+barra-longa-volta-da-capela,consolidado-barra-longa-volta-da-capela.csv,Barra Longa,Volta Da Capela,Barra Longa / Volta Da Capela,hora_do_dia,19,879,12.337883959044369,11.0,19.0,22.0
+barra-longa-volta-da-capela,consolidado-barra-longa-volta-da-capela.csv,Barra Longa,Volta Da Capela,Barra Longa / Volta Da Capela,hora_do_dia,20,885,11.388700564971751,10.0,18.0,21.0
+barra-longa-volta-da-capela,consolidado-barra-longa-volta-da-capela.csv,Barra Longa,Volta Da Capela,Barra Longa / Volta Da Capela,hora_do_dia,21,894,10.423937360178972,10.0,17.0,19.0
+barra-longa-volta-da-capela,consolidado-barra-longa-volta-da-capela.csv,Barra Longa,Volta Da Capela,Barra Longa / Volta Da Capela,hora_do_dia,22,882,9.493197278911564,8.0,15.0,17.0
+barra-longa-volta-da-capela,consolidado-barra-longa-volta-da-capela.csv,Barra Longa,Volta Da Capela,Barra Longa / Volta Da Capela,hora_do_dia,23,879,8.447098976109215,8.0,14.0,16.09999999999991
+belo-horizonte-centro-av-contorno,consolidado-belo-horizonte-centro-av-contorno.csv,Belo Horizonte,Centro Av Contorno,Belo Horizonte / Centro Av Contorno,hora_do_dia,0,2976,12.16633064516129,10.0,22.0,27.0
+belo-horizonte-centro-av-contorno,consolidado-belo-horizonte-centro-av-contorno.csv,Belo Horizonte,Centro Av Contorno,Belo Horizonte / Centro Av Contorno,hora_do_dia,1,2959,11.702264278472457,10.0,21.0,27.0
+belo-horizonte-centro-av-contorno,consolidado-belo-horizonte-centro-av-contorno.csv,Belo Horizonte,Centro Av Contorno,Belo Horizonte / Centro Av Contorno,hora_do_dia,2,2949,11.596812478806376,10.0,21.0,26.0
+belo-horizonte-centro-av-contorno,consolidado-belo-horizonte-centro-av-contorno.csv,Belo Horizonte,Centro Av Contorno,Belo Horizonte / Centro Av Contorno,hora_do_dia,3,2918,11.350239890335846,10.0,20.0,25.0
+belo-horizonte-centro-av-contorno,consolidado-belo-horizonte-centro-av-contorno.csv,Belo Horizonte,Centro Av Contorno,Belo Horizonte / Centro Av Contorno,hora_do_dia,4,2892,11.33091286307054,10.0,20.0,25.0
+belo-horizonte-centro-av-contorno,consolidado-belo-horizonte-centro-av-contorno.csv,Belo Horizonte,Centro Av Contorno,Belo Horizonte / Centro Av Contorno,hora_do_dia,5,2916,11.655349794238683,10.0,21.0,26.0
+belo-horizonte-centro-av-contorno,consolidado-belo-horizonte-centro-av-contorno.csv,Belo Horizonte,Centro Av Contorno,Belo Horizonte / Centro Av Contorno,hora_do_dia,6,2931,12.325145001705902,11.0,22.0,27.0
+belo-horizonte-centro-av-contorno,consolidado-belo-horizonte-centro-av-contorno.csv,Belo Horizonte,Centro Av Contorno,Belo Horizonte / Centro Av Contorno,hora_do_dia,7,2952,12.151761517615176,10.5,22.0,27.0
+belo-horizonte-centro-av-contorno,consolidado-belo-horizonte-centro-av-contorno.csv,Belo Horizonte,Centro Av Contorno,Belo Horizonte / Centro Av Contorno,hora_do_dia,8,2920,11.085958904109589,10.0,20.0,25.0
+belo-horizonte-centro-av-contorno,consolidado-belo-horizonte-centro-av-contorno.csv,Belo Horizonte,Centro Av Contorno,Belo Horizonte / Centro Av Contorno,hora_do_dia,9,2890,10.169896193771626,9.0,18.0,22.0
+belo-horizonte-centro-av-contorno,consolidado-belo-horizonte-centro-av-contorno.csv,Belo Horizonte,Centro Av Contorno,Belo Horizonte / Centro Av Contorno,hora_do_dia,10,2830,9.673144876325088,9.0,17.0,21.0
+belo-horizonte-centro-av-contorno,consolidado-belo-horizonte-centro-av-contorno.csv,Belo Horizonte,Centro Av Contorno,Belo Horizonte / Centro Av Contorno,hora_do_dia,11,2819,9.689960979070593,9.0,17.0,21.0
+belo-horizonte-centro-av-contorno,consolidado-belo-horizonte-centro-av-contorno.csv,Belo Horizonte,Centro Av Contorno,Belo Horizonte / Centro Av Contorno,hora_do_dia,12,2814,9.778251599147122,9.0,17.0,20.34999999999991
+belo-horizonte-centro-av-contorno,consolidado-belo-horizonte-centro-av-contorno.csv,Belo Horizonte,Centro Av Contorno,Belo Horizonte / Centro Av Contorno,hora_do_dia,13,2816,10.009943181818182,9.0,17.0,21.0
+belo-horizonte-centro-av-contorno,consolidado-belo-horizonte-centro-av-contorno.csv,Belo Horizonte,Centro Av Contorno,Belo Horizonte / Centro Av Contorno,hora_do_dia,14,2865,10.174520069808027,9.0,18.0,21.0
+belo-horizonte-centro-av-contorno,consolidado-belo-horizonte-centro-av-contorno.csv,Belo Horizonte,Centro Av Contorno,Belo Horizonte / Centro Av Contorno,hora_do_dia,15,2880,10.732291666666667,10.0,19.0,22.0
+belo-horizonte-centro-av-contorno,consolidado-belo-horizonte-centro-av-contorno.csv,Belo Horizonte,Centro Av Contorno,Belo Horizonte / Centro Av Contorno,hora_do_dia,16,2912,11.108516483516484,10.0,19.0,23.0
+belo-horizonte-centro-av-contorno,consolidado-belo-horizonte-centro-av-contorno.csv,Belo Horizonte,Centro Av Contorno,Belo Horizonte / Centro Av Contorno,hora_do_dia,17,2960,11.82804054054054,11.0,21.0,25.0
+belo-horizonte-centro-av-contorno,consolidado-belo-horizonte-centro-av-contorno.csv,Belo Horizonte,Centro Av Contorno,Belo Horizonte / Centro Av Contorno,hora_do_dia,18,3001,13.054315228257247,12.0,23.0,27.0
+belo-horizonte-centro-av-contorno,consolidado-belo-horizonte-centro-av-contorno.csv,Belo Horizonte,Centro Av Contorno,Belo Horizonte / Centro Av Contorno,hora_do_dia,19,3039,13.518591641987497,12.0,24.0,31.0
+belo-horizonte-centro-av-contorno,consolidado-belo-horizonte-centro-av-contorno.csv,Belo Horizonte,Centro Av Contorno,Belo Horizonte / Centro Av Contorno,hora_do_dia,20,3058,13.487900588620013,11.0,24.0,31.0
+belo-horizonte-centro-av-contorno,consolidado-belo-horizonte-centro-av-contorno.csv,Belo Horizonte,Centro Av Contorno,Belo Horizonte / Centro Av Contorno,hora_do_dia,21,3064,13.43896866840731,11.0,24.0,31.0
+belo-horizonte-centro-av-contorno,consolidado-belo-horizonte-centro-av-contorno.csv,Belo Horizonte,Centro Av Contorno,Belo Horizonte / Centro Av Contorno,hora_do_dia,22,3046,13.044648719632304,11.0,23.0,29.0
+belo-horizonte-centro-av-contorno,consolidado-belo-horizonte-centro-av-contorno.csv,Belo Horizonte,Centro Av Contorno,Belo Horizonte / Centro Av Contorno,hora_do_dia,23,2889,12.528902734510211,11.0,22.0,29.0
+belo-horizonte-cidade-administrativa-minas-gerais,consolidado-belo-horizonte-cidade-administrativa-minas-gerais.csv,Belo Horizonte,Cidade Administrativa Minas Gerais,Belo Horizonte / Cidade Administrativa Minas Gerais,hora_do_dia,0,643,16.905132192846033,14.0,32.0,41.0
+belo-horizonte-cidade-administrativa-minas-gerais,consolidado-belo-horizonte-cidade-administrativa-minas-gerais.csv,Belo Horizonte,Cidade Administrativa Minas Gerais,Belo Horizonte / Cidade Administrativa Minas Gerais,hora_do_dia,1,648,15.893518518518519,13.0,30.0,37.0
+belo-horizonte-cidade-administrativa-minas-gerais,consolidado-belo-horizonte-cidade-administrativa-minas-gerais.csv,Belo Horizonte,Cidade Administrativa Minas Gerais,Belo Horizonte / Cidade Administrativa Minas Gerais,hora_do_dia,2,644,14.777950310559007,12.0,26.0,35.0
+belo-horizonte-cidade-administrativa-minas-gerais,consolidado-belo-horizonte-cidade-administrativa-minas-gerais.csv,Belo Horizonte,Cidade Administrativa Minas Gerais,Belo Horizonte / Cidade Administrativa Minas Gerais,hora_do_dia,3,638,13.97962382445141,12.0,26.0,32.0
+belo-horizonte-cidade-administrativa-minas-gerais,consolidado-belo-horizonte-cidade-administrativa-minas-gerais.csv,Belo Horizonte,Cidade Administrativa Minas Gerais,Belo Horizonte / Cidade Administrativa Minas Gerais,hora_do_dia,4,635,12.604724409448819,11.0,22.600000000000023,26.299999999999955
+belo-horizonte-cidade-administrativa-minas-gerais,consolidado-belo-horizonte-cidade-administrativa-minas-gerais.csv,Belo Horizonte,Cidade Administrativa Minas Gerais,Belo Horizonte / Cidade Administrativa Minas Gerais,hora_do_dia,5,640,10.990625,10.0,19.0,24.0
+belo-horizonte-cidade-administrativa-minas-gerais,consolidado-belo-horizonte-cidade-administrativa-minas-gerais.csv,Belo Horizonte,Cidade Administrativa Minas Gerais,Belo Horizonte / Cidade Administrativa Minas Gerais,hora_do_dia,6,639,10.715179968701095,9.0,19.0,23.0
+belo-horizonte-cidade-administrativa-minas-gerais,consolidado-belo-horizonte-cidade-administrativa-minas-gerais.csv,Belo Horizonte,Cidade Administrativa Minas Gerais,Belo Horizonte / Cidade Administrativa Minas Gerais,hora_do_dia,7,637,11.059654631083202,10.0,19.0,23.0
+belo-horizonte-cidade-administrativa-minas-gerais,consolidado-belo-horizonte-cidade-administrativa-minas-gerais.csv,Belo Horizonte,Cidade Administrativa Minas Gerais,Belo Horizonte / Cidade Administrativa Minas Gerais,hora_do_dia,8,645,12.184496124031007,11.0,20.0,26.799999999999955
+belo-horizonte-cidade-administrativa-minas-gerais,consolidado-belo-horizonte-cidade-administrativa-minas-gerais.csv,Belo Horizonte,Cidade Administrativa Minas Gerais,Belo Horizonte / Cidade Administrativa Minas Gerais,hora_do_dia,9,644,13.262422360248447,12.0,22.0,27.0
+belo-horizonte-cidade-administrativa-minas-gerais,consolidado-belo-horizonte-cidade-administrativa-minas-gerais.csv,Belo Horizonte,Cidade Administrativa Minas Gerais,Belo Horizonte / Cidade Administrativa Minas Gerais,hora_do_dia,10,641,13.51638065522621,12.0,23.0,27.0
+belo-horizonte-cidade-administrativa-minas-gerais,consolidado-belo-horizonte-cidade-administrativa-minas-gerais.csv,Belo Horizonte,Cidade Administrativa Minas Gerais,Belo Horizonte / Cidade Administrativa Minas Gerais,hora_do_dia,11,634,12.1198738170347,11.0,22.0,26.0
+belo-horizonte-cidade-administrativa-minas-gerais,consolidado-belo-horizonte-cidade-administrativa-minas-gerais.csv,Belo Horizonte,Cidade Administrativa Minas Gerais,Belo Horizonte / Cidade Administrativa Minas Gerais,hora_do_dia,12,636,11.589622641509434,11.0,20.0,24.0
+belo-horizonte-cidade-administrativa-minas-gerais,consolidado-belo-horizonte-cidade-administrativa-minas-gerais.csv,Belo Horizonte,Cidade Administrativa Minas Gerais,Belo Horizonte / Cidade Administrativa Minas Gerais,hora_do_dia,13,624,10.58974358974359,10.0,18.0,22.0
+belo-horizonte-cidade-administrativa-minas-gerais,consolidado-belo-horizonte-cidade-administrativa-minas-gerais.csv,Belo Horizonte,Cidade Administrativa Minas Gerais,Belo Horizonte / Cidade Administrativa Minas Gerais,hora_do_dia,14,629,10.303656597774244,9.0,18.0,22.600000000000023
+belo-horizonte-cidade-administrativa-minas-gerais,consolidado-belo-horizonte-cidade-administrativa-minas-gerais.csv,Belo Horizonte,Cidade Administrativa Minas Gerais,Belo Horizonte / Cidade Administrativa Minas Gerais,hora_do_dia,15,634,10.055205047318612,9.0,18.0,22.0
+belo-horizonte-cidade-administrativa-minas-gerais,consolidado-belo-horizonte-cidade-administrativa-minas-gerais.csv,Belo Horizonte,Cidade Administrativa Minas Gerais,Belo Horizonte / Cidade Administrativa Minas Gerais,hora_do_dia,16,622,10.229903536977492,9.0,18.0,22.0
+belo-horizonte-cidade-administrativa-minas-gerais,consolidado-belo-horizonte-cidade-administrativa-minas-gerais.csv,Belo Horizonte,Cidade Administrativa Minas Gerais,Belo Horizonte / Cidade Administrativa Minas Gerais,hora_do_dia,17,625,10.2192,9.0,18.600000000000023,24.0
+belo-horizonte-cidade-administrativa-minas-gerais,consolidado-belo-horizonte-cidade-administrativa-minas-gerais.csv,Belo Horizonte,Cidade Administrativa Minas Gerais,Belo Horizonte / Cidade Administrativa Minas Gerais,hora_do_dia,18,627,10.626794258373206,10.0,18.0,24.0
+belo-horizonte-cidade-administrativa-minas-gerais,consolidado-belo-horizonte-cidade-administrativa-minas-gerais.csv,Belo Horizonte,Cidade Administrativa Minas Gerais,Belo Horizonte / Cidade Administrativa Minas Gerais,hora_do_dia,19,634,12.135646687697161,11.0,20.0,25.350000000000023
+belo-horizonte-cidade-administrativa-minas-gerais,consolidado-belo-horizonte-cidade-administrativa-minas-gerais.csv,Belo Horizonte,Cidade Administrativa Minas Gerais,Belo Horizonte / Cidade Administrativa Minas Gerais,hora_do_dia,20,636,14.504716981132075,12.0,26.0,33.25
+belo-horizonte-cidade-administrativa-minas-gerais,consolidado-belo-horizonte-cidade-administrativa-minas-gerais.csv,Belo Horizonte,Cidade Administrativa Minas Gerais,Belo Horizonte / Cidade Administrativa Minas Gerais,hora_do_dia,21,638,17.108150470219435,14.0,29.0,42.14999999999998
+belo-horizonte-cidade-administrativa-minas-gerais,consolidado-belo-horizonte-cidade-administrativa-minas-gerais.csv,Belo Horizonte,Cidade Administrativa Minas Gerais,Belo Horizonte / Cidade Administrativa Minas Gerais,hora_do_dia,22,644,17.675465838509318,15.0,32.700000000000045,42.85000000000002
+belo-horizonte-cidade-administrativa-minas-gerais,consolidado-belo-horizonte-cidade-administrativa-minas-gerais.csv,Belo Horizonte,Cidade Administrativa Minas Gerais,Belo Horizonte / Cidade Administrativa Minas Gerais,hora_do_dia,23,646,17.113003095975234,15.0,31.0,41.75
+belo-horizonte-delegacia-amazonas-vallourec,consolidado-belo-horizonte-delegacia-amazonas-vallourec.csv,Belo Horizonte,Delegacia Amazonas Vallourec,Belo Horizonte / Delegacia Amazonas Vallourec,hora_do_dia,0,1436,11.798050139275766,9.0,23.5,30.0
+belo-horizonte-delegacia-amazonas-vallourec,consolidado-belo-horizonte-delegacia-amazonas-vallourec.csv,Belo Horizonte,Delegacia Amazonas Vallourec,Belo Horizonte / Delegacia Amazonas Vallourec,hora_do_dia,1,1380,11.331884057971015,9.0,22.0,29.0
+belo-horizonte-delegacia-amazonas-vallourec,consolidado-belo-horizonte-delegacia-amazonas-vallourec.csv,Belo Horizonte,Delegacia Amazonas Vallourec,Belo Horizonte / Delegacia Amazonas Vallourec,hora_do_dia,2,1344,10.792410714285714,8.0,21.0,27.0
+belo-horizonte-delegacia-amazonas-vallourec,consolidado-belo-horizonte-delegacia-amazonas-vallourec.csv,Belo Horizonte,Delegacia Amazonas Vallourec,Belo Horizonte / Delegacia Amazonas Vallourec,hora_do_dia,3,1347,10.321455085374907,8.0,21.0,25.0
+belo-horizonte-delegacia-amazonas-vallourec,consolidado-belo-horizonte-delegacia-amazonas-vallourec.csv,Belo Horizonte,Delegacia Amazonas Vallourec,Belo Horizonte / Delegacia Amazonas Vallourec,hora_do_dia,4,1363,10.272193690388848,8.0,20.0,25.0
+belo-horizonte-delegacia-amazonas-vallourec,consolidado-belo-horizonte-delegacia-amazonas-vallourec.csv,Belo Horizonte,Delegacia Amazonas Vallourec,Belo Horizonte / Delegacia Amazonas Vallourec,hora_do_dia,5,1382,11.326338639652677,9.0,22.0,27.0
+belo-horizonte-delegacia-amazonas-vallourec,consolidado-belo-horizonte-delegacia-amazonas-vallourec.csv,Belo Horizonte,Delegacia Amazonas Vallourec,Belo Horizonte / Delegacia Amazonas Vallourec,hora_do_dia,6,1459,13.197395476353666,11.0,25.0,31.0
+belo-horizonte-delegacia-amazonas-vallourec,consolidado-belo-horizonte-delegacia-amazonas-vallourec.csv,Belo Horizonte,Delegacia Amazonas Vallourec,Belo Horizonte / Delegacia Amazonas Vallourec,hora_do_dia,7,1492,14.349865951742627,11.0,27.0,36.0
+belo-horizonte-delegacia-amazonas-vallourec,consolidado-belo-horizonte-delegacia-amazonas-vallourec.csv,Belo Horizonte,Delegacia Amazonas Vallourec,Belo Horizonte / Delegacia Amazonas Vallourec,hora_do_dia,8,1538,12.776983094928479,10.0,25.0,31.149999999999864
+belo-horizonte-delegacia-amazonas-vallourec,consolidado-belo-horizonte-delegacia-amazonas-vallourec.csv,Belo Horizonte,Delegacia Amazonas Vallourec,Belo Horizonte / Delegacia Amazonas Vallourec,hora_do_dia,9,1465,11.746075085324232,10.0,22.0,28.0
+belo-horizonte-delegacia-amazonas-vallourec,consolidado-belo-horizonte-delegacia-amazonas-vallourec.csv,Belo Horizonte,Delegacia Amazonas Vallourec,Belo Horizonte / Delegacia Amazonas Vallourec,hora_do_dia,10,1522,11.609724047306177,9.0,21.90000000000009,26.950000000000045
+belo-horizonte-delegacia-amazonas-vallourec,consolidado-belo-horizonte-delegacia-amazonas-vallourec.csv,Belo Horizonte,Delegacia Amazonas Vallourec,Belo Horizonte / Delegacia Amazonas Vallourec,hora_do_dia,11,1502,11.682423435419441,10.0,21.0,27.0
+belo-horizonte-delegacia-amazonas-vallourec,consolidado-belo-horizonte-delegacia-amazonas-vallourec.csv,Belo Horizonte,Delegacia Amazonas Vallourec,Belo Horizonte / Delegacia Amazonas Vallourec,hora_do_dia,12,1506,11.97543160690571,10.0,22.0,27.0
+belo-horizonte-delegacia-amazonas-vallourec,consolidado-belo-horizonte-delegacia-amazonas-vallourec.csv,Belo Horizonte,Delegacia Amazonas Vallourec,Belo Horizonte / Delegacia Amazonas Vallourec,hora_do_dia,13,1492,11.961796246648793,10.0,22.0,27.0
+belo-horizonte-delegacia-amazonas-vallourec,consolidado-belo-horizonte-delegacia-amazonas-vallourec.csv,Belo Horizonte,Delegacia Amazonas Vallourec,Belo Horizonte / Delegacia Amazonas Vallourec,hora_do_dia,14,1494,11.967202141900938,10.0,22.0,27.0
+belo-horizonte-delegacia-amazonas-vallourec,consolidado-belo-horizonte-delegacia-amazonas-vallourec.csv,Belo Horizonte,Delegacia Amazonas Vallourec,Belo Horizonte / Delegacia Amazonas Vallourec,hora_do_dia,15,1479,12.552400270453008,10.0,22.0,28.0
+belo-horizonte-delegacia-amazonas-vallourec,consolidado-belo-horizonte-delegacia-amazonas-vallourec.csv,Belo Horizonte,Delegacia Amazonas Vallourec,Belo Horizonte / Delegacia Amazonas Vallourec,hora_do_dia,16,1491,12.937625754527163,11.0,23.0,28.5
+belo-horizonte-delegacia-amazonas-vallourec,consolidado-belo-horizonte-delegacia-amazonas-vallourec.csv,Belo Horizonte,Delegacia Amazonas Vallourec,Belo Horizonte / Delegacia Amazonas Vallourec,hora_do_dia,17,1498,13.570093457943925,12.0,25.0,28.0
+belo-horizonte-delegacia-amazonas-vallourec,consolidado-belo-horizonte-delegacia-amazonas-vallourec.csv,Belo Horizonte,Delegacia Amazonas Vallourec,Belo Horizonte / Delegacia Amazonas Vallourec,hora_do_dia,18,1492,14.213806970509383,12.0,27.0,34.0
+belo-horizonte-delegacia-amazonas-vallourec,consolidado-belo-horizonte-delegacia-amazonas-vallourec.csv,Belo Horizonte,Delegacia Amazonas Vallourec,Belo Horizonte / Delegacia Amazonas Vallourec,hora_do_dia,19,1467,14.306748466257668,11.0,27.0,34.0
+belo-horizonte-delegacia-amazonas-vallourec,consolidado-belo-horizonte-delegacia-amazonas-vallourec.csv,Belo Horizonte,Delegacia Amazonas Vallourec,Belo Horizonte / Delegacia Amazonas Vallourec,hora_do_dia,20,1501,14.419053964023984,11.0,27.0,36.0
+belo-horizonte-delegacia-amazonas-vallourec,consolidado-belo-horizonte-delegacia-amazonas-vallourec.csv,Belo Horizonte,Delegacia Amazonas Vallourec,Belo Horizonte / Delegacia Amazonas Vallourec,hora_do_dia,21,1470,13.868707482993198,11.0,26.0,34.0
+belo-horizonte-delegacia-amazonas-vallourec,consolidado-belo-horizonte-delegacia-amazonas-vallourec.csv,Belo Horizonte,Delegacia Amazonas Vallourec,Belo Horizonte / Delegacia Amazonas Vallourec,hora_do_dia,22,1458,13.23113854595336,10.0,25.0,32.149999999999864
+belo-horizonte-delegacia-amazonas-vallourec,consolidado-belo-horizonte-delegacia-amazonas-vallourec.csv,Belo Horizonte,Delegacia Amazonas Vallourec,Belo Horizonte / Delegacia Amazonas Vallourec,hora_do_dia,23,1436,12.804317548746518,10.0,26.0,32.0
+belo-horizonte-puc-barreiro,consolidado-belo-horizonte-puc-barreiro.csv,Belo Horizonte,Puc Barreiro,Belo Horizonte / Puc Barreiro,hora_do_dia,0,2036,11.894891944990176,9.0,24.0,33.0
+belo-horizonte-puc-barreiro,consolidado-belo-horizonte-puc-barreiro.csv,Belo Horizonte,Puc Barreiro,Belo Horizonte / Puc Barreiro,hora_do_dia,1,1983,12.808875441250631,10.0,25.0,31.0
+belo-horizonte-puc-barreiro,consolidado-belo-horizonte-puc-barreiro.csv,Belo Horizonte,Puc Barreiro,Belo Horizonte / Puc Barreiro,hora_do_dia,2,1931,13.001553599171414,10.0,25.0,31.0
+belo-horizonte-puc-barreiro,consolidado-belo-horizonte-puc-barreiro.csv,Belo Horizonte,Puc Barreiro,Belo Horizonte / Puc Barreiro,hora_do_dia,3,1918,12.400938477580814,10.0,23.0,29.0
+belo-horizonte-puc-barreiro,consolidado-belo-horizonte-puc-barreiro.csv,Belo Horizonte,Puc Barreiro,Belo Horizonte / Puc Barreiro,hora_do_dia,4,1927,12.008303061754022,10.0,22.0,28.0
+belo-horizonte-puc-barreiro,consolidado-belo-horizonte-puc-barreiro.csv,Belo Horizonte,Puc Barreiro,Belo Horizonte / Puc Barreiro,hora_do_dia,5,1967,12.850533807829182,11.0,23.0,28.0
+belo-horizonte-puc-barreiro,consolidado-belo-horizonte-puc-barreiro.csv,Belo Horizonte,Puc Barreiro,Belo Horizonte / Puc Barreiro,hora_do_dia,6,2006,14.042372881355933,12.0,26.0,32.0
+belo-horizonte-puc-barreiro,consolidado-belo-horizonte-puc-barreiro.csv,Belo Horizonte,Puc Barreiro,Belo Horizonte / Puc Barreiro,hora_do_dia,7,2013,13.700447093889716,11.0,26.0,33.0
+belo-horizonte-puc-barreiro,consolidado-belo-horizonte-puc-barreiro.csv,Belo Horizonte,Puc Barreiro,Belo Horizonte / Puc Barreiro,hora_do_dia,8,1998,12.21921921921922,10.0,22.0,27.0
+belo-horizonte-puc-barreiro,consolidado-belo-horizonte-puc-barreiro.csv,Belo Horizonte,Puc Barreiro,Belo Horizonte / Puc Barreiro,hora_do_dia,9,1972,11.69421906693712,10.0,21.0,26.0
+belo-horizonte-puc-barreiro,consolidado-belo-horizonte-puc-barreiro.csv,Belo Horizonte,Puc Barreiro,Belo Horizonte / Puc Barreiro,hora_do_dia,10,1970,11.47969543147208,10.0,20.0,25.549999999999955
+belo-horizonte-puc-barreiro,consolidado-belo-horizonte-puc-barreiro.csv,Belo Horizonte,Puc Barreiro,Belo Horizonte / Puc Barreiro,hora_do_dia,11,1969,11.34941594718131,10.0,20.0,25.0
+belo-horizonte-puc-barreiro,consolidado-belo-horizonte-puc-barreiro.csv,Belo Horizonte,Puc Barreiro,Belo Horizonte / Puc Barreiro,hora_do_dia,12,1976,11.162955465587045,10.0,20.0,25.0
+belo-horizonte-puc-barreiro,consolidado-belo-horizonte-puc-barreiro.csv,Belo Horizonte,Puc Barreiro,Belo Horizonte / Puc Barreiro,hora_do_dia,13,1986,11.117321248741188,10.0,19.5,24.0
+belo-horizonte-puc-barreiro,consolidado-belo-horizonte-puc-barreiro.csv,Belo Horizonte,Puc Barreiro,Belo Horizonte / Puc Barreiro,hora_do_dia,14,1974,11.488348530901723,10.0,20.0,25.0
+belo-horizonte-puc-barreiro,consolidado-belo-horizonte-puc-barreiro.csv,Belo Horizonte,Puc Barreiro,Belo Horizonte / Puc Barreiro,hora_do_dia,15,1994,11.662487462387162,10.0,20.0,26.0
+belo-horizonte-puc-barreiro,consolidado-belo-horizonte-puc-barreiro.csv,Belo Horizonte,Puc Barreiro,Belo Horizonte / Puc Barreiro,hora_do_dia,16,2030,12.249753694581281,11.0,20.0,27.0
+belo-horizonte-puc-barreiro,consolidado-belo-horizonte-puc-barreiro.csv,Belo Horizonte,Puc Barreiro,Belo Horizonte / Puc Barreiro,hora_do_dia,17,2055,13.717761557177615,12.0,23.0,29.0
+belo-horizonte-puc-barreiro,consolidado-belo-horizonte-puc-barreiro.csv,Belo Horizonte,Puc Barreiro,Belo Horizonte / Puc Barreiro,hora_do_dia,18,2086,15.692233940556088,13.0,27.0,33.75
+belo-horizonte-puc-barreiro,consolidado-belo-horizonte-puc-barreiro.csv,Belo Horizonte,Puc Barreiro,Belo Horizonte / Puc Barreiro,hora_do_dia,19,2110,16.827962085308055,14.0,30.0,37.549999999999955
+belo-horizonte-puc-barreiro,consolidado-belo-horizonte-puc-barreiro.csv,Belo Horizonte,Puc Barreiro,Belo Horizonte / Puc Barreiro,hora_do_dia,20,2100,17.565238095238094,14.0,33.0,42.0
+belo-horizonte-puc-barreiro,consolidado-belo-horizonte-puc-barreiro.csv,Belo Horizonte,Puc Barreiro,Belo Horizonte / Puc Barreiro,hora_do_dia,21,2091,17.36776661884266,14.0,34.0,43.0
+belo-horizonte-puc-barreiro,consolidado-belo-horizonte-puc-barreiro.csv,Belo Horizonte,Puc Barreiro,Belo Horizonte / Puc Barreiro,hora_do_dia,22,2077,16.701974000962927,13.0,32.0,43.0
+belo-horizonte-puc-barreiro,consolidado-belo-horizonte-puc-barreiro.csv,Belo Horizonte,Puc Barreiro,Belo Horizonte / Puc Barreiro,hora_do_dia,23,2048,15.34619140625,12.0,29.0,39.0
+belo-horizonte-puc-sao-gabriel,consolidado-belo-horizonte-puc-sao-gabriel.csv,Belo Horizonte,Puc Sao Gabriel,Belo Horizonte / Puc Sao Gabriel,hora_do_dia,0,1490,12.728187919463087,11.0,21.0,26.0
+belo-horizonte-puc-sao-gabriel,consolidado-belo-horizonte-puc-sao-gabriel.csv,Belo Horizonte,Puc Sao Gabriel,Belo Horizonte / Puc Sao Gabriel,hora_do_dia,1,1917,12.318205529473135,11.0,20.0,25.0
+belo-horizonte-puc-sao-gabriel,consolidado-belo-horizonte-puc-sao-gabriel.csv,Belo Horizonte,Puc Sao Gabriel,Belo Horizonte / Puc Sao Gabriel,hora_do_dia,2,1874,12.098185699039488,10.0,20.0,24.0
+belo-horizonte-puc-sao-gabriel,consolidado-belo-horizonte-puc-sao-gabriel.csv,Belo Horizonte,Puc Sao Gabriel,Belo Horizonte / Puc Sao Gabriel,hora_do_dia,3,1854,12.015102481121898,10.0,20.0,24.0
+belo-horizonte-puc-sao-gabriel,consolidado-belo-horizonte-puc-sao-gabriel.csv,Belo Horizonte,Puc Sao Gabriel,Belo Horizonte / Puc Sao Gabriel,hora_do_dia,4,1875,12.1456,11.0,20.0,24.0
+belo-horizonte-puc-sao-gabriel,consolidado-belo-horizonte-puc-sao-gabriel.csv,Belo Horizonte,Puc Sao Gabriel,Belo Horizonte / Puc Sao Gabriel,hora_do_dia,5,1899,13.183254344391786,12.0,21.0,25.0
+belo-horizonte-puc-sao-gabriel,consolidado-belo-horizonte-puc-sao-gabriel.csv,Belo Horizonte,Puc Sao Gabriel,Belo Horizonte / Puc Sao Gabriel,hora_do_dia,6,1922,13.879292403746097,13.0,22.0,26.0
+belo-horizonte-puc-sao-gabriel,consolidado-belo-horizonte-puc-sao-gabriel.csv,Belo Horizonte,Puc Sao Gabriel,Belo Horizonte / Puc Sao Gabriel,hora_do_dia,7,1921,13.138990109318064,12.0,21.0,25.0
+belo-horizonte-puc-sao-gabriel,consolidado-belo-horizonte-puc-sao-gabriel.csv,Belo Horizonte,Puc Sao Gabriel,Belo Horizonte / Puc Sao Gabriel,hora_do_dia,8,1903,12.162900683131896,11.0,20.0,24.0
+belo-horizonte-puc-sao-gabriel,consolidado-belo-horizonte-puc-sao-gabriel.csv,Belo Horizonte,Puc Sao Gabriel,Belo Horizonte / Puc Sao Gabriel,hora_do_dia,9,1887,10.969263381028087,10.0,18.0,23.0
+belo-horizonte-puc-sao-gabriel,consolidado-belo-horizonte-puc-sao-gabriel.csv,Belo Horizonte,Puc Sao Gabriel,Belo Horizonte / Puc Sao Gabriel,hora_do_dia,10,1868,10.3982869379015,9.0,18.0,21.0
+belo-horizonte-puc-sao-gabriel,consolidado-belo-horizonte-puc-sao-gabriel.csv,Belo Horizonte,Puc Sao Gabriel,Belo Horizonte / Puc Sao Gabriel,hora_do_dia,11,1845,9.79240650406504,9.0,17.0,20.0
+belo-horizonte-puc-sao-gabriel,consolidado-belo-horizonte-puc-sao-gabriel.csv,Belo Horizonte,Puc Sao Gabriel,Belo Horizonte / Puc Sao Gabriel,hora_do_dia,12,1824,9.559758771929825,9.0,16.0,19.0
+belo-horizonte-puc-sao-gabriel,consolidado-belo-horizonte-puc-sao-gabriel.csv,Belo Horizonte,Puc Sao Gabriel,Belo Horizonte / Puc Sao Gabriel,hora_do_dia,13,1837,9.772999455634187,9.0,16.0,19.0
+belo-horizonte-puc-sao-gabriel,consolidado-belo-horizonte-puc-sao-gabriel.csv,Belo Horizonte,Puc Sao Gabriel,Belo Horizonte / Puc Sao Gabriel,hora_do_dia,14,1867,10.094804499196572,9.0,17.0,21.0
+belo-horizonte-puc-sao-gabriel,consolidado-belo-horizonte-puc-sao-gabriel.csv,Belo Horizonte,Puc Sao Gabriel,Belo Horizonte / Puc Sao Gabriel,hora_do_dia,15,1862,10.447905477980665,9.0,17.0,21.0
+belo-horizonte-puc-sao-gabriel,consolidado-belo-horizonte-puc-sao-gabriel.csv,Belo Horizonte,Puc Sao Gabriel,Belo Horizonte / Puc Sao Gabriel,hora_do_dia,16,1899,11.369668246445498,10.0,18.0,22.0
+belo-horizonte-puc-sao-gabriel,consolidado-belo-horizonte-puc-sao-gabriel.csv,Belo Horizonte,Puc Sao Gabriel,Belo Horizonte / Puc Sao Gabriel,hora_do_dia,17,1921,13.055179593961478,12.0,21.0,26.0
+belo-horizonte-puc-sao-gabriel,consolidado-belo-horizonte-puc-sao-gabriel.csv,Belo Horizonte,Puc Sao Gabriel,Belo Horizonte / Puc Sao Gabriel,hora_do_dia,18,1958,15.57865168539326,14.0,26.0,32.0
+belo-horizonte-puc-sao-gabriel,consolidado-belo-horizonte-puc-sao-gabriel.csv,Belo Horizonte,Puc Sao Gabriel,Belo Horizonte / Puc Sao Gabriel,hora_do_dia,19,1955,17.157544757033246,15.0,30.0,38.0
+belo-horizonte-puc-sao-gabriel,consolidado-belo-horizonte-puc-sao-gabriel.csv,Belo Horizonte,Puc Sao Gabriel,Belo Horizonte / Puc Sao Gabriel,hora_do_dia,20,1970,16.996446700507615,14.0,29.0,39.0
+belo-horizonte-puc-sao-gabriel,consolidado-belo-horizonte-puc-sao-gabriel.csv,Belo Horizonte,Puc Sao Gabriel,Belo Horizonte / Puc Sao Gabriel,hora_do_dia,21,1955,16.225575447570332,14.0,27.0,37.0
+belo-horizonte-puc-sao-gabriel,consolidado-belo-horizonte-puc-sao-gabriel.csv,Belo Horizonte,Puc Sao Gabriel,Belo Horizonte / Puc Sao Gabriel,hora_do_dia,22,1963,15.193071828833418,13.0,25.0,32.0
+belo-horizonte-puc-sao-gabriel,consolidado-belo-horizonte-puc-sao-gabriel.csv,Belo Horizonte,Puc Sao Gabriel,Belo Horizonte / Puc Sao Gabriel,hora_do_dia,23,1568,13.89859693877551,12.0,22.0,28.0
+betim-alterosa,consolidado-betim-alterosa.csv,Betim,Alterosa,Betim / Alterosa,hora_do_dia,0,1947,16.440677966101696,13.0,32.0,41.0
+betim-alterosa,consolidado-betim-alterosa.csv,Betim,Alterosa,Betim / Alterosa,hora_do_dia,1,1851,19.562398703403566,17.0,35.0,43.0
+betim-alterosa,consolidado-betim-alterosa.csv,Betim,Alterosa,Betim / Alterosa,hora_do_dia,2,1784,19.948991031390136,17.0,35.0,44.0
+betim-alterosa,consolidado-betim-alterosa.csv,Betim,Alterosa,Betim / Alterosa,hora_do_dia,3,1747,19.631368059530622,17.0,35.0,44.0
+betim-alterosa,consolidado-betim-alterosa.csv,Betim,Alterosa,Betim / Alterosa,hora_do_dia,4,1703,20.047563123899003,17.0,35.0,41.899999999999864
+betim-alterosa,consolidado-betim-alterosa.csv,Betim,Alterosa,Betim / Alterosa,hora_do_dia,5,1653,22.083484573502723,19.0,38.0,47.0
+betim-alterosa,consolidado-betim-alterosa.csv,Betim,Alterosa,Betim / Alterosa,hora_do_dia,6,1655,23.586706948640483,21.0,41.0,50.0
+betim-alterosa,consolidado-betim-alterosa.csv,Betim,Alterosa,Betim / Alterosa,hora_do_dia,7,1807,23.254565578306586,19.0,43.0,52.0
+betim-alterosa,consolidado-betim-alterosa.csv,Betim,Alterosa,Betim / Alterosa,hora_do_dia,8,1878,21.275825346112885,18.0,39.0,50.0
+betim-alterosa,consolidado-betim-alterosa.csv,Betim,Alterosa,Betim / Alterosa,hora_do_dia,9,1889,19.106405505558495,17.0,32.0,43.0
+betim-alterosa,consolidado-betim-alterosa.csv,Betim,Alterosa,Betim / Alterosa,hora_do_dia,10,1873,17.757074212493325,16.0,27.0,33.0
+betim-alterosa,consolidado-betim-alterosa.csv,Betim,Alterosa,Betim / Alterosa,hora_do_dia,11,1880,17.60159574468085,16.0,26.0,30.0
+betim-alterosa,consolidado-betim-alterosa.csv,Betim,Alterosa,Betim / Alterosa,hora_do_dia,12,1846,16.721560130010833,15.0,26.0,29.0
+betim-alterosa,consolidado-betim-alterosa.csv,Betim,Alterosa,Betim / Alterosa,hora_do_dia,13,1828,16.966630196936542,15.0,25.0,30.0
+betim-alterosa,consolidado-betim-alterosa.csv,Betim,Alterosa,Betim / Alterosa,hora_do_dia,14,1783,19.141895681435784,15.0,24.799999999999955,29.0
+betim-alterosa,consolidado-betim-alterosa.csv,Betim,Alterosa,Betim / Alterosa,hora_do_dia,15,1744,17.20756880733945,15.0,26.0,29.0
+betim-alterosa,consolidado-betim-alterosa.csv,Betim,Alterosa,Betim / Alterosa,hora_do_dia,16,1754,17.490307867730902,16.0,27.0,32.0
+betim-alterosa,consolidado-betim-alterosa.csv,Betim,Alterosa,Betim / Alterosa,hora_do_dia,17,1725,20.367536231884056,18.0,32.0,37.0
+betim-alterosa,consolidado-betim-alterosa.csv,Betim,Alterosa,Betim / Alterosa,hora_do_dia,18,1748,24.05720823798627,21.0,40.0,47.0
+betim-alterosa,consolidado-betim-alterosa.csv,Betim,Alterosa,Betim / Alterosa,hora_do_dia,19,1854,25.34304207119741,23.0,42.0,50.0
+betim-alterosa,consolidado-betim-alterosa.csv,Betim,Alterosa,Betim / Alterosa,hora_do_dia,20,1901,25.127827459231984,22.0,43.0,53.0
+betim-alterosa,consolidado-betim-alterosa.csv,Betim,Alterosa,Betim / Alterosa,hora_do_dia,21,1916,24.437369519832984,21.0,43.0,52.0
+betim-alterosa,consolidado-betim-alterosa.csv,Betim,Alterosa,Betim / Alterosa,hora_do_dia,22,1918,23.438998957247133,20.0,39.0,50.0
+betim-alterosa,consolidado-betim-alterosa.csv,Betim,Alterosa,Betim / Alterosa,hora_do_dia,23,1843,22.839934888768312,19.0,40.0,51.0
+betim-centro-administrativo,consolidado-betim-centro-administrativo.csv,Betim,Centro Administrativo,Betim / Centro Administrativo,hora_do_dia,0,2414,15.673985086992543,10.0,35.0,46.0
+betim-centro-administrativo,consolidado-betim-centro-administrativo.csv,Betim,Centro Administrativo,Betim / Centro Administrativo,hora_do_dia,1,2330,17.564377682403432,11.0,40.0,53.0
+betim-centro-administrativo,consolidado-betim-centro-administrativo.csv,Betim,Centro Administrativo,Betim / Centro Administrativo,hora_do_dia,2,2342,17.893253629376602,11.0,41.0,53.0
+betim-centro-administrativo,consolidado-betim-centro-administrativo.csv,Betim,Centro Administrativo,Betim / Centro Administrativo,hora_do_dia,3,2276,19.438488576449913,12.0,45.0,61.0
+betim-centro-administrativo,consolidado-betim-centro-administrativo.csv,Betim,Centro Administrativo,Betim / Centro Administrativo,hora_do_dia,4,2297,20.289508053983457,13.0,47.0,59.0
+betim-centro-administrativo,consolidado-betim-centro-administrativo.csv,Betim,Centro Administrativo,Betim / Centro Administrativo,hora_do_dia,5,2375,21.64505263157895,14.0,49.0,63.0
+betim-centro-administrativo,consolidado-betim-centro-administrativo.csv,Betim,Centro Administrativo,Betim / Centro Administrativo,hora_do_dia,6,2414,22.532725766362883,15.0,51.70000000000027,67.0
+betim-centro-administrativo,consolidado-betim-centro-administrativo.csv,Betim,Centro Administrativo,Betim / Centro Administrativo,hora_do_dia,7,2492,20.78812199036918,13.0,48.90000000000009,67.0
+betim-centro-administrativo,consolidado-betim-centro-administrativo.csv,Betim,Centro Administrativo,Betim / Centro Administrativo,hora_do_dia,8,2482,17.965753424657535,10.0,44.90000000000009,63.0
+betim-centro-administrativo,consolidado-betim-centro-administrativo.csv,Betim,Centro Administrativo,Betim / Centro Administrativo,hora_do_dia,9,2471,13.24929178470255,9.0,29.0,42.0
+betim-centro-administrativo,consolidado-betim-centro-administrativo.csv,Betim,Centro Administrativo,Betim / Centro Administrativo,hora_do_dia,10,2376,10.0753367003367,8.0,19.0,28.0
+betim-centro-administrativo,consolidado-betim-centro-administrativo.csv,Betim,Centro Administrativo,Betim / Centro Administrativo,hora_do_dia,11,2355,8.290870488322717,7.0,16.0,19.0
+betim-centro-administrativo,consolidado-betim-centro-administrativo.csv,Betim,Centro Administrativo,Betim / Centro Administrativo,hora_do_dia,12,2289,7.8676277850589775,7.0,15.0,17.0
+betim-centro-administrativo,consolidado-betim-centro-administrativo.csv,Betim,Centro Administrativo,Betim / Centro Administrativo,hora_do_dia,13,2219,7.759351059035602,7.0,15.0,17.0
+betim-centro-administrativo,consolidado-betim-centro-administrativo.csv,Betim,Centro Administrativo,Betim / Centro Administrativo,hora_do_dia,14,2141,7.779542269967305,7.0,14.0,18.0
+betim-centro-administrativo,consolidado-betim-centro-administrativo.csv,Betim,Centro Administrativo,Betim / Centro Administrativo,hora_do_dia,15,2101,8.094240837696335,7.0,16.0,19.0
+betim-centro-administrativo,consolidado-betim-centro-administrativo.csv,Betim,Centro Administrativo,Betim / Centro Administrativo,hora_do_dia,16,2102,8.663653663177925,7.0,16.0,20.0
+betim-centro-administrativo,consolidado-betim-centro-administrativo.csv,Betim,Centro Administrativo,Betim / Centro Administrativo,hora_do_dia,17,2172,10.524401473296502,9.0,20.0,23.0
+betim-centro-administrativo,consolidado-betim-centro-administrativo.csv,Betim,Centro Administrativo,Betim / Centro Administrativo,hora_do_dia,18,2264,13.448763250883392,11.0,25.0,31.0
+betim-centro-administrativo,consolidado-betim-centro-administrativo.csv,Betim,Centro Administrativo,Betim / Centro Administrativo,hora_do_dia,19,2420,15.358677685950413,13.0,30.0,36.0
+betim-centro-administrativo,consolidado-betim-centro-administrativo.csv,Betim,Centro Administrativo,Betim / Centro Administrativo,hora_do_dia,20,2496,15.623798076923077,13.0,30.0,38.0
+betim-centro-administrativo,consolidado-betim-centro-administrativo.csv,Betim,Centro Administrativo,Betim / Centro Administrativo,hora_do_dia,21,2515,15.365407554671968,12.0,30.0,39.0
+betim-centro-administrativo,consolidado-betim-centro-administrativo.csv,Betim,Centro Administrativo,Betim / Centro Administrativo,hora_do_dia,22,2510,15.413545816733068,12.0,32.0,40.0
+betim-centro-administrativo,consolidado-betim-centro-administrativo.csv,Betim,Centro Administrativo,Betim / Centro Administrativo,hora_do_dia,23,2393,15.42164646886753,11.0,32.0,43.0
+brumadinho-comunidade-do-feijao,consolidado-brumadinho-comunidade-do-feijao.csv,Brumadinho,Comunidade Do Feijao,Brumadinho / Comunidade Do Feijao,hora_do_dia,0,989,6.6280182002022245,3.71,14.38000000000001,20.87
+brumadinho-comunidade-do-feijao,consolidado-brumadinho-comunidade-do-feijao.csv,Brumadinho,Comunidade Do Feijao,Brumadinho / Comunidade Do Feijao,hora_do_dia,1,982,6.262830957230143,3.47,13.615999999999998,20.225999999999996
+brumadinho-comunidade-do-feijao,consolidado-brumadinho-comunidade-do-feijao.csv,Brumadinho,Comunidade Do Feijao,Brumadinho / Comunidade Do Feijao,hora_do_dia,2,978,5.854386503067484,3.2350000000000003,12.50200000000001,18.77549999999999
+brumadinho-comunidade-do-feijao,consolidado-brumadinho-comunidade-do-feijao.csv,Brumadinho,Comunidade Do Feijao,Brumadinho / Comunidade Do Feijao,hora_do_dia,3,981,5.536585117227319,3.17,12.05,18.38
+brumadinho-comunidade-do-feijao,consolidado-brumadinho-comunidade-do-feijao.csv,Brumadinho,Comunidade Do Feijao,Brumadinho / Comunidade Do Feijao,hora_do_dia,4,991,5.366417759838546,3.12,11.44,17.405
+brumadinho-comunidade-do-feijao,consolidado-brumadinho-comunidade-do-feijao.csv,Brumadinho,Comunidade Do Feijao,Brumadinho / Comunidade Do Feijao,hora_do_dia,5,994,5.124889336016096,3.03,11.308000000000002,16.68149999999999
+brumadinho-comunidade-do-feijao,consolidado-brumadinho-comunidade-do-feijao.csv,Brumadinho,Comunidade Do Feijao,Brumadinho / Comunidade Do Feijao,hora_do_dia,6,1009,5.292517343904856,3.12,11.538000000000002,17.68199999999997
+brumadinho-comunidade-do-feijao,consolidado-brumadinho-comunidade-do-feijao.csv,Brumadinho,Comunidade Do Feijao,Brumadinho / Comunidade Do Feijao,hora_do_dia,7,1003,5.677666999002992,3.2,13.776000000000009,18.348
+brumadinho-comunidade-do-feijao,consolidado-brumadinho-comunidade-do-feijao.csv,Brumadinho,Comunidade Do Feijao,Brumadinho / Comunidade Do Feijao,hora_do_dia,8,985,6.189827411167513,3.33,14.602000000000002,21.029999999999998
+brumadinho-comunidade-do-feijao,consolidado-brumadinho-comunidade-do-feijao.csv,Brumadinho,Comunidade Do Feijao,Brumadinho / Comunidade Do Feijao,hora_do_dia,9,975,6.973979487179487,3.66,17.066,24.384999999999998
+brumadinho-comunidade-do-feijao,consolidado-brumadinho-comunidade-do-feijao.csv,Brumadinho,Comunidade Do Feijao,Brumadinho / Comunidade Do Feijao,hora_do_dia,10,981,7.533822629969419,4.17,17.59,25.21
+brumadinho-comunidade-do-feijao,consolidado-brumadinho-comunidade-do-feijao.csv,Brumadinho,Comunidade Do Feijao,Brumadinho / Comunidade Do Feijao,hora_do_dia,11,976,7.535297131147541,4.529999999999999,17.0,22.8775
+brumadinho-comunidade-do-feijao,consolidado-brumadinho-comunidade-do-feijao.csv,Brumadinho,Comunidade Do Feijao,Brumadinho / Comunidade Do Feijao,hora_do_dia,12,971,7.647888774459321,4.98,17.14,21.73
+brumadinho-comunidade-do-feijao,consolidado-brumadinho-comunidade-do-feijao.csv,Brumadinho,Comunidade Do Feijao,Brumadinho / Comunidade Do Feijao,hora_do_dia,13,973,8.16262076053443,5.18,17.262000000000008,22.767999999999997
+brumadinho-comunidade-do-feijao,consolidado-brumadinho-comunidade-do-feijao.csv,Brumadinho,Comunidade Do Feijao,Brumadinho / Comunidade Do Feijao,hora_do_dia,14,958,7.592881002087682,5.005,16.915000000000003,20.627499999999994
+brumadinho-comunidade-do-feijao,consolidado-brumadinho-comunidade-do-feijao.csv,Brumadinho,Comunidade Do Feijao,Brumadinho / Comunidade Do Feijao,hora_do_dia,15,966,7.678498964803313,5.355,16.545,21.72
+brumadinho-comunidade-do-feijao,consolidado-brumadinho-comunidade-do-feijao.csv,Brumadinho,Comunidade Do Feijao,Brumadinho / Comunidade Do Feijao,hora_do_dia,16,981,7.898012232415902,5.54,16.7,20.34
+brumadinho-comunidade-do-feijao,consolidado-brumadinho-comunidade-do-feijao.csv,Brumadinho,Comunidade Do Feijao,Brumadinho / Comunidade Do Feijao,hora_do_dia,17,975,8.708779487179486,5.6,18.706,25.10799999999996
+brumadinho-comunidade-do-feijao,consolidado-brumadinho-comunidade-do-feijao.csv,Brumadinho,Comunidade Do Feijao,Brumadinho / Comunidade Do Feijao,hora_do_dia,18,999,9.06005005005005,5.8,19.81200000000001,28.416999999999977
+brumadinho-comunidade-do-feijao,consolidado-brumadinho-comunidade-do-feijao.csv,Brumadinho,Comunidade Do Feijao,Brumadinho / Comunidade Do Feijao,hora_do_dia,19,1005,8.654059701492537,5.91,19.024,24.805999999999997
+brumadinho-comunidade-do-feijao,consolidado-brumadinho-comunidade-do-feijao.csv,Brumadinho,Comunidade Do Feijao,Brumadinho / Comunidade Do Feijao,hora_do_dia,20,1002,7.977614770459081,5.11,17.592,24.62749999999997
+brumadinho-comunidade-do-feijao,consolidado-brumadinho-comunidade-do-feijao.csv,Brumadinho,Comunidade Do Feijao,Brumadinho / Comunidade Do Feijao,hora_do_dia,21,1013,7.86725567620928,4.52,16.35600000000001,26.827999999999985
+brumadinho-comunidade-do-feijao,consolidado-brumadinho-comunidade-do-feijao.csv,Brumadinho,Comunidade Do Feijao,Brumadinho / Comunidade Do Feijao,hora_do_dia,22,1002,7.647165668662674,4.115,17.191999999999997,25.725999999999967
+brumadinho-comunidade-do-feijao,consolidado-brumadinho-comunidade-do-feijao.csv,Brumadinho,Comunidade Do Feijao,Brumadinho / Comunidade Do Feijao,hora_do_dia,23,997,7.191654964894684,3.81,16.503999999999998,24.22199999999994
+brumadinho-e-m-pe-vicente-assuncao,consolidado-brumadinho-e-m-pe-vicente-assuncao.csv,Brumadinho,E M Pe Vicente Assuncao,Brumadinho / E M Pe Vicente Assuncao,hora_do_dia,0,1341,13.121476510067115,11.5,22.8,28.2
+brumadinho-e-m-pe-vicente-assuncao,consolidado-brumadinho-e-m-pe-vicente-assuncao.csv,Brumadinho,E M Pe Vicente Assuncao,Brumadinho / E M Pe Vicente Assuncao,hora_do_dia,1,1341,12.418046234153616,11.0,21.3,26.8
+brumadinho-e-m-pe-vicente-assuncao,consolidado-brumadinho-e-m-pe-vicente-assuncao.csv,Brumadinho,E M Pe Vicente Assuncao,Brumadinho / E M Pe Vicente Assuncao,hora_do_dia,2,1335,11.437677902621722,10.1,19.760000000000012,24.359999999999992
+brumadinho-e-m-pe-vicente-assuncao,consolidado-brumadinho-e-m-pe-vicente-assuncao.csv,Brumadinho,E M Pe Vicente Assuncao,Brumadinho / E M Pe Vicente Assuncao,hora_do_dia,3,1329,10.585477802859291,9.0,18.4,23.279999999999973
+brumadinho-e-m-pe-vicente-assuncao,consolidado-brumadinho-e-m-pe-vicente-assuncao.csv,Brumadinho,E M Pe Vicente Assuncao,Brumadinho / E M Pe Vicente Assuncao,hora_do_dia,4,1317,9.758845861807139,8.0,17.04000000000001,22.120000000000005
+brumadinho-e-m-pe-vicente-assuncao,consolidado-brumadinho-e-m-pe-vicente-assuncao.csv,Brumadinho,E M Pe Vicente Assuncao,Brumadinho / E M Pe Vicente Assuncao,hora_do_dia,5,1323,9.180725623582765,7.6,15.879999999999995,21.08999999999999
+brumadinho-e-m-pe-vicente-assuncao,consolidado-brumadinho-e-m-pe-vicente-assuncao.csv,Brumadinho,E M Pe Vicente Assuncao,Brumadinho / E M Pe Vicente Assuncao,hora_do_dia,6,1305,8.92919540229885,7.4,15.4,19.679999999999996
+brumadinho-e-m-pe-vicente-assuncao,consolidado-brumadinho-e-m-pe-vicente-assuncao.csv,Brumadinho,E M Pe Vicente Assuncao,Brumadinho / E M Pe Vicente Assuncao,hora_do_dia,7,1296,8.588271604938273,7.0,14.8,19.5
+brumadinho-e-m-pe-vicente-assuncao,consolidado-brumadinho-e-m-pe-vicente-assuncao.csv,Brumadinho,E M Pe Vicente Assuncao,Brumadinho / E M Pe Vicente Assuncao,hora_do_dia,8,1299,8.682678983833718,7.0,15.620000000000005,20.5
+brumadinho-e-m-pe-vicente-assuncao,consolidado-brumadinho-e-m-pe-vicente-assuncao.csv,Brumadinho,E M Pe Vicente Assuncao,Brumadinho / E M Pe Vicente Assuncao,hora_do_dia,9,1287,9.836285936285936,7.8,17.980000000000018,23.04000000000001
+brumadinho-e-m-pe-vicente-assuncao,consolidado-brumadinho-e-m-pe-vicente-assuncao.csv,Brumadinho,E M Pe Vicente Assuncao,Brumadinho / E M Pe Vicente Assuncao,hora_do_dia,10,1280,11.160390625,8.9,20.91000000000001,27.1
+brumadinho-e-m-pe-vicente-assuncao,consolidado-brumadinho-e-m-pe-vicente-assuncao.csv,Brumadinho,E M Pe Vicente Assuncao,Brumadinho / E M Pe Vicente Assuncao,hora_do_dia,11,1271,11.99268292682927,9.9,23.1,27.2
+brumadinho-e-m-pe-vicente-assuncao,consolidado-brumadinho-e-m-pe-vicente-assuncao.csv,Brumadinho,E M Pe Vicente Assuncao,Brumadinho / E M Pe Vicente Assuncao,hora_do_dia,12,1286,11.966174183514774,10.1,22.0,25.9
+brumadinho-e-m-pe-vicente-assuncao,consolidado-brumadinho-e-m-pe-vicente-assuncao.csv,Brumadinho,E M Pe Vicente Assuncao,Brumadinho / E M Pe Vicente Assuncao,hora_do_dia,13,1280,12.06546875,10.2,22.110000000000014,26.604999999999997
+brumadinho-e-m-pe-vicente-assuncao,consolidado-brumadinho-e-m-pe-vicente-assuncao.csv,Brumadinho,E M Pe Vicente Assuncao,Brumadinho / E M Pe Vicente Assuncao,hora_do_dia,14,1277,11.072357086922477,9.7,20.14000000000001,23.520000000000003
+brumadinho-e-m-pe-vicente-assuncao,consolidado-brumadinho-e-m-pe-vicente-assuncao.csv,Brumadinho,E M Pe Vicente Assuncao,Brumadinho / E M Pe Vicente Assuncao,hora_do_dia,15,1284,10.275778816199377,9.1,18.070000000000004,21.3
+brumadinho-e-m-pe-vicente-assuncao,consolidado-brumadinho-e-m-pe-vicente-assuncao.csv,Brumadinho,E M Pe Vicente Assuncao,Brumadinho / E M Pe Vicente Assuncao,hora_do_dia,16,1282,10.123322932917315,8.8,18.5,22.69000000000001
+brumadinho-e-m-pe-vicente-assuncao,consolidado-brumadinho-e-m-pe-vicente-assuncao.csv,Brumadinho,E M Pe Vicente Assuncao,Brumadinho / E M Pe Vicente Assuncao,hora_do_dia,17,1287,9.986713286713286,8.7,18.0,21.970000000000002
+brumadinho-e-m-pe-vicente-assuncao,consolidado-brumadinho-e-m-pe-vicente-assuncao.csv,Brumadinho,E M Pe Vicente Assuncao,Brumadinho / E M Pe Vicente Assuncao,hora_do_dia,18,1298,10.735670261941449,9.3,19.529999999999998,23.014999999999986
+brumadinho-e-m-pe-vicente-assuncao,consolidado-brumadinho-e-m-pe-vicente-assuncao.csv,Brumadinho,E M Pe Vicente Assuncao,Brumadinho / E M Pe Vicente Assuncao,hora_do_dia,19,1310,12.729160305343513,11.0,23.020000000000028,28.474999999999977
+brumadinho-e-m-pe-vicente-assuncao,consolidado-brumadinho-e-m-pe-vicente-assuncao.csv,Brumadinho,E M Pe Vicente Assuncao,Brumadinho / E M Pe Vicente Assuncao,hora_do_dia,20,1323,13.84315948601663,12.0,24.8,29.36999999999996
+brumadinho-e-m-pe-vicente-assuncao,consolidado-brumadinho-e-m-pe-vicente-assuncao.csv,Brumadinho,E M Pe Vicente Assuncao,Brumadinho / E M Pe Vicente Assuncao,hora_do_dia,21,1331,14.259654395191584,12.6,24.9,29.1
+brumadinho-e-m-pe-vicente-assuncao,consolidado-brumadinho-e-m-pe-vicente-assuncao.csv,Brumadinho,E M Pe Vicente Assuncao,Brumadinho / E M Pe Vicente Assuncao,hora_do_dia,22,1339,14.201941747572816,12.5,24.4,29.609999999999992
+brumadinho-e-m-pe-vicente-assuncao,consolidado-brumadinho-e-m-pe-vicente-assuncao.csv,Brumadinho,E M Pe Vicente Assuncao,Brumadinho / E M Pe Vicente Assuncao,hora_do_dia,23,1342,13.662667660208646,12.2,24.2,28.4
+brumadinho-parque-da-cachoeira,consolidado-brumadinho-parque-da-cachoeira.csv,Brumadinho,Parque Da Cachoeira,Brumadinho / Parque Da Cachoeira,hora_do_dia,0,1357,11.076713338246131,9.2,20.0,23.92
+brumadinho-parque-da-cachoeira,consolidado-brumadinho-parque-da-cachoeira.csv,Brumadinho,Parque Da Cachoeira,Brumadinho / Parque Da Cachoeira,hora_do_dia,1,1349,10.599851742031134,9.0,18.92,23.81999999999998
+brumadinho-parque-da-cachoeira,consolidado-brumadinho-parque-da-cachoeira.csv,Brumadinho,Parque Da Cachoeira,Brumadinho / Parque Da Cachoeira,hora_do_dia,2,1357,9.917096536477525,8.2,17.5,22.9
+brumadinho-parque-da-cachoeira,consolidado-brumadinho-parque-da-cachoeira.csv,Brumadinho,Parque Da Cachoeira,Brumadinho / Parque Da Cachoeira,hora_do_dia,3,1362,9.27107195301028,7.6,16.5,21.79000000000001
+brumadinho-parque-da-cachoeira,consolidado-brumadinho-parque-da-cachoeira.csv,Brumadinho,Parque Da Cachoeira,Brumadinho / Parque Da Cachoeira,hora_do_dia,4,1357,8.694915254237289,7.1,15.3,20.120000000000005
+brumadinho-parque-da-cachoeira,consolidado-brumadinho-parque-da-cachoeira.csv,Brumadinho,Parque Da Cachoeira,Brumadinho / Parque Da Cachoeira,hora_do_dia,5,1363,8.320322817314747,6.5,14.759999999999991,19.479999999999972
+brumadinho-parque-da-cachoeira,consolidado-brumadinho-parque-da-cachoeira.csv,Brumadinho,Parque Da Cachoeira,Brumadinho / Parque Da Cachoeira,hora_do_dia,6,1355,7.863763837638376,6.0,14.460000000000013,18.429999999999996
+brumadinho-parque-da-cachoeira,consolidado-brumadinho-parque-da-cachoeira.csv,Brumadinho,Parque Da Cachoeira,Brumadinho / Parque Da Cachoeira,hora_do_dia,7,1343,7.66969471332837,5.5,13.979999999999995,19.189999999999987
+brumadinho-parque-da-cachoeira,consolidado-brumadinho-parque-da-cachoeira.csv,Brumadinho,Parque Da Cachoeira,Brumadinho / Parque Da Cachoeira,hora_do_dia,8,1359,7.5233995584988955,5.4,13.7,18.17999999999993
+brumadinho-parque-da-cachoeira,consolidado-brumadinho-parque-da-cachoeira.csv,Brumadinho,Parque Da Cachoeira,Brumadinho / Parque Da Cachoeira,hora_do_dia,9,1343,7.780938198064035,5.8,14.2,19.959999999999944
+brumadinho-parque-da-cachoeira,consolidado-brumadinho-parque-da-cachoeira.csv,Brumadinho,Parque Da Cachoeira,Brumadinho / Parque Da Cachoeira,hora_do_dia,10,1340,8.561268656716418,6.3,16.21000000000001,21.924999999999976
+brumadinho-parque-da-cachoeira,consolidado-brumadinho-parque-da-cachoeira.csv,Brumadinho,Parque Da Cachoeira,Brumadinho / Parque Da Cachoeira,hora_do_dia,11,1329,9.52249811888638,7.5,18.1,22.9
+brumadinho-parque-da-cachoeira,consolidado-brumadinho-parque-da-cachoeira.csv,Brumadinho,Parque Da Cachoeira,Brumadinho / Parque Da Cachoeira,hora_do_dia,12,1326,10.20241327300151,8.2,19.45,24.175
+brumadinho-parque-da-cachoeira,consolidado-brumadinho-parque-da-cachoeira.csv,Brumadinho,Parque Da Cachoeira,Brumadinho / Parque Da Cachoeira,hora_do_dia,13,1343,10.487267311988084,8.3,19.9,24.8
+brumadinho-parque-da-cachoeira,consolidado-brumadinho-parque-da-cachoeira.csv,Brumadinho,Parque Da Cachoeira,Brumadinho / Parque Da Cachoeira,hora_do_dia,14,1338,10.359043348281016,8.3,19.229999999999997,24.314999999999987
+brumadinho-parque-da-cachoeira,consolidado-brumadinho-parque-da-cachoeira.csv,Brumadinho,Parque Da Cachoeira,Brumadinho / Parque Da Cachoeira,hora_do_dia,15,1336,9.689595808383233,8.0,17.85,22.150000000000002
+brumadinho-parque-da-cachoeira,consolidado-brumadinho-parque-da-cachoeira.csv,Brumadinho,Parque Da Cachoeira,Brumadinho / Parque Da Cachoeira,hora_do_dia,16,1334,9.754197901049476,7.9,17.4,21.769999999999982
+brumadinho-parque-da-cachoeira,consolidado-brumadinho-parque-da-cachoeira.csv,Brumadinho,Parque Da Cachoeira,Brumadinho / Parque Da Cachoeira,hora_do_dia,17,1343,9.93842144452718,7.9,17.9,22.989999999999988
+brumadinho-parque-da-cachoeira,consolidado-brumadinho-parque-da-cachoeira.csv,Brumadinho,Parque Da Cachoeira,Brumadinho / Parque Da Cachoeira,hora_do_dia,18,1349,10.529799851742032,8.2,19.6,26.4
+brumadinho-parque-da-cachoeira,consolidado-brumadinho-parque-da-cachoeira.csv,Brumadinho,Parque Da Cachoeira,Brumadinho / Parque Da Cachoeira,hora_do_dia,19,1343,11.229486224869696,8.7,20.479999999999997,28.729999999999905
+brumadinho-parque-da-cachoeira,consolidado-brumadinho-parque-da-cachoeira.csv,Brumadinho,Parque Da Cachoeira,Brumadinho / Parque Da Cachoeira,hora_do_dia,20,1358,11.360898379970545,9.3,21.2,27.77499999999993
+brumadinho-parque-da-cachoeira,consolidado-brumadinho-parque-da-cachoeira.csv,Brumadinho,Parque Da Cachoeira,Brumadinho / Parque Da Cachoeira,hora_do_dia,21,1360,11.36654411764706,9.7,21.3,26.609999999999992
+brumadinho-parque-da-cachoeira,consolidado-brumadinho-parque-da-cachoeira.csv,Brumadinho,Parque Da Cachoeira,Brumadinho / Parque Da Cachoeira,hora_do_dia,22,1368,11.788669590643275,9.8,21.159999999999993,26.92999999999997
+brumadinho-parque-da-cachoeira,consolidado-brumadinho-parque-da-cachoeira.csv,Brumadinho,Parque Da Cachoeira,Brumadinho / Parque Da Cachoeira,hora_do_dia,23,1366,11.508931185944363,9.5,20.9,25.575000000000003
+conceicao-do-mato-dentro-aeroporto-cmd,consolidado-conceicao-do-mato-dentro-aeroporto-cmd.csv,Conceição do Mato Dentro,Aeroporto Cmd,Conceição do Mato Dentro / Aeroporto Cmd,hora_do_dia,0,2196,9.602459016393443,8.0,17.0,22.0
+conceicao-do-mato-dentro-aeroporto-cmd,consolidado-conceicao-do-mato-dentro-aeroporto-cmd.csv,Conceição do Mato Dentro,Aeroporto Cmd,Conceição do Mato Dentro / Aeroporto Cmd,hora_do_dia,1,2199,9.37380627557981,8.0,17.0,20.0
+conceicao-do-mato-dentro-aeroporto-cmd,consolidado-conceicao-do-mato-dentro-aeroporto-cmd.csv,Conceição do Mato Dentro,Aeroporto Cmd,Conceição do Mato Dentro / Aeroporto Cmd,hora_do_dia,2,2192,8.898266423357665,8.0,16.0,20.0
+conceicao-do-mato-dentro-aeroporto-cmd,consolidado-conceicao-do-mato-dentro-aeroporto-cmd.csv,Conceição do Mato Dentro,Aeroporto Cmd,Conceição do Mato Dentro / Aeroporto Cmd,hora_do_dia,3,2149,8.310376919497442,7.0,15.0,19.0
+conceicao-do-mato-dentro-aeroporto-cmd,consolidado-conceicao-do-mato-dentro-aeroporto-cmd.csv,Conceição do Mato Dentro,Aeroporto Cmd,Conceição do Mato Dentro / Aeroporto Cmd,hora_do_dia,4,2128,8.191259398496241,7.0,15.0,19.0
+conceicao-do-mato-dentro-aeroporto-cmd,consolidado-conceicao-do-mato-dentro-aeroporto-cmd.csv,Conceição do Mato Dentro,Aeroporto Cmd,Conceição do Mato Dentro / Aeroporto Cmd,hora_do_dia,5,2123,8.254828073480923,7.0,16.0,19.0
+conceicao-do-mato-dentro-aeroporto-cmd,consolidado-conceicao-do-mato-dentro-aeroporto-cmd.csv,Conceição do Mato Dentro,Aeroporto Cmd,Conceição do Mato Dentro / Aeroporto Cmd,hora_do_dia,6,2128,8.987781954887218,8.0,16.0,20.0
+conceicao-do-mato-dentro-aeroporto-cmd,consolidado-conceicao-do-mato-dentro-aeroporto-cmd.csv,Conceição do Mato Dentro,Aeroporto Cmd,Conceição do Mato Dentro / Aeroporto Cmd,hora_do_dia,7,2128,9.761748120300751,8.0,17.0,21.0
+conceicao-do-mato-dentro-aeroporto-cmd,consolidado-conceicao-do-mato-dentro-aeroporto-cmd.csv,Conceição do Mato Dentro,Aeroporto Cmd,Conceição do Mato Dentro / Aeroporto Cmd,hora_do_dia,8,2146,10.276328052190122,9.0,18.0,22.0
+conceicao-do-mato-dentro-aeroporto-cmd,consolidado-conceicao-do-mato-dentro-aeroporto-cmd.csv,Conceição do Mato Dentro,Aeroporto Cmd,Conceição do Mato Dentro / Aeroporto Cmd,hora_do_dia,9,2129,9.704086425551901,8.0,17.0,21.0
+conceicao-do-mato-dentro-aeroporto-cmd,consolidado-conceicao-do-mato-dentro-aeroporto-cmd.csv,Conceição do Mato Dentro,Aeroporto Cmd,Conceição do Mato Dentro / Aeroporto Cmd,hora_do_dia,10,2096,8.954675572519085,8.0,16.0,19.0
+conceicao-do-mato-dentro-aeroporto-cmd,consolidado-conceicao-do-mato-dentro-aeroporto-cmd.csv,Conceição do Mato Dentro,Aeroporto Cmd,Conceição do Mato Dentro / Aeroporto Cmd,hora_do_dia,11,2083,8.460873739798368,7.0,15.0,19.0
+conceicao-do-mato-dentro-aeroporto-cmd,consolidado-conceicao-do-mato-dentro-aeroporto-cmd.csv,Conceição do Mato Dentro,Aeroporto Cmd,Conceição do Mato Dentro / Aeroporto Cmd,hora_do_dia,12,2063,8.25496849248667,7.0,15.0,17.0
+conceicao-do-mato-dentro-aeroporto-cmd,consolidado-conceicao-do-mato-dentro-aeroporto-cmd.csv,Conceição do Mato Dentro,Aeroporto Cmd,Conceição do Mato Dentro / Aeroporto Cmd,hora_do_dia,13,2019,7.945022288261516,7.0,14.0,17.0
+conceicao-do-mato-dentro-aeroporto-cmd,consolidado-conceicao-do-mato-dentro-aeroporto-cmd.csv,Conceição do Mato Dentro,Aeroporto Cmd,Conceição do Mato Dentro / Aeroporto Cmd,hora_do_dia,14,2021,8.069272637308263,7.0,15.0,17.0
+conceicao-do-mato-dentro-aeroporto-cmd,consolidado-conceicao-do-mato-dentro-aeroporto-cmd.csv,Conceição do Mato Dentro,Aeroporto Cmd,Conceição do Mato Dentro / Aeroporto Cmd,hora_do_dia,15,2048,8.4599609375,7.0,15.0,18.0
+conceicao-do-mato-dentro-aeroporto-cmd,consolidado-conceicao-do-mato-dentro-aeroporto-cmd.csv,Conceição do Mato Dentro,Aeroporto Cmd,Conceição do Mato Dentro / Aeroporto Cmd,hora_do_dia,16,2079,8.923520923520924,8.0,16.0,19.0
+conceicao-do-mato-dentro-aeroporto-cmd,consolidado-conceicao-do-mato-dentro-aeroporto-cmd.csv,Conceição do Mato Dentro,Aeroporto Cmd,Conceição do Mato Dentro / Aeroporto Cmd,hora_do_dia,17,2121,10.15983026874116,9.0,18.0,21.0
+conceicao-do-mato-dentro-aeroporto-cmd,consolidado-conceicao-do-mato-dentro-aeroporto-cmd.csv,Conceição do Mato Dentro,Aeroporto Cmd,Conceição do Mato Dentro / Aeroporto Cmd,hora_do_dia,18,2066,10.800580832526622,9.0,19.0,23.0
+conceicao-do-mato-dentro-aeroporto-cmd,consolidado-conceicao-do-mato-dentro-aeroporto-cmd.csv,Conceição do Mato Dentro,Aeroporto Cmd,Conceição do Mato Dentro / Aeroporto Cmd,hora_do_dia,19,2121,12.3003300330033,11.0,22.0,28.0
+conceicao-do-mato-dentro-aeroporto-cmd,consolidado-conceicao-do-mato-dentro-aeroporto-cmd.csv,Conceição do Mato Dentro,Aeroporto Cmd,Conceição do Mato Dentro / Aeroporto Cmd,hora_do_dia,20,2179,12.262505736576411,11.0,21.0,25.0
+conceicao-do-mato-dentro-aeroporto-cmd,consolidado-conceicao-do-mato-dentro-aeroporto-cmd.csv,Conceição do Mato Dentro,Aeroporto Cmd,Conceição do Mato Dentro / Aeroporto Cmd,hora_do_dia,21,2208,11.91304347826087,11.0,20.0,24.0
+conceicao-do-mato-dentro-aeroporto-cmd,consolidado-conceicao-do-mato-dentro-aeroporto-cmd.csv,Conceição do Mato Dentro,Aeroporto Cmd,Conceição do Mato Dentro / Aeroporto Cmd,hora_do_dia,22,2214,11.529358626919603,10.0,20.0,24.0
+conceicao-do-mato-dentro-aeroporto-cmd,consolidado-conceicao-do-mato-dentro-aeroporto-cmd.csv,Conceição do Mato Dentro,Aeroporto Cmd,Conceição do Mato Dentro / Aeroporto Cmd,hora_do_dia,23,2201,10.790549750113584,9.0,19.0,22.0
+conceicao-do-mato-dentro-corregos,consolidado-conceicao-do-mato-dentro-corregos.csv,Conceição do Mato Dentro,Corregos,Conceição do Mato Dentro / Corregos,hora_do_dia,0,2065,8.7181598062954,7.0,17.0,21.0
+conceicao-do-mato-dentro-corregos,consolidado-conceicao-do-mato-dentro-corregos.csv,Conceição do Mato Dentro,Corregos,Conceição do Mato Dentro / Corregos,hora_do_dia,1,1927,7.993772703684484,6.0,15.0,20.0
+conceicao-do-mato-dentro-corregos,consolidado-conceicao-do-mato-dentro-corregos.csv,Conceição do Mato Dentro,Corregos,Conceição do Mato Dentro / Corregos,hora_do_dia,2,1815,7.376308539944904,6.0,14.0,18.0
+conceicao-do-mato-dentro-corregos,consolidado-conceicao-do-mato-dentro-corregos.csv,Conceição do Mato Dentro,Corregos,Conceição do Mato Dentro / Corregos,hora_do_dia,3,1729,6.920763447079237,6.0,13.0,17.0
+conceicao-do-mato-dentro-corregos,consolidado-conceicao-do-mato-dentro-corregos.csv,Conceição do Mato Dentro,Corregos,Conceição do Mato Dentro / Corregos,hora_do_dia,4,1617,6.844774273345702,5.0,13.0,18.0
+conceicao-do-mato-dentro-corregos,consolidado-conceicao-do-mato-dentro-corregos.csv,Conceição do Mato Dentro,Corregos,Conceição do Mato Dentro / Corregos,hora_do_dia,5,1603,6.866500311915159,5.0,13.799999999999955,17.899999999999864
+conceicao-do-mato-dentro-corregos,consolidado-conceicao-do-mato-dentro-corregos.csv,Conceição do Mato Dentro,Corregos,Conceição do Mato Dentro / Corregos,hora_do_dia,6,1645,7.401823708206687,6.0,16.0,19.0
+conceicao-do-mato-dentro-corregos,consolidado-conceicao-do-mato-dentro-corregos.csv,Conceição do Mato Dentro,Corregos,Conceição do Mato Dentro / Corregos,hora_do_dia,7,1806,8.577519379844961,6.0,18.0,22.0
+conceicao-do-mato-dentro-corregos,consolidado-conceicao-do-mato-dentro-corregos.csv,Conceição do Mato Dentro,Corregos,Conceição do Mato Dentro / Corregos,hora_do_dia,8,1941,9.510561566202988,7.0,18.0,24.0
+conceicao-do-mato-dentro-corregos,consolidado-conceicao-do-mato-dentro-corregos.csv,Conceição do Mato Dentro,Corregos,Conceição do Mato Dentro / Corregos,hora_do_dia,9,2007,9.252615844544096,7.0,18.0,22.0
+conceicao-do-mato-dentro-corregos,consolidado-conceicao-do-mato-dentro-corregos.csv,Conceição do Mato Dentro,Corregos,Conceição do Mato Dentro / Corregos,hora_do_dia,10,2080,9.313942307692308,8.0,17.0,22.0
+conceicao-do-mato-dentro-corregos,consolidado-conceicao-do-mato-dentro-corregos.csv,Conceição do Mato Dentro,Corregos,Conceição do Mato Dentro / Corregos,hora_do_dia,11,2079,8.987974987974988,7.0,17.0,20.0
+conceicao-do-mato-dentro-corregos,consolidado-conceicao-do-mato-dentro-corregos.csv,Conceição do Mato Dentro,Corregos,Conceição do Mato Dentro / Corregos,hora_do_dia,12,2084,8.744721689059501,7.0,16.0,19.0
+conceicao-do-mato-dentro-corregos,consolidado-conceicao-do-mato-dentro-corregos.csv,Conceição do Mato Dentro,Corregos,Conceição do Mato Dentro / Corregos,hora_do_dia,13,2102,9.014272121788773,8.0,16.0,19.0
+conceicao-do-mato-dentro-corregos,consolidado-conceicao-do-mato-dentro-corregos.csv,Conceição do Mato Dentro,Corregos,Conceição do Mato Dentro / Corregos,hora_do_dia,14,2109,9.177804646752014,8.0,16.0,20.0
+conceicao-do-mato-dentro-corregos,consolidado-conceicao-do-mato-dentro-corregos.csv,Conceição do Mato Dentro,Corregos,Conceição do Mato Dentro / Corregos,hora_do_dia,15,2117,9.424657534246576,8.0,17.0,21.0
+conceicao-do-mato-dentro-corregos,consolidado-conceicao-do-mato-dentro-corregos.csv,Conceição do Mato Dentro,Corregos,Conceição do Mato Dentro / Corregos,hora_do_dia,16,2139,10.87798036465638,9.0,18.0,22.09999999999991
+conceicao-do-mato-dentro-corregos,consolidado-conceicao-do-mato-dentro-corregos.csv,Conceição do Mato Dentro,Corregos,Conceição do Mato Dentro / Corregos,hora_do_dia,17,2144,12.466417910447761,10.0,21.0,26.0
+conceicao-do-mato-dentro-corregos,consolidado-conceicao-do-mato-dentro-corregos.csv,Conceição do Mato Dentro,Corregos,Conceição do Mato Dentro / Corregos,hora_do_dia,18,2148,14.287709497206704,12.0,25.0,30.649999999999864
+conceicao-do-mato-dentro-corregos,consolidado-conceicao-do-mato-dentro-corregos.csv,Conceição do Mato Dentro,Corregos,Conceição do Mato Dentro / Corregos,hora_do_dia,19,2156,15.494897959183673,13.0,27.0,33.0
+conceicao-do-mato-dentro-corregos,consolidado-conceicao-do-mato-dentro-corregos.csv,Conceição do Mato Dentro,Corregos,Conceição do Mato Dentro / Corregos,hora_do_dia,20,2186,14.578225068618481,12.0,26.0,33.0
+conceicao-do-mato-dentro-corregos,consolidado-conceicao-do-mato-dentro-corregos.csv,Conceição do Mato Dentro,Corregos,Conceição do Mato Dentro / Corregos,hora_do_dia,21,2205,13.381859410430838,11.0,24.0,29.0
+conceicao-do-mato-dentro-corregos,consolidado-conceicao-do-mato-dentro-corregos.csv,Conceição do Mato Dentro,Corregos,Conceição do Mato Dentro / Corregos,hora_do_dia,22,2210,11.7131221719457,9.0,21.0,27.0
+conceicao-do-mato-dentro-corregos,consolidado-conceicao-do-mato-dentro-corregos.csv,Conceição do Mato Dentro,Corregos,Conceição do Mato Dentro / Corregos,hora_do_dia,23,2175,10.028505747126436,8.0,18.0,23.0
+conceicao-do-mato-dentro-sapo,consolidado-conceicao-do-mato-dentro-sapo.csv,Conceição do Mato Dentro,Sapo,Conceição do Mato Dentro / Sapo,hora_do_dia,0,2203,10.911484339536996,10.0,17.799999999999955,21.0
+conceicao-do-mato-dentro-sapo,consolidado-conceicao-do-mato-dentro-sapo.csv,Conceição do Mato Dentro,Sapo,Conceição do Mato Dentro / Sapo,hora_do_dia,1,2186,10.892497712717292,10.0,18.0,21.0
+conceicao-do-mato-dentro-sapo,consolidado-conceicao-do-mato-dentro-sapo.csv,Conceição do Mato Dentro,Sapo,Conceição do Mato Dentro / Sapo,hora_do_dia,2,2161,10.639981490050902,10.0,17.0,20.0
+conceicao-do-mato-dentro-sapo,consolidado-conceicao-do-mato-dentro-sapo.csv,Conceição do Mato Dentro,Sapo,Conceição do Mato Dentro / Sapo,hora_do_dia,3,2115,10.410874704491725,10.0,17.0,20.0
+conceicao-do-mato-dentro-sapo,consolidado-conceicao-do-mato-dentro-sapo.csv,Conceição do Mato Dentro,Sapo,Conceição do Mato Dentro / Sapo,hora_do_dia,4,2102,10.289248334919124,10.0,17.0,20.0
+conceicao-do-mato-dentro-sapo,consolidado-conceicao-do-mato-dentro-sapo.csv,Conceição do Mato Dentro,Sapo,Conceição do Mato Dentro / Sapo,hora_do_dia,5,2087,10.381408720651653,10.0,17.0,20.0
+conceicao-do-mato-dentro-sapo,consolidado-conceicao-do-mato-dentro-sapo.csv,Conceição do Mato Dentro,Sapo,Conceição do Mato Dentro / Sapo,hora_do_dia,6,2083,10.792126740278444,10.0,17.0,20.0
+conceicao-do-mato-dentro-sapo,consolidado-conceicao-do-mato-dentro-sapo.csv,Conceição do Mato Dentro,Sapo,Conceição do Mato Dentro / Sapo,hora_do_dia,7,2087,11.025395304264494,10.0,19.0,23.0
+conceicao-do-mato-dentro-sapo,consolidado-conceicao-do-mato-dentro-sapo.csv,Conceição do Mato Dentro,Sapo,Conceição do Mato Dentro / Sapo,hora_do_dia,8,2087,10.725443219932918,10.0,17.0,22.0
+conceicao-do-mato-dentro-sapo,consolidado-conceicao-do-mato-dentro-sapo.csv,Conceição do Mato Dentro,Sapo,Conceição do Mato Dentro / Sapo,hora_do_dia,9,2121,10.52946723243753,10.0,17.0,21.0
+conceicao-do-mato-dentro-sapo,consolidado-conceicao-do-mato-dentro-sapo.csv,Conceição do Mato Dentro,Sapo,Conceição do Mato Dentro / Sapo,hora_do_dia,10,2123,10.160621761658032,9.0,17.0,20.0
+conceicao-do-mato-dentro-sapo,consolidado-conceicao-do-mato-dentro-sapo.csv,Conceição do Mato Dentro,Sapo,Conceição do Mato Dentro / Sapo,hora_do_dia,11,2106,9.98860398860399,9.0,17.0,20.0
+conceicao-do-mato-dentro-sapo,consolidado-conceicao-do-mato-dentro-sapo.csv,Conceição do Mato Dentro,Sapo,Conceição do Mato Dentro / Sapo,hora_do_dia,12,2081,9.939452186448822,9.0,17.0,19.0
+conceicao-do-mato-dentro-sapo,consolidado-conceicao-do-mato-dentro-sapo.csv,Conceição do Mato Dentro,Sapo,Conceição do Mato Dentro / Sapo,hora_do_dia,13,2033,9.833743236596163,9.0,16.0,19.0
+conceicao-do-mato-dentro-sapo,consolidado-conceicao-do-mato-dentro-sapo.csv,Conceição do Mato Dentro,Sapo,Conceição do Mato Dentro / Sapo,hora_do_dia,14,2046,9.982404692082111,9.0,17.0,20.0
+conceicao-do-mato-dentro-sapo,consolidado-conceicao-do-mato-dentro-sapo.csv,Conceição do Mato Dentro,Sapo,Conceição do Mato Dentro / Sapo,hora_do_dia,15,2081,10.61268620855358,10.0,18.0,21.0
+conceicao-do-mato-dentro-sapo,consolidado-conceicao-do-mato-dentro-sapo.csv,Conceição do Mato Dentro,Sapo,Conceição do Mato Dentro / Sapo,hora_do_dia,16,2114,11.941816461684011,11.0,20.0,25.0
+conceicao-do-mato-dentro-sapo,consolidado-conceicao-do-mato-dentro-sapo.csv,Conceição do Mato Dentro,Sapo,Conceição do Mato Dentro / Sapo,hora_do_dia,17,2142,13.956115779645192,13.0,25.0,29.0
+conceicao-do-mato-dentro-sapo,consolidado-conceicao-do-mato-dentro-sapo.csv,Conceição do Mato Dentro,Sapo,Conceição do Mato Dentro / Sapo,hora_do_dia,18,2164,14.58271719038817,14.0,25.0,29.0
+conceicao-do-mato-dentro-sapo,consolidado-conceicao-do-mato-dentro-sapo.csv,Conceição do Mato Dentro,Sapo,Conceição do Mato Dentro / Sapo,hora_do_dia,19,2212,14.421790235081374,14.0,23.0,28.0
+conceicao-do-mato-dentro-sapo,consolidado-conceicao-do-mato-dentro-sapo.csv,Conceição do Mato Dentro,Sapo,Conceição do Mato Dentro / Sapo,hora_do_dia,20,2209,14.055228610230873,13.0,22.0,27.0
+conceicao-do-mato-dentro-sapo,consolidado-conceicao-do-mato-dentro-sapo.csv,Conceição do Mato Dentro,Sapo,Conceição do Mato Dentro / Sapo,hora_do_dia,21,2228,13.48294434470377,13.0,21.0,25.0
+conceicao-do-mato-dentro-sapo,consolidado-conceicao-do-mato-dentro-sapo.csv,Conceição do Mato Dentro,Sapo,Conceição do Mato Dentro / Sapo,hora_do_dia,22,2229,12.795423956931359,12.0,20.0,24.0
+conceicao-do-mato-dentro-sapo,consolidado-conceicao-do-mato-dentro-sapo.csv,Conceição do Mato Dentro,Sapo,Conceição do Mato Dentro / Sapo,hora_do_dia,23,2205,11.712018140589569,11.0,18.0,22.0
+congonhas-basilica,consolidado-congonhas-basilica.csv,Congonhas,Basilica,Congonhas / Basilica,hora_do_dia,0,1641,13.252894576477757,12.0,21.0,25.0
+congonhas-basilica,consolidado-congonhas-basilica.csv,Congonhas,Basilica,Congonhas / Basilica,hora_do_dia,1,1515,12.704290429042905,11.0,20.0,23.299999999999955
+congonhas-basilica,consolidado-congonhas-basilica.csv,Congonhas,Basilica,Congonhas / Basilica,hora_do_dia,2,1637,12.867440439828956,11.0,20.0,23.199999999999818
+congonhas-basilica,consolidado-congonhas-basilica.csv,Congonhas,Basilica,Congonhas / Basilica,hora_do_dia,3,1634,12.784577723378213,11.0,20.0,24.0
+congonhas-basilica,consolidado-congonhas-basilica.csv,Congonhas,Basilica,Congonhas / Basilica,hora_do_dia,4,1631,12.626609442060087,11.0,20.0,23.0
+congonhas-basilica,consolidado-congonhas-basilica.csv,Congonhas,Basilica,Congonhas / Basilica,hora_do_dia,5,1638,12.603785103785103,11.0,20.0,23.0
+congonhas-basilica,consolidado-congonhas-basilica.csv,Congonhas,Basilica,Congonhas / Basilica,hora_do_dia,6,1653,12.85178463399879,11.0,20.0,23.0
+congonhas-basilica,consolidado-congonhas-basilica.csv,Congonhas,Basilica,Congonhas / Basilica,hora_do_dia,7,1644,13.335158150851582,12.0,21.0,25.0
+congonhas-basilica,consolidado-congonhas-basilica.csv,Congonhas,Basilica,Congonhas / Basilica,hora_do_dia,8,1632,14.26531862745098,13.0,23.0,26.0
+congonhas-basilica,consolidado-congonhas-basilica.csv,Congonhas,Basilica,Congonhas / Basilica,hora_do_dia,9,1621,14.858729179518816,13.0,25.0,28.0
+congonhas-basilica,consolidado-congonhas-basilica.csv,Congonhas,Basilica,Congonhas / Basilica,hora_do_dia,10,1615,13.988854489164087,12.0,23.0,27.0
+congonhas-basilica,consolidado-congonhas-basilica.csv,Congonhas,Basilica,Congonhas / Basilica,hora_do_dia,11,1613,12.93986360818351,11.0,20.0,25.0
+congonhas-basilica,consolidado-congonhas-basilica.csv,Congonhas,Basilica,Congonhas / Basilica,hora_do_dia,12,1620,12.183950617283951,11.0,19.100000000000136,24.0
+congonhas-basilica,consolidado-congonhas-basilica.csv,Congonhas,Basilica,Congonhas / Basilica,hora_do_dia,13,1625,12.06276923076923,11.0,19.0,22.0
+congonhas-basilica,consolidado-congonhas-basilica.csv,Congonhas,Basilica,Congonhas / Basilica,hora_do_dia,14,1632,12.454656862745098,11.0,19.0,23.0
+congonhas-basilica,consolidado-congonhas-basilica.csv,Congonhas,Basilica,Congonhas / Basilica,hora_do_dia,15,1638,11.894383394383395,10.0,18.0,23.0
+congonhas-basilica,consolidado-congonhas-basilica.csv,Congonhas,Basilica,Congonhas / Basilica,hora_do_dia,16,1620,11.879012345679012,10.0,19.0,23.0
+congonhas-basilica,consolidado-congonhas-basilica.csv,Congonhas,Basilica,Congonhas / Basilica,hora_do_dia,17,1636,12.58679706601467,11.0,19.0,23.25
+congonhas-basilica,consolidado-congonhas-basilica.csv,Congonhas,Basilica,Congonhas / Basilica,hora_do_dia,18,1639,12.716290420988408,11.0,20.0,24.0
+congonhas-basilica,consolidado-congonhas-basilica.csv,Congonhas,Basilica,Congonhas / Basilica,hora_do_dia,19,1642,13.630937880633374,12.0,21.0,26.0
+congonhas-basilica,consolidado-congonhas-basilica.csv,Congonhas,Basilica,Congonhas / Basilica,hora_do_dia,20,1640,14.097560975609756,12.0,22.0,26.0
+congonhas-basilica,consolidado-congonhas-basilica.csv,Congonhas,Basilica,Congonhas / Basilica,hora_do_dia,21,1645,14.027355623100304,12.0,22.0,25.0
+congonhas-basilica,consolidado-congonhas-basilica.csv,Congonhas,Basilica,Congonhas / Basilica,hora_do_dia,22,1645,13.881458966565349,12.0,21.0,25.0
+congonhas-basilica,consolidado-congonhas-basilica.csv,Congonhas,Basilica,Congonhas / Basilica,hora_do_dia,23,1638,13.405982905982906,12.0,21.0,24.0
+congonhas-lobo-leite,consolidado-congonhas-lobo-leite.csv,Congonhas,Lobo Leite,Congonhas / Lobo Leite,hora_do_dia,0,2027,14.393191909225456,12.0,25.0,31.0
+congonhas-lobo-leite,consolidado-congonhas-lobo-leite.csv,Congonhas,Lobo Leite,Congonhas / Lobo Leite,hora_do_dia,1,2028,14.877712031558186,13.0,26.0,33.0
+congonhas-lobo-leite,consolidado-congonhas-lobo-leite.csv,Congonhas,Lobo Leite,Congonhas / Lobo Leite,hora_do_dia,2,2020,14.875742574257426,12.0,26.0,34.0
+congonhas-lobo-leite,consolidado-congonhas-lobo-leite.csv,Congonhas,Lobo Leite,Congonhas / Lobo Leite,hora_do_dia,3,2004,15.105289421157684,13.0,26.0,34.84999999999991
+congonhas-lobo-leite,consolidado-congonhas-lobo-leite.csv,Congonhas,Lobo Leite,Congonhas / Lobo Leite,hora_do_dia,4,1986,14.858006042296072,12.0,27.0,35.0
+congonhas-lobo-leite,consolidado-congonhas-lobo-leite.csv,Congonhas,Lobo Leite,Congonhas / Lobo Leite,hora_do_dia,5,1990,15.365829145728643,13.0,27.0,33.0
+congonhas-lobo-leite,consolidado-congonhas-lobo-leite.csv,Congonhas,Lobo Leite,Congonhas / Lobo Leite,hora_do_dia,6,2009,16.795420607267296,14.0,30.0,38.0
+congonhas-lobo-leite,consolidado-congonhas-lobo-leite.csv,Congonhas,Lobo Leite,Congonhas / Lobo Leite,hora_do_dia,7,2023,19.06524962926347,15.0,37.799999999999955,49.0
+congonhas-lobo-leite,consolidado-congonhas-lobo-leite.csv,Congonhas,Lobo Leite,Congonhas / Lobo Leite,hora_do_dia,8,1984,15.44203629032258,12.0,30.0,37.84999999999991
+congonhas-lobo-leite,consolidado-congonhas-lobo-leite.csv,Congonhas,Lobo Leite,Congonhas / Lobo Leite,hora_do_dia,9,1954,11.752302968270214,10.0,21.0,25.0
+congonhas-lobo-leite,consolidado-congonhas-lobo-leite.csv,Congonhas,Lobo Leite,Congonhas / Lobo Leite,hora_do_dia,10,1931,10.037286380113931,9.0,18.0,21.0
+congonhas-lobo-leite,consolidado-congonhas-lobo-leite.csv,Congonhas,Lobo Leite,Congonhas / Lobo Leite,hora_do_dia,11,1937,9.57356737222509,8.0,16.0,20.0
+congonhas-lobo-leite,consolidado-congonhas-lobo-leite.csv,Congonhas,Lobo Leite,Congonhas / Lobo Leite,hora_do_dia,12,1926,9.399792315680166,8.0,16.0,18.75
+congonhas-lobo-leite,consolidado-congonhas-lobo-leite.csv,Congonhas,Lobo Leite,Congonhas / Lobo Leite,hora_do_dia,13,1926,9.78141225337487,8.0,16.0,19.0
+congonhas-lobo-leite,consolidado-congonhas-lobo-leite.csv,Congonhas,Lobo Leite,Congonhas / Lobo Leite,hora_do_dia,14,1926,9.888369678089305,9.0,17.0,20.0
+congonhas-lobo-leite,consolidado-congonhas-lobo-leite.csv,Congonhas,Lobo Leite,Congonhas / Lobo Leite,hora_do_dia,15,1894,10.344244984160508,9.0,17.0,21.0
+congonhas-lobo-leite,consolidado-congonhas-lobo-leite.csv,Congonhas,Lobo Leite,Congonhas / Lobo Leite,hora_do_dia,16,1898,11.270284510010537,10.0,19.0,24.0
+congonhas-lobo-leite,consolidado-congonhas-lobo-leite.csv,Congonhas,Lobo Leite,Congonhas / Lobo Leite,hora_do_dia,17,1942,12.747167868177137,11.0,22.0,26.0
+congonhas-lobo-leite,consolidado-congonhas-lobo-leite.csv,Congonhas,Lobo Leite,Congonhas / Lobo Leite,hora_do_dia,18,1991,14.134605725765947,13.0,24.0,30.0
+congonhas-lobo-leite,consolidado-congonhas-lobo-leite.csv,Congonhas,Lobo Leite,Congonhas / Lobo Leite,hora_do_dia,19,2005,15.463341645885286,13.0,27.0,32.0
+congonhas-lobo-leite,consolidado-congonhas-lobo-leite.csv,Congonhas,Lobo Leite,Congonhas / Lobo Leite,hora_do_dia,20,2028,15.629191321499015,14.0,27.0,32.0
+congonhas-lobo-leite,consolidado-congonhas-lobo-leite.csv,Congonhas,Lobo Leite,Congonhas / Lobo Leite,hora_do_dia,21,2047,15.334636052760137,14.0,26.0,32.0
+congonhas-lobo-leite,consolidado-congonhas-lobo-leite.csv,Congonhas,Lobo Leite,Congonhas / Lobo Leite,hora_do_dia,22,2048,15.28076171875,13.0,26.0,31.0
+congonhas-lobo-leite,consolidado-congonhas-lobo-leite.csv,Congonhas,Lobo Leite,Congonhas / Lobo Leite,hora_do_dia,23,2041,14.876041156295933,13.0,25.0,32.0
+congonhas-matriz,consolidado-congonhas-matriz.csv,Congonhas,Matriz,Congonhas / Matriz,hora_do_dia,0,1908,16.966457023060798,14.0,31.0,39.0
+congonhas-matriz,consolidado-congonhas-matriz.csv,Congonhas,Matriz,Congonhas / Matriz,hora_do_dia,1,1918,16.398331595411886,14.0,30.0,38.0
+congonhas-matriz,consolidado-congonhas-matriz.csv,Congonhas,Matriz,Congonhas / Matriz,hora_do_dia,2,1920,15.909375,13.0,30.0,38.0
+congonhas-matriz,consolidado-congonhas-matriz.csv,Congonhas,Matriz,Congonhas / Matriz,hora_do_dia,3,1932,15.56935817805383,13.0,30.0,37.44999999999982
+congonhas-matriz,consolidado-congonhas-matriz.csv,Congonhas,Matriz,Congonhas / Matriz,hora_do_dia,4,1931,15.641118591403417,13.0,30.0,39.0
+congonhas-matriz,consolidado-congonhas-matriz.csv,Congonhas,Matriz,Congonhas / Matriz,hora_do_dia,5,1972,16.81896551724138,14.0,31.90000000000009,40.0
+congonhas-matriz,consolidado-congonhas-matriz.csv,Congonhas,Matriz,Congonhas / Matriz,hora_do_dia,6,2024,18.410573122529645,16.0,34.0,44.0
+congonhas-matriz,consolidado-congonhas-matriz.csv,Congonhas,Matriz,Congonhas / Matriz,hora_do_dia,7,2033,17.998524348253813,16.0,34.0,41.0
+congonhas-matriz,consolidado-congonhas-matriz.csv,Congonhas,Matriz,Congonhas / Matriz,hora_do_dia,8,2037,15.597447226313205,13.0,30.0,36.0
+congonhas-matriz,consolidado-congonhas-matriz.csv,Congonhas,Matriz,Congonhas / Matriz,hora_do_dia,9,2046,13.113880742913,11.0,24.0,30.0
+congonhas-matriz,consolidado-congonhas-matriz.csv,Congonhas,Matriz,Congonhas / Matriz,hora_do_dia,10,2046,11.565493646138808,10.0,22.0,26.0
+congonhas-matriz,consolidado-congonhas-matriz.csv,Congonhas,Matriz,Congonhas / Matriz,hora_do_dia,11,2035,10.878624078624078,9.0,19.0,24.0
+congonhas-matriz,consolidado-congonhas-matriz.csv,Congonhas,Matriz,Congonhas / Matriz,hora_do_dia,12,2011,11.078070611636003,9.0,20.0,24.0
+congonhas-matriz,consolidado-congonhas-matriz.csv,Congonhas,Matriz,Congonhas / Matriz,hora_do_dia,13,1995,10.921303258145363,9.0,19.0,24.0
+congonhas-matriz,consolidado-congonhas-matriz.csv,Congonhas,Matriz,Congonhas / Matriz,hora_do_dia,14,2009,11.224987555998009,9.0,20.0,24.0
+congonhas-matriz,consolidado-congonhas-matriz.csv,Congonhas,Matriz,Congonhas / Matriz,hora_do_dia,15,2021,12.01335972290945,11.0,22.0,25.0
+congonhas-matriz,consolidado-congonhas-matriz.csv,Congonhas,Matriz,Congonhas / Matriz,hora_do_dia,16,2038,13.612365063788028,12.0,23.0,28.0
+congonhas-matriz,consolidado-congonhas-matriz.csv,Congonhas,Matriz,Congonhas / Matriz,hora_do_dia,17,2022,17.530168150346192,16.0,29.0,35.0
+congonhas-matriz,consolidado-congonhas-matriz.csv,Congonhas,Matriz,Congonhas / Matriz,hora_do_dia,18,2014,20.13108242303873,18.0,35.0,40.34999999999991
+congonhas-matriz,consolidado-congonhas-matriz.csv,Congonhas,Matriz,Congonhas / Matriz,hora_do_dia,19,1966,20.287385554425228,18.0,35.0,41.0
+congonhas-matriz,consolidado-congonhas-matriz.csv,Congonhas,Matriz,Congonhas / Matriz,hora_do_dia,20,1954,20.642272262026612,18.0,36.0,42.0
+congonhas-matriz,consolidado-congonhas-matriz.csv,Congonhas,Matriz,Congonhas / Matriz,hora_do_dia,21,1934,19.515511892450878,17.0,35.0,41.34999999999991
+congonhas-matriz,consolidado-congonhas-matriz.csv,Congonhas,Matriz,Congonhas / Matriz,hora_do_dia,22,1881,18.752259436469963,17.0,33.0,40.0
+congonhas-matriz,consolidado-congonhas-matriz.csv,Congonhas,Matriz,Congonhas / Matriz,hora_do_dia,23,1864,17.884656652360515,16.0,32.0,39.84999999999991
+congonhas-novo-plataforma,consolidado-congonhas-novo-plataforma.csv,Congonhas,Novo Plataforma,Congonhas / Novo Plataforma,hora_do_dia,0,1456,10.70467032967033,9.0,20.0,24.0
+congonhas-novo-plataforma,consolidado-congonhas-novo-plataforma.csv,Congonhas,Novo Plataforma,Congonhas / Novo Plataforma,hora_do_dia,1,1340,10.514925373134329,9.0,20.0,25.0
+congonhas-novo-plataforma,consolidado-congonhas-novo-plataforma.csv,Congonhas,Novo Plataforma,Congonhas / Novo Plataforma,hora_do_dia,2,1459,10.31117203564085,9.0,19.0,23.0
+congonhas-novo-plataforma,consolidado-congonhas-novo-plataforma.csv,Congonhas,Novo Plataforma,Congonhas / Novo Plataforma,hora_do_dia,3,1465,9.890102389078498,8.0,18.0,23.0
+congonhas-novo-plataforma,consolidado-congonhas-novo-plataforma.csv,Congonhas,Novo Plataforma,Congonhas / Novo Plataforma,hora_do_dia,4,1443,9.805266805266806,8.0,18.0,22.899999999999864
+congonhas-novo-plataforma,consolidado-congonhas-novo-plataforma.csv,Congonhas,Novo Plataforma,Congonhas / Novo Plataforma,hora_do_dia,5,1460,9.606849315068493,8.0,17.0,23.0
+congonhas-novo-plataforma,consolidado-congonhas-novo-plataforma.csv,Congonhas,Novo Plataforma,Congonhas / Novo Plataforma,hora_do_dia,6,1458,9.814814814814815,8.0,18.0,22.0
+congonhas-novo-plataforma,consolidado-congonhas-novo-plataforma.csv,Congonhas,Novo Plataforma,Congonhas / Novo Plataforma,hora_do_dia,7,1460,10.374657534246575,9.0,19.0,24.0
+congonhas-novo-plataforma,consolidado-congonhas-novo-plataforma.csv,Congonhas,Novo Plataforma,Congonhas / Novo Plataforma,hora_do_dia,8,1471,11.230455472467709,9.0,22.0,26.0
+congonhas-novo-plataforma,consolidado-congonhas-novo-plataforma.csv,Congonhas,Novo Plataforma,Congonhas / Novo Plataforma,hora_do_dia,9,1435,11.153310104529616,9.0,22.0,26.0
+congonhas-novo-plataforma,consolidado-congonhas-novo-plataforma.csv,Congonhas,Novo Plataforma,Congonhas / Novo Plataforma,hora_do_dia,10,1400,9.984285714285715,8.0,20.0,24.0
+congonhas-novo-plataforma,consolidado-congonhas-novo-plataforma.csv,Congonhas,Novo Plataforma,Congonhas / Novo Plataforma,hora_do_dia,11,1348,8.485163204747774,7.0,17.0,20.0
+congonhas-novo-plataforma,consolidado-congonhas-novo-plataforma.csv,Congonhas,Novo Plataforma,Congonhas / Novo Plataforma,hora_do_dia,12,1356,7.570058997050148,6.0,14.0,18.0
+congonhas-novo-plataforma,consolidado-congonhas-novo-plataforma.csv,Congonhas,Novo Plataforma,Congonhas / Novo Plataforma,hora_do_dia,13,1358,7.335051546391752,6.0,13.0,17.0
+congonhas-novo-plataforma,consolidado-congonhas-novo-plataforma.csv,Congonhas,Novo Plataforma,Congonhas / Novo Plataforma,hora_do_dia,14,1351,7.430051813471502,6.0,14.0,17.5
+congonhas-novo-plataforma,consolidado-congonhas-novo-plataforma.csv,Congonhas,Novo Plataforma,Congonhas / Novo Plataforma,hora_do_dia,15,1371,7.687089715536105,6.0,14.0,19.0
+congonhas-novo-plataforma,consolidado-congonhas-novo-plataforma.csv,Congonhas,Novo Plataforma,Congonhas / Novo Plataforma,hora_do_dia,16,1376,7.872093023255814,7.0,15.0,19.0
+congonhas-novo-plataforma,consolidado-congonhas-novo-plataforma.csv,Congonhas,Novo Plataforma,Congonhas / Novo Plataforma,hora_do_dia,17,1395,8.19068100358423,7.0,16.0,20.0
+congonhas-novo-plataforma,consolidado-congonhas-novo-plataforma.csv,Congonhas,Novo Plataforma,Congonhas / Novo Plataforma,hora_do_dia,18,1447,9.840359364201797,8.0,18.0,24.0
+congonhas-novo-plataforma,consolidado-congonhas-novo-plataforma.csv,Congonhas,Novo Plataforma,Congonhas / Novo Plataforma,hora_do_dia,19,1484,11.576819407008086,9.0,21.0,26.0
+congonhas-novo-plataforma,consolidado-congonhas-novo-plataforma.csv,Congonhas,Novo Plataforma,Congonhas / Novo Plataforma,hora_do_dia,20,1498,12.877837116154874,10.0,24.0,29.0
+congonhas-novo-plataforma,consolidado-congonhas-novo-plataforma.csv,Congonhas,Novo Plataforma,Congonhas / Novo Plataforma,hora_do_dia,21,1502,12.83688415446072,11.0,23.0,27.0
+congonhas-novo-plataforma,consolidado-congonhas-novo-plataforma.csv,Congonhas,Novo Plataforma,Congonhas / Novo Plataforma,hora_do_dia,22,1494,11.963855421686747,10.0,22.0,26.34999999999991
+congonhas-novo-plataforma,consolidado-congonhas-novo-plataforma.csv,Congonhas,Novo Plataforma,Congonhas / Novo Plataforma,hora_do_dia,23,1472,11.25475543478261,10.0,20.0,25.0
+contagem-cidade-industrial-vallourec,consolidado-contagem-cidade-industrial-vallourec.csv,Contagem,Cidade Industrial Vallourec,Contagem / Cidade Industrial Vallourec,hora_do_dia,0,1428,20.34873949579832,18.0,32.299999999999955,40.0
+contagem-cidade-industrial-vallourec,consolidado-contagem-cidade-industrial-vallourec.csv,Contagem,Cidade Industrial Vallourec,Contagem / Cidade Industrial Vallourec,hora_do_dia,1,1438,20.762169680111267,19.0,34.0,41.0
+contagem-cidade-industrial-vallourec,consolidado-contagem-cidade-industrial-vallourec.csv,Contagem,Cidade Industrial Vallourec,Contagem / Cidade Industrial Vallourec,hora_do_dia,2,1431,19.932914046121592,18.0,31.0,39.5
+contagem-cidade-industrial-vallourec,consolidado-contagem-cidade-industrial-vallourec.csv,Contagem,Cidade Industrial Vallourec,Contagem / Cidade Industrial Vallourec,hora_do_dia,3,1434,19.443514644351463,17.0,30.0,38.0
+contagem-cidade-industrial-vallourec,consolidado-contagem-cidade-industrial-vallourec.csv,Contagem,Cidade Industrial Vallourec,Contagem / Cidade Industrial Vallourec,hora_do_dia,4,1432,19.739525139664803,18.0,32.0,37.0
+contagem-cidade-industrial-vallourec,consolidado-contagem-cidade-industrial-vallourec.csv,Contagem,Cidade Industrial Vallourec,Contagem / Cidade Industrial Vallourec,hora_do_dia,5,1442,21.499306518723994,19.0,34.90000000000009,42.0
+contagem-cidade-industrial-vallourec,consolidado-contagem-cidade-industrial-vallourec.csv,Contagem,Cidade Industrial Vallourec,Contagem / Cidade Industrial Vallourec,hora_do_dia,6,1444,23.916204986149584,21.0,38.0,47.0
+contagem-cidade-industrial-vallourec,consolidado-contagem-cidade-industrial-vallourec.csv,Contagem,Cidade Industrial Vallourec,Contagem / Cidade Industrial Vallourec,hora_do_dia,7,1427,22.617379117028733,20.0,35.0,43.0
+contagem-cidade-industrial-vallourec,consolidado-contagem-cidade-industrial-vallourec.csv,Contagem,Cidade Industrial Vallourec,Contagem / Cidade Industrial Vallourec,hora_do_dia,8,1430,20.286713286713287,18.5,31.0,38.0
+contagem-cidade-industrial-vallourec,consolidado-contagem-cidade-industrial-vallourec.csv,Contagem,Cidade Industrial Vallourec,Contagem / Cidade Industrial Vallourec,hora_do_dia,9,1423,18.250878425860858,17.0,28.0,32.0
+contagem-cidade-industrial-vallourec,consolidado-contagem-cidade-industrial-vallourec.csv,Contagem,Cidade Industrial Vallourec,Contagem / Cidade Industrial Vallourec,hora_do_dia,10,1418,17.192524682651623,16.0,26.0,30.0
+contagem-cidade-industrial-vallourec,consolidado-contagem-cidade-industrial-vallourec.csv,Contagem,Cidade Industrial Vallourec,Contagem / Cidade Industrial Vallourec,hora_do_dia,11,1429,16.84254723582925,16.0,26.0,30.0
+contagem-cidade-industrial-vallourec,consolidado-contagem-cidade-industrial-vallourec.csv,Contagem,Cidade Industrial Vallourec,Contagem / Cidade Industrial Vallourec,hora_do_dia,12,1422,16.31645569620253,15.0,24.0,28.0
+contagem-cidade-industrial-vallourec,consolidado-contagem-cidade-industrial-vallourec.csv,Contagem,Cidade Industrial Vallourec,Contagem / Cidade Industrial Vallourec,hora_do_dia,13,1421,16.738212526389866,16.0,25.0,29.0
+contagem-cidade-industrial-vallourec,consolidado-contagem-cidade-industrial-vallourec.csv,Contagem,Cidade Industrial Vallourec,Contagem / Cidade Industrial Vallourec,hora_do_dia,14,1410,17.163829787234043,16.0,25.100000000000136,30.0
+contagem-cidade-industrial-vallourec,consolidado-contagem-cidade-industrial-vallourec.csv,Contagem,Cidade Industrial Vallourec,Contagem / Cidade Industrial Vallourec,hora_do_dia,15,1424,17.86938202247191,17.0,27.0,30.0
+contagem-cidade-industrial-vallourec,consolidado-contagem-cidade-industrial-vallourec.csv,Contagem,Cidade Industrial Vallourec,Contagem / Cidade Industrial Vallourec,hora_do_dia,16,1428,18.73739495798319,18.0,27.299999999999955,33.0
+contagem-cidade-industrial-vallourec,consolidado-contagem-cidade-industrial-vallourec.csv,Contagem,Cidade Industrial Vallourec,Contagem / Cidade Industrial Vallourec,hora_do_dia,17,1435,20.320557491289197,19.0,30.0,35.0
+contagem-cidade-industrial-vallourec,consolidado-contagem-cidade-industrial-vallourec.csv,Contagem,Cidade Industrial Vallourec,Contagem / Cidade Industrial Vallourec,hora_do_dia,18,1425,21.909473684210525,21.0,34.0,38.0
+contagem-cidade-industrial-vallourec,consolidado-contagem-cidade-industrial-vallourec.csv,Contagem,Cidade Industrial Vallourec,Contagem / Cidade Industrial Vallourec,hora_do_dia,19,1392,23.420258620689655,21.0,38.0,45.0
+contagem-cidade-industrial-vallourec,consolidado-contagem-cidade-industrial-vallourec.csv,Contagem,Cidade Industrial Vallourec,Contagem / Cidade Industrial Vallourec,hora_do_dia,20,1400,23.5325,21.0,38.0,47.0
+contagem-cidade-industrial-vallourec,consolidado-contagem-cidade-industrial-vallourec.csv,Contagem,Cidade Industrial Vallourec,Contagem / Cidade Industrial Vallourec,hora_do_dia,21,1395,22.96451612903226,20.0,36.0,48.0
+contagem-cidade-industrial-vallourec,consolidado-contagem-cidade-industrial-vallourec.csv,Contagem,Cidade Industrial Vallourec,Contagem / Cidade Industrial Vallourec,hora_do_dia,22,1416,22.20056497175141,19.0,36.0,44.25
+contagem-cidade-industrial-vallourec,consolidado-contagem-cidade-industrial-vallourec.csv,Contagem,Cidade Industrial Vallourec,Contagem / Cidade Industrial Vallourec,hora_do_dia,23,1383,21.268980477223426,19.0,34.0,43.0
+coronel-fabriciano-senac,consolidado-coronel-fabriciano-senac.csv,Coronel Fabriciano,Senac,Coronel Fabriciano / Senac,hora_do_dia,0,1365,16.185347985347985,15.0,25.0,30.0
+coronel-fabriciano-senac,consolidado-coronel-fabriciano-senac.csv,Coronel Fabriciano,Senac,Coronel Fabriciano / Senac,hora_do_dia,1,1368,15.308479532163743,14.0,24.0,28.0
+coronel-fabriciano-senac,consolidado-coronel-fabriciano-senac.csv,Coronel Fabriciano,Senac,Coronel Fabriciano / Senac,hora_do_dia,2,1352,14.68121301775148,13.0,23.0,26.0
+coronel-fabriciano-senac,consolidado-coronel-fabriciano-senac.csv,Coronel Fabriciano,Senac,Coronel Fabriciano / Senac,hora_do_dia,3,1347,13.951744617668894,13.0,22.0,25.0
+coronel-fabriciano-senac,consolidado-coronel-fabriciano-senac.csv,Coronel Fabriciano,Senac,Coronel Fabriciano / Senac,hora_do_dia,4,1343,13.484735666418466,12.0,21.0,25.0
+coronel-fabriciano-senac,consolidado-coronel-fabriciano-senac.csv,Coronel Fabriciano,Senac,Coronel Fabriciano / Senac,hora_do_dia,5,1339,13.51530993278566,12.0,21.0,25.0
+coronel-fabriciano-senac,consolidado-coronel-fabriciano-senac.csv,Coronel Fabriciano,Senac,Coronel Fabriciano / Senac,hora_do_dia,6,1351,14.314581791265729,13.0,22.0,25.0
+coronel-fabriciano-senac,consolidado-coronel-fabriciano-senac.csv,Coronel Fabriciano,Senac,Coronel Fabriciano / Senac,hora_do_dia,7,1376,14.747819767441861,14.0,24.0,27.0
+coronel-fabriciano-senac,consolidado-coronel-fabriciano-senac.csv,Coronel Fabriciano,Senac,Coronel Fabriciano / Senac,hora_do_dia,8,1358,14.976435935198822,14.0,24.0,28.0
+coronel-fabriciano-senac,consolidado-coronel-fabriciano-senac.csv,Coronel Fabriciano,Senac,Coronel Fabriciano / Senac,hora_do_dia,9,1165,14.709871244635194,13.0,24.0,29.0
+coronel-fabriciano-senac,consolidado-coronel-fabriciano-senac.csv,Coronel Fabriciano,Senac,Coronel Fabriciano / Senac,hora_do_dia,10,1335,13.589513108614232,12.0,23.0,27.0
+coronel-fabriciano-senac,consolidado-coronel-fabriciano-senac.csv,Coronel Fabriciano,Senac,Coronel Fabriciano / Senac,hora_do_dia,11,1344,12.604910714285714,11.0,21.0,26.0
+coronel-fabriciano-senac,consolidado-coronel-fabriciano-senac.csv,Coronel Fabriciano,Senac,Coronel Fabriciano / Senac,hora_do_dia,12,1341,12.056674123788218,11.0,20.0,23.0
+coronel-fabriciano-senac,consolidado-coronel-fabriciano-senac.csv,Coronel Fabriciano,Senac,Coronel Fabriciano / Senac,hora_do_dia,13,1331,11.965439519158528,11.0,20.0,23.0
+coronel-fabriciano-senac,consolidado-coronel-fabriciano-senac.csv,Coronel Fabriciano,Senac,Coronel Fabriciano / Senac,hora_do_dia,14,1333,11.922730682670668,11.0,19.0,23.0
+coronel-fabriciano-senac,consolidado-coronel-fabriciano-senac.csv,Coronel Fabriciano,Senac,Coronel Fabriciano / Senac,hora_do_dia,15,1355,13.030996309963099,11.0,20.0,24.0
+coronel-fabriciano-senac,consolidado-coronel-fabriciano-senac.csv,Coronel Fabriciano,Senac,Coronel Fabriciano / Senac,hora_do_dia,16,1362,13.321585903083701,12.0,21.0,25.0
+coronel-fabriciano-senac,consolidado-coronel-fabriciano-senac.csv,Coronel Fabriciano,Senac,Coronel Fabriciano / Senac,hora_do_dia,17,1378,16.237300435413644,14.0,28.0,34.0
+coronel-fabriciano-senac,consolidado-coronel-fabriciano-senac.csv,Coronel Fabriciano,Senac,Coronel Fabriciano / Senac,hora_do_dia,18,1376,22.131540697674417,19.0,38.0,45.0
+coronel-fabriciano-senac,consolidado-coronel-fabriciano-senac.csv,Coronel Fabriciano,Senac,Coronel Fabriciano / Senac,hora_do_dia,19,1381,24.04199855177408,21.0,40.0,47.0
+coronel-fabriciano-senac,consolidado-coronel-fabriciano-senac.csv,Coronel Fabriciano,Senac,Coronel Fabriciano / Senac,hora_do_dia,20,1380,22.884057971014492,21.0,37.0,43.0
+coronel-fabriciano-senac,consolidado-coronel-fabriciano-senac.csv,Coronel Fabriciano,Senac,Coronel Fabriciano / Senac,hora_do_dia,21,1376,21.188226744186046,19.0,34.0,39.0
+coronel-fabriciano-senac,consolidado-coronel-fabriciano-senac.csv,Coronel Fabriciano,Senac,Coronel Fabriciano / Senac,hora_do_dia,22,1378,19.933962264150942,18.0,30.0,38.0
+coronel-fabriciano-senac,consolidado-coronel-fabriciano-senac.csv,Coronel Fabriciano,Senac,Coronel Fabriciano / Senac,hora_do_dia,23,1131,16.913351016799293,14.0,25.0,30.0
+ibirite-cascata,consolidado-ibirite-cascata.csv,Ibirité,Cascata,Ibirité / Cascata,hora_do_dia,0,2171,9.806149239981576,8.0,20.0,25.5
+ibirite-cascata,consolidado-ibirite-cascata.csv,Ibirité,Cascata,Ibirité / Cascata,hora_do_dia,1,2188,10.118491773308959,8.0,20.0,24.0
+ibirite-cascata,consolidado-ibirite-cascata.csv,Ibirité,Cascata,Ibirité / Cascata,hora_do_dia,2,2176,9.881939338235293,8.0,19.0,24.0
+ibirite-cascata,consolidado-ibirite-cascata.csv,Ibirité,Cascata,Ibirité / Cascata,hora_do_dia,3,2126,9.476999059266227,8.0,18.0,23.0
+ibirite-cascata,consolidado-ibirite-cascata.csv,Ibirité,Cascata,Ibirité / Cascata,hora_do_dia,4,2102,9.289724072312083,8.0,18.0,22.0
+ibirite-cascata,consolidado-ibirite-cascata.csv,Ibirité,Cascata,Ibirité / Cascata,hora_do_dia,5,2129,10.270079849694692,9.0,19.0,23.0
+ibirite-cascata,consolidado-ibirite-cascata.csv,Ibirité,Cascata,Ibirité / Cascata,hora_do_dia,6,2105,11.99578622327791,10.0,23.0,28.0
+ibirite-cascata,consolidado-ibirite-cascata.csv,Ibirité,Cascata,Ibirité / Cascata,hora_do_dia,7,2243,12.932282657155595,10.0,26.0,32.0
+ibirite-cascata,consolidado-ibirite-cascata.csv,Ibirité,Cascata,Ibirité / Cascata,hora_do_dia,8,2297,11.839355681323465,9.0,25.0,31.0
+ibirite-cascata,consolidado-ibirite-cascata.csv,Ibirité,Cascata,Ibirité / Cascata,hora_do_dia,9,2251,9.901377165704131,8.0,19.0,26.0
+ibirite-cascata,consolidado-ibirite-cascata.csv,Ibirité,Cascata,Ibirité / Cascata,hora_do_dia,10,2221,9.134173795587573,7.0,17.0,23.0
+ibirite-cascata,consolidado-ibirite-cascata.csv,Ibirité,Cascata,Ibirité / Cascata,hora_do_dia,11,2202,8.8283378746594,7.0,16.0,20.0
+ibirite-cascata,consolidado-ibirite-cascata.csv,Ibirité,Cascata,Ibirité / Cascata,hora_do_dia,12,2123,8.70230805463966,8.0,16.0,19.0
+ibirite-cascata,consolidado-ibirite-cascata.csv,Ibirité,Cascata,Ibirité / Cascata,hora_do_dia,13,2136,8.53613764044944,7.0,16.0,19.0
+ibirite-cascata,consolidado-ibirite-cascata.csv,Ibirité,Cascata,Ibirité / Cascata,hora_do_dia,14,2120,8.902830188679244,8.0,16.0,20.0
+ibirite-cascata,consolidado-ibirite-cascata.csv,Ibirité,Cascata,Ibirité / Cascata,hora_do_dia,15,2141,9.282578234469874,8.0,17.0,20.0
+ibirite-cascata,consolidado-ibirite-cascata.csv,Ibirité,Cascata,Ibirité / Cascata,hora_do_dia,16,2205,9.903922902494331,9.0,18.0,21.0
+ibirite-cascata,consolidado-ibirite-cascata.csv,Ibirité,Cascata,Ibirité / Cascata,hora_do_dia,17,2219,12.913086976115366,11.0,25.0,30.0
+ibirite-cascata,consolidado-ibirite-cascata.csv,Ibirité,Cascata,Ibirité / Cascata,hora_do_dia,18,2293,15.431404273877016,12.0,30.800000000000182,39.0
+ibirite-cascata,consolidado-ibirite-cascata.csv,Ibirité,Cascata,Ibirité / Cascata,hora_do_dia,19,2425,15.46200412371134,12.0,31.0,41.0
+ibirite-cascata,consolidado-ibirite-cascata.csv,Ibirité,Cascata,Ibirité / Cascata,hora_do_dia,20,2447,14.953543114017164,12.0,30.0,38.0
+ibirite-cascata,consolidado-ibirite-cascata.csv,Ibirité,Cascata,Ibirité / Cascata,hora_do_dia,21,2423,13.705039207593892,11.0,27.0,34.0
+ibirite-cascata,consolidado-ibirite-cascata.csv,Ibirité,Cascata,Ibirité / Cascata,hora_do_dia,22,2376,13.191174242424243,10.0,26.0,33.0
+ibirite-cascata,consolidado-ibirite-cascata.csv,Ibirité,Cascata,Ibirité / Cascata,hora_do_dia,23,2292,11.744000872600349,9.0,23.0,30.0
+ibirite-piratininga,consolidado-ibirite-piratininga.csv,Ibirité,Piratininga,Ibirité / Piratininga,hora_do_dia,0,2494,8.094627105052124,7.0,15.0,19.0
+ibirite-piratininga,consolidado-ibirite-piratininga.csv,Ibirité,Piratininga,Ibirité / Piratininga,hora_do_dia,1,2425,8.330721649484536,7.0,16.0,20.0
+ibirite-piratininga,consolidado-ibirite-piratininga.csv,Ibirité,Piratininga,Ibirité / Piratininga,hora_do_dia,2,2408,8.212624584717608,7.0,16.0,20.0
+ibirite-piratininga,consolidado-ibirite-piratininga.csv,Ibirité,Piratininga,Ibirité / Piratininga,hora_do_dia,3,2364,8.076565143824027,7.0,16.0,19.0
+ibirite-piratininga,consolidado-ibirite-piratininga.csv,Ibirité,Piratininga,Ibirité / Piratininga,hora_do_dia,4,2365,7.951797040169133,7.0,15.0,19.0
+ibirite-piratininga,consolidado-ibirite-piratininga.csv,Ibirité,Piratininga,Ibirité / Piratininga,hora_do_dia,5,2396,8.379382303839733,7.0,16.0,20.0
+ibirite-piratininga,consolidado-ibirite-piratininga.csv,Ibirité,Piratininga,Ibirité / Piratininga,hora_do_dia,6,2431,9.333196215549156,8.0,17.0,22.0
+ibirite-piratininga,consolidado-ibirite-piratininga.csv,Ibirité,Piratininga,Ibirité / Piratininga,hora_do_dia,7,2479,10.038725292456636,8.0,19.0,24.0
+ibirite-piratininga,consolidado-ibirite-piratininga.csv,Ibirité,Piratininga,Ibirité / Piratininga,hora_do_dia,8,2521,10.207060690202301,8.0,20.0,25.0
+ibirite-piratininga,consolidado-ibirite-piratininga.csv,Ibirité,Piratininga,Ibirité / Piratininga,hora_do_dia,9,2532,10.429304897314376,8.0,20.0,26.0
+ibirite-piratininga,consolidado-ibirite-piratininga.csv,Ibirité,Piratininga,Ibirité / Piratininga,hora_do_dia,10,2541,10.675718221172767,9.0,20.0,26.0
+ibirite-piratininga,consolidado-ibirite-piratininga.csv,Ibirité,Piratininga,Ibirité / Piratininga,hora_do_dia,11,2534,10.61878453038674,9.0,20.0,24.34999999999991
+ibirite-piratininga,consolidado-ibirite-piratininga.csv,Ibirité,Piratininga,Ibirité / Piratininga,hora_do_dia,12,2561,10.183522061694651,8.0,19.0,23.0
+ibirite-piratininga,consolidado-ibirite-piratininga.csv,Ibirité,Piratininga,Ibirité / Piratininga,hora_do_dia,13,2553,10.732863298080689,9.0,20.0,24.0
+ibirite-piratininga,consolidado-ibirite-piratininga.csv,Ibirité,Piratininga,Ibirité / Piratininga,hora_do_dia,14,2580,10.532945736434108,9.0,20.0,24.0
+ibirite-piratininga,consolidado-ibirite-piratininga.csv,Ibirité,Piratininga,Ibirité / Piratininga,hora_do_dia,15,2574,10.968531468531468,9.0,21.0,26.0
+ibirite-piratininga,consolidado-ibirite-piratininga.csv,Ibirité,Piratininga,Ibirité / Piratininga,hora_do_dia,16,2578,11.523273855702096,9.0,22.0,27.0
+ibirite-piratininga,consolidado-ibirite-piratininga.csv,Ibirité,Piratininga,Ibirité / Piratininga,hora_do_dia,17,2611,12.024511681348143,10.0,23.0,28.0
+ibirite-piratininga,consolidado-ibirite-piratininga.csv,Ibirité,Piratininga,Ibirité / Piratininga,hora_do_dia,18,2618,12.230710466004584,10.0,22.0,27.0
+ibirite-piratininga,consolidado-ibirite-piratininga.csv,Ibirité,Piratininga,Ibirité / Piratininga,hora_do_dia,19,2622,11.814645308924485,10.0,21.0,27.0
+ibirite-piratininga,consolidado-ibirite-piratininga.csv,Ibirité,Piratininga,Ibirité / Piratininga,hora_do_dia,20,2609,11.302414718282867,9.0,21.0,27.0
+ibirite-piratininga,consolidado-ibirite-piratininga.csv,Ibirité,Piratininga,Ibirité / Piratininga,hora_do_dia,21,2602,10.777094542659492,9.0,20.0,25.0
+ibirite-piratininga,consolidado-ibirite-piratininga.csv,Ibirité,Piratininga,Ibirité / Piratininga,hora_do_dia,22,2570,10.245914396887159,8.0,19.0,24.0
+ibirite-piratininga,consolidado-ibirite-piratininga.csv,Ibirité,Piratininga,Ibirité / Piratininga,hora_do_dia,23,2481,9.378476420798066,8.0,17.0,22.0
+ipatinga-bom-retiro,consolidado-ipatinga-bom-retiro.csv,Ipatinga,Bom Retiro,Ipatinga / Bom Retiro,hora_do_dia,0,2835,10.339329805996472,10.0,17.0,20.0
+ipatinga-bom-retiro,consolidado-ipatinga-bom-retiro.csv,Ipatinga,Bom Retiro,Ipatinga / Bom Retiro,hora_do_dia,1,2850,10.340701754385965,10.0,17.0,20.0
+ipatinga-bom-retiro,consolidado-ipatinga-bom-retiro.csv,Ipatinga,Bom Retiro,Ipatinga / Bom Retiro,hora_do_dia,2,2864,10.209148044692737,10.0,17.0,20.0
+ipatinga-bom-retiro,consolidado-ipatinga-bom-retiro.csv,Ipatinga,Bom Retiro,Ipatinga / Bom Retiro,hora_do_dia,3,2859,10.006995452955579,9.0,17.0,20.0
+ipatinga-bom-retiro,consolidado-ipatinga-bom-retiro.csv,Ipatinga,Bom Retiro,Ipatinga / Bom Retiro,hora_do_dia,4,2822,9.855776045357903,9.0,17.0,19.0
+ipatinga-bom-retiro,consolidado-ipatinga-bom-retiro.csv,Ipatinga,Bom Retiro,Ipatinga / Bom Retiro,hora_do_dia,5,2820,9.76595744680851,9.0,17.0,20.0
+ipatinga-bom-retiro,consolidado-ipatinga-bom-retiro.csv,Ipatinga,Bom Retiro,Ipatinga / Bom Retiro,hora_do_dia,6,2856,9.540966386554622,9.0,16.0,19.0
+ipatinga-bom-retiro,consolidado-ipatinga-bom-retiro.csv,Ipatinga,Bom Retiro,Ipatinga / Bom Retiro,hora_do_dia,7,2884,10.1376560332871,9.0,17.0,20.0
+ipatinga-bom-retiro,consolidado-ipatinga-bom-retiro.csv,Ipatinga,Bom Retiro,Ipatinga / Bom Retiro,hora_do_dia,8,2860,11.294755244755244,10.0,19.0,22.0
+ipatinga-bom-retiro,consolidado-ipatinga-bom-retiro.csv,Ipatinga,Bom Retiro,Ipatinga / Bom Retiro,hora_do_dia,9,2823,11.575628763726533,10.0,20.0,24.0
+ipatinga-bom-retiro,consolidado-ipatinga-bom-retiro.csv,Ipatinga,Bom Retiro,Ipatinga / Bom Retiro,hora_do_dia,10,2818,10.766501064584812,9.0,19.0,23.0
+ipatinga-bom-retiro,consolidado-ipatinga-bom-retiro.csv,Ipatinga,Bom Retiro,Ipatinga / Bom Retiro,hora_do_dia,11,2847,9.78011942395504,9.0,17.0,21.0
+ipatinga-bom-retiro,consolidado-ipatinga-bom-retiro.csv,Ipatinga,Bom Retiro,Ipatinga / Bom Retiro,hora_do_dia,12,2858,9.003498950314906,8.0,16.0,19.0
+ipatinga-bom-retiro,consolidado-ipatinga-bom-retiro.csv,Ipatinga,Bom Retiro,Ipatinga / Bom Retiro,hora_do_dia,13,2814,8.453091684434968,8.0,15.0,18.0
+ipatinga-bom-retiro,consolidado-ipatinga-bom-retiro.csv,Ipatinga,Bom Retiro,Ipatinga / Bom Retiro,hora_do_dia,14,2819,8.203973040085137,7.0,15.0,17.0
+ipatinga-bom-retiro,consolidado-ipatinga-bom-retiro.csv,Ipatinga,Bom Retiro,Ipatinga / Bom Retiro,hora_do_dia,15,2800,7.913214285714286,7.0,14.0,16.0
+ipatinga-bom-retiro,consolidado-ipatinga-bom-retiro.csv,Ipatinga,Bom Retiro,Ipatinga / Bom Retiro,hora_do_dia,16,2812,7.931721194879089,7.0,14.0,17.0
+ipatinga-bom-retiro,consolidado-ipatinga-bom-retiro.csv,Ipatinga,Bom Retiro,Ipatinga / Bom Retiro,hora_do_dia,17,2796,8.229613733905579,7.0,15.0,17.0
+ipatinga-bom-retiro,consolidado-ipatinga-bom-retiro.csv,Ipatinga,Bom Retiro,Ipatinga / Bom Retiro,hora_do_dia,18,2833,8.427109071655488,8.0,15.0,17.0
+ipatinga-bom-retiro,consolidado-ipatinga-bom-retiro.csv,Ipatinga,Bom Retiro,Ipatinga / Bom Retiro,hora_do_dia,19,2839,8.686861570975696,8.0,15.0,17.0
+ipatinga-bom-retiro,consolidado-ipatinga-bom-retiro.csv,Ipatinga,Bom Retiro,Ipatinga / Bom Retiro,hora_do_dia,20,2855,8.952714535901926,8.0,15.0,18.0
+ipatinga-bom-retiro,consolidado-ipatinga-bom-retiro.csv,Ipatinga,Bom Retiro,Ipatinga / Bom Retiro,hora_do_dia,21,2856,9.459733893557424,9.0,16.0,19.0
+ipatinga-bom-retiro,consolidado-ipatinga-bom-retiro.csv,Ipatinga,Bom Retiro,Ipatinga / Bom Retiro,hora_do_dia,22,2862,9.997204751921734,9.0,17.0,19.0
+ipatinga-bom-retiro,consolidado-ipatinga-bom-retiro.csv,Ipatinga,Bom Retiro,Ipatinga / Bom Retiro,hora_do_dia,23,2861,10.1814051031108,9.0,17.0,19.0
+ipatinga-cariru,consolidado-ipatinga-cariru.csv,Ipatinga,Cariru,Ipatinga / Cariru,hora_do_dia,0,3816,10.545073375262055,10.0,19.0,21.0
+ipatinga-cariru,consolidado-ipatinga-cariru.csv,Ipatinga,Cariru,Ipatinga / Cariru,hora_do_dia,1,3790,10.494195250659631,9.5,18.0,21.0
+ipatinga-cariru,consolidado-ipatinga-cariru.csv,Ipatinga,Cariru,Ipatinga / Cariru,hora_do_dia,2,3799,10.220321137141353,9.0,18.0,21.0
+ipatinga-cariru,consolidado-ipatinga-cariru.csv,Ipatinga,Cariru,Ipatinga / Cariru,hora_do_dia,3,3752,9.611140724946695,9.0,17.0,19.0
+ipatinga-cariru,consolidado-ipatinga-cariru.csv,Ipatinga,Cariru,Ipatinga / Cariru,hora_do_dia,4,3725,8.867651006711409,8.0,16.0,18.0
+ipatinga-cariru,consolidado-ipatinga-cariru.csv,Ipatinga,Cariru,Ipatinga / Cariru,hora_do_dia,5,3655,8.30095759233926,8.0,15.0,18.0
+ipatinga-cariru,consolidado-ipatinga-cariru.csv,Ipatinga,Cariru,Ipatinga / Cariru,hora_do_dia,6,3655,8.330232558139535,7.0,16.0,18.0
+ipatinga-cariru,consolidado-ipatinga-cariru.csv,Ipatinga,Cariru,Ipatinga / Cariru,hora_do_dia,7,3705,9.47557354925776,8.0,17.0,20.0
+ipatinga-cariru,consolidado-ipatinga-cariru.csv,Ipatinga,Cariru,Ipatinga / Cariru,hora_do_dia,8,3702,10.990275526742302,10.0,20.0,24.0
+ipatinga-cariru,consolidado-ipatinga-cariru.csv,Ipatinga,Cariru,Ipatinga / Cariru,hora_do_dia,9,3638,12.084387025838373,10.0,22.0,27.0
+ipatinga-cariru,consolidado-ipatinga-cariru.csv,Ipatinga,Cariru,Ipatinga / Cariru,hora_do_dia,10,3572,12.552071668533035,11.0,23.0,28.0
+ipatinga-cariru,consolidado-ipatinga-cariru.csv,Ipatinga,Cariru,Ipatinga / Cariru,hora_do_dia,11,3423,12.448729184925504,11.0,22.0,26.0
+ipatinga-cariru,consolidado-ipatinga-cariru.csv,Ipatinga,Cariru,Ipatinga / Cariru,hora_do_dia,12,3353,12.111840143155383,11.0,21.0,25.0
+ipatinga-cariru,consolidado-ipatinga-cariru.csv,Ipatinga,Cariru,Ipatinga / Cariru,hora_do_dia,13,3329,11.738059477320517,10.0,21.0,25.0
+ipatinga-cariru,consolidado-ipatinga-cariru.csv,Ipatinga,Cariru,Ipatinga / Cariru,hora_do_dia,14,3367,10.955449955449955,10.0,20.0,23.0
+ipatinga-cariru,consolidado-ipatinga-cariru.csv,Ipatinga,Cariru,Ipatinga / Cariru,hora_do_dia,15,3425,10.196204379562044,9.0,19.0,22.0
+ipatinga-cariru,consolidado-ipatinga-cariru.csv,Ipatinga,Cariru,Ipatinga / Cariru,hora_do_dia,16,3448,9.350928074245939,8.0,17.0,20.0
+ipatinga-cariru,consolidado-ipatinga-cariru.csv,Ipatinga,Cariru,Ipatinga / Cariru,hora_do_dia,17,3353,9.635550253504325,8.0,19.0,23.0
+ipatinga-cariru,consolidado-ipatinga-cariru.csv,Ipatinga,Cariru,Ipatinga / Cariru,hora_do_dia,18,3271,9.483032711708958,8.0,18.0,22.0
+ipatinga-cariru,consolidado-ipatinga-cariru.csv,Ipatinga,Cariru,Ipatinga / Cariru,hora_do_dia,19,3282,8.833028641072517,8.0,17.0,20.0
+ipatinga-cariru,consolidado-ipatinga-cariru.csv,Ipatinga,Cariru,Ipatinga / Cariru,hora_do_dia,20,3434,8.381479324403028,7.0,16.0,19.0
+ipatinga-cariru,consolidado-ipatinga-cariru.csv,Ipatinga,Cariru,Ipatinga / Cariru,hora_do_dia,21,3585,8.59721059972106,8.0,16.0,19.0
+ipatinga-cariru,consolidado-ipatinga-cariru.csv,Ipatinga,Cariru,Ipatinga / Cariru,hora_do_dia,22,3751,9.475606504932019,8.0,18.0,20.0
+ipatinga-cariru,consolidado-ipatinga-cariru.csv,Ipatinga,Cariru,Ipatinga / Cariru,hora_do_dia,23,3774,10.390302066772655,9.0,19.0,22.0
+ipatinga-cidade-nobre,consolidado-ipatinga-cidade-nobre.csv,Ipatinga,Cidade Nobre,Ipatinga / Cidade Nobre,hora_do_dia,0,1375,10.926545454545455,10.0,18.0,22.0
+ipatinga-cidade-nobre,consolidado-ipatinga-cidade-nobre.csv,Ipatinga,Cidade Nobre,Ipatinga / Cidade Nobre,hora_do_dia,1,1382,10.15412445730825,9.0,18.0,21.0
+ipatinga-cidade-nobre,consolidado-ipatinga-cidade-nobre.csv,Ipatinga,Cidade Nobre,Ipatinga / Cidade Nobre,hora_do_dia,2,1369,9.800584368151936,9.0,17.0,20.0
+ipatinga-cidade-nobre,consolidado-ipatinga-cidade-nobre.csv,Ipatinga,Cidade Nobre,Ipatinga / Cidade Nobre,hora_do_dia,3,1372,9.607142857142858,8.0,17.0,20.0
+ipatinga-cidade-nobre,consolidado-ipatinga-cidade-nobre.csv,Ipatinga,Cidade Nobre,Ipatinga / Cidade Nobre,hora_do_dia,4,1361,9.40852314474651,8.0,16.0,19.0
+ipatinga-cidade-nobre,consolidado-ipatinga-cidade-nobre.csv,Ipatinga,Cidade Nobre,Ipatinga / Cidade Nobre,hora_do_dia,5,1362,9.772393538913363,9.0,17.0,20.0
+ipatinga-cidade-nobre,consolidado-ipatinga-cidade-nobre.csv,Ipatinga,Cidade Nobre,Ipatinga / Cidade Nobre,hora_do_dia,6,1375,10.754909090909091,10.0,18.0,21.0
+ipatinga-cidade-nobre,consolidado-ipatinga-cidade-nobre.csv,Ipatinga,Cidade Nobre,Ipatinga / Cidade Nobre,hora_do_dia,7,1393,11.53194544149318,10.0,20.0,23.0
+ipatinga-cidade-nobre,consolidado-ipatinga-cidade-nobre.csv,Ipatinga,Cidade Nobre,Ipatinga / Cidade Nobre,hora_do_dia,8,1400,11.501428571428571,10.0,20.0,23.0
+ipatinga-cidade-nobre,consolidado-ipatinga-cidade-nobre.csv,Ipatinga,Cidade Nobre,Ipatinga / Cidade Nobre,hora_do_dia,9,1376,11.469476744186046,9.0,21.5,26.0
+ipatinga-cidade-nobre,consolidado-ipatinga-cidade-nobre.csv,Ipatinga,Cidade Nobre,Ipatinga / Cidade Nobre,hora_do_dia,10,1364,10.480205278592376,9.0,19.0,24.0
+ipatinga-cidade-nobre,consolidado-ipatinga-cidade-nobre.csv,Ipatinga,Cidade Nobre,Ipatinga / Cidade Nobre,hora_do_dia,11,1378,9.762699564586358,8.0,17.0,21.0
+ipatinga-cidade-nobre,consolidado-ipatinga-cidade-nobre.csv,Ipatinga,Cidade Nobre,Ipatinga / Cidade Nobre,hora_do_dia,12,1377,9.24328249818446,8.0,16.0,20.0
+ipatinga-cidade-nobre,consolidado-ipatinga-cidade-nobre.csv,Ipatinga,Cidade Nobre,Ipatinga / Cidade Nobre,hora_do_dia,13,1364,9.077712609970675,8.0,16.0,20.0
+ipatinga-cidade-nobre,consolidado-ipatinga-cidade-nobre.csv,Ipatinga,Cidade Nobre,Ipatinga / Cidade Nobre,hora_do_dia,14,1367,9.272128749085589,8.0,17.0,20.0
+ipatinga-cidade-nobre,consolidado-ipatinga-cidade-nobre.csv,Ipatinga,Cidade Nobre,Ipatinga / Cidade Nobre,hora_do_dia,15,1361,9.273328434974283,8.0,16.0,19.0
+ipatinga-cidade-nobre,consolidado-ipatinga-cidade-nobre.csv,Ipatinga,Cidade Nobre,Ipatinga / Cidade Nobre,hora_do_dia,16,1386,9.896103896103897,9.0,17.0,20.0
+ipatinga-cidade-nobre,consolidado-ipatinga-cidade-nobre.csv,Ipatinga,Cidade Nobre,Ipatinga / Cidade Nobre,hora_do_dia,17,1386,12.053391053391053,11.0,21.0,25.0
+ipatinga-cidade-nobre,consolidado-ipatinga-cidade-nobre.csv,Ipatinga,Cidade Nobre,Ipatinga / Cidade Nobre,hora_do_dia,18,1405,14.590035587188613,14.0,24.600000000000136,29.0
+ipatinga-cidade-nobre,consolidado-ipatinga-cidade-nobre.csv,Ipatinga,Cidade Nobre,Ipatinga / Cidade Nobre,hora_do_dia,19,1409,14.361958836053939,13.0,23.0,29.0
+ipatinga-cidade-nobre,consolidado-ipatinga-cidade-nobre.csv,Ipatinga,Cidade Nobre,Ipatinga / Cidade Nobre,hora_do_dia,20,1385,13.064981949458483,11.0,21.0,27.0
+ipatinga-cidade-nobre,consolidado-ipatinga-cidade-nobre.csv,Ipatinga,Cidade Nobre,Ipatinga / Cidade Nobre,hora_do_dia,21,1392,12.58117816091954,11.0,20.0,26.0
+ipatinga-cidade-nobre,consolidado-ipatinga-cidade-nobre.csv,Ipatinga,Cidade Nobre,Ipatinga / Cidade Nobre,hora_do_dia,22,1386,12.377344877344877,10.0,21.0,28.0
+ipatinga-cidade-nobre,consolidado-ipatinga-cidade-nobre.csv,Ipatinga,Cidade Nobre,Ipatinga / Cidade Nobre,hora_do_dia,23,1371,11.730123997082421,10.0,21.0,25.0
+ipatinga-veneza,consolidado-ipatinga-veneza.csv,Ipatinga,Veneza,Ipatinga / Veneza,hora_do_dia,0,1964,11.94959266802444,10.0,22.0,27.0
+ipatinga-veneza,consolidado-ipatinga-veneza.csv,Ipatinga,Veneza,Ipatinga / Veneza,hora_do_dia,1,1948,11.081622176591376,9.0,21.0,25.0
+ipatinga-veneza,consolidado-ipatinga-veneza.csv,Ipatinga,Veneza,Ipatinga / Veneza,hora_do_dia,2,1916,9.867954070981211,9.0,18.0,22.0
+ipatinga-veneza,consolidado-ipatinga-veneza.csv,Ipatinga,Veneza,Ipatinga / Veneza,hora_do_dia,3,1914,9.613897596656217,8.0,18.0,21.0
+ipatinga-veneza,consolidado-ipatinga-veneza.csv,Ipatinga,Veneza,Ipatinga / Veneza,hora_do_dia,4,1914,9.214733542319749,8.0,18.0,21.0
+ipatinga-veneza,consolidado-ipatinga-veneza.csv,Ipatinga,Veneza,Ipatinga / Veneza,hora_do_dia,5,1916,9.249478079331942,8.0,17.0,20.0
+ipatinga-veneza,consolidado-ipatinga-veneza.csv,Ipatinga,Veneza,Ipatinga / Veneza,hora_do_dia,6,1908,9.835429769392034,8.0,18.0,21.0
+ipatinga-veneza,consolidado-ipatinga-veneza.csv,Ipatinga,Veneza,Ipatinga / Veneza,hora_do_dia,7,1934,10.225439503619441,9.0,19.0,22.0
+ipatinga-veneza,consolidado-ipatinga-veneza.csv,Ipatinga,Veneza,Ipatinga / Veneza,hora_do_dia,8,1917,10.314032342201356,9.0,19.0,24.0
+ipatinga-veneza,consolidado-ipatinga-veneza.csv,Ipatinga,Veneza,Ipatinga / Veneza,hora_do_dia,9,1896,10.07542194092827,8.0,19.0,24.0
+ipatinga-veneza,consolidado-ipatinga-veneza.csv,Ipatinga,Veneza,Ipatinga / Veneza,hora_do_dia,10,1888,9.210275423728813,8.0,17.0,20.0
+ipatinga-veneza,consolidado-ipatinga-veneza.csv,Ipatinga,Veneza,Ipatinga / Veneza,hora_do_dia,11,1876,8.369402985074627,7.0,15.0,18.0
+ipatinga-veneza,consolidado-ipatinga-veneza.csv,Ipatinga,Veneza,Ipatinga / Veneza,hora_do_dia,12,1870,7.5855614973262036,7.0,13.0,16.0
+ipatinga-veneza,consolidado-ipatinga-veneza.csv,Ipatinga,Veneza,Ipatinga / Veneza,hora_do_dia,13,1842,7.50271444082519,6.0,13.0,17.0
+ipatinga-veneza,consolidado-ipatinga-veneza.csv,Ipatinga,Veneza,Ipatinga / Veneza,hora_do_dia,14,1825,7.457534246575342,6.0,13.0,16.0
+ipatinga-veneza,consolidado-ipatinga-veneza.csv,Ipatinga,Veneza,Ipatinga / Veneza,hora_do_dia,15,1840,7.675543478260869,7.0,14.0,17.0
+ipatinga-veneza,consolidado-ipatinga-veneza.csv,Ipatinga,Veneza,Ipatinga / Veneza,hora_do_dia,16,1899,8.162717219589258,7.0,15.0,17.0
+ipatinga-veneza,consolidado-ipatinga-veneza.csv,Ipatinga,Veneza,Ipatinga / Veneza,hora_do_dia,17,1935,9.86046511627907,8.0,18.0,22.0
+ipatinga-veneza,consolidado-ipatinga-veneza.csv,Ipatinga,Veneza,Ipatinga / Veneza,hora_do_dia,18,1963,14.302088639836985,11.0,28.0,34.0
+ipatinga-veneza,consolidado-ipatinga-veneza.csv,Ipatinga,Veneza,Ipatinga / Veneza,hora_do_dia,19,1983,16.529500756429652,14.0,30.0,36.0
+ipatinga-veneza,consolidado-ipatinga-veneza.csv,Ipatinga,Veneza,Ipatinga / Veneza,hora_do_dia,20,1993,16.34069242348219,14.0,30.0,37.0
+ipatinga-veneza,consolidado-ipatinga-veneza.csv,Ipatinga,Veneza,Ipatinga / Veneza,hora_do_dia,21,1983,16.76853252647504,14.0,31.0,39.0
+ipatinga-veneza,consolidado-ipatinga-veneza.csv,Ipatinga,Veneza,Ipatinga / Veneza,hora_do_dia,22,1973,15.581348200709579,13.0,29.0,35.399999999999864
+ipatinga-veneza,consolidado-ipatinga-veneza.csv,Ipatinga,Veneza,Ipatinga / Veneza,hora_do_dia,23,1937,13.757872999483737,12.0,26.0,31.0
+mariana-paracatu-baixo,consolidado-mariana-paracatu-baixo.csv,Mariana,Paracatu Baixo,Mariana / Paracatu Baixo,hora_do_dia,0,1556,7.520179948586118,6.6,12.7,16.5
+mariana-paracatu-baixo,consolidado-mariana-paracatu-baixo.csv,Mariana,Paracatu Baixo,Mariana / Paracatu Baixo,hora_do_dia,1,1555,7.207138263665594,6.2,12.2,15.3
+mariana-paracatu-baixo,consolidado-mariana-paracatu-baixo.csv,Mariana,Paracatu Baixo,Mariana / Paracatu Baixo,hora_do_dia,2,1546,7.247089262613195,6.3,12.0,15.4
+mariana-paracatu-baixo,consolidado-mariana-paracatu-baixo.csv,Mariana,Paracatu Baixo,Mariana / Paracatu Baixo,hora_do_dia,3,1543,7.201555411535969,6.2,12.2,14.879999999999972
+mariana-paracatu-baixo,consolidado-mariana-paracatu-baixo.csv,Mariana,Paracatu Baixo,Mariana / Paracatu Baixo,hora_do_dia,4,1558,7.145827984595636,6.3,11.829999999999997,15.014999999999986
+mariana-paracatu-baixo,consolidado-mariana-paracatu-baixo.csv,Mariana,Paracatu Baixo,Mariana / Paracatu Baixo,hora_do_dia,5,1545,7.306666666666666,6.3,12.5,15.679999999999994
+mariana-paracatu-baixo,consolidado-mariana-paracatu-baixo.csv,Mariana,Paracatu Baixo,Mariana / Paracatu Baixo,hora_do_dia,6,1539,7.61825860948668,6.5,13.3,17.4
+mariana-paracatu-baixo,consolidado-mariana-paracatu-baixo.csv,Mariana,Paracatu Baixo,Mariana / Paracatu Baixo,hora_do_dia,7,1509,8.632670642809808,7.0,15.3,20.279999999999973
+mariana-paracatu-baixo,consolidado-mariana-paracatu-baixo.csv,Mariana,Paracatu Baixo,Mariana / Paracatu Baixo,hora_do_dia,8,1501,10.230313124583612,8.1,18.8,26.3
+mariana-paracatu-baixo,consolidado-mariana-paracatu-baixo.csv,Mariana,Paracatu Baixo,Mariana / Paracatu Baixo,hora_do_dia,9,1496,12.51403743315508,9.1,22.25,33.824999999999996
+mariana-paracatu-baixo,consolidado-mariana-paracatu-baixo.csv,Mariana,Paracatu Baixo,Mariana / Paracatu Baixo,hora_do_dia,10,1532,13.901109660574413,11.3,24.58000000000002,33.68000000000002
+mariana-paracatu-baixo,consolidado-mariana-paracatu-baixo.csv,Mariana,Paracatu Baixo,Mariana / Paracatu Baixo,hora_do_dia,11,1544,13.629663212435233,11.6,22.970000000000002,27.7
+mariana-paracatu-baixo,consolidado-mariana-paracatu-baixo.csv,Mariana,Paracatu Baixo,Mariana / Paracatu Baixo,hora_do_dia,12,1528,12.642539267015707,10.8,20.8,25.564999999999987
+mariana-paracatu-baixo,consolidado-mariana-paracatu-baixo.csv,Mariana,Paracatu Baixo,Mariana / Paracatu Baixo,hora_do_dia,13,1530,11.012418300653595,9.6,17.71000000000001,21.90999999999999
+mariana-paracatu-baixo,consolidado-mariana-paracatu-baixo.csv,Mariana,Paracatu Baixo,Mariana / Paracatu Baixo,hora_do_dia,14,1487,10.658238063214526,9.2,17.04000000000001,21.0
+mariana-paracatu-baixo,consolidado-mariana-paracatu-baixo.csv,Mariana,Paracatu Baixo,Mariana / Paracatu Baixo,hora_do_dia,15,1501,10.635909393737508,9.0,19.1,25.2
+mariana-paracatu-baixo,consolidado-mariana-paracatu-baixo.csv,Mariana,Paracatu Baixo,Mariana / Paracatu Baixo,hora_do_dia,16,1512,14.15185185185185,11.8,25.49000000000001,33.3
+mariana-paracatu-baixo,consolidado-mariana-paracatu-baixo.csv,Mariana,Paracatu Baixo,Mariana / Paracatu Baixo,hora_do_dia,17,1506,14.887715803452856,12.2,26.6,33.4
+mariana-paracatu-baixo,consolidado-mariana-paracatu-baixo.csv,Mariana,Paracatu Baixo,Mariana / Paracatu Baixo,hora_do_dia,18,1496,13.455080213903745,11.3,23.5,30.3
+mariana-paracatu-baixo,consolidado-mariana-paracatu-baixo.csv,Mariana,Paracatu Baixo,Mariana / Paracatu Baixo,hora_do_dia,19,1520,12.898421052631578,11.2,22.5,27.614999999999988
+mariana-paracatu-baixo,consolidado-mariana-paracatu-baixo.csv,Mariana,Paracatu Baixo,Mariana / Paracatu Baixo,hora_do_dia,20,1535,11.922540716612376,10.3,19.9,23.55999999999999
+mariana-paracatu-baixo,consolidado-mariana-paracatu-baixo.csv,Mariana,Paracatu Baixo,Mariana / Paracatu Baixo,hora_do_dia,21,1551,10.096002578981302,8.7,16.5,20.7
+mariana-paracatu-baixo,consolidado-mariana-paracatu-baixo.csv,Mariana,Paracatu Baixo,Mariana / Paracatu Baixo,hora_do_dia,22,1550,8.79741935483871,7.6,14.8,18.554999999999996
+mariana-paracatu-baixo,consolidado-mariana-paracatu-baixo.csv,Mariana,Paracatu Baixo,Mariana / Paracatu Baixo,hora_do_dia,23,1554,7.956756756756756,6.95,13.3,17.034999999999993
+paracatu-clube-do-uniao,consolidado-paracatu-clube-do-uniao.csv,Paracatu,Clube Do Uniao,Paracatu / Clube Do Uniao,hora_do_dia,0,2903,11.450199793317259,10.0,21.0,26.0
+paracatu-clube-do-uniao,consolidado-paracatu-clube-do-uniao.csv,Paracatu,Clube Do Uniao,Paracatu / Clube Do Uniao,hora_do_dia,1,2868,11.24852510460251,9.0,20.0,24.0
+paracatu-clube-do-uniao,consolidado-paracatu-clube-do-uniao.csv,Paracatu,Clube Do Uniao,Paracatu / Clube Do Uniao,hora_do_dia,2,2863,10.801439049947607,9.0,20.0,24.0
+paracatu-clube-do-uniao,consolidado-paracatu-clube-do-uniao.csv,Paracatu,Clube Do Uniao,Paracatu / Clube Do Uniao,hora_do_dia,3,2892,10.547576071922546,9.0,19.0,24.0
+paracatu-clube-do-uniao,consolidado-paracatu-clube-do-uniao.csv,Paracatu,Clube Do Uniao,Paracatu / Clube Do Uniao,hora_do_dia,4,2927,10.128319098052614,9.0,19.0,23.0
+paracatu-clube-do-uniao,consolidado-paracatu-clube-do-uniao.csv,Paracatu,Clube Do Uniao,Paracatu / Clube Do Uniao,hora_do_dia,5,2973,10.334571140262362,9.0,20.0,24.0
+paracatu-clube-do-uniao,consolidado-paracatu-clube-do-uniao.csv,Paracatu,Clube Do Uniao,Paracatu / Clube Do Uniao,hora_do_dia,6,3060,11.52372222222222,10.0,22.0,27.0
+paracatu-clube-do-uniao,consolidado-paracatu-clube-do-uniao.csv,Paracatu,Clube Do Uniao,Paracatu / Clube Do Uniao,hora_do_dia,7,3107,13.703302220791763,11.0,25.0,30.0
+paracatu-clube-do-uniao,consolidado-paracatu-clube-do-uniao.csv,Paracatu,Clube Do Uniao,Paracatu / Clube Do Uniao,hora_do_dia,8,3046,14.933519369665134,13.0,26.0,30.0
+paracatu-clube-do-uniao,consolidado-paracatu-clube-do-uniao.csv,Paracatu,Clube Do Uniao,Paracatu / Clube Do Uniao,hora_do_dia,9,2937,15.267974123255023,13.0,26.0,30.0
+paracatu-clube-do-uniao,consolidado-paracatu-clube-do-uniao.csv,Paracatu,Clube Do Uniao,Paracatu / Clube Do Uniao,hora_do_dia,10,2840,15.493176056338026,13.5,27.0,32.0
+paracatu-clube-do-uniao,consolidado-paracatu-clube-do-uniao.csv,Paracatu,Clube Do Uniao,Paracatu / Clube Do Uniao,hora_do_dia,11,2706,15.485206947524022,13.0,28.0,33.0
+paracatu-clube-do-uniao,consolidado-paracatu-clube-do-uniao.csv,Paracatu,Clube Do Uniao,Paracatu / Clube Do Uniao,hora_do_dia,12,2611,14.597686710072768,12.0,27.0,34.0
+paracatu-clube-do-uniao,consolidado-paracatu-clube-do-uniao.csv,Paracatu,Clube Do Uniao,Paracatu / Clube Do Uniao,hora_do_dia,13,2760,12.740760869565218,11.0,24.0,29.0
+paracatu-clube-do-uniao,consolidado-paracatu-clube-do-uniao.csv,Paracatu,Clube Do Uniao,Paracatu / Clube Do Uniao,hora_do_dia,14,2886,10.871081081081082,9.0,20.0,25.0
+paracatu-clube-do-uniao,consolidado-paracatu-clube-do-uniao.csv,Paracatu,Clube Do Uniao,Paracatu / Clube Do Uniao,hora_do_dia,15,2927,9.646064229586607,8.0,18.0,23.0
+paracatu-clube-do-uniao,consolidado-paracatu-clube-do-uniao.csv,Paracatu,Clube Do Uniao,Paracatu / Clube Do Uniao,hora_do_dia,16,2995,9.100707846410684,8.0,18.0,22.0
+paracatu-clube-do-uniao,consolidado-paracatu-clube-do-uniao.csv,Paracatu,Clube Do Uniao,Paracatu / Clube Do Uniao,hora_do_dia,17,3009,9.89743436357594,8.0,21.0,26.0
+paracatu-clube-do-uniao,consolidado-paracatu-clube-do-uniao.csv,Paracatu,Clube Do Uniao,Paracatu / Clube Do Uniao,hora_do_dia,18,3024,11.630787037037036,9.0,25.0,32.0
+paracatu-clube-do-uniao,consolidado-paracatu-clube-do-uniao.csv,Paracatu,Clube Do Uniao,Paracatu / Clube Do Uniao,hora_do_dia,19,3050,11.742688524590163,9.0,24.0,31.0
+paracatu-clube-do-uniao,consolidado-paracatu-clube-do-uniao.csv,Paracatu,Clube Do Uniao,Paracatu / Clube Do Uniao,hora_do_dia,20,3046,11.76349310571241,9.0,24.0,30.0
+paracatu-clube-do-uniao,consolidado-paracatu-clube-do-uniao.csv,Paracatu,Clube Do Uniao,Paracatu / Clube Do Uniao,hora_do_dia,21,2988,11.472178714859437,10.0,22.0,29.0
+paracatu-clube-do-uniao,consolidado-paracatu-clube-do-uniao.csv,Paracatu,Clube Do Uniao,Paracatu / Clube Do Uniao,hora_do_dia,22,2954,11.455040622884226,10.0,21.0,26.0
+paracatu-clube-do-uniao,consolidado-paracatu-clube-do-uniao.csv,Paracatu,Clube Do Uniao,Paracatu / Clube Do Uniao,hora_do_dia,23,2932,11.287472714870393,9.0,21.0,26.0
+paracatu-sergio-ulhoa,consolidado-paracatu-sergio-ulhoa.csv,Paracatu,Sergio Ulhoa,Paracatu / Sergio Ulhoa,hora_do_dia,0,2926,19.315105946684895,17.0,34.0,40.0
+paracatu-sergio-ulhoa,consolidado-paracatu-sergio-ulhoa.csv,Paracatu,Sergio Ulhoa,Paracatu / Sergio Ulhoa,hora_do_dia,1,2842,18.23082336382829,17.0,31.0,37.0
+paracatu-sergio-ulhoa,consolidado-paracatu-sergio-ulhoa.csv,Paracatu,Sergio Ulhoa,Paracatu / Sergio Ulhoa,hora_do_dia,2,2873,17.452140619561433,16.0,29.0,35.0
+paracatu-sergio-ulhoa,consolidado-paracatu-sergio-ulhoa.csv,Paracatu,Sergio Ulhoa,Paracatu / Sergio Ulhoa,hora_do_dia,3,2812,16.983285917496445,15.0,28.0,33.0
+paracatu-sergio-ulhoa,consolidado-paracatu-sergio-ulhoa.csv,Paracatu,Sergio Ulhoa,Paracatu / Sergio Ulhoa,hora_do_dia,4,2789,16.614198637504483,15.0,27.0,33.0
+paracatu-sergio-ulhoa,consolidado-paracatu-sergio-ulhoa.csv,Paracatu,Sergio Ulhoa,Paracatu / Sergio Ulhoa,hora_do_dia,5,2789,16.60846181427035,15.0,27.0,32.0
+paracatu-sergio-ulhoa,consolidado-paracatu-sergio-ulhoa.csv,Paracatu,Sergio Ulhoa,Paracatu / Sergio Ulhoa,hora_do_dia,6,2899,18.3759917212832,17.0,30.0,36.0
+paracatu-sergio-ulhoa,consolidado-paracatu-sergio-ulhoa.csv,Paracatu,Sergio Ulhoa,Paracatu / Sergio Ulhoa,hora_do_dia,7,3017,21.157109711634075,20.0,34.0,40.0
+paracatu-sergio-ulhoa,consolidado-paracatu-sergio-ulhoa.csv,Paracatu,Sergio Ulhoa,Paracatu / Sergio Ulhoa,hora_do_dia,8,3012,21.622509960159363,20.0,36.0,42.0
+paracatu-sergio-ulhoa,consolidado-paracatu-sergio-ulhoa.csv,Paracatu,Sergio Ulhoa,Paracatu / Sergio Ulhoa,hora_do_dia,9,2916,19.727023319615913,18.0,32.0,38.0
+paracatu-sergio-ulhoa,consolidado-paracatu-sergio-ulhoa.csv,Paracatu,Sergio Ulhoa,Paracatu / Sergio Ulhoa,hora_do_dia,10,2805,18.389661319073085,17.0,30.0,36.79999999999973
+paracatu-sergio-ulhoa,consolidado-paracatu-sergio-ulhoa.csv,Paracatu,Sergio Ulhoa,Paracatu / Sergio Ulhoa,hora_do_dia,11,2670,17.67303370786517,16.0,29.0,35.0
+paracatu-sergio-ulhoa,consolidado-paracatu-sergio-ulhoa.csv,Paracatu,Sergio Ulhoa,Paracatu / Sergio Ulhoa,hora_do_dia,12,2577,17.20954598370198,16.0,28.0,34.0
+paracatu-sergio-ulhoa,consolidado-paracatu-sergio-ulhoa.csv,Paracatu,Sergio Ulhoa,Paracatu / Sergio Ulhoa,hora_do_dia,13,2575,17.00504854368932,16.0,28.0,34.0
+paracatu-sergio-ulhoa,consolidado-paracatu-sergio-ulhoa.csv,Paracatu,Sergio Ulhoa,Paracatu / Sergio Ulhoa,hora_do_dia,14,2594,17.159984579799538,16.0,27.0,33.0
+paracatu-sergio-ulhoa,consolidado-paracatu-sergio-ulhoa.csv,Paracatu,Sergio Ulhoa,Paracatu / Sergio Ulhoa,hora_do_dia,15,2635,15.621631878557874,14.0,26.0,30.0
+paracatu-sergio-ulhoa,consolidado-paracatu-sergio-ulhoa.csv,Paracatu,Sergio Ulhoa,Paracatu / Sergio Ulhoa,hora_do_dia,16,2627,14.916254282451465,14.0,25.0,29.0
+paracatu-sergio-ulhoa,consolidado-paracatu-sergio-ulhoa.csv,Paracatu,Sergio Ulhoa,Paracatu / Sergio Ulhoa,hora_do_dia,17,2653,16.33546928006031,16.0,27.0,31.0
+paracatu-sergio-ulhoa,consolidado-paracatu-sergio-ulhoa.csv,Paracatu,Sergio Ulhoa,Paracatu / Sergio Ulhoa,hora_do_dia,18,2737,20.69711362805992,19.0,36.0,43.0
+paracatu-sergio-ulhoa,consolidado-paracatu-sergio-ulhoa.csv,Paracatu,Sergio Ulhoa,Paracatu / Sergio Ulhoa,hora_do_dia,19,2910,26.266666666666666,23.0,48.0,59.0
+paracatu-sergio-ulhoa,consolidado-paracatu-sergio-ulhoa.csv,Paracatu,Sergio Ulhoa,Paracatu / Sergio Ulhoa,hora_do_dia,20,3032,26.28199208443272,23.0,47.0,58.0
+paracatu-sergio-ulhoa,consolidado-paracatu-sergio-ulhoa.csv,Paracatu,Sergio Ulhoa,Paracatu / Sergio Ulhoa,hora_do_dia,21,3086,24.68049254698639,22.0,43.0,52.0
+paracatu-sergio-ulhoa,consolidado-paracatu-sergio-ulhoa.csv,Paracatu,Sergio Ulhoa,Paracatu / Sergio Ulhoa,hora_do_dia,22,3105,22.958776167471818,21.0,39.0,48.0
+paracatu-sergio-ulhoa,consolidado-paracatu-sergio-ulhoa.csv,Paracatu,Sergio Ulhoa,Paracatu / Sergio Ulhoa,hora_do_dia,23,3022,21.180013236267374,19.0,36.0,43.0
+rio-doce-estacao-principal,consolidado-rio-doce-estacao-principal.csv,Rio Doce,Estacao Principal,Rio Doce / Estacao Principal,hora_do_dia,0,1277,7.044087705559906,6.5,11.9,14.1
+rio-doce-estacao-principal,consolidado-rio-doce-estacao-principal.csv,Rio Doce,Estacao Principal,Rio Doce / Estacao Principal,hora_do_dia,1,1258,6.742845786963434,6.2,11.1,13.3
+rio-doce-estacao-principal,consolidado-rio-doce-estacao-principal.csv,Rio Doce,Estacao Principal,Rio Doce / Estacao Principal,hora_do_dia,2,1259,6.699682287529785,6.1,11.4,13.3
+rio-doce-estacao-principal,consolidado-rio-doce-estacao-principal.csv,Rio Doce,Estacao Principal,Rio Doce / Estacao Principal,hora_do_dia,3,1263,6.546397466349959,6.0,11.0,12.889999999999986
+rio-doce-estacao-principal,consolidado-rio-doce-estacao-principal.csv,Rio Doce,Estacao Principal,Rio Doce / Estacao Principal,hora_do_dia,4,1275,6.680941176470587,6.1,11.4,13.3
+rio-doce-estacao-principal,consolidado-rio-doce-estacao-principal.csv,Rio Doce,Estacao Principal,Rio Doce / Estacao Principal,hora_do_dia,5,1269,6.67698975571316,6.2,11.020000000000005,13.35999999999999
+rio-doce-estacao-principal,consolidado-rio-doce-estacao-principal.csv,Rio Doce,Estacao Principal,Rio Doce / Estacao Principal,hora_do_dia,6,1248,7.301442307692308,6.5,12.729999999999995,15.864999999999986
+rio-doce-estacao-principal,consolidado-rio-doce-estacao-principal.csv,Rio Doce,Estacao Principal,Rio Doce / Estacao Principal,hora_do_dia,7,1234,10.230713128038898,9.0,18.0,22.604999999999972
+rio-doce-estacao-principal,consolidado-rio-doce-estacao-principal.csv,Rio Doce,Estacao Principal,Rio Doce / Estacao Principal,hora_do_dia,8,1241,12.758742949234486,11.3,22.2,26.4
+rio-doce-estacao-principal,consolidado-rio-doce-estacao-principal.csv,Rio Doce,Estacao Principal,Rio Doce / Estacao Principal,hora_do_dia,9,1231,13.318196588139722,12.7,21.7,24.7
+rio-doce-estacao-principal,consolidado-rio-doce-estacao-principal.csv,Rio Doce,Estacao Principal,Rio Doce / Estacao Principal,hora_do_dia,10,1238,12.652504038772214,12.0,20.129999999999995,23.0
+rio-doce-estacao-principal,consolidado-rio-doce-estacao-principal.csv,Rio Doce,Estacao Principal,Rio Doce / Estacao Principal,hora_do_dia,11,1258,11.37885532591415,10.8,17.7,20.4
+rio-doce-estacao-principal,consolidado-rio-doce-estacao-principal.csv,Rio Doce,Estacao Principal,Rio Doce / Estacao Principal,hora_do_dia,12,1237,9.970573969280517,9.5,16.94000000000001,19.3
+rio-doce-estacao-principal,consolidado-rio-doce-estacao-principal.csv,Rio Doce,Estacao Principal,Rio Doce / Estacao Principal,hora_do_dia,13,1236,10.807686084142395,10.2,17.95,20.924999999999997
+rio-doce-estacao-principal,consolidado-rio-doce-estacao-principal.csv,Rio Doce,Estacao Principal,Rio Doce / Estacao Principal,hora_do_dia,14,1223,9.435404742436631,9.1,15.6,18.5
+rio-doce-estacao-principal,consolidado-rio-doce-estacao-principal.csv,Rio Doce,Estacao Principal,Rio Doce / Estacao Principal,hora_do_dia,15,1210,8.02132231404959,7.5,13.8,16.00999999999999
+rio-doce-estacao-principal,consolidado-rio-doce-estacao-principal.csv,Rio Doce,Estacao Principal,Rio Doce / Estacao Principal,hora_do_dia,16,1203,7.602161263507897,6.8,13.3,16.2
+rio-doce-estacao-principal,consolidado-rio-doce-estacao-principal.csv,Rio Doce,Estacao Principal,Rio Doce / Estacao Principal,hora_do_dia,17,1255,8.71003984063745,7.9,15.2,17.7
+rio-doce-estacao-principal,consolidado-rio-doce-estacao-principal.csv,Rio Doce,Estacao Principal,Rio Doce / Estacao Principal,hora_do_dia,18,1256,9.170859872611464,8.0,15.9,20.375
+rio-doce-estacao-principal,consolidado-rio-doce-estacao-principal.csv,Rio Doce,Estacao Principal,Rio Doce / Estacao Principal,hora_do_dia,19,1254,8.800956937799043,7.9,14.6,18.034999999999993
+rio-doce-estacao-principal,consolidado-rio-doce-estacao-principal.csv,Rio Doce,Estacao Principal,Rio Doce / Estacao Principal,hora_do_dia,20,1262,8.512044374009509,7.8,13.79000000000001,16.59000000000001
+rio-doce-estacao-principal,consolidado-rio-doce-estacao-principal.csv,Rio Doce,Estacao Principal,Rio Doce / Estacao Principal,hora_do_dia,21,1260,7.932777777777777,7.2,13.1,15.6
+rio-doce-estacao-principal,consolidado-rio-doce-estacao-principal.csv,Rio Doce,Estacao Principal,Rio Doce / Estacao Principal,hora_do_dia,22,1264,7.595806962025315,6.95,12.6,14.7
+rio-doce-estacao-principal,consolidado-rio-doce-estacao-principal.csv,Rio Doce,Estacao Principal,Rio Doce / Estacao Principal,hora_do_dia,23,1254,7.2905103668261555,6.7,12.0,14.3
+rio-doce-santana-do-deserto,consolidado-rio-doce-santana-do-deserto.csv,Rio Doce,Santana Do Deserto,Rio Doce / Santana Do Deserto,hora_do_dia,0,1262,6.491283676703645,6.0,11.0,13.0
+rio-doce-santana-do-deserto,consolidado-rio-doce-santana-do-deserto.csv,Rio Doce,Santana Do Deserto,Rio Doce / Santana Do Deserto,hora_do_dia,1,1243,6.3551890587288815,6.0,11.0,13.0
+rio-doce-santana-do-deserto,consolidado-rio-doce-santana-do-deserto.csv,Rio Doce,Santana Do Deserto,Rio Doce / Santana Do Deserto,hora_do_dia,2,1238,6.148142164781906,5.6,10.929999999999996,12.814999999999987
+rio-doce-santana-do-deserto,consolidado-rio-doce-santana-do-deserto.csv,Rio Doce,Santana Do Deserto,Rio Doce / Santana Do Deserto,hora_do_dia,3,1254,6.051754385964912,5.1,10.44000000000001,12.0
+rio-doce-santana-do-deserto,consolidado-rio-doce-santana-do-deserto.csv,Rio Doce,Santana Do Deserto,Rio Doce / Santana Do Deserto,hora_do_dia,4,1241,6.126994359387591,5.4,11.0,13.0
+rio-doce-santana-do-deserto,consolidado-rio-doce-santana-do-deserto.csv,Rio Doce,Santana Do Deserto,Rio Doce / Santana Do Deserto,hora_do_dia,5,1242,6.06682769726248,5.8,10.590000000000009,12.490000000000009
+rio-doce-santana-do-deserto,consolidado-rio-doce-santana-do-deserto.csv,Rio Doce,Santana Do Deserto,Rio Doce / Santana Do Deserto,hora_do_dia,6,1246,6.159149277688604,5.7,11.0,13.0
+rio-doce-santana-do-deserto,consolidado-rio-doce-santana-do-deserto.csv,Rio Doce,Santana Do Deserto,Rio Doce / Santana Do Deserto,hora_do_dia,7,1246,6.886597110754415,6.0,12.0,14.0
+rio-doce-santana-do-deserto,consolidado-rio-doce-santana-do-deserto.csv,Rio Doce,Santana Do Deserto,Rio Doce / Santana Do Deserto,hora_do_dia,8,1223,7.950940310711365,7.0,13.0,16.0
+rio-doce-santana-do-deserto,consolidado-rio-doce-santana-do-deserto.csv,Rio Doce,Santana Do Deserto,Rio Doce / Santana Do Deserto,hora_do_dia,9,1232,8.840259740259741,8.0,14.79000000000001,17.745000000000005
+rio-doce-santana-do-deserto,consolidado-rio-doce-santana-do-deserto.csv,Rio Doce,Santana Do Deserto,Rio Doce / Santana Do Deserto,hora_do_dia,10,1226,9.526508972267537,9.0,15.45,18.0
+rio-doce-santana-do-deserto,consolidado-rio-doce-santana-do-deserto.csv,Rio Doce,Santana Do Deserto,Rio Doce / Santana Do Deserto,hora_do_dia,11,1251,9.659952038369305,9.0,15.0,17.2
+rio-doce-santana-do-deserto,consolidado-rio-doce-santana-do-deserto.csv,Rio Doce,Santana Do Deserto,Rio Doce / Santana Do Deserto,hora_do_dia,12,1256,8.777547770700638,8.2,14.0,16.0
+rio-doce-santana-do-deserto,consolidado-rio-doce-santana-do-deserto.csv,Rio Doce,Santana Do Deserto,Rio Doce / Santana Do Deserto,hora_do_dia,13,1229,8.58893409275834,8.0,14.0,16.0
+rio-doce-santana-do-deserto,consolidado-rio-doce-santana-do-deserto.csv,Rio Doce,Santana Do Deserto,Rio Doce / Santana Do Deserto,hora_do_dia,14,1236,8.591019417475728,8.0,14.0,16.0
+rio-doce-santana-do-deserto,consolidado-rio-doce-santana-do-deserto.csv,Rio Doce,Santana Do Deserto,Rio Doce / Santana Do Deserto,hora_do_dia,15,1234,8.491896272285251,8.0,14.0,16.34499999999994
+rio-doce-santana-do-deserto,consolidado-rio-doce-santana-do-deserto.csv,Rio Doce,Santana Do Deserto,Rio Doce / Santana Do Deserto,hora_do_dia,16,1241,9.219339242546335,8.9,15.0,18.0
+rio-doce-santana-do-deserto,consolidado-rio-doce-santana-do-deserto.csv,Rio Doce,Santana Do Deserto,Rio Doce / Santana Do Deserto,hora_do_dia,17,1229,9.665256305939788,8.8,16.0,20.0
+rio-doce-santana-do-deserto,consolidado-rio-doce-santana-do-deserto.csv,Rio Doce,Santana Do Deserto,Rio Doce / Santana Do Deserto,hora_do_dia,18,1246,9.923996789727127,9.0,16.95,20.4
+rio-doce-santana-do-deserto,consolidado-rio-doce-santana-do-deserto.csv,Rio Doce,Santana Do Deserto,Rio Doce / Santana Do Deserto,hora_do_dia,19,1256,9.404697452229298,8.9,15.95,19.0
+rio-doce-santana-do-deserto,consolidado-rio-doce-santana-do-deserto.csv,Rio Doce,Santana Do Deserto,Rio Doce / Santana Do Deserto,hora_do_dia,20,1272,8.44748427672956,8.0,13.6,16.0
+rio-doce-santana-do-deserto,consolidado-rio-doce-santana-do-deserto.csv,Rio Doce,Santana Do Deserto,Rio Doce / Santana Do Deserto,hora_do_dia,21,1267,7.6353591160221,7.0,12.8,14.770000000000005
+rio-doce-santana-do-deserto,consolidado-rio-doce-santana-do-deserto.csv,Rio Doce,Santana Do Deserto,Rio Doce / Santana Do Deserto,hora_do_dia,22,1266,7.173617693522906,6.8,12.0,14.075
+rio-doce-santana-do-deserto,consolidado-rio-doce-santana-do-deserto.csv,Rio Doce,Santana Do Deserto,Rio Doce / Santana Do Deserto,hora_do_dia,23,1276,6.756896551724138,6.0,11.350000000000001,14.0
+sao-jose-da-lapa-celvia,consolidado-sao-jose-da-lapa-celvia.csv,São José da Lapa,Celvia,São José da Lapa / Celvia,hora_do_dia,0,344,9.598837209302326,8.0,17.69999999999999,24.0
+sao-jose-da-lapa-celvia,consolidado-sao-jose-da-lapa-celvia.csv,São José da Lapa,Celvia,São José da Lapa / Celvia,hora_do_dia,1,344,9.718023255813954,7.5,18.69999999999999,24.0
+sao-jose-da-lapa-celvia,consolidado-sao-jose-da-lapa-celvia.csv,São José da Lapa,Celvia,São José da Lapa / Celvia,hora_do_dia,2,347,9.910662824207494,7.0,20.0,26.0
+sao-jose-da-lapa-celvia,consolidado-sao-jose-da-lapa-celvia.csv,São José da Lapa,Celvia,São José da Lapa / Celvia,hora_do_dia,3,338,9.964497041420119,8.0,19.30000000000001,24.149999999999977
+sao-jose-da-lapa-celvia,consolidado-sao-jose-da-lapa-celvia.csv,São José da Lapa,Celvia,São José da Lapa / Celvia,hora_do_dia,4,349,9.896848137535816,8.0,18.19999999999999,23.0
+sao-jose-da-lapa-celvia,consolidado-sao-jose-da-lapa-celvia.csv,São José da Lapa,Celvia,São José da Lapa / Celvia,hora_do_dia,5,344,10.206395348837209,8.0,20.0,24.0
+sao-jose-da-lapa-celvia,consolidado-sao-jose-da-lapa-celvia.csv,São José da Lapa,Celvia,São José da Lapa / Celvia,hora_do_dia,6,347,10.668587896253602,9.0,19.400000000000034,24.0
+sao-jose-da-lapa-celvia,consolidado-sao-jose-da-lapa-celvia.csv,São José da Lapa,Celvia,São José da Lapa / Celvia,hora_do_dia,7,343,10.915451895043732,9.0,21.0,26.0
+sao-jose-da-lapa-celvia,consolidado-sao-jose-da-lapa-celvia.csv,São José da Lapa,Celvia,São José da Lapa / Celvia,hora_do_dia,8,342,10.473684210526315,9.0,20.0,24.0
+sao-jose-da-lapa-celvia,consolidado-sao-jose-da-lapa-celvia.csv,São José da Lapa,Celvia,São José da Lapa / Celvia,hora_do_dia,9,336,9.404761904761905,8.0,17.0,22.0
+sao-jose-da-lapa-celvia,consolidado-sao-jose-da-lapa-celvia.csv,São José da Lapa,Celvia,São José da Lapa / Celvia,hora_do_dia,10,336,7.708333333333333,6.0,14.0,18.0
+sao-jose-da-lapa-celvia,consolidado-sao-jose-da-lapa-celvia.csv,São José da Lapa,Celvia,São José da Lapa / Celvia,hora_do_dia,11,328,7.161585365853658,6.0,14.0,16.649999999999977
+sao-jose-da-lapa-celvia,consolidado-sao-jose-da-lapa-celvia.csv,São José da Lapa,Celvia,São José da Lapa / Celvia,hora_do_dia,12,328,6.765243902439025,6.0,14.0,16.0
+sao-jose-da-lapa-celvia,consolidado-sao-jose-da-lapa-celvia.csv,São José da Lapa,Celvia,São José da Lapa / Celvia,hora_do_dia,13,316,7.481012658227848,6.0,13.5,16.0
+sao-jose-da-lapa-celvia,consolidado-sao-jose-da-lapa-celvia.csv,São José da Lapa,Celvia,São José da Lapa / Celvia,hora_do_dia,14,319,7.2037617554858935,6.0,14.0,18.0
+sao-jose-da-lapa-celvia,consolidado-sao-jose-da-lapa-celvia.csv,São José da Lapa,Celvia,São José da Lapa / Celvia,hora_do_dia,15,319,7.294670846394984,6.0,14.0,19.0
+sao-jose-da-lapa-celvia,consolidado-sao-jose-da-lapa-celvia.csv,São José da Lapa,Celvia,São José da Lapa / Celvia,hora_do_dia,16,328,7.335365853658536,6.0,13.300000000000011,17.649999999999977
+sao-jose-da-lapa-celvia,consolidado-sao-jose-da-lapa-celvia.csv,São José da Lapa,Celvia,São José da Lapa / Celvia,hora_do_dia,17,331,8.716012084592146,7.0,16.0,20.5
+sao-jose-da-lapa-celvia,consolidado-sao-jose-da-lapa-celvia.csv,São José da Lapa,Celvia,São José da Lapa / Celvia,hora_do_dia,18,337,10.249258160237389,8.0,19.0,25.0
+sao-jose-da-lapa-celvia,consolidado-sao-jose-da-lapa-celvia.csv,São José da Lapa,Celvia,São José da Lapa / Celvia,hora_do_dia,19,339,9.991150442477876,8.0,19.0,25.0
+sao-jose-da-lapa-celvia,consolidado-sao-jose-da-lapa-celvia.csv,São José da Lapa,Celvia,São José da Lapa / Celvia,hora_do_dia,20,349,10.707736389684813,9.0,20.0,26.599999999999966
+sao-jose-da-lapa-celvia,consolidado-sao-jose-da-lapa-celvia.csv,São José da Lapa,Celvia,São José da Lapa / Celvia,hora_do_dia,21,346,10.45086705202312,8.0,20.0,27.0
+sao-jose-da-lapa-celvia,consolidado-sao-jose-da-lapa-celvia.csv,São José da Lapa,Celvia,São José da Lapa / Celvia,hora_do_dia,22,353,9.906515580736544,8.0,19.0,24.399999999999977
+sao-jose-da-lapa-celvia,consolidado-sao-jose-da-lapa-celvia.csv,São José da Lapa,Celvia,São José da Lapa / Celvia,hora_do_dia,23,342,9.675438596491228,7.0,18.0,26.94999999999999
+sao-jose-da-lapa-centro,consolidado-sao-jose-da-lapa-centro.csv,São José da Lapa,Centro,São José da Lapa / Centro,hora_do_dia,0,354,18.19774011299435,18.0,27.0,31.0
+sao-jose-da-lapa-centro,consolidado-sao-jose-da-lapa-centro.csv,São José da Lapa,Centro,São José da Lapa / Centro,hora_do_dia,1,358,17.93016759776536,17.0,28.0,32.0
+sao-jose-da-lapa-centro,consolidado-sao-jose-da-lapa-centro.csv,São José da Lapa,Centro,São José da Lapa / Centro,hora_do_dia,2,360,17.694444444444443,16.0,28.0,33.0
+sao-jose-da-lapa-centro,consolidado-sao-jose-da-lapa-centro.csv,São José da Lapa,Centro,São José da Lapa / Centro,hora_do_dia,3,360,17.488888888888887,16.0,26.0,32.0
+sao-jose-da-lapa-centro,consolidado-sao-jose-da-lapa-centro.csv,São José da Lapa,Centro,São José da Lapa / Centro,hora_do_dia,4,360,17.855555555555554,17.0,27.100000000000023,32.0
+sao-jose-da-lapa-centro,consolidado-sao-jose-da-lapa-centro.csv,São José da Lapa,Centro,São José da Lapa / Centro,hora_do_dia,5,360,19.425,17.5,29.100000000000023,34.0
+sao-jose-da-lapa-centro,consolidado-sao-jose-da-lapa-centro.csv,São José da Lapa,Centro,São José da Lapa / Centro,hora_do_dia,6,359,21.036211699164344,20.0,31.0,36.099999999999966
+sao-jose-da-lapa-centro,consolidado-sao-jose-da-lapa-centro.csv,São José da Lapa,Centro,São José da Lapa / Centro,hora_do_dia,7,358,23.156424581005588,21.0,38.0,42.14999999999998
+sao-jose-da-lapa-centro,consolidado-sao-jose-da-lapa-centro.csv,São José da Lapa,Centro,São José da Lapa / Centro,hora_do_dia,8,358,20.960893854748605,18.0,36.30000000000001,43.0
+sao-jose-da-lapa-centro,consolidado-sao-jose-da-lapa-centro.csv,São José da Lapa,Centro,São José da Lapa / Centro,hora_do_dia,9,354,17.1864406779661,16.0,27.0,33.349999999999966
+sao-jose-da-lapa-centro,consolidado-sao-jose-da-lapa-centro.csv,São José da Lapa,Centro,São José da Lapa / Centro,hora_do_dia,10,355,14.88450704225352,14.0,23.0,27.0
+sao-jose-da-lapa-centro,consolidado-sao-jose-da-lapa-centro.csv,São José da Lapa,Centro,São José da Lapa / Centro,hora_do_dia,11,355,13.08169014084507,12.0,20.0,23.0
+sao-jose-da-lapa-centro,consolidado-sao-jose-da-lapa-centro.csv,São José da Lapa,Centro,São José da Lapa / Centro,hora_do_dia,12,353,12.294617563739378,11.0,19.0,23.0
+sao-jose-da-lapa-centro,consolidado-sao-jose-da-lapa-centro.csv,São José da Lapa,Centro,São José da Lapa / Centro,hora_do_dia,13,346,12.219653179190752,11.0,19.5,21.75
+sao-jose-da-lapa-centro,consolidado-sao-jose-da-lapa-centro.csv,São José da Lapa,Centro,São José da Lapa / Centro,hora_do_dia,14,348,11.755747126436782,11.0,18.0,21.0
+sao-jose-da-lapa-centro,consolidado-sao-jose-da-lapa-centro.csv,São José da Lapa,Centro,São José da Lapa / Centro,hora_do_dia,15,343,11.813411078717202,11.0,19.0,21.899999999999977
+sao-jose-da-lapa-centro,consolidado-sao-jose-da-lapa-centro.csv,São José da Lapa,Centro,São José da Lapa / Centro,hora_do_dia,16,341,13.979472140762462,13.0,23.0,27.0
+sao-jose-da-lapa-centro,consolidado-sao-jose-da-lapa-centro.csv,São José da Lapa,Centro,São José da Lapa / Centro,hora_do_dia,17,340,18.2,16.0,33.0,36.0
+sao-jose-da-lapa-centro,consolidado-sao-jose-da-lapa-centro.csv,São José da Lapa,Centro,São José da Lapa / Centro,hora_do_dia,18,343,20.620991253644316,18.0,36.0,40.89999999999998
+sao-jose-da-lapa-centro,consolidado-sao-jose-da-lapa-centro.csv,São José da Lapa,Centro,São José da Lapa / Centro,hora_do_dia,19,346,21.8757225433526,20.0,37.0,41.0
+sao-jose-da-lapa-centro,consolidado-sao-jose-da-lapa-centro.csv,São José da Lapa,Centro,São José da Lapa / Centro,hora_do_dia,20,351,22.521367521367523,21.0,37.0,41.0
+sao-jose-da-lapa-centro,consolidado-sao-jose-da-lapa-centro.csv,São José da Lapa,Centro,São José da Lapa / Centro,hora_do_dia,21,353,21.912181303116146,20.0,35.0,38.39999999999998
+sao-jose-da-lapa-centro,consolidado-sao-jose-da-lapa-centro.csv,São José da Lapa,Centro,São José da Lapa / Centro,hora_do_dia,22,355,20.177464788732394,19.0,31.0,37.30000000000001
+sao-jose-da-lapa-centro,consolidado-sao-jose-da-lapa-centro.csv,São José da Lapa,Centro,São José da Lapa / Centro,hora_do_dia,23,356,18.553370786516854,18.0,29.0,33.0
+sao-jose-da-lapa-filhinha-gama,consolidado-sao-jose-da-lapa-filhinha-gama.csv,São José da Lapa,Filhinha Gama,São José da Lapa / Filhinha Gama,hora_do_dia,0,282,15.063829787234043,12.0,26.0,35.94999999999999
+sao-jose-da-lapa-filhinha-gama,consolidado-sao-jose-da-lapa-filhinha-gama.csv,São José da Lapa,Filhinha Gama,São José da Lapa / Filhinha Gama,hora_do_dia,1,283,15.045936395759718,12.0,28.0,35.799999999999955
+sao-jose-da-lapa-filhinha-gama,consolidado-sao-jose-da-lapa-filhinha-gama.csv,São José da Lapa,Filhinha Gama,São José da Lapa / Filhinha Gama,hora_do_dia,2,283,14.809187279151944,12.0,27.80000000000001,34.89999999999998
+sao-jose-da-lapa-filhinha-gama,consolidado-sao-jose-da-lapa-filhinha-gama.csv,São José da Lapa,Filhinha Gama,São José da Lapa / Filhinha Gama,hora_do_dia,3,283,14.26148409893993,11.0,27.0,31.0
+sao-jose-da-lapa-filhinha-gama,consolidado-sao-jose-da-lapa-filhinha-gama.csv,São José da Lapa,Filhinha Gama,São José da Lapa / Filhinha Gama,hora_do_dia,4,283,15.014134275618375,12.0,27.0,30.0
+sao-jose-da-lapa-filhinha-gama,consolidado-sao-jose-da-lapa-filhinha-gama.csv,São José da Lapa,Filhinha Gama,São José da Lapa / Filhinha Gama,hora_do_dia,5,281,16.395017793594306,13.0,29.0,39.0
+sao-jose-da-lapa-filhinha-gama,consolidado-sao-jose-da-lapa-filhinha-gama.csv,São José da Lapa,Filhinha Gama,São José da Lapa / Filhinha Gama,hora_do_dia,6,281,17.797153024911033,14.0,33.0,41.0
+sao-jose-da-lapa-filhinha-gama,consolidado-sao-jose-da-lapa-filhinha-gama.csv,São José da Lapa,Filhinha Gama,São José da Lapa / Filhinha Gama,hora_do_dia,7,281,18.199288256227756,16.0,30.0,37.0
+sao-jose-da-lapa-filhinha-gama,consolidado-sao-jose-da-lapa-filhinha-gama.csv,São José da Lapa,Filhinha Gama,São José da Lapa / Filhinha Gama,hora_do_dia,8,279,17.17562724014337,15.0,30.0,35.099999999999966
+sao-jose-da-lapa-filhinha-gama,consolidado-sao-jose-da-lapa-filhinha-gama.csv,São José da Lapa,Filhinha Gama,São José da Lapa / Filhinha Gama,hora_do_dia,9,280,16.696428571428573,15.0,28.099999999999994,35.0
+sao-jose-da-lapa-filhinha-gama,consolidado-sao-jose-da-lapa-filhinha-gama.csv,São José da Lapa,Filhinha Gama,São José da Lapa / Filhinha Gama,hora_do_dia,10,280,15.310714285714285,13.0,25.0,32.0
+sao-jose-da-lapa-filhinha-gama,consolidado-sao-jose-da-lapa-filhinha-gama.csv,São José da Lapa,Filhinha Gama,São José da Lapa / Filhinha Gama,hora_do_dia,11,280,13.710714285714285,12.0,22.099999999999994,31.0
+sao-jose-da-lapa-filhinha-gama,consolidado-sao-jose-da-lapa-filhinha-gama.csv,São José da Lapa,Filhinha Gama,São José da Lapa / Filhinha Gama,hora_do_dia,12,270,12.777777777777779,11.0,21.0,26.0
+sao-jose-da-lapa-filhinha-gama,consolidado-sao-jose-da-lapa-filhinha-gama.csv,São José da Lapa,Filhinha Gama,São José da Lapa / Filhinha Gama,hora_do_dia,13,269,13.420074349442379,11.0,22.200000000000017,29.599999999999994
+sao-jose-da-lapa-filhinha-gama,consolidado-sao-jose-da-lapa-filhinha-gama.csv,São José da Lapa,Filhinha Gama,São José da Lapa / Filhinha Gama,hora_do_dia,14,255,13.658823529411764,12.0,21.0,26.0
+sao-jose-da-lapa-filhinha-gama,consolidado-sao-jose-da-lapa-filhinha-gama.csv,São José da Lapa,Filhinha Gama,São José da Lapa / Filhinha Gama,hora_do_dia,15,247,14.34008097165992,12.0,24.0,28.0
+sao-jose-da-lapa-filhinha-gama,consolidado-sao-jose-da-lapa-filhinha-gama.csv,São José da Lapa,Filhinha Gama,São José da Lapa / Filhinha Gama,hora_do_dia,16,251,14.95617529880478,14.0,22.0,29.0
+sao-jose-da-lapa-filhinha-gama,consolidado-sao-jose-da-lapa-filhinha-gama.csv,São José da Lapa,Filhinha Gama,São José da Lapa / Filhinha Gama,hora_do_dia,17,251,16.573705179282868,15.0,27.0,32.0
+sao-jose-da-lapa-filhinha-gama,consolidado-sao-jose-da-lapa-filhinha-gama.csv,São José da Lapa,Filhinha Gama,São José da Lapa / Filhinha Gama,hora_do_dia,18,276,18.44927536231884,15.0,29.5,38.25
+sao-jose-da-lapa-filhinha-gama,consolidado-sao-jose-da-lapa-filhinha-gama.csv,São José da Lapa,Filhinha Gama,São José da Lapa / Filhinha Gama,hora_do_dia,19,272,18.003676470588236,15.0,26.900000000000006,33.44999999999999
+sao-jose-da-lapa-filhinha-gama,consolidado-sao-jose-da-lapa-filhinha-gama.csv,São José da Lapa,Filhinha Gama,São José da Lapa / Filhinha Gama,hora_do_dia,20,286,17.083916083916083,15.0,30.0,37.75
+sao-jose-da-lapa-filhinha-gama,consolidado-sao-jose-da-lapa-filhinha-gama.csv,São José da Lapa,Filhinha Gama,São José da Lapa / Filhinha Gama,hora_do_dia,21,285,17.035087719298247,14.0,31.0,40.80000000000001
+sao-jose-da-lapa-filhinha-gama,consolidado-sao-jose-da-lapa-filhinha-gama.csv,São José da Lapa,Filhinha Gama,São José da Lapa / Filhinha Gama,hora_do_dia,22,284,16.735915492957748,13.0,30.700000000000017,41.69999999999993
+sao-jose-da-lapa-filhinha-gama,consolidado-sao-jose-da-lapa-filhinha-gama.csv,São José da Lapa,Filhinha Gama,São José da Lapa / Filhinha Gama,hora_do_dia,23,285,15.891228070175439,13.0,26.599999999999994,35.80000000000001
+sao-jose-da-lapa-jardim-encantado,consolidado-sao-jose-da-lapa-jardim-encantado.csv,São José da Lapa,Jardim Encantado,São José da Lapa / Jardim Encantado,hora_do_dia,0,501,21.06986027944112,18.0,35.0,45.0
+sao-jose-da-lapa-jardim-encantado,consolidado-sao-jose-da-lapa-jardim-encantado.csv,São José da Lapa,Jardim Encantado,São José da Lapa / Jardim Encantado,hora_do_dia,1,502,19.872509960159363,17.0,32.900000000000034,40.94999999999999
+sao-jose-da-lapa-jardim-encantado,consolidado-sao-jose-da-lapa-jardim-encantado.csv,São José da Lapa,Jardim Encantado,São José da Lapa / Jardim Encantado,hora_do_dia,2,501,19.2874251497006,17.0,31.0,39.0
+sao-jose-da-lapa-jardim-encantado,consolidado-sao-jose-da-lapa-jardim-encantado.csv,São José da Lapa,Jardim Encantado,São José da Lapa / Jardim Encantado,hora_do_dia,3,500,18.41,16.0,30.0,41.0
+sao-jose-da-lapa-jardim-encantado,consolidado-sao-jose-da-lapa-jardim-encantado.csv,São José da Lapa,Jardim Encantado,São José da Lapa / Jardim Encantado,hora_do_dia,4,499,18.615230460921843,16.0,29.0,39.0
+sao-jose-da-lapa-jardim-encantado,consolidado-sao-jose-da-lapa-jardim-encantado.csv,São José da Lapa,Jardim Encantado,São José da Lapa / Jardim Encantado,hora_do_dia,5,499,19.054108216432866,16.0,32.0,40.099999999999966
+sao-jose-da-lapa-jardim-encantado,consolidado-sao-jose-da-lapa-jardim-encantado.csv,São José da Lapa,Jardim Encantado,São José da Lapa / Jardim Encantado,hora_do_dia,6,502,19.187250996015937,17.0,31.900000000000034,38.94999999999999
+sao-jose-da-lapa-jardim-encantado,consolidado-sao-jose-da-lapa-jardim-encantado.csv,São José da Lapa,Jardim Encantado,São José da Lapa / Jardim Encantado,hora_do_dia,7,499,21.87374749498998,19.0,34.0,45.0
+sao-jose-da-lapa-jardim-encantado,consolidado-sao-jose-da-lapa-jardim-encantado.csv,São José da Lapa,Jardim Encantado,São José da Lapa / Jardim Encantado,hora_do_dia,8,501,22.289421157684632,20.0,35.0,42.0
+sao-jose-da-lapa-jardim-encantado,consolidado-sao-jose-da-lapa-jardim-encantado.csv,São José da Lapa,Jardim Encantado,São José da Lapa / Jardim Encantado,hora_do_dia,9,500,19.934,17.0,30.0,42.049999999999955
+sao-jose-da-lapa-jardim-encantado,consolidado-sao-jose-da-lapa-jardim-encantado.csv,São José da Lapa,Jardim Encantado,São José da Lapa / Jardim Encantado,hora_do_dia,10,502,18.04780876494024,16.0,28.0,35.94999999999999
+sao-jose-da-lapa-jardim-encantado,consolidado-sao-jose-da-lapa-jardim-encantado.csv,São José da Lapa,Jardim Encantado,São José da Lapa / Jardim Encantado,hora_do_dia,11,505,16.71881188118812,15.0,25.0,31.0
+sao-jose-da-lapa-jardim-encantado,consolidado-sao-jose-da-lapa-jardim-encantado.csv,São José da Lapa,Jardim Encantado,São José da Lapa / Jardim Encantado,hora_do_dia,12,503,16.031809145129223,15.0,24.80000000000001,31.0
+sao-jose-da-lapa-jardim-encantado,consolidado-sao-jose-da-lapa-jardim-encantado.csv,São José da Lapa,Jardim Encantado,São José da Lapa / Jardim Encantado,hora_do_dia,13,509,16.19842829076621,15.0,25.0,32.0
+sao-jose-da-lapa-jardim-encantado,consolidado-sao-jose-da-lapa-jardim-encantado.csv,São José da Lapa,Jardim Encantado,São José da Lapa / Jardim Encantado,hora_do_dia,14,511,16.89628180039139,15.0,27.0,33.5
+sao-jose-da-lapa-jardim-encantado,consolidado-sao-jose-da-lapa-jardim-encantado.csv,São José da Lapa,Jardim Encantado,São José da Lapa / Jardim Encantado,hora_do_dia,15,511,17.068493150684933,15.0,28.0,34.5
+sao-jose-da-lapa-jardim-encantado,consolidado-sao-jose-da-lapa-jardim-encantado.csv,São José da Lapa,Jardim Encantado,São José da Lapa / Jardim Encantado,hora_do_dia,16,517,18.429400386847195,16.0,30.0,38.19999999999999
+sao-jose-da-lapa-jardim-encantado,consolidado-sao-jose-da-lapa-jardim-encantado.csv,São José da Lapa,Jardim Encantado,São José da Lapa / Jardim Encantado,hora_do_dia,17,526,19.828897338403042,17.0,34.0,41.75
+sao-jose-da-lapa-jardim-encantado,consolidado-sao-jose-da-lapa-jardim-encantado.csv,São José da Lapa,Jardim Encantado,São José da Lapa / Jardim Encantado,hora_do_dia,18,521,21.16890595009597,18.0,35.0,46.0
+sao-jose-da-lapa-jardim-encantado,consolidado-sao-jose-da-lapa-jardim-encantado.csv,São José da Lapa,Jardim Encantado,São José da Lapa / Jardim Encantado,hora_do_dia,19,510,22.431372549019606,18.0,35.0,46.549999999999955
+sao-jose-da-lapa-jardim-encantado,consolidado-sao-jose-da-lapa-jardim-encantado.csv,São José da Lapa,Jardim Encantado,São José da Lapa / Jardim Encantado,hora_do_dia,20,515,23.866019417475727,19.0,37.0,54.59999999999991
+sao-jose-da-lapa-jardim-encantado,consolidado-sao-jose-da-lapa-jardim-encantado.csv,São José da Lapa,Jardim Encantado,São José da Lapa / Jardim Encantado,hora_do_dia,21,506,23.1699604743083,19.0,34.0,51.0
+sao-jose-da-lapa-jardim-encantado,consolidado-sao-jose-da-lapa-jardim-encantado.csv,São José da Lapa,Jardim Encantado,São José da Lapa / Jardim Encantado,hora_do_dia,22,502,21.878486055776893,18.0,36.0,45.89999999999998
+sao-jose-da-lapa-jardim-encantado,consolidado-sao-jose-da-lapa-jardim-encantado.csv,São José da Lapa,Jardim Encantado,São José da Lapa / Jardim Encantado,hora_do_dia,23,491,20.877800407331975,18.0,37.0,45.0
+timoteo-hospital-vital-brazil,consolidado-timoteo-hospital-vital-brazil.csv,Timóteo,Hospital Vital Brazil,Timóteo / Hospital Vital Brazil,hora_do_dia,0,350,13.24,12.0,20.0,23.0
+timoteo-hospital-vital-brazil,consolidado-timoteo-hospital-vital-brazil.csv,Timóteo,Hospital Vital Brazil,Timóteo / Hospital Vital Brazil,hora_do_dia,1,352,12.409090909090908,11.5,19.0,23.0
+timoteo-hospital-vital-brazil,consolidado-timoteo-hospital-vital-brazil.csv,Timóteo,Hospital Vital Brazil,Timóteo / Hospital Vital Brazil,hora_do_dia,2,353,12.164305949008499,11.0,19.0,21.399999999999977
+timoteo-hospital-vital-brazil,consolidado-timoteo-hospital-vital-brazil.csv,Timóteo,Hospital Vital Brazil,Timóteo / Hospital Vital Brazil,hora_do_dia,3,355,11.56338028169014,11.0,18.0,20.0
+timoteo-hospital-vital-brazil,consolidado-timoteo-hospital-vital-brazil.csv,Timóteo,Hospital Vital Brazil,Timóteo / Hospital Vital Brazil,hora_do_dia,4,354,11.502824858757062,11.0,19.0,21.0
+timoteo-hospital-vital-brazil,consolidado-timoteo-hospital-vital-brazil.csv,Timóteo,Hospital Vital Brazil,Timóteo / Hospital Vital Brazil,hora_do_dia,5,353,11.705382436260622,11.0,19.0,23.0
+timoteo-hospital-vital-brazil,consolidado-timoteo-hospital-vital-brazil.csv,Timóteo,Hospital Vital Brazil,Timóteo / Hospital Vital Brazil,hora_do_dia,6,350,12.834285714285715,12.0,20.0,24.55000000000001
+timoteo-hospital-vital-brazil,consolidado-timoteo-hospital-vital-brazil.csv,Timóteo,Hospital Vital Brazil,Timóteo / Hospital Vital Brazil,hora_do_dia,7,347,13.207492795389049,12.0,21.0,24.69999999999999
+timoteo-hospital-vital-brazil,consolidado-timoteo-hospital-vital-brazil.csv,Timóteo,Hospital Vital Brazil,Timóteo / Hospital Vital Brazil,hora_do_dia,8,346,13.42485549132948,12.0,21.5,23.75
+timoteo-hospital-vital-brazil,consolidado-timoteo-hospital-vital-brazil.csv,Timóteo,Hospital Vital Brazil,Timóteo / Hospital Vital Brazil,hora_do_dia,9,341,12.501466275659824,11.0,22.0,26.0
+timoteo-hospital-vital-brazil,consolidado-timoteo-hospital-vital-brazil.csv,Timóteo,Hospital Vital Brazil,Timóteo / Hospital Vital Brazil,hora_do_dia,10,320,12.41875,11.5,21.0,23.05000000000001
+timoteo-hospital-vital-brazil,consolidado-timoteo-hospital-vital-brazil.csv,Timóteo,Hospital Vital Brazil,Timóteo / Hospital Vital Brazil,hora_do_dia,11,337,11.943620178041543,11.0,20.0,22.0
+timoteo-hospital-vital-brazil,consolidado-timoteo-hospital-vital-brazil.csv,Timóteo,Hospital Vital Brazil,Timóteo / Hospital Vital Brazil,hora_do_dia,12,340,11.144117647058824,10.0,18.0,21.0
+timoteo-hospital-vital-brazil,consolidado-timoteo-hospital-vital-brazil.csv,Timóteo,Hospital Vital Brazil,Timóteo / Hospital Vital Brazil,hora_do_dia,13,336,10.94047619047619,10.0,19.0,20.0
+timoteo-hospital-vital-brazil,consolidado-timoteo-hospital-vital-brazil.csv,Timóteo,Hospital Vital Brazil,Timóteo / Hospital Vital Brazil,hora_do_dia,14,331,10.592145015105741,10.0,17.0,19.0
+timoteo-hospital-vital-brazil,consolidado-timoteo-hospital-vital-brazil.csv,Timóteo,Hospital Vital Brazil,Timóteo / Hospital Vital Brazil,hora_do_dia,15,340,10.529411764705882,10.0,17.100000000000023,20.05000000000001
+timoteo-hospital-vital-brazil,consolidado-timoteo-hospital-vital-brazil.csv,Timóteo,Hospital Vital Brazil,Timóteo / Hospital Vital Brazil,hora_do_dia,16,350,11.597142857142858,11.0,19.0,22.0
+timoteo-hospital-vital-brazil,consolidado-timoteo-hospital-vital-brazil.csv,Timóteo,Hospital Vital Brazil,Timóteo / Hospital Vital Brazil,hora_do_dia,17,350,16.005714285714287,14.5,27.0,31.55000000000001
+timoteo-hospital-vital-brazil,consolidado-timoteo-hospital-vital-brazil.csv,Timóteo,Hospital Vital Brazil,Timóteo / Hospital Vital Brazil,hora_do_dia,18,347,20.420749279538907,20.0,31.0,35.0
+timoteo-hospital-vital-brazil,consolidado-timoteo-hospital-vital-brazil.csv,Timóteo,Hospital Vital Brazil,Timóteo / Hospital Vital Brazil,hora_do_dia,19,349,19.512893982808023,18.0,28.0,31.0
+timoteo-hospital-vital-brazil,consolidado-timoteo-hospital-vital-brazil.csv,Timóteo,Hospital Vital Brazil,Timóteo / Hospital Vital Brazil,hora_do_dia,20,353,18.422096317280452,17.0,27.0,33.0
+timoteo-hospital-vital-brazil,consolidado-timoteo-hospital-vital-brazil.csv,Timóteo,Hospital Vital Brazil,Timóteo / Hospital Vital Brazil,hora_do_dia,21,353,17.243626062322946,16.0,26.0,28.0
+timoteo-hospital-vital-brazil,consolidado-timoteo-hospital-vital-brazil.csv,Timóteo,Hospital Vital Brazil,Timóteo / Hospital Vital Brazil,hora_do_dia,22,353,15.75070821529745,15.0,23.0,26.399999999999977
+timoteo-hospital-vital-brazil,consolidado-timoteo-hospital-vital-brazil.csv,Timóteo,Hospital Vital Brazil,Timóteo / Hospital Vital Brazil,hora_do_dia,23,353,14.597733711048159,14.0,21.0,25.399999999999977

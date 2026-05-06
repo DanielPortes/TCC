@@ -1,0 +1,44 @@
+{
+  "start_date": "2016-01-01 00:00:00",
+  "end_date": "2020-12-31 23:00:00",
+  "train_start": "2016-01-01 00:30:00",
+  "train_end": "2018-12-31 23:30:00",
+  "val_start": "2019-01-01 00:30:00",
+  "val_end": "2019-12-31 23:30:00",
+  "test_start": "2020-01-01 00:30:00",
+  "test_end": "2020-12-31 22:30:00",
+  "imputation_method": "linear",
+  "in_seq_len": 48,
+  "out_seq_len": 24,
+  "stations": [
+    "Piratininga",
+    "Cascata"
+  ],
+  "feature_set": {
+    "name": "lag",
+    "use_time_features": true,
+    "fourier_order": 2,
+    "use_lag_24": true,
+    "use_physics_features": true,
+    "use_missingness_features": true,
+    "use_multistation_context": false,
+    "use_causal_meteo_proxies": true,
+    "causal_proxy_lag_hours": 24,
+    "causal_proxy_short_lag_hours": 1,
+    "causal_proxy_trend_lag_hours": 3,
+    "causal_proxy_columns": [
+      "Temperatura",
+      "Umidade Relativa",
+      "Velocidade do Vento",
+      "Direção do Vento",
+      "Precipitação",
+      "Radiação Solar"
+    ],
+    "use_history_compaction": false,
+    "history_compaction_window": 168,
+    "history_compaction_block": 6,
+    "history_compaction_columns": [
+      "PM2.5"
+    ]
+  }
+}

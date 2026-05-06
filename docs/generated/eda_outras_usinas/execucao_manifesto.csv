@@ -1,0 +1,6 @@
+script,descricao,artefatos
+cobertura_temporal_e_lacunas,"Audita periodo, cobertura por variavel e lacunas longas de PM2.5.",cobertura_temporal_e_lacunas/estacao_cobertura_temporal_resumo.csv;cobertura_temporal_e_lacunas/estacao_variavel_cobertura.csv;cobertura_temporal_e_lacunas/estacao_pm25_lacunas_maiores_24h.csv
+distribuicao_poluentes,Calcula estatisticas descritivas e histogramas de PM2.5/PM10.,distribuicao_poluentes/estacao_poluente_estatisticas.csv
+padroes_temporais_pm25,"Resume perfis horario, semanal e mensal de PM2.5.",padroes_temporais_pm25/estacao_pm25_perfil_horario.csv;padroes_temporais_pm25/estacao_pm25_perfil_semanal.csv;padroes_temporais_pm25/estacao_pm25_perfil_mensal.csv
+correlacoes_pm25,Rastreia correlacoes de Pearson/Spearman entre PM2.5 e variaveis disponiveis.,correlacoes_pm25/estacao_pm25_correlacoes.csv
+dashboard_metricas_pm25,Gera CSVs de ranking/previsibilidade por split e dashboard Plotly consolidado.,metricas/usina_pm25_metricas_gerais.csv;metricas/usina_pm25_metricas_por_split.csv;metricas/usina_pm25_equilibrio_splits.csv;metricas/usina_pm25_resumo_ranking.csv;metricas/usina_pm25_top_picos.csv;metricas/usina_pm25_diario_dashboard.csv;metricas/USINAS_PM25_RANKING_SUMMARY.md;dashboard/eda_pm25_outras_usinas.html

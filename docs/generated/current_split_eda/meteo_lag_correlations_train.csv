@@ -1,0 +1,145 @@
+Estacao,feature,feature_lag_h,pairs,corr
+Piratininga,PM10,0,22310,0.5561346718208104
+Piratininga,PM10,1,22013,0.492295131782882
+Piratininga,PM10,3,21916,0.42173236162888345
+Piratininga,PM10,6,21898,0.35233977896906304
+Piratininga,PM10,12,21859,0.24815198131627622
+Piratininga,PM10,24,21819,0.3072721454141598
+Piratininga,Monóxido de Carbono,0,20487,0.402849011621013
+Piratininga,Monóxido de Carbono,1,20468,0.3212620845435952
+Piratininga,Monóxido de Carbono,3,20445,0.20939272937131942
+Piratininga,Monóxido de Carbono,6,20406,0.13506792660346104
+Piratininga,Monóxido de Carbono,12,20349,0.072353135338747
+Piratininga,Monóxido de Carbono,24,20350,0.11335981977652154
+Piratininga,Ozônio,0,20554,0.07987715003516303
+Piratininga,Ozônio,1,20530,0.11186266206388595
+Piratininga,Ozônio,3,20498,0.17024589193164835
+Piratininga,Ozônio,6,20465,0.20567805797207112
+Piratininga,Ozônio,12,20432,0.030996179039226846
+Piratininga,Ozônio,24,20387,0.12984312199344453
+Piratininga,Dióxido de Enxofre,0,20882,0.1471312904343614
+Piratininga,Dióxido de Enxofre,1,20854,0.11528565653932221
+Piratininga,Dióxido de Enxofre,3,20822,0.0905617552868103
+Piratininga,Dióxido de Enxofre,6,20790,0.07501561254712451
+Piratininga,Dióxido de Enxofre,12,20760,0.02138241756218658
+Piratininga,Dióxido de Enxofre,24,20717,0.09103402637447947
+Piratininga,Dióxido de Nitrogênio,0,21192,0.3447528283577223
+Piratininga,Dióxido de Nitrogênio,1,21175,0.2999923695511348
+Piratininga,Dióxido de Nitrogênio,3,21146,0.20760041810577112
+Piratininga,Dióxido de Nitrogênio,6,21116,0.130518254326796
+Piratininga,Dióxido de Nitrogênio,12,21072,0.16050105519252722
+Piratininga,Dióxido de Nitrogênio,24,21042,0.17620313962052317
+Piratininga,Temperatura,0,21814,0.05916237335317862
+Piratininga,Temperatura,1,21802,0.08168665133238416
+Piratininga,Temperatura,3,21783,0.11228687094875994
+Piratininga,Temperatura,6,21754,0.10780432047106353
+Piratininga,Temperatura,12,21707,-0.09610758090428381
+Piratininga,Temperatura,24,21649,0.037866629706022496
+Piratininga,Umidade Relativa,0,21805,-0.16753059301848033
+Piratininga,Umidade Relativa,1,21793,-0.19513886496676341
+Piratininga,Umidade Relativa,3,21777,-0.22625787723263294
+Piratininga,Umidade Relativa,6,21751,-0.22089124884370093
+Piratininga,Umidade Relativa,12,21702,-0.05528914943971301
+Piratininga,Umidade Relativa,24,21648,-0.20075875419178243
+Piratininga,Velocidade do Vento,0,21650,-0.15668448377587446
+Piratininga,Velocidade do Vento,1,21640,-0.1676798526640868
+Piratininga,Velocidade do Vento,3,21621,-0.1439679837196776
+Piratininga,Velocidade do Vento,6,21597,-0.09124561406036663
+Piratininga,Velocidade do Vento,12,21551,-0.04185556923894791
+Piratininga,Velocidade do Vento,24,21498,-0.043856514852835406
+Piratininga,Direção do Vento,0,21825,0.16655753435842505
+Piratininga,Direção do Vento,1,21812,0.14961683664989328
+Piratininga,Direção do Vento,3,21796,0.13502131032648798
+Piratininga,Direção do Vento,6,21771,0.13543102886605313
+Piratininga,Direção do Vento,12,21721,0.03540388025407489
+Piratininga,Direção do Vento,24,21663,0.05888805307370721
+Piratininga,Precipitação,0,21875,-0.012759020179671078
+Piratininga,Precipitação,1,21861,-0.047046088285547474
+Piratininga,Precipitação,3,21841,-0.0424616161246183
+Piratininga,Precipitação,6,21812,-0.02916458496642918
+Piratininga,Precipitação,12,21763,-0.015735658485559283
+Piratininga,Precipitação,24,21707,-0.015796646925434987
+Piratininga,Radiação Solar,0,21332,-0.0593411763255949
+Piratininga,Radiação Solar,1,21324,-0.045136716798257016
+Piratininga,Radiação Solar,3,21315,0.021961360454388304
+Piratininga,Radiação Solar,6,21289,0.13004903782140315
+Piratininga,Radiação Solar,12,21236,-0.029325981802100182
+Piratininga,Radiação Solar,24,21177,-0.024775860202268192
+Piratininga,Pressão Atmosférica,0,0,
+Piratininga,Pressão Atmosférica,1,0,
+Piratininga,Pressão Atmosférica,3,0,
+Piratininga,Pressão Atmosférica,6,0,
+Piratininga,Pressão Atmosférica,12,0,
+Piratininga,Pressão Atmosférica,24,0,
+Cascata,PM10,0,20968,0.6294957015067545
+Cascata,PM10,1,20480,0.523503098066552
+Cascata,PM10,3,20369,0.36627310117851053
+Cascata,PM10,6,20329,0.2780524134636876
+Cascata,PM10,12,20306,0.32367135303729083
+Cascata,PM10,24,20237,0.37463626315903037
+Cascata,Monóxido de Carbono,0,19742,0.5287285699375565
+Cascata,Monóxido de Carbono,1,19723,0.45114357199250754
+Cascata,Monóxido de Carbono,3,19667,0.2223047020505344
+Cascata,Monóxido de Carbono,6,19606,0.09103306710120632
+Cascata,Monóxido de Carbono,12,19616,0.19080268243168078
+Cascata,Monóxido de Carbono,24,19557,0.2461613142208602
+Cascata,Ozônio,0,18493,-0.1985686647535546
+Cascata,Ozônio,1,18463,-0.13585228175127
+Cascata,Ozônio,3,18424,0.033688346225090385
+Cascata,Ozônio,6,18391,0.17376093281164331
+Cascata,Ozônio,12,18341,-0.059320318397843866
+Cascata,Ozônio,24,18237,-0.12070273078433809
+Cascata,Dióxido de Enxofre,0,19410,0.10998914222593222
+Cascata,Dióxido de Enxofre,1,19389,0.09702079773252406
+Cascata,Dióxido de Enxofre,3,19362,0.12349746387402208
+Cascata,Dióxido de Enxofre,6,19332,0.21494580620637227
+Cascata,Dióxido de Enxofre,12,19302,0.11620015809492132
+Cascata,Dióxido de Enxofre,24,19236,0.049380919942952434
+Cascata,Dióxido de Nitrogênio,0,19474,0.45313319662159834
+Cascata,Dióxido de Nitrogênio,1,19453,0.365202426695725
+Cascata,Dióxido de Nitrogênio,3,19424,0.1959544930260377
+Cascata,Dióxido de Nitrogênio,6,19391,0.11444514529377416
+Cascata,Dióxido de Nitrogênio,12,19376,0.2369003306116636
+Cascata,Dióxido de Nitrogênio,24,19333,0.309106034497036
+Cascata,Temperatura,0,20182,-0.24918977821389138
+Cascata,Temperatura,1,20160,-0.21316259136287286
+Cascata,Temperatura,3,20136,-0.08301522261636837
+Cascata,Temperatura,6,20113,0.037089170075696495
+Cascata,Temperatura,12,20096,-0.1737898580382011
+Cascata,Temperatura,24,20031,-0.20467539413632654
+Cascata,Umidade Relativa,0,20218,0.0888427789645752
+Cascata,Umidade Relativa,1,20194,0.045784051423878445
+Cascata,Umidade Relativa,3,20175,-0.08711845558989796
+Cascata,Umidade Relativa,6,20149,-0.201126786202359
+Cascata,Umidade Relativa,12,20121,-0.01321208879005799
+Cascata,Umidade Relativa,24,20065,0.009329641401373913
+Cascata,Velocidade do Vento,0,20206,-0.3098785236101353
+Cascata,Velocidade do Vento,1,20182,-0.30894866208124044
+Cascata,Velocidade do Vento,3,20159,-0.22104682462834782
+Cascata,Velocidade do Vento,6,20133,-0.09843142531974625
+Cascata,Velocidade do Vento,12,20114,-0.141816993863641
+Cascata,Velocidade do Vento,24,20049,-0.1494395052361305
+Cascata,Direção do Vento,0,20236,0.05413005019945795
+Cascata,Direção do Vento,1,20211,0.06878033797512506
+Cascata,Direção do Vento,3,20186,0.11807469457356445
+Cascata,Direção do Vento,6,20162,0.14801363049485883
+Cascata,Direção do Vento,12,20139,0.058711258505657865
+Cascata,Direção do Vento,24,20076,0.013290303897830945
+Cascata,Precipitação,0,20290,-0.036207602986356155
+Cascata,Precipitação,1,20265,-0.046261580313787985
+Cascata,Precipitação,3,20239,-0.04548125974966597
+Cascata,Precipitação,6,20214,-0.03066891194410822
+Cascata,Precipitação,12,20193,-0.03391369805363164
+Cascata,Precipitação,24,20131,-0.023602442612753453
+Cascata,Radiação Solar,0,20238,-0.17267706963668053
+Cascata,Radiação Solar,1,20213,-0.17730802504617887
+Cascata,Radiação Solar,3,20188,-0.08520852799906974
+Cascata,Radiação Solar,6,20162,0.13763836193875756
+Cascata,Radiação Solar,12,20142,0.03415998862922705
+Cascata,Radiação Solar,24,20078,-0.15596638067588925
+Cascata,Pressão Atmosférica,0,0,
+Cascata,Pressão Atmosférica,1,0,
+Cascata,Pressão Atmosférica,3,0,
+Cascata,Pressão Atmosférica,6,0,
+Cascata,Pressão Atmosférica,12,0,
+Cascata,Pressão Atmosférica,24,0,

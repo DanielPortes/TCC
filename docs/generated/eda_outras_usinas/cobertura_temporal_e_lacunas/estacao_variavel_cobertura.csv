@@ -1,0 +1,1179 @@
+usina_slug,arquivo,municipio,estacao,rotulo,variavel,horas_validas,cobertura_pct,primeiro_valor_valido,ultimo_valor_valido
+barra-longa-centro,consolidado-barra-longa-centro.csv,Barra Longa,Centro,Barra Longa / Centro,PM2.5,68208,87.72733118971061,2016-05-16 10:00:00,2024-12-30 16:00:00
+barra-longa-centro,consolidado-barra-longa-centro.csv,Barra Longa,Centro,Barra Longa / Centro,PM10,70901,91.19099678456591,2016-02-18 15:00:00,2024-12-30 16:00:00
+barra-longa-centro,consolidado-barra-longa-centro.csv,Barra Longa,Centro,Barra Longa / Centro,Monóxido de Carbono,0,0.0,,
+barra-longa-centro,consolidado-barra-longa-centro.csv,Barra Longa,Centro,Barra Longa / Centro,Temperatura,73497,94.52990353697749,2016-02-18 15:00:00,2024-12-30 16:00:00
+barra-longa-centro,consolidado-barra-longa-centro.csv,Barra Longa,Centro,Barra Longa / Centro,Umidade Relativa,73105,94.02572347266882,2016-02-18 15:00:00,2024-12-30 16:00:00
+barra-longa-centro,consolidado-barra-longa-centro.csv,Barra Longa,Centro,Barra Longa / Centro,Velocidade do Vento,72511,93.26173633440514,2016-02-18 15:00:00,2024-12-30 16:00:00
+barra-longa-centro,consolidado-barra-longa-centro.csv,Barra Longa,Centro,Barra Longa / Centro,Ozônio,0,0.0,,
+barra-longa-centro,consolidado-barra-longa-centro.csv,Barra Longa,Centro,Barra Longa / Centro,Dióxido de Enxofre,0,0.0,,
+barra-longa-centro,consolidado-barra-longa-centro.csv,Barra Longa,Centro,Barra Longa / Centro,Dióxido de Nitrogênio,0,0.0,,
+barra-longa-centro,consolidado-barra-longa-centro.csv,Barra Longa,Centro,Barra Longa / Centro,Direção do Vento,73284,94.25594855305467,2016-02-18 15:00:00,2024-12-30 16:00:00
+barra-longa-centro,consolidado-barra-longa-centro.csv,Barra Longa,Centro,Barra Longa / Centro,Precipitação,69367,89.21800643086817,2016-02-18 16:00:00,2024-12-30 16:00:00
+barra-longa-centro,consolidado-barra-longa-centro.csv,Barra Longa,Centro,Barra Longa / Centro,Radiação Solar,0,0.0,,
+barra-longa-centro,consolidado-barra-longa-centro.csv,Barra Longa,Centro,Barra Longa / Centro,Pressão Atmosférica,0,0.0,,
+barra-longa-centro,consolidado-barra-longa-centro.csv,Barra Longa,Centro,Barra Longa / Centro,Monóxido de Nitrogênio,0,0.0,,
+barra-longa-centro,consolidado-barra-longa-centro.csv,Barra Longa,Centro,Barra Longa / Centro,Óxidos de Nitrogênio,0,0.0,,
+barra-longa-centro,consolidado-barra-longa-centro.csv,Barra Longa,Centro,Barra Longa / Centro,HCT (ppm),0,0.0,,
+barra-longa-centro,consolidado-barra-longa-centro.csv,Barra Longa,Centro,Barra Longa / Centro,CH4 (ppm),0,0.0,,
+barra-longa-centro,consolidado-barra-longa-centro.csv,Barra Longa,Centro,Barra Longa / Centro,HCNM (ppm),0,0.0,,
+barra-longa-centro,consolidado-barra-longa-centro.csv,Barra Longa,Centro,Barra Longa / Centro,Monóxido de Carbono Média Móvel (ppm),0,0.0,,
+barra-longa-centro,consolidado-barra-longa-centro.csv,Barra Longa,Centro,Barra Longa / Centro,Média Horária,0,0.0,,
+barra-longa-centro,consolidado-barra-longa-centro.csv,Barra Longa,Centro,Barra Longa / Centro,Seno da direção do vento,0,0.0,,
+barra-longa-centro,consolidado-barra-longa-centro.csv,Barra Longa,Centro,Barra Longa / Centro,Cosseno da direção do vento,0,0.0,,
+barra-longa-centro,consolidado-barra-longa-centro.csv,Barra Longa,Centro,Barra Longa / Centro,Seno ponderado,0,0.0,,
+barra-longa-centro,consolidado-barra-longa-centro.csv,Barra Longa,Centro,Barra Longa / Centro,Cosseno ponderado,0,0.0,,
+barra-longa-centro,consolidado-barra-longa-centro.csv,Barra Longa,Centro,Barra Longa / Centro,Partículas Totais (µg/m3),0,0.0,,
+barra-longa-centro,consolidado-barra-longa-centro.csv,Barra Longa,Centro,Barra Longa / Centro,Benzeno (ppb),0,0.0,,
+barra-longa-centro,consolidado-barra-longa-centro.csv,Barra Longa,Centro,Barra Longa / Centro,Tolueno (ppb),0,0.0,,
+barra-longa-centro,consolidado-barra-longa-centro.csv,Barra Longa,Centro,Barra Longa / Centro,Etil Benzeno (ppb),0,0.0,,
+barra-longa-centro,consolidado-barra-longa-centro.csv,Barra Longa,Centro,Barra Longa / Centro,Para e Meta Xileno (ppb),0,0.0,,
+barra-longa-centro,consolidado-barra-longa-centro.csv,Barra Longa,Centro,Barra Longa / Centro,Orto Xileno (ppb),0,0.0,,
+barra-longa-centro,consolidado-barra-longa-centro.csv,Barra Longa,Centro,Barra Longa / Centro,PTS,71504,91.96655948553055,2016-02-18 10:00:00,2024-12-30 16:00:00
+barra-longa-gesteira,consolidado-barra-longa-gesteira.csv,Barra Longa,Gesteira,Barra Longa / Gesteira,PM2.5,37011,63.73953776736817,2020-03-10 16:00:00,2024-11-21 10:00:00
+barra-longa-gesteira,consolidado-barra-longa-gesteira.csv,Barra Longa,Gesteira,Barra Longa / Gesteira,PM10,49601,85.42176144387422,2018-05-18 14:00:00,2024-11-21 10:00:00
+barra-longa-gesteira,consolidado-barra-longa-gesteira.csv,Barra Longa,Gesteira,Barra Longa / Gesteira,Monóxido de Carbono,0,0.0,,
+barra-longa-gesteira,consolidado-barra-longa-gesteira.csv,Barra Longa,Gesteira,Barra Longa / Gesteira,Temperatura,0,0.0,,
+barra-longa-gesteira,consolidado-barra-longa-gesteira.csv,Barra Longa,Gesteira,Barra Longa / Gesteira,Umidade Relativa,0,0.0,,
+barra-longa-gesteira,consolidado-barra-longa-gesteira.csv,Barra Longa,Gesteira,Barra Longa / Gesteira,Velocidade do Vento,0,0.0,,
+barra-longa-gesteira,consolidado-barra-longa-gesteira.csv,Barra Longa,Gesteira,Barra Longa / Gesteira,Ozônio,0,0.0,,
+barra-longa-gesteira,consolidado-barra-longa-gesteira.csv,Barra Longa,Gesteira,Barra Longa / Gesteira,Dióxido de Enxofre,0,0.0,,
+barra-longa-gesteira,consolidado-barra-longa-gesteira.csv,Barra Longa,Gesteira,Barra Longa / Gesteira,Dióxido de Nitrogênio,0,0.0,,
+barra-longa-gesteira,consolidado-barra-longa-gesteira.csv,Barra Longa,Gesteira,Barra Longa / Gesteira,Direção do Vento,0,0.0,,
+barra-longa-gesteira,consolidado-barra-longa-gesteira.csv,Barra Longa,Gesteira,Barra Longa / Gesteira,Precipitação,0,0.0,,
+barra-longa-gesteira,consolidado-barra-longa-gesteira.csv,Barra Longa,Gesteira,Barra Longa / Gesteira,Radiação Solar,0,0.0,,
+barra-longa-gesteira,consolidado-barra-longa-gesteira.csv,Barra Longa,Gesteira,Barra Longa / Gesteira,Pressão Atmosférica,0,0.0,,
+barra-longa-gesteira,consolidado-barra-longa-gesteira.csv,Barra Longa,Gesteira,Barra Longa / Gesteira,Monóxido de Nitrogênio,0,0.0,,
+barra-longa-gesteira,consolidado-barra-longa-gesteira.csv,Barra Longa,Gesteira,Barra Longa / Gesteira,Óxidos de Nitrogênio,0,0.0,,
+barra-longa-gesteira,consolidado-barra-longa-gesteira.csv,Barra Longa,Gesteira,Barra Longa / Gesteira,HCT (ppm),0,0.0,,
+barra-longa-gesteira,consolidado-barra-longa-gesteira.csv,Barra Longa,Gesteira,Barra Longa / Gesteira,CH4 (ppm),0,0.0,,
+barra-longa-gesteira,consolidado-barra-longa-gesteira.csv,Barra Longa,Gesteira,Barra Longa / Gesteira,HCNM (ppm),0,0.0,,
+barra-longa-gesteira,consolidado-barra-longa-gesteira.csv,Barra Longa,Gesteira,Barra Longa / Gesteira,Monóxido de Carbono Média Móvel (ppm),0,0.0,,
+barra-longa-gesteira,consolidado-barra-longa-gesteira.csv,Barra Longa,Gesteira,Barra Longa / Gesteira,Média Horária,0,0.0,,
+barra-longa-gesteira,consolidado-barra-longa-gesteira.csv,Barra Longa,Gesteira,Barra Longa / Gesteira,Seno da direção do vento,0,0.0,,
+barra-longa-gesteira,consolidado-barra-longa-gesteira.csv,Barra Longa,Gesteira,Barra Longa / Gesteira,Cosseno da direção do vento,0,0.0,,
+barra-longa-gesteira,consolidado-barra-longa-gesteira.csv,Barra Longa,Gesteira,Barra Longa / Gesteira,Seno ponderado,0,0.0,,
+barra-longa-gesteira,consolidado-barra-longa-gesteira.csv,Barra Longa,Gesteira,Barra Longa / Gesteira,Cosseno ponderado,0,0.0,,
+barra-longa-gesteira,consolidado-barra-longa-gesteira.csv,Barra Longa,Gesteira,Barra Longa / Gesteira,Partículas Totais (µg/m3),0,0.0,,
+barra-longa-gesteira,consolidado-barra-longa-gesteira.csv,Barra Longa,Gesteira,Barra Longa / Gesteira,Benzeno (ppb),0,0.0,,
+barra-longa-gesteira,consolidado-barra-longa-gesteira.csv,Barra Longa,Gesteira,Barra Longa / Gesteira,Tolueno (ppb),0,0.0,,
+barra-longa-gesteira,consolidado-barra-longa-gesteira.csv,Barra Longa,Gesteira,Barra Longa / Gesteira,Etil Benzeno (ppb),0,0.0,,
+barra-longa-gesteira,consolidado-barra-longa-gesteira.csv,Barra Longa,Gesteira,Barra Longa / Gesteira,Para e Meta Xileno (ppb),0,0.0,,
+barra-longa-gesteira,consolidado-barra-longa-gesteira.csv,Barra Longa,Gesteira,Barra Longa / Gesteira,Orto Xileno (ppb),0,0.0,,
+barra-longa-gesteira,consolidado-barra-longa-gesteira.csv,Barra Longa,Gesteira,Barra Longa / Gesteira,PTS,0,0.0,,
+barra-longa-volta-da-capela,consolidado-barra-longa-volta-da-capela.csv,Barra Longa,Volta Da Capela,Barra Longa / Volta Da Capela,PM2.5,20657,24.52451620562745,2020-03-18 16:00:00,2024-12-31 23:00:00
+barra-longa-volta-da-capela,consolidado-barra-longa-volta-da-capela.csv,Barra Longa,Volta Da Capela,Barra Longa / Volta Da Capela,PM10,35143,41.72266413391903,2017-08-10 15:00:00,2024-12-31 19:00:00
+barra-longa-volta-da-capela,consolidado-barra-longa-volta-da-capela.csv,Barra Longa,Volta Da Capela,Barra Longa / Volta Da Capela,Monóxido de Carbono,0,0.0,,
+barra-longa-volta-da-capela,consolidado-barra-longa-volta-da-capela.csv,Barra Longa,Volta Da Capela,Barra Longa / Volta Da Capela,Temperatura,0,0.0,,
+barra-longa-volta-da-capela,consolidado-barra-longa-volta-da-capela.csv,Barra Longa,Volta Da Capela,Barra Longa / Volta Da Capela,Umidade Relativa,0,0.0,,
+barra-longa-volta-da-capela,consolidado-barra-longa-volta-da-capela.csv,Barra Longa,Volta Da Capela,Barra Longa / Volta Da Capela,Velocidade do Vento,33577,39.86346907277692,2017-08-15 16:00:00,2024-12-31 23:00:00
+barra-longa-volta-da-capela,consolidado-barra-longa-volta-da-capela.csv,Barra Longa,Volta Da Capela,Barra Longa / Volta Da Capela,Ozônio,0,0.0,,
+barra-longa-volta-da-capela,consolidado-barra-longa-volta-da-capela.csv,Barra Longa,Volta Da Capela,Barra Longa / Volta Da Capela,Dióxido de Enxofre,0,0.0,,
+barra-longa-volta-da-capela,consolidado-barra-longa-volta-da-capela.csv,Barra Longa,Volta Da Capela,Barra Longa / Volta Da Capela,Dióxido de Nitrogênio,0,0.0,,
+barra-longa-volta-da-capela,consolidado-barra-longa-volta-da-capela.csv,Barra Longa,Volta Da Capela,Barra Longa / Volta Da Capela,Direção do Vento,34813,41.3308797340615,2017-08-10 13:00:00,2024-12-31 23:00:00
+barra-longa-volta-da-capela,consolidado-barra-longa-volta-da-capela.csv,Barra Longa,Volta Da Capela,Barra Longa / Volta Da Capela,Precipitação,0,0.0,,
+barra-longa-volta-da-capela,consolidado-barra-longa-volta-da-capela.csv,Barra Longa,Volta Da Capela,Barra Longa / Volta Da Capela,Radiação Solar,0,0.0,,
+barra-longa-volta-da-capela,consolidado-barra-longa-volta-da-capela.csv,Barra Longa,Volta Da Capela,Barra Longa / Volta Da Capela,Pressão Atmosférica,0,0.0,,
+barra-longa-volta-da-capela,consolidado-barra-longa-volta-da-capela.csv,Barra Longa,Volta Da Capela,Barra Longa / Volta Da Capela,Monóxido de Nitrogênio,0,0.0,,
+barra-longa-volta-da-capela,consolidado-barra-longa-volta-da-capela.csv,Barra Longa,Volta Da Capela,Barra Longa / Volta Da Capela,Óxidos de Nitrogênio,0,0.0,,
+barra-longa-volta-da-capela,consolidado-barra-longa-volta-da-capela.csv,Barra Longa,Volta Da Capela,Barra Longa / Volta Da Capela,HCT (ppm),0,0.0,,
+barra-longa-volta-da-capela,consolidado-barra-longa-volta-da-capela.csv,Barra Longa,Volta Da Capela,Barra Longa / Volta Da Capela,CH4 (ppm),0,0.0,,
+barra-longa-volta-da-capela,consolidado-barra-longa-volta-da-capela.csv,Barra Longa,Volta Da Capela,Barra Longa / Volta Da Capela,HCNM (ppm),0,0.0,,
+barra-longa-volta-da-capela,consolidado-barra-longa-volta-da-capela.csv,Barra Longa,Volta Da Capela,Barra Longa / Volta Da Capela,Monóxido de Carbono Média Móvel (ppm),0,0.0,,
+barra-longa-volta-da-capela,consolidado-barra-longa-volta-da-capela.csv,Barra Longa,Volta Da Capela,Barra Longa / Volta Da Capela,Média Horária,0,0.0,,
+barra-longa-volta-da-capela,consolidado-barra-longa-volta-da-capela.csv,Barra Longa,Volta Da Capela,Barra Longa / Volta Da Capela,Seno da direção do vento,0,0.0,,
+barra-longa-volta-da-capela,consolidado-barra-longa-volta-da-capela.csv,Barra Longa,Volta Da Capela,Barra Longa / Volta Da Capela,Cosseno da direção do vento,0,0.0,,
+barra-longa-volta-da-capela,consolidado-barra-longa-volta-da-capela.csv,Barra Longa,Volta Da Capela,Barra Longa / Volta Da Capela,Seno ponderado,0,0.0,,
+barra-longa-volta-da-capela,consolidado-barra-longa-volta-da-capela.csv,Barra Longa,Volta Da Capela,Barra Longa / Volta Da Capela,Cosseno ponderado,0,0.0,,
+barra-longa-volta-da-capela,consolidado-barra-longa-volta-da-capela.csv,Barra Longa,Volta Da Capela,Barra Longa / Volta Da Capela,Partículas Totais (µg/m3),0,0.0,,
+barra-longa-volta-da-capela,consolidado-barra-longa-volta-da-capela.csv,Barra Longa,Volta Da Capela,Barra Longa / Volta Da Capela,Benzeno (ppb),0,0.0,,
+barra-longa-volta-da-capela,consolidado-barra-longa-volta-da-capela.csv,Barra Longa,Volta Da Capela,Barra Longa / Volta Da Capela,Tolueno (ppb),0,0.0,,
+barra-longa-volta-da-capela,consolidado-barra-longa-volta-da-capela.csv,Barra Longa,Volta Da Capela,Barra Longa / Volta Da Capela,Etil Benzeno (ppb),0,0.0,,
+barra-longa-volta-da-capela,consolidado-barra-longa-volta-da-capela.csv,Barra Longa,Volta Da Capela,Barra Longa / Volta Da Capela,Para e Meta Xileno (ppb),0,0.0,,
+barra-longa-volta-da-capela,consolidado-barra-longa-volta-da-capela.csv,Barra Longa,Volta Da Capela,Barra Longa / Volta Da Capela,Orto Xileno (ppb),0,0.0,,
+barra-longa-volta-da-capela,consolidado-barra-longa-volta-da-capela.csv,Barra Longa,Volta Da Capela,Barra Longa / Volta Da Capela,PTS,34732,41.234714472278284,2017-08-10 16:00:00,2024-12-31 19:00:00
+belo-horizonte-centro-av-contorno,consolidado-belo-horizonte-centro-av-contorno.csv,Belo Horizonte,Centro Av Contorno,Belo Horizonte / Centro Av Contorno,PM2.5,70296,50.11978097193703,2015-11-04 09:00:00,2024-12-31 23:00:00
+belo-horizonte-centro-av-contorno,consolidado-belo-horizonte-centro-av-contorno.csv,Belo Horizonte,Centro Av Contorno,Belo Horizonte / Centro Av Contorno,PM10,95159,67.84665183664157,2009-01-01 00:00:00,2024-12-31 23:00:00
+belo-horizonte-centro-av-contorno,consolidado-belo-horizonte-centro-av-contorno.csv,Belo Horizonte,Centro Av Contorno,Belo Horizonte / Centro Av Contorno,Monóxido de Carbono,96344,68.69153547798312,2009-01-01 00:00:00,2024-12-31 23:00:00
+belo-horizonte-centro-av-contorno,consolidado-belo-horizonte-centro-av-contorno.csv,Belo Horizonte,Centro Av Contorno,Belo Horizonte / Centro Av Contorno,Temperatura,101289,72.21723134839151,2009-01-01 00:00:00,2024-12-31 23:00:00
+belo-horizonte-centro-av-contorno,consolidado-belo-horizonte-centro-av-contorno.csv,Belo Horizonte,Centro Av Contorno,Belo Horizonte / Centro Av Contorno,Umidade Relativa,101056,72.05110654802647,2009-01-01 00:00:00,2024-12-31 23:00:00
+belo-horizonte-centro-av-contorno,consolidado-belo-horizonte-centro-av-contorno.csv,Belo Horizonte,Centro Av Contorno,Belo Horizonte / Centro Av Contorno,Velocidade do Vento,98442,70.18737166324435,2009-01-01 00:00:00,2024-12-31 23:00:00
+belo-horizonte-centro-av-contorno,consolidado-belo-horizonte-centro-av-contorno.csv,Belo Horizonte,Centro Av Contorno,Belo Horizonte / Centro Av Contorno,Ozônio,98721,70.38629363449692,2009-01-01 00:00:00,2024-12-31 23:00:00
+belo-horizonte-centro-av-contorno,consolidado-belo-horizonte-centro-av-contorno.csv,Belo Horizonte,Centro Av Contorno,Belo Horizonte / Centro Av Contorno,Dióxido de Enxofre,96529,68.82343714350901,2009-01-06 00:00:00,2024-12-31 23:00:00
+belo-horizonte-centro-av-contorno,consolidado-belo-horizonte-centro-av-contorno.csv,Belo Horizonte,Centro Av Contorno,Belo Horizonte / Centro Av Contorno,Dióxido de Nitrogênio,99243,70.75847022587268,2009-01-01 00:00:00,2024-12-31 23:00:00
+belo-horizonte-centro-av-contorno,consolidado-belo-horizonte-centro-av-contorno.csv,Belo Horizonte,Centro Av Contorno,Belo Horizonte / Centro Av Contorno,Direção do Vento,98982,70.5723819301848,2009-01-01 00:00:00,2024-12-31 23:00:00
+belo-horizonte-centro-av-contorno,consolidado-belo-horizonte-centro-av-contorno.csv,Belo Horizonte,Centro Av Contorno,Belo Horizonte / Centro Av Contorno,Precipitação,88484,63.087497148072096,2014-08-31 00:00:00,2024-12-31 23:00:00
+belo-horizonte-centro-av-contorno,consolidado-belo-horizonte-centro-av-contorno.csv,Belo Horizonte,Centro Av Contorno,Belo Horizonte / Centro Av Contorno,Radiação Solar,88001,62.74312685375314,2014-08-31 00:00:00,2024-12-31 23:00:00
+belo-horizonte-centro-av-contorno,consolidado-belo-horizonte-centro-av-contorno.csv,Belo Horizonte,Centro Av Contorno,Belo Horizonte / Centro Av Contorno,Pressão Atmosférica,6688,4.7684234542550765,2014-08-31 00:00:00,2024-12-31 23:00:00
+belo-horizonte-centro-av-contorno,consolidado-belo-horizonte-centro-av-contorno.csv,Belo Horizonte,Centro Av Contorno,Belo Horizonte / Centro Av Contorno,Monóxido de Nitrogênio,14933,10.646959844855122,2009-01-01 00:00:00,2014-12-31 23:00:00
+belo-horizonte-centro-av-contorno,consolidado-belo-horizonte-centro-av-contorno.csv,Belo Horizonte,Centro Av Contorno,Belo Horizonte / Centro Av Contorno,Óxidos de Nitrogênio,14933,10.646959844855122,2009-01-01 00:00:00,2014-12-31 23:00:00
+belo-horizonte-centro-av-contorno,consolidado-belo-horizonte-centro-av-contorno.csv,Belo Horizonte,Centro Av Contorno,Belo Horizonte / Centro Av Contorno,HCT (ppm),0,0.0,,
+belo-horizonte-centro-av-contorno,consolidado-belo-horizonte-centro-av-contorno.csv,Belo Horizonte,Centro Av Contorno,Belo Horizonte / Centro Av Contorno,CH4 (ppm),0,0.0,,
+belo-horizonte-centro-av-contorno,consolidado-belo-horizonte-centro-av-contorno.csv,Belo Horizonte,Centro Av Contorno,Belo Horizonte / Centro Av Contorno,HCNM (ppm),0,0.0,,
+belo-horizonte-centro-av-contorno,consolidado-belo-horizonte-centro-av-contorno.csv,Belo Horizonte,Centro Av Contorno,Belo Horizonte / Centro Av Contorno,Monóxido de Carbono Média Móvel (ppm),0,0.0,,
+belo-horizonte-centro-av-contorno,consolidado-belo-horizonte-centro-av-contorno.csv,Belo Horizonte,Centro Av Contorno,Belo Horizonte / Centro Av Contorno,Média Horária,7,0.00499087383070956,2011-01-01 01:00:00,2011-01-01 07:00:00
+belo-horizonte-centro-av-contorno,consolidado-belo-horizonte-centro-av-contorno.csv,Belo Horizonte,Centro Av Contorno,Belo Horizonte / Centro Av Contorno,Seno da direção do vento,2458,1.752509696554871,2009-01-01 00:00:00,2009-04-20 08:00:00
+belo-horizonte-centro-av-contorno,consolidado-belo-horizonte-centro-av-contorno.csv,Belo Horizonte,Centro Av Contorno,Belo Horizonte / Centro Av Contorno,Cosseno da direção do vento,0,0.0,,
+belo-horizonte-centro-av-contorno,consolidado-belo-horizonte-centro-av-contorno.csv,Belo Horizonte,Centro Av Contorno,Belo Horizonte / Centro Av Contorno,Seno ponderado,2441,1.740389002966005,2009-01-01 00:00:00,2009-04-20 08:00:00
+belo-horizonte-centro-av-contorno,consolidado-belo-horizonte-centro-av-contorno.csv,Belo Horizonte,Centro Av Contorno,Belo Horizonte / Centro Av Contorno,Cosseno ponderado,0,0.0,,
+belo-horizonte-centro-av-contorno,consolidado-belo-horizonte-centro-av-contorno.csv,Belo Horizonte,Centro Av Contorno,Belo Horizonte / Centro Av Contorno,Partículas Totais (µg/m3),0,0.0,,
+belo-horizonte-centro-av-contorno,consolidado-belo-horizonte-centro-av-contorno.csv,Belo Horizonte,Centro Av Contorno,Belo Horizonte / Centro Av Contorno,Benzeno (ppb),0,0.0,,
+belo-horizonte-centro-av-contorno,consolidado-belo-horizonte-centro-av-contorno.csv,Belo Horizonte,Centro Av Contorno,Belo Horizonte / Centro Av Contorno,Tolueno (ppb),0,0.0,,
+belo-horizonte-centro-av-contorno,consolidado-belo-horizonte-centro-av-contorno.csv,Belo Horizonte,Centro Av Contorno,Belo Horizonte / Centro Av Contorno,Etil Benzeno (ppb),0,0.0,,
+belo-horizonte-centro-av-contorno,consolidado-belo-horizonte-centro-av-contorno.csv,Belo Horizonte,Centro Av Contorno,Belo Horizonte / Centro Av Contorno,Para e Meta Xileno (ppb),0,0.0,,
+belo-horizonte-centro-av-contorno,consolidado-belo-horizonte-centro-av-contorno.csv,Belo Horizonte,Centro Av Contorno,Belo Horizonte / Centro Av Contorno,Orto Xileno (ppb),0,0.0,,
+belo-horizonte-centro-av-contorno,consolidado-belo-horizonte-centro-av-contorno.csv,Belo Horizonte,Centro Av Contorno,Belo Horizonte / Centro Av Contorno,PTS,0,0.0,,
+belo-horizonte-cidade-administrativa-minas-gerais,consolidado-belo-horizonte-cidade-administrativa-minas-gerais.csv,Belo Horizonte,Cidade Administrativa Minas Gerais,Belo Horizonte / Cidade Administrativa Minas Gerais,PM2.5,15283,87.23173515981735,2013-01-03 00:00:00,2014-12-31 23:00:00
+belo-horizonte-cidade-administrativa-minas-gerais,consolidado-belo-horizonte-cidade-administrativa-minas-gerais.csv,Belo Horizonte,Cidade Administrativa Minas Gerais,Belo Horizonte / Cidade Administrativa Minas Gerais,PM10,12471,71.18150684931507,2013-01-03 00:00:00,2014-12-31 23:00:00
+belo-horizonte-cidade-administrativa-minas-gerais,consolidado-belo-horizonte-cidade-administrativa-minas-gerais.csv,Belo Horizonte,Cidade Administrativa Minas Gerais,Belo Horizonte / Cidade Administrativa Minas Gerais,Monóxido de Carbono,16009,91.37557077625571,2013-01-03 00:00:00,2014-12-31 23:00:00
+belo-horizonte-cidade-administrativa-minas-gerais,consolidado-belo-horizonte-cidade-administrativa-minas-gerais.csv,Belo Horizonte,Cidade Administrativa Minas Gerais,Belo Horizonte / Cidade Administrativa Minas Gerais,Temperatura,16742,95.55936073059361,2013-01-03 00:00:00,2014-12-31 23:00:00
+belo-horizonte-cidade-administrativa-minas-gerais,consolidado-belo-horizonte-cidade-administrativa-minas-gerais.csv,Belo Horizonte,Cidade Administrativa Minas Gerais,Belo Horizonte / Cidade Administrativa Minas Gerais,Umidade Relativa,16846,96.15296803652969,2013-01-03 00:00:00,2014-12-31 23:00:00
+belo-horizonte-cidade-administrativa-minas-gerais,consolidado-belo-horizonte-cidade-administrativa-minas-gerais.csv,Belo Horizonte,Cidade Administrativa Minas Gerais,Belo Horizonte / Cidade Administrativa Minas Gerais,Velocidade do Vento,16846,96.15296803652969,2013-01-03 00:00:00,2014-12-31 23:00:00
+belo-horizonte-cidade-administrativa-minas-gerais,consolidado-belo-horizonte-cidade-administrativa-minas-gerais.csv,Belo Horizonte,Cidade Administrativa Minas Gerais,Belo Horizonte / Cidade Administrativa Minas Gerais,Ozônio,16167,92.27739726027397,2013-01-03 00:00:00,2014-12-31 23:00:00
+belo-horizonte-cidade-administrativa-minas-gerais,consolidado-belo-horizonte-cidade-administrativa-minas-gerais.csv,Belo Horizonte,Cidade Administrativa Minas Gerais,Belo Horizonte / Cidade Administrativa Minas Gerais,Dióxido de Enxofre,14124,80.61643835616438,2013-01-03 00:00:00,2014-12-31 23:00:00
+belo-horizonte-cidade-administrativa-minas-gerais,consolidado-belo-horizonte-cidade-administrativa-minas-gerais.csv,Belo Horizonte,Cidade Administrativa Minas Gerais,Belo Horizonte / Cidade Administrativa Minas Gerais,Dióxido de Nitrogênio,16347,93.30479452054794,2013-01-03 00:00:00,2014-12-31 23:00:00
+belo-horizonte-cidade-administrativa-minas-gerais,consolidado-belo-horizonte-cidade-administrativa-minas-gerais.csv,Belo Horizonte,Cidade Administrativa Minas Gerais,Belo Horizonte / Cidade Administrativa Minas Gerais,Direção do Vento,16847,96.15867579908675,2013-01-03 00:00:00,2014-12-31 23:00:00
+belo-horizonte-cidade-administrativa-minas-gerais,consolidado-belo-horizonte-cidade-administrativa-minas-gerais.csv,Belo Horizonte,Cidade Administrativa Minas Gerais,Belo Horizonte / Cidade Administrativa Minas Gerais,Precipitação,16846,96.15296803652969,2013-01-03 00:00:00,2014-12-31 23:00:00
+belo-horizonte-cidade-administrativa-minas-gerais,consolidado-belo-horizonte-cidade-administrativa-minas-gerais.csv,Belo Horizonte,Cidade Administrativa Minas Gerais,Belo Horizonte / Cidade Administrativa Minas Gerais,Radiação Solar,16846,96.15296803652969,2013-01-03 00:00:00,2014-12-31 23:00:00
+belo-horizonte-cidade-administrativa-minas-gerais,consolidado-belo-horizonte-cidade-administrativa-minas-gerais.csv,Belo Horizonte,Cidade Administrativa Minas Gerais,Belo Horizonte / Cidade Administrativa Minas Gerais,Pressão Atmosférica,16846,96.15296803652969,2013-01-03 00:00:00,2014-12-31 23:00:00
+belo-horizonte-cidade-administrativa-minas-gerais,consolidado-belo-horizonte-cidade-administrativa-minas-gerais.csv,Belo Horizonte,Cidade Administrativa Minas Gerais,Belo Horizonte / Cidade Administrativa Minas Gerais,Monóxido de Nitrogênio,16346,93.29908675799086,2013-01-03 00:00:00,2014-12-31 23:00:00
+belo-horizonte-cidade-administrativa-minas-gerais,consolidado-belo-horizonte-cidade-administrativa-minas-gerais.csv,Belo Horizonte,Cidade Administrativa Minas Gerais,Belo Horizonte / Cidade Administrativa Minas Gerais,Óxidos de Nitrogênio,16347,93.30479452054794,2013-01-03 00:00:00,2014-12-31 23:00:00
+belo-horizonte-cidade-administrativa-minas-gerais,consolidado-belo-horizonte-cidade-administrativa-minas-gerais.csv,Belo Horizonte,Cidade Administrativa Minas Gerais,Belo Horizonte / Cidade Administrativa Minas Gerais,HCT (ppm),5780,32.990867579908674,2013-01-03 00:00:00,2013-11-30 23:00:00
+belo-horizonte-cidade-administrativa-minas-gerais,consolidado-belo-horizonte-cidade-administrativa-minas-gerais.csv,Belo Horizonte,Cidade Administrativa Minas Gerais,Belo Horizonte / Cidade Administrativa Minas Gerais,CH4 (ppm),5780,32.990867579908674,2013-01-03 00:00:00,2013-11-30 23:00:00
+belo-horizonte-cidade-administrativa-minas-gerais,consolidado-belo-horizonte-cidade-administrativa-minas-gerais.csv,Belo Horizonte,Cidade Administrativa Minas Gerais,Belo Horizonte / Cidade Administrativa Minas Gerais,HCNM (ppm),5780,32.990867579908674,2013-01-03 00:00:00,2013-11-30 23:00:00
+belo-horizonte-cidade-administrativa-minas-gerais,consolidado-belo-horizonte-cidade-administrativa-minas-gerais.csv,Belo Horizonte,Cidade Administrativa Minas Gerais,Belo Horizonte / Cidade Administrativa Minas Gerais,Monóxido de Carbono Média Móvel (ppm),0,0.0,,
+belo-horizonte-cidade-administrativa-minas-gerais,consolidado-belo-horizonte-cidade-administrativa-minas-gerais.csv,Belo Horizonte,Cidade Administrativa Minas Gerais,Belo Horizonte / Cidade Administrativa Minas Gerais,Média Horária,7,0.03995433789954338,2014-01-01 01:00:00,2014-01-01 07:00:00
+belo-horizonte-cidade-administrativa-minas-gerais,consolidado-belo-horizonte-cidade-administrativa-minas-gerais.csv,Belo Horizonte,Cidade Administrativa Minas Gerais,Belo Horizonte / Cidade Administrativa Minas Gerais,Seno da direção do vento,0,0.0,,
+belo-horizonte-cidade-administrativa-minas-gerais,consolidado-belo-horizonte-cidade-administrativa-minas-gerais.csv,Belo Horizonte,Cidade Administrativa Minas Gerais,Belo Horizonte / Cidade Administrativa Minas Gerais,Cosseno da direção do vento,0,0.0,,
+belo-horizonte-cidade-administrativa-minas-gerais,consolidado-belo-horizonte-cidade-administrativa-minas-gerais.csv,Belo Horizonte,Cidade Administrativa Minas Gerais,Belo Horizonte / Cidade Administrativa Minas Gerais,Seno ponderado,0,0.0,,
+belo-horizonte-cidade-administrativa-minas-gerais,consolidado-belo-horizonte-cidade-administrativa-minas-gerais.csv,Belo Horizonte,Cidade Administrativa Minas Gerais,Belo Horizonte / Cidade Administrativa Minas Gerais,Cosseno ponderado,0,0.0,,
+belo-horizonte-cidade-administrativa-minas-gerais,consolidado-belo-horizonte-cidade-administrativa-minas-gerais.csv,Belo Horizonte,Cidade Administrativa Minas Gerais,Belo Horizonte / Cidade Administrativa Minas Gerais,Partículas Totais (µg/m3),0,0.0,,
+belo-horizonte-cidade-administrativa-minas-gerais,consolidado-belo-horizonte-cidade-administrativa-minas-gerais.csv,Belo Horizonte,Cidade Administrativa Minas Gerais,Belo Horizonte / Cidade Administrativa Minas Gerais,Benzeno (ppb),0,0.0,,
+belo-horizonte-cidade-administrativa-minas-gerais,consolidado-belo-horizonte-cidade-administrativa-minas-gerais.csv,Belo Horizonte,Cidade Administrativa Minas Gerais,Belo Horizonte / Cidade Administrativa Minas Gerais,Tolueno (ppb),0,0.0,,
+belo-horizonte-cidade-administrativa-minas-gerais,consolidado-belo-horizonte-cidade-administrativa-minas-gerais.csv,Belo Horizonte,Cidade Administrativa Minas Gerais,Belo Horizonte / Cidade Administrativa Minas Gerais,Etil Benzeno (ppb),0,0.0,,
+belo-horizonte-cidade-administrativa-minas-gerais,consolidado-belo-horizonte-cidade-administrativa-minas-gerais.csv,Belo Horizonte,Cidade Administrativa Minas Gerais,Belo Horizonte / Cidade Administrativa Minas Gerais,Para e Meta Xileno (ppb),0,0.0,,
+belo-horizonte-cidade-administrativa-minas-gerais,consolidado-belo-horizonte-cidade-administrativa-minas-gerais.csv,Belo Horizonte,Cidade Administrativa Minas Gerais,Belo Horizonte / Cidade Administrativa Minas Gerais,Orto Xileno (ppb),0,0.0,,
+belo-horizonte-cidade-administrativa-minas-gerais,consolidado-belo-horizonte-cidade-administrativa-minas-gerais.csv,Belo Horizonte,Cidade Administrativa Minas Gerais,Belo Horizonte / Cidade Administrativa Minas Gerais,PTS,0,0.0,,
+belo-horizonte-delegacia-amazonas-vallourec,consolidado-belo-horizonte-delegacia-amazonas-vallourec.csv,Belo Horizonte,Delegacia Amazonas Vallourec,Belo Horizonte / Delegacia Amazonas Vallourec,PM2.5,35014,44.384443768380486,2015-02-25 19:00:00,2021-09-15 22:00:00
+belo-horizonte-delegacia-amazonas-vallourec,consolidado-belo-horizonte-delegacia-amazonas-vallourec.csv,Belo Horizonte,Delegacia Amazonas Vallourec,Belo Horizonte / Delegacia Amazonas Vallourec,PM10,39703,50.32831355846263,2015-01-12 13:00:00,2021-09-09 02:00:00
+belo-horizonte-delegacia-amazonas-vallourec,consolidado-belo-horizonte-delegacia-amazonas-vallourec.csv,Belo Horizonte,Delegacia Amazonas Vallourec,Belo Horizonte / Delegacia Amazonas Vallourec,Monóxido de Carbono,65506,83.03671027279181,2013-01-01 00:00:00,2021-09-30 13:00:00
+belo-horizonte-delegacia-amazonas-vallourec,consolidado-belo-horizonte-delegacia-amazonas-vallourec.csv,Belo Horizonte,Delegacia Amazonas Vallourec,Belo Horizonte / Delegacia Amazonas Vallourec,Temperatura,62435,79.14384950816347,2013-01-01 00:00:00,2021-09-30 13:00:00
+belo-horizonte-delegacia-amazonas-vallourec,consolidado-belo-horizonte-delegacia-amazonas-vallourec.csv,Belo Horizonte,Delegacia Amazonas Vallourec,Belo Horizonte / Delegacia Amazonas Vallourec,Umidade Relativa,60989,77.31087110840686,2013-01-01 00:00:00,2021-09-30 13:00:00
+belo-horizonte-delegacia-amazonas-vallourec,consolidado-belo-horizonte-delegacia-amazonas-vallourec.csv,Belo Horizonte,Delegacia Amazonas Vallourec,Belo Horizonte / Delegacia Amazonas Vallourec,Velocidade do Vento,60562,76.7695974039144,2013-01-01 00:00:00,2021-09-30 13:00:00
+belo-horizonte-delegacia-amazonas-vallourec,consolidado-belo-horizonte-delegacia-amazonas-vallourec.csv,Belo Horizonte,Delegacia Amazonas Vallourec,Belo Horizonte / Delegacia Amazonas Vallourec,Ozônio,50578,64.11368015414259,2013-01-01 00:00:00,2019-08-06 10:00:00
+belo-horizonte-delegacia-amazonas-vallourec,consolidado-belo-horizonte-delegacia-amazonas-vallourec.csv,Belo Horizonte,Delegacia Amazonas Vallourec,Belo Horizonte / Delegacia Amazonas Vallourec,Dióxido de Enxofre,51712,65.55116113984383,2013-01-01 00:00:00,2020-12-31 23:00:00
+belo-horizonte-delegacia-amazonas-vallourec,consolidado-belo-horizonte-delegacia-amazonas-vallourec.csv,Belo Horizonte,Delegacia Amazonas Vallourec,Belo Horizonte / Delegacia Amazonas Vallourec,Dióxido de Nitrogênio,67756,85.8888550856911,2013-01-01 00:00:00,2021-09-30 13:00:00
+belo-horizonte-delegacia-amazonas-vallourec,consolidado-belo-horizonte-delegacia-amazonas-vallourec.csv,Belo Horizonte,Delegacia Amazonas Vallourec,Belo Horizonte / Delegacia Amazonas Vallourec,Direção do Vento,62435,79.14384950816347,2013-01-01 00:00:00,2021-09-30 13:00:00
+belo-horizonte-delegacia-amazonas-vallourec,consolidado-belo-horizonte-delegacia-amazonas-vallourec.csv,Belo Horizonte,Delegacia Amazonas Vallourec,Belo Horizonte / Delegacia Amazonas Vallourec,Precipitação,62465,79.1818781056688,2013-01-01 00:00:00,2021-09-30 13:00:00
+belo-horizonte-delegacia-amazonas-vallourec,consolidado-belo-horizonte-delegacia-amazonas-vallourec.csv,Belo Horizonte,Delegacia Amazonas Vallourec,Belo Horizonte / Delegacia Amazonas Vallourec,Radiação Solar,59052,74.85549132947978,2013-01-01 00:00:00,2021-09-30 13:00:00
+belo-horizonte-delegacia-amazonas-vallourec,consolidado-belo-horizonte-delegacia-amazonas-vallourec.csv,Belo Horizonte,Delegacia Amazonas Vallourec,Belo Horizonte / Delegacia Amazonas Vallourec,Pressão Atmosférica,61259,77.65312848595477,2013-01-01 00:00:00,2021-09-30 13:00:00
+belo-horizonte-delegacia-amazonas-vallourec,consolidado-belo-horizonte-delegacia-amazonas-vallourec.csv,Belo Horizonte,Delegacia Amazonas Vallourec,Belo Horizonte / Delegacia Amazonas Vallourec,Monóxido de Nitrogênio,17295,21.923486461819287,2013-01-01 00:00:00,2014-12-31 23:00:00
+belo-horizonte-delegacia-amazonas-vallourec,consolidado-belo-horizonte-delegacia-amazonas-vallourec.csv,Belo Horizonte,Delegacia Amazonas Vallourec,Belo Horizonte / Delegacia Amazonas Vallourec,Óxidos de Nitrogênio,17295,21.923486461819287,2013-01-01 00:00:00,2014-12-31 23:00:00
+belo-horizonte-delegacia-amazonas-vallourec,consolidado-belo-horizonte-delegacia-amazonas-vallourec.csv,Belo Horizonte,Delegacia Amazonas Vallourec,Belo Horizonte / Delegacia Amazonas Vallourec,HCT (ppm),0,0.0,,
+belo-horizonte-delegacia-amazonas-vallourec,consolidado-belo-horizonte-delegacia-amazonas-vallourec.csv,Belo Horizonte,Delegacia Amazonas Vallourec,Belo Horizonte / Delegacia Amazonas Vallourec,CH4 (ppm),0,0.0,,
+belo-horizonte-delegacia-amazonas-vallourec,consolidado-belo-horizonte-delegacia-amazonas-vallourec.csv,Belo Horizonte,Delegacia Amazonas Vallourec,Belo Horizonte / Delegacia Amazonas Vallourec,HCNM (ppm),0,0.0,,
+belo-horizonte-delegacia-amazonas-vallourec,consolidado-belo-horizonte-delegacia-amazonas-vallourec.csv,Belo Horizonte,Delegacia Amazonas Vallourec,Belo Horizonte / Delegacia Amazonas Vallourec,Monóxido de Carbono Média Móvel (ppm),0,0.0,,
+belo-horizonte-delegacia-amazonas-vallourec,consolidado-belo-horizonte-delegacia-amazonas-vallourec.csv,Belo Horizonte,Delegacia Amazonas Vallourec,Belo Horizonte / Delegacia Amazonas Vallourec,Média Horária,7,0.008873339417908934,2014-01-01 01:00:00,2014-01-01 07:00:00
+belo-horizonte-delegacia-amazonas-vallourec,consolidado-belo-horizonte-delegacia-amazonas-vallourec.csv,Belo Horizonte,Delegacia Amazonas Vallourec,Belo Horizonte / Delegacia Amazonas Vallourec,Seno da direção do vento,0,0.0,,
+belo-horizonte-delegacia-amazonas-vallourec,consolidado-belo-horizonte-delegacia-amazonas-vallourec.csv,Belo Horizonte,Delegacia Amazonas Vallourec,Belo Horizonte / Delegacia Amazonas Vallourec,Cosseno da direção do vento,0,0.0,,
+belo-horizonte-delegacia-amazonas-vallourec,consolidado-belo-horizonte-delegacia-amazonas-vallourec.csv,Belo Horizonte,Delegacia Amazonas Vallourec,Belo Horizonte / Delegacia Amazonas Vallourec,Seno ponderado,0,0.0,,
+belo-horizonte-delegacia-amazonas-vallourec,consolidado-belo-horizonte-delegacia-amazonas-vallourec.csv,Belo Horizonte,Delegacia Amazonas Vallourec,Belo Horizonte / Delegacia Amazonas Vallourec,Cosseno ponderado,0,0.0,,
+belo-horizonte-delegacia-amazonas-vallourec,consolidado-belo-horizonte-delegacia-amazonas-vallourec.csv,Belo Horizonte,Delegacia Amazonas Vallourec,Belo Horizonte / Delegacia Amazonas Vallourec,Partículas Totais (µg/m3),0,0.0,,
+belo-horizonte-delegacia-amazonas-vallourec,consolidado-belo-horizonte-delegacia-amazonas-vallourec.csv,Belo Horizonte,Delegacia Amazonas Vallourec,Belo Horizonte / Delegacia Amazonas Vallourec,Benzeno (ppb),0,0.0,,
+belo-horizonte-delegacia-amazonas-vallourec,consolidado-belo-horizonte-delegacia-amazonas-vallourec.csv,Belo Horizonte,Delegacia Amazonas Vallourec,Belo Horizonte / Delegacia Amazonas Vallourec,Tolueno (ppb),0,0.0,,
+belo-horizonte-delegacia-amazonas-vallourec,consolidado-belo-horizonte-delegacia-amazonas-vallourec.csv,Belo Horizonte,Delegacia Amazonas Vallourec,Belo Horizonte / Delegacia Amazonas Vallourec,Etil Benzeno (ppb),0,0.0,,
+belo-horizonte-delegacia-amazonas-vallourec,consolidado-belo-horizonte-delegacia-amazonas-vallourec.csv,Belo Horizonte,Delegacia Amazonas Vallourec,Belo Horizonte / Delegacia Amazonas Vallourec,Para e Meta Xileno (ppb),0,0.0,,
+belo-horizonte-delegacia-amazonas-vallourec,consolidado-belo-horizonte-delegacia-amazonas-vallourec.csv,Belo Horizonte,Delegacia Amazonas Vallourec,Belo Horizonte / Delegacia Amazonas Vallourec,Orto Xileno (ppb),0,0.0,,
+belo-horizonte-delegacia-amazonas-vallourec,consolidado-belo-horizonte-delegacia-amazonas-vallourec.csv,Belo Horizonte,Delegacia Amazonas Vallourec,Belo Horizonte / Delegacia Amazonas Vallourec,PTS,0,0.0,,
+belo-horizonte-puc-barreiro,consolidado-belo-horizonte-puc-barreiro.csv,Belo Horizonte,Puc Barreiro,Belo Horizonte / Puc Barreiro,PM2.5,48217,78.5702646330335,2018-01-01 00:00:00,2024-12-31 23:00:00
+belo-horizonte-puc-barreiro,consolidado-belo-horizonte-puc-barreiro.csv,Belo Horizonte,Puc Barreiro,Belo Horizonte / Puc Barreiro,PM10,49477,80.62345196193456,2018-01-01 00:00:00,2024-12-31 23:00:00
+belo-horizonte-puc-barreiro,consolidado-belo-horizonte-puc-barreiro.csv,Belo Horizonte,Puc Barreiro,Belo Horizonte / Puc Barreiro,Monóxido de Carbono,48805,79.528418719854,2018-01-05 13:00:00,2024-12-31 23:00:00
+belo-horizonte-puc-barreiro,consolidado-belo-horizonte-puc-barreiro.csv,Belo Horizonte,Puc Barreiro,Belo Horizonte / Puc Barreiro,Temperatura,40769,66.43364619997392,2018-01-05 13:00:00,2024-12-31 23:00:00
+belo-horizonte-puc-barreiro,consolidado-belo-horizonte-puc-barreiro.csv,Belo Horizonte,Puc Barreiro,Belo Horizonte / Puc Barreiro,Umidade Relativa,40907,66.65851909790119,2018-01-05 13:00:00,2024-12-31 23:00:00
+belo-horizonte-puc-barreiro,consolidado-belo-horizonte-puc-barreiro.csv,Belo Horizonte,Puc Barreiro,Belo Horizonte / Puc Barreiro,Velocidade do Vento,39686,64.66888280537087,2018-01-05 13:00:00,2024-12-31 23:00:00
+belo-horizonte-puc-barreiro,consolidado-belo-horizonte-puc-barreiro.csv,Belo Horizonte,Puc Barreiro,Belo Horizonte / Puc Barreiro,Ozônio,46283,75.41878503454569,2018-01-05 13:00:00,2024-12-31 23:00:00
+belo-horizonte-puc-barreiro,consolidado-belo-horizonte-puc-barreiro.csv,Belo Horizonte,Puc Barreiro,Belo Horizonte / Puc Barreiro,Dióxido de Enxofre,46704,76.10481032459914,2018-01-16 00:00:00,2024-12-31 23:00:00
+belo-horizonte-puc-barreiro,consolidado-belo-horizonte-puc-barreiro.csv,Belo Horizonte,Puc Barreiro,Belo Horizonte / Puc Barreiro,Dióxido de Nitrogênio,48774,79.47790379350802,2018-01-05 13:00:00,2024-12-31 23:00:00
+belo-horizonte-puc-barreiro,consolidado-belo-horizonte-puc-barreiro.csv,Belo Horizonte,Puc Barreiro,Belo Horizonte / Puc Barreiro,Direção do Vento,40712,66.34076391604745,2018-01-05 13:00:00,2024-12-31 23:00:00
+belo-horizonte-puc-barreiro,consolidado-belo-horizonte-puc-barreiro.csv,Belo Horizonte,Puc Barreiro,Belo Horizonte / Puc Barreiro,Precipitação,41165,67.07893364619997,2018-01-05 13:00:00,2024-12-31 23:00:00
+belo-horizonte-puc-barreiro,consolidado-belo-horizonte-puc-barreiro.csv,Belo Horizonte,Puc Barreiro,Belo Horizonte / Puc Barreiro,Radiação Solar,27212,44.34232824925042,2018-01-05 13:00:00,2024-12-31 23:00:00
+belo-horizonte-puc-barreiro,consolidado-belo-horizonte-puc-barreiro.csv,Belo Horizonte,Puc Barreiro,Belo Horizonte / Puc Barreiro,Pressão Atmosférica,2549,4.153630556641898,2024-09-03 14:00:00,2024-12-31 23:00:00
+belo-horizonte-puc-barreiro,consolidado-belo-horizonte-puc-barreiro.csv,Belo Horizonte,Puc Barreiro,Belo Horizonte / Puc Barreiro,Monóxido de Nitrogênio,0,0.0,,
+belo-horizonte-puc-barreiro,consolidado-belo-horizonte-puc-barreiro.csv,Belo Horizonte,Puc Barreiro,Belo Horizonte / Puc Barreiro,Óxidos de Nitrogênio,0,0.0,,
+belo-horizonte-puc-barreiro,consolidado-belo-horizonte-puc-barreiro.csv,Belo Horizonte,Puc Barreiro,Belo Horizonte / Puc Barreiro,HCT (ppm),0,0.0,,
+belo-horizonte-puc-barreiro,consolidado-belo-horizonte-puc-barreiro.csv,Belo Horizonte,Puc Barreiro,Belo Horizonte / Puc Barreiro,CH4 (ppm),0,0.0,,
+belo-horizonte-puc-barreiro,consolidado-belo-horizonte-puc-barreiro.csv,Belo Horizonte,Puc Barreiro,Belo Horizonte / Puc Barreiro,HCNM (ppm),0,0.0,,
+belo-horizonte-puc-barreiro,consolidado-belo-horizonte-puc-barreiro.csv,Belo Horizonte,Puc Barreiro,Belo Horizonte / Puc Barreiro,Monóxido de Carbono Média Móvel (ppm),0,0.0,,
+belo-horizonte-puc-barreiro,consolidado-belo-horizonte-puc-barreiro.csv,Belo Horizonte,Puc Barreiro,Belo Horizonte / Puc Barreiro,Média Horária,0,0.0,,
+belo-horizonte-puc-barreiro,consolidado-belo-horizonte-puc-barreiro.csv,Belo Horizonte,Puc Barreiro,Belo Horizonte / Puc Barreiro,Seno da direção do vento,0,0.0,,
+belo-horizonte-puc-barreiro,consolidado-belo-horizonte-puc-barreiro.csv,Belo Horizonte,Puc Barreiro,Belo Horizonte / Puc Barreiro,Cosseno da direção do vento,0,0.0,,
+belo-horizonte-puc-barreiro,consolidado-belo-horizonte-puc-barreiro.csv,Belo Horizonte,Puc Barreiro,Belo Horizonte / Puc Barreiro,Seno ponderado,0,0.0,,
+belo-horizonte-puc-barreiro,consolidado-belo-horizonte-puc-barreiro.csv,Belo Horizonte,Puc Barreiro,Belo Horizonte / Puc Barreiro,Cosseno ponderado,0,0.0,,
+belo-horizonte-puc-barreiro,consolidado-belo-horizonte-puc-barreiro.csv,Belo Horizonte,Puc Barreiro,Belo Horizonte / Puc Barreiro,Partículas Totais (µg/m3),0,0.0,,
+belo-horizonte-puc-barreiro,consolidado-belo-horizonte-puc-barreiro.csv,Belo Horizonte,Puc Barreiro,Belo Horizonte / Puc Barreiro,Benzeno (ppb),0,0.0,,
+belo-horizonte-puc-barreiro,consolidado-belo-horizonte-puc-barreiro.csv,Belo Horizonte,Puc Barreiro,Belo Horizonte / Puc Barreiro,Tolueno (ppb),0,0.0,,
+belo-horizonte-puc-barreiro,consolidado-belo-horizonte-puc-barreiro.csv,Belo Horizonte,Puc Barreiro,Belo Horizonte / Puc Barreiro,Etil Benzeno (ppb),0,0.0,,
+belo-horizonte-puc-barreiro,consolidado-belo-horizonte-puc-barreiro.csv,Belo Horizonte,Puc Barreiro,Belo Horizonte / Puc Barreiro,Para e Meta Xileno (ppb),0,0.0,,
+belo-horizonte-puc-barreiro,consolidado-belo-horizonte-puc-barreiro.csv,Belo Horizonte,Puc Barreiro,Belo Horizonte / Puc Barreiro,Orto Xileno (ppb),0,0.0,,
+belo-horizonte-puc-barreiro,consolidado-belo-horizonte-puc-barreiro.csv,Belo Horizonte,Puc Barreiro,Belo Horizonte / Puc Barreiro,PTS,0,0.0,,
+belo-horizonte-puc-sao-gabriel,consolidado-belo-horizonte-puc-sao-gabriel.csv,Belo Horizonte,Puc Sao Gabriel,Belo Horizonte / Puc Sao Gabriel,PM2.5,44834,85.2227798053528,2019-01-01 02:00:00,2024-12-31 23:00:00
+belo-horizonte-puc-sao-gabriel,consolidado-belo-horizonte-puc-sao-gabriel.csv,Belo Horizonte,Puc Sao Gabriel,Belo Horizonte / Puc Sao Gabriel,PM10,46609,88.59679136253041,2019-01-01 02:00:00,2024-12-31 23:00:00
+belo-horizonte-puc-sao-gabriel,consolidado-belo-horizonte-puc-sao-gabriel.csv,Belo Horizonte,Puc Sao Gabriel,Belo Horizonte / Puc Sao Gabriel,Monóxido de Carbono,43485,82.65853102189782,2019-01-01 00:00:00,2024-12-31 23:00:00
+belo-horizonte-puc-sao-gabriel,consolidado-belo-horizonte-puc-sao-gabriel.csv,Belo Horizonte,Puc Sao Gabriel,Belo Horizonte / Puc Sao Gabriel,Temperatura,47464,90.22201946472019,2019-01-01 00:00:00,2024-12-31 23:00:00
+belo-horizonte-puc-sao-gabriel,consolidado-belo-horizonte-puc-sao-gabriel.csv,Belo Horizonte,Puc Sao Gabriel,Belo Horizonte / Puc Sao Gabriel,Umidade Relativa,48367,91.93848844282239,2019-01-01 00:00:00,2024-12-31 23:00:00
+belo-horizonte-puc-sao-gabriel,consolidado-belo-horizonte-puc-sao-gabriel.csv,Belo Horizonte,Puc Sao Gabriel,Belo Horizonte / Puc Sao Gabriel,Velocidade do Vento,48947,93.04098236009732,2019-01-01 00:00:00,2024-12-31 23:00:00
+belo-horizonte-puc-sao-gabriel,consolidado-belo-horizonte-puc-sao-gabriel.csv,Belo Horizonte,Puc Sao Gabriel,Belo Horizonte / Puc Sao Gabriel,Ozônio,46452,88.29835766423358,2019-01-01 00:00:00,2024-12-31 23:00:00
+belo-horizonte-puc-sao-gabriel,consolidado-belo-horizonte-puc-sao-gabriel.csv,Belo Horizonte,Puc Sao Gabriel,Belo Horizonte / Puc Sao Gabriel,Dióxido de Enxofre,49852,94.76125304136254,2019-01-01 00:00:00,2024-12-31 23:00:00
+belo-horizonte-puc-sao-gabriel,consolidado-belo-horizonte-puc-sao-gabriel.csv,Belo Horizonte,Puc Sao Gabriel,Belo Horizonte / Puc Sao Gabriel,Dióxido de Nitrogênio,49417,93.93438260340632,2019-01-01 00:00:00,2024-12-31 23:00:00
+belo-horizonte-puc-sao-gabriel,consolidado-belo-horizonte-puc-sao-gabriel.csv,Belo Horizonte,Puc Sao Gabriel,Belo Horizonte / Puc Sao Gabriel,Direção do Vento,49369,93.84314172749392,2019-01-01 00:00:00,2024-12-31 23:00:00
+belo-horizonte-puc-sao-gabriel,consolidado-belo-horizonte-puc-sao-gabriel.csv,Belo Horizonte,Puc Sao Gabriel,Belo Horizonte / Puc Sao Gabriel,Precipitação,42116,80.05626520681265,2019-01-01 00:00:00,2024-01-31 23:00:00
+belo-horizonte-puc-sao-gabriel,consolidado-belo-horizonte-puc-sao-gabriel.csv,Belo Horizonte,Puc Sao Gabriel,Belo Horizonte / Puc Sao Gabriel,Radiação Solar,30538,58.04820559610705,2021-03-09 09:00:00,2024-12-31 23:00:00
+belo-horizonte-puc-sao-gabriel,consolidado-belo-horizonte-puc-sao-gabriel.csv,Belo Horizonte,Puc Sao Gabriel,Belo Horizonte / Puc Sao Gabriel,Pressão Atmosférica,2682,5.098083941605839,2024-09-04 10:00:00,2024-12-31 23:00:00
+belo-horizonte-puc-sao-gabriel,consolidado-belo-horizonte-puc-sao-gabriel.csv,Belo Horizonte,Puc Sao Gabriel,Belo Horizonte / Puc Sao Gabriel,Monóxido de Nitrogênio,0,0.0,,
+belo-horizonte-puc-sao-gabriel,consolidado-belo-horizonte-puc-sao-gabriel.csv,Belo Horizonte,Puc Sao Gabriel,Belo Horizonte / Puc Sao Gabriel,Óxidos de Nitrogênio,0,0.0,,
+belo-horizonte-puc-sao-gabriel,consolidado-belo-horizonte-puc-sao-gabriel.csv,Belo Horizonte,Puc Sao Gabriel,Belo Horizonte / Puc Sao Gabriel,HCT (ppm),0,0.0,,
+belo-horizonte-puc-sao-gabriel,consolidado-belo-horizonte-puc-sao-gabriel.csv,Belo Horizonte,Puc Sao Gabriel,Belo Horizonte / Puc Sao Gabriel,CH4 (ppm),0,0.0,,
+belo-horizonte-puc-sao-gabriel,consolidado-belo-horizonte-puc-sao-gabriel.csv,Belo Horizonte,Puc Sao Gabriel,Belo Horizonte / Puc Sao Gabriel,HCNM (ppm),0,0.0,,
+belo-horizonte-puc-sao-gabriel,consolidado-belo-horizonte-puc-sao-gabriel.csv,Belo Horizonte,Puc Sao Gabriel,Belo Horizonte / Puc Sao Gabriel,Monóxido de Carbono Média Móvel (ppm),0,0.0,,
+belo-horizonte-puc-sao-gabriel,consolidado-belo-horizonte-puc-sao-gabriel.csv,Belo Horizonte,Puc Sao Gabriel,Belo Horizonte / Puc Sao Gabriel,Média Horária,0,0.0,,
+belo-horizonte-puc-sao-gabriel,consolidado-belo-horizonte-puc-sao-gabriel.csv,Belo Horizonte,Puc Sao Gabriel,Belo Horizonte / Puc Sao Gabriel,Seno da direção do vento,0,0.0,,
+belo-horizonte-puc-sao-gabriel,consolidado-belo-horizonte-puc-sao-gabriel.csv,Belo Horizonte,Puc Sao Gabriel,Belo Horizonte / Puc Sao Gabriel,Cosseno da direção do vento,0,0.0,,
+belo-horizonte-puc-sao-gabriel,consolidado-belo-horizonte-puc-sao-gabriel.csv,Belo Horizonte,Puc Sao Gabriel,Belo Horizonte / Puc Sao Gabriel,Seno ponderado,0,0.0,,
+belo-horizonte-puc-sao-gabriel,consolidado-belo-horizonte-puc-sao-gabriel.csv,Belo Horizonte,Puc Sao Gabriel,Belo Horizonte / Puc Sao Gabriel,Cosseno ponderado,0,0.0,,
+belo-horizonte-puc-sao-gabriel,consolidado-belo-horizonte-puc-sao-gabriel.csv,Belo Horizonte,Puc Sao Gabriel,Belo Horizonte / Puc Sao Gabriel,Partículas Totais (µg/m3),0,0.0,,
+belo-horizonte-puc-sao-gabriel,consolidado-belo-horizonte-puc-sao-gabriel.csv,Belo Horizonte,Puc Sao Gabriel,Belo Horizonte / Puc Sao Gabriel,Benzeno (ppb),0,0.0,,
+belo-horizonte-puc-sao-gabriel,consolidado-belo-horizonte-puc-sao-gabriel.csv,Belo Horizonte,Puc Sao Gabriel,Belo Horizonte / Puc Sao Gabriel,Tolueno (ppb),0,0.0,,
+belo-horizonte-puc-sao-gabriel,consolidado-belo-horizonte-puc-sao-gabriel.csv,Belo Horizonte,Puc Sao Gabriel,Belo Horizonte / Puc Sao Gabriel,Etil Benzeno (ppb),0,0.0,,
+belo-horizonte-puc-sao-gabriel,consolidado-belo-horizonte-puc-sao-gabriel.csv,Belo Horizonte,Puc Sao Gabriel,Belo Horizonte / Puc Sao Gabriel,Para e Meta Xileno (ppb),0,0.0,,
+belo-horizonte-puc-sao-gabriel,consolidado-belo-horizonte-puc-sao-gabriel.csv,Belo Horizonte,Puc Sao Gabriel,Belo Horizonte / Puc Sao Gabriel,Orto Xileno (ppb),0,0.0,,
+belo-horizonte-puc-sao-gabriel,consolidado-belo-horizonte-puc-sao-gabriel.csv,Belo Horizonte,Puc Sao Gabriel,Belo Horizonte / Puc Sao Gabriel,PTS,0,0.0,,
+betim-alterosa,consolidado-betim-alterosa.csv,Betim,Alterosa,Betim / Alterosa,PM2.5,43527,35.47085859573636,2015-11-04 10:00:00,2022-12-31 23:00:00
+betim-alterosa,consolidado-betim-alterosa.csv,Betim,Alterosa,Betim / Alterosa,PM10,86926,70.8374079144664,2009-01-01 00:00:00,2022-12-31 23:00:00
+betim-alterosa,consolidado-betim-alterosa.csv,Betim,Alterosa,Betim / Alterosa,Monóxido de Carbono,97984,79.84875154834083,2009-11-11 00:00:00,2022-12-31 23:00:00
+betim-alterosa,consolidado-betim-alterosa.csv,Betim,Alterosa,Betim / Alterosa,Temperatura,94013,76.61271921246495,2009-01-01 00:00:00,2022-12-31 23:00:00
+betim-alterosa,consolidado-betim-alterosa.csv,Betim,Alterosa,Betim / Alterosa,Umidade Relativa,88290,71.94895364756503,2009-01-01 00:00:00,2022-12-31 23:00:00
+betim-alterosa,consolidado-betim-alterosa.csv,Betim,Alterosa,Betim / Alterosa,Velocidade do Vento,96848,78.9230067149097,2009-01-01 00:00:00,2022-12-31 23:00:00
+betim-alterosa,consolidado-betim-alterosa.csv,Betim,Alterosa,Betim / Alterosa,Ozônio,101166,82.44181498141991,2009-01-01 00:00:00,2022-12-31 23:00:00
+betim-alterosa,consolidado-betim-alterosa.csv,Betim,Alterosa,Betim / Alterosa,Dióxido de Enxofre,101088,82.37825151574418,2009-01-01 00:00:00,2022-12-31 23:00:00
+betim-alterosa,consolidado-betim-alterosa.csv,Betim,Alterosa,Betim / Alterosa,Dióxido de Nitrogênio,63773,51.969652519720974,2014-02-13 00:00:00,2022-12-31 23:00:00
+betim-alterosa,consolidado-betim-alterosa.csv,Betim,Alterosa,Betim / Alterosa,Direção do Vento,97073,79.10636286589738,2009-02-10 00:00:00,2022-12-31 23:00:00
+betim-alterosa,consolidado-betim-alterosa.csv,Betim,Alterosa,Betim / Alterosa,Precipitação,76072,61.99230719082078,2013-01-01 00:00:00,2022-12-31 23:00:00
+betim-alterosa,consolidado-betim-alterosa.csv,Betim,Alterosa,Betim / Alterosa,Radiação Solar,60252,49.10033248582046,2013-01-01 00:00:00,2022-12-31 23:00:00
+betim-alterosa,consolidado-betim-alterosa.csv,Betim,Alterosa,Betim / Alterosa,Pressão Atmosférica,0,0.0,,
+betim-alterosa,consolidado-betim-alterosa.csv,Betim,Alterosa,Betim / Alterosa,Monóxido de Nitrogênio,7283,5.935034878414499,2014-02-13 00:00:00,2014-12-31 23:00:00
+betim-alterosa,consolidado-betim-alterosa.csv,Betim,Alterosa,Betim / Alterosa,Óxidos de Nitrogênio,7283,5.935034878414499,2014-02-13 00:00:00,2014-12-31 23:00:00
+betim-alterosa,consolidado-betim-alterosa.csv,Betim,Alterosa,Betim / Alterosa,HCT (ppm),0,0.0,,
+betim-alterosa,consolidado-betim-alterosa.csv,Betim,Alterosa,Betim / Alterosa,CH4 (ppm),0,0.0,,
+betim-alterosa,consolidado-betim-alterosa.csv,Betim,Alterosa,Betim / Alterosa,HCNM (ppm),0,0.0,,
+betim-alterosa,consolidado-betim-alterosa.csv,Betim,Alterosa,Betim / Alterosa,Monóxido de Carbono Média Móvel (ppm),0,0.0,,
+betim-alterosa,consolidado-betim-alterosa.csv,Betim,Alterosa,Betim / Alterosa,Média Horária,28,0.02281765434513332,2011-01-01 01:00:00,2014-01-01 07:00:00
+betim-alterosa,consolidado-betim-alterosa.csv,Betim,Alterosa,Betim / Alterosa,Seno da direção do vento,4425,3.6060043027576767,2009-02-10 00:00:00,2010-12-31 23:00:00
+betim-alterosa,consolidado-betim-alterosa.csv,Betim,Alterosa,Betim / Alterosa,Cosseno da direção do vento,0,0.0,,
+betim-alterosa,consolidado-betim-alterosa.csv,Betim,Alterosa,Betim / Alterosa,Seno ponderado,3487,2.8416128821957103,2009-02-10 00:00:00,2010-12-31 23:00:00
+betim-alterosa,consolidado-betim-alterosa.csv,Betim,Alterosa,Betim / Alterosa,Cosseno ponderado,0,0.0,,
+betim-alterosa,consolidado-betim-alterosa.csv,Betim,Alterosa,Betim / Alterosa,Partículas Totais (µg/m3),0,0.0,,
+betim-alterosa,consolidado-betim-alterosa.csv,Betim,Alterosa,Betim / Alterosa,Benzeno (ppb),0,0.0,,
+betim-alterosa,consolidado-betim-alterosa.csv,Betim,Alterosa,Betim / Alterosa,Tolueno (ppb),0,0.0,,
+betim-alterosa,consolidado-betim-alterosa.csv,Betim,Alterosa,Betim / Alterosa,Etil Benzeno (ppb),0,0.0,,
+betim-alterosa,consolidado-betim-alterosa.csv,Betim,Alterosa,Betim / Alterosa,Para e Meta Xileno (ppb),0,0.0,,
+betim-alterosa,consolidado-betim-alterosa.csv,Betim,Alterosa,Betim / Alterosa,Orto Xileno (ppb),0,0.0,,
+betim-alterosa,consolidado-betim-alterosa.csv,Betim,Alterosa,Betim / Alterosa,PTS,0,0.0,,
+betim-centro-administrativo,consolidado-betim-centro-administrativo.csv,Betim,Centro Administrativo,Betim / Centro Administrativo,PM2.5,56246,45.83577808201317,2015-11-04 10:00:00,2023-12-31 23:00:00
+betim-centro-administrativo,consolidado-betim-centro-administrativo.csv,Betim,Centro Administrativo,Betim / Centro Administrativo,PM10,105034,85.59391094595476,2010-01-01 00:00:00,2023-12-31 23:00:00
+betim-centro-administrativo,consolidado-betim-centro-administrativo.csv,Betim,Centro Administrativo,Betim / Centro Administrativo,Monóxido de Carbono,103751,84.54837342721169,2010-01-01 00:00:00,2023-12-31 23:00:00
+betim-centro-administrativo,consolidado-betim-centro-administrativo.csv,Betim,Centro Administrativo,Betim / Centro Administrativo,Temperatura,106331,86.6508572918704,2010-01-01 00:00:00,2023-12-31 23:00:00
+betim-centro-administrativo,consolidado-betim-centro-administrativo.csv,Betim,Centro Administrativo,Betim / Centro Administrativo,Umidade Relativa,104186,84.90286198578787,2010-01-01 00:00:00,2023-12-31 23:00:00
+betim-centro-administrativo,consolidado-betim-centro-administrativo.csv,Betim,Centro Administrativo,Betim / Centro Administrativo,Velocidade do Vento,105497,85.97121715887607,2010-01-01 00:00:00,2023-12-31 23:00:00
+betim-centro-administrativo,consolidado-betim-centro-administrativo.csv,Betim,Centro Administrativo,Betim / Centro Administrativo,Ozônio,109279,89.0532303279223,2010-01-01 00:00:00,2023-12-31 23:00:00
+betim-centro-administrativo,consolidado-betim-centro-administrativo.csv,Betim,Centro Administrativo,Betim / Centro Administrativo,Dióxido de Enxofre,109580,89.29852011213248,2010-01-01 00:00:00,2023-12-31 23:00:00
+betim-centro-administrativo,consolidado-betim-centro-administrativo.csv,Betim,Centro Administrativo,Betim / Centro Administrativo,Dióxido de Nitrogênio,105255,85.77400743203599,2010-01-01 00:00:00,2023-12-31 23:00:00
+betim-centro-administrativo,consolidado-betim-centro-administrativo.csv,Betim,Centro Administrativo,Betim / Centro Administrativo,Direção do Vento,107491,87.5961601147402,2010-01-01 00:00:00,2023-12-31 23:00:00
+betim-centro-administrativo,consolidado-betim-centro-administrativo.csv,Betim,Centro Administrativo,Betim / Centro Administrativo,Precipitação,83713,68.21908207836235,2012-12-11 00:00:00,2023-12-31 23:00:00
+betim-centro-administrativo,consolidado-betim-centro-administrativo.csv,Betim,Centro Administrativo,Betim / Centro Administrativo,Radiação Solar,77604,63.24075884999022,2012-12-11 00:00:00,2023-12-31 23:00:00
+betim-centro-administrativo,consolidado-betim-centro-administrativo.csv,Betim,Centro Administrativo,Betim / Centro Administrativo,Pressão Atmosférica,0,0.0,,
+betim-centro-administrativo,consolidado-betim-centro-administrativo.csv,Betim,Centro Administrativo,Betim / Centro Administrativo,Monóxido de Nitrogênio,33476,27.28013560206011,2010-01-01 00:00:00,2014-12-31 23:00:00
+betim-centro-administrativo,consolidado-betim-centro-administrativo.csv,Betim,Centro Administrativo,Betim / Centro Administrativo,Óxidos de Nitrogênio,33476,27.28013560206011,2010-01-01 00:00:00,2014-12-31 23:00:00
+betim-centro-administrativo,consolidado-betim-centro-administrativo.csv,Betim,Centro Administrativo,Betim / Centro Administrativo,HCT (ppm),0,0.0,,
+betim-centro-administrativo,consolidado-betim-centro-administrativo.csv,Betim,Centro Administrativo,Betim / Centro Administrativo,CH4 (ppm),0,0.0,,
+betim-centro-administrativo,consolidado-betim-centro-administrativo.csv,Betim,Centro Administrativo,Betim / Centro Administrativo,HCNM (ppm),0,0.0,,
+betim-centro-administrativo,consolidado-betim-centro-administrativo.csv,Betim,Centro Administrativo,Betim / Centro Administrativo,Monóxido de Carbono Média Móvel (ppm),0,0.0,,
+betim-centro-administrativo,consolidado-betim-centro-administrativo.csv,Betim,Centro Administrativo,Betim / Centro Administrativo,Média Horária,28,0.02281765434513332,2011-01-01 01:00:00,2014-01-01 07:00:00
+betim-centro-administrativo,consolidado-betim-centro-administrativo.csv,Betim,Centro Administrativo,Betim / Centro Administrativo,Seno da direção do vento,4984,4.061542473433731,2010-01-01 00:00:00,2010-12-31 23:00:00
+betim-centro-administrativo,consolidado-betim-centro-administrativo.csv,Betim,Centro Administrativo,Betim / Centro Administrativo,Cosseno da direção do vento,0,0.0,,
+betim-centro-administrativo,consolidado-betim-centro-administrativo.csv,Betim,Centro Administrativo,Betim / Centro Administrativo,Seno ponderado,4843,3.9466392854814525,2010-01-01 00:00:00,2010-12-31 23:00:00
+betim-centro-administrativo,consolidado-betim-centro-administrativo.csv,Betim,Centro Administrativo,Betim / Centro Administrativo,Cosseno ponderado,0,0.0,,
+betim-centro-administrativo,consolidado-betim-centro-administrativo.csv,Betim,Centro Administrativo,Betim / Centro Administrativo,Partículas Totais (µg/m3),0,0.0,,
+betim-centro-administrativo,consolidado-betim-centro-administrativo.csv,Betim,Centro Administrativo,Betim / Centro Administrativo,Benzeno (ppb),0,0.0,,
+betim-centro-administrativo,consolidado-betim-centro-administrativo.csv,Betim,Centro Administrativo,Betim / Centro Administrativo,Tolueno (ppb),0,0.0,,
+betim-centro-administrativo,consolidado-betim-centro-administrativo.csv,Betim,Centro Administrativo,Betim / Centro Administrativo,Etil Benzeno (ppb),0,0.0,,
+betim-centro-administrativo,consolidado-betim-centro-administrativo.csv,Betim,Centro Administrativo,Betim / Centro Administrativo,Para e Meta Xileno (ppb),0,0.0,,
+betim-centro-administrativo,consolidado-betim-centro-administrativo.csv,Betim,Centro Administrativo,Betim / Centro Administrativo,Orto Xileno (ppb),0,0.0,,
+betim-centro-administrativo,consolidado-betim-centro-administrativo.csv,Betim,Centro Administrativo,Betim / Centro Administrativo,PTS,0,0.0,,
+brumadinho-comunidade-do-feijao,consolidado-brumadinho-comunidade-do-feijao.csv,Brumadinho,Comunidade Do Feijao,Brumadinho / Comunidade Do Feijao,PM2.5,23686,30.024845350370146,2019-07-19 18:00:00,2023-12-30 17:00:00
+brumadinho-comunidade-do-feijao,consolidado-brumadinho-comunidade-do-feijao.csv,Brumadinho,Comunidade Do Feijao,Brumadinho / Comunidade Do Feijao,PM10,57277,72.60546597708144,2015-01-05 00:00:00,2023-12-30 17:00:00
+brumadinho-comunidade-do-feijao,consolidado-brumadinho-comunidade-do-feijao.csv,Brumadinho,Comunidade Do Feijao,Brumadinho / Comunidade Do Feijao,Monóxido de Carbono,0,0.0,,
+brumadinho-comunidade-do-feijao,consolidado-brumadinho-comunidade-do-feijao.csv,Brumadinho,Comunidade Do Feijao,Brumadinho / Comunidade Do Feijao,Temperatura,66952,84.86968867254842,2015-01-04 23:00:00,2023-11-30 23:00:00
+brumadinho-comunidade-do-feijao,consolidado-brumadinho-comunidade-do-feijao.csv,Brumadinho,Comunidade Do Feijao,Brumadinho / Comunidade Do Feijao,Umidade Relativa,68432,86.74576614947775,2015-01-04 23:00:00,2023-11-30 23:00:00
+brumadinho-comunidade-do-feijao,consolidado-brumadinho-comunidade-do-feijao.csv,Brumadinho,Comunidade Do Feijao,Brumadinho / Comunidade Do Feijao,Velocidade do Vento,66404,84.17503295811784,2015-01-04 23:00:00,2023-12-30 17:00:00
+brumadinho-comunidade-do-feijao,consolidado-brumadinho-comunidade-do-feijao.csv,Brumadinho,Comunidade Do Feijao,Brumadinho / Comunidade Do Feijao,Ozônio,0,0.0,,
+brumadinho-comunidade-do-feijao,consolidado-brumadinho-comunidade-do-feijao.csv,Brumadinho,Comunidade Do Feijao,Brumadinho / Comunidade Do Feijao,Dióxido de Enxofre,0,0.0,,
+brumadinho-comunidade-do-feijao,consolidado-brumadinho-comunidade-do-feijao.csv,Brumadinho,Comunidade Do Feijao,Brumadinho / Comunidade Do Feijao,Dióxido de Nitrogênio,0,0.0,,
+brumadinho-comunidade-do-feijao,consolidado-brumadinho-comunidade-do-feijao.csv,Brumadinho,Comunidade Do Feijao,Brumadinho / Comunidade Do Feijao,Direção do Vento,41867,53.07144305851334,2015-01-04 23:00:00,2023-12-30 17:00:00
+brumadinho-comunidade-do-feijao,consolidado-brumadinho-comunidade-do-feijao.csv,Brumadinho,Comunidade Do Feijao,Brumadinho / Comunidade Do Feijao,Precipitação,69226,87.75225636345198,2015-01-04 23:00:00,2023-12-30 17:00:00
+brumadinho-comunidade-do-feijao,consolidado-brumadinho-comunidade-do-feijao.csv,Brumadinho,Comunidade Do Feijao,Brumadinho / Comunidade Do Feijao,Radiação Solar,66031,83.70221072913498,2015-01-04 23:00:00,2023-12-30 17:00:00
+brumadinho-comunidade-do-feijao,consolidado-brumadinho-comunidade-do-feijao.csv,Brumadinho,Comunidade Do Feijao,Brumadinho / Comunidade Do Feijao,Pressão Atmosférica,58113,73.66519622756313,2015-01-04 23:00:00,2023-12-30 17:00:00
+brumadinho-comunidade-do-feijao,consolidado-brumadinho-comunidade-do-feijao.csv,Brumadinho,Comunidade Do Feijao,Brumadinho / Comunidade Do Feijao,Monóxido de Nitrogênio,0,0.0,,
+brumadinho-comunidade-do-feijao,consolidado-brumadinho-comunidade-do-feijao.csv,Brumadinho,Comunidade Do Feijao,Brumadinho / Comunidade Do Feijao,Óxidos de Nitrogênio,0,0.0,,
+brumadinho-comunidade-do-feijao,consolidado-brumadinho-comunidade-do-feijao.csv,Brumadinho,Comunidade Do Feijao,Brumadinho / Comunidade Do Feijao,HCT (ppm),0,0.0,,
+brumadinho-comunidade-do-feijao,consolidado-brumadinho-comunidade-do-feijao.csv,Brumadinho,Comunidade Do Feijao,Brumadinho / Comunidade Do Feijao,CH4 (ppm),0,0.0,,
+brumadinho-comunidade-do-feijao,consolidado-brumadinho-comunidade-do-feijao.csv,Brumadinho,Comunidade Do Feijao,Brumadinho / Comunidade Do Feijao,HCNM (ppm),0,0.0,,
+brumadinho-comunidade-do-feijao,consolidado-brumadinho-comunidade-do-feijao.csv,Brumadinho,Comunidade Do Feijao,Brumadinho / Comunidade Do Feijao,Monóxido de Carbono Média Móvel (ppm),0,0.0,,
+brumadinho-comunidade-do-feijao,consolidado-brumadinho-comunidade-do-feijao.csv,Brumadinho,Comunidade Do Feijao,Brumadinho / Comunidade Do Feijao,Média Horária,0,0.0,,
+brumadinho-comunidade-do-feijao,consolidado-brumadinho-comunidade-do-feijao.csv,Brumadinho,Comunidade Do Feijao,Brumadinho / Comunidade Do Feijao,Seno da direção do vento,0,0.0,,
+brumadinho-comunidade-do-feijao,consolidado-brumadinho-comunidade-do-feijao.csv,Brumadinho,Comunidade Do Feijao,Brumadinho / Comunidade Do Feijao,Cosseno da direção do vento,0,0.0,,
+brumadinho-comunidade-do-feijao,consolidado-brumadinho-comunidade-do-feijao.csv,Brumadinho,Comunidade Do Feijao,Brumadinho / Comunidade Do Feijao,Seno ponderado,0,0.0,,
+brumadinho-comunidade-do-feijao,consolidado-brumadinho-comunidade-do-feijao.csv,Brumadinho,Comunidade Do Feijao,Brumadinho / Comunidade Do Feijao,Cosseno ponderado,0,0.0,,
+brumadinho-comunidade-do-feijao,consolidado-brumadinho-comunidade-do-feijao.csv,Brumadinho,Comunidade Do Feijao,Brumadinho / Comunidade Do Feijao,Partículas Totais (µg/m3),0,0.0,,
+brumadinho-comunidade-do-feijao,consolidado-brumadinho-comunidade-do-feijao.csv,Brumadinho,Comunidade Do Feijao,Brumadinho / Comunidade Do Feijao,Benzeno (ppb),0,0.0,,
+brumadinho-comunidade-do-feijao,consolidado-brumadinho-comunidade-do-feijao.csv,Brumadinho,Comunidade Do Feijao,Brumadinho / Comunidade Do Feijao,Tolueno (ppb),0,0.0,,
+brumadinho-comunidade-do-feijao,consolidado-brumadinho-comunidade-do-feijao.csv,Brumadinho,Comunidade Do Feijao,Brumadinho / Comunidade Do Feijao,Etil Benzeno (ppb),0,0.0,,
+brumadinho-comunidade-do-feijao,consolidado-brumadinho-comunidade-do-feijao.csv,Brumadinho,Comunidade Do Feijao,Brumadinho / Comunidade Do Feijao,Para e Meta Xileno (ppb),0,0.0,,
+brumadinho-comunidade-do-feijao,consolidado-brumadinho-comunidade-do-feijao.csv,Brumadinho,Comunidade Do Feijao,Brumadinho / Comunidade Do Feijao,Orto Xileno (ppb),0,0.0,,
+brumadinho-comunidade-do-feijao,consolidado-brumadinho-comunidade-do-feijao.csv,Brumadinho,Comunidade Do Feijao,Brumadinho / Comunidade Do Feijao,PTS,66075,83.75798600547611,2015-01-04 23:00:00,2023-12-30 17:00:00
+brumadinho-e-m-pe-vicente-assuncao,consolidado-brumadinho-e-m-pe-vicente-assuncao.csv,Brumadinho,E M Pe Vicente Assuncao,Brumadinho / E M Pe Vicente Assuncao,PM2.5,31363,80.49018349801104,2019-07-23 14:00:00,2023-12-31 23:00:00
+brumadinho-e-m-pe-vicente-assuncao,consolidado-brumadinho-e-m-pe-vicente-assuncao.csv,Brumadinho,E M Pe Vicente Assuncao,Brumadinho / E M Pe Vicente Assuncao,PM10,33250,85.33299114590017,2019-07-23 08:00:00,2023-12-31 23:00:00
+brumadinho-e-m-pe-vicente-assuncao,consolidado-brumadinho-e-m-pe-vicente-assuncao.csv,Brumadinho,E M Pe Vicente Assuncao,Brumadinho / E M Pe Vicente Assuncao,Monóxido de Carbono,0,0.0,,
+brumadinho-e-m-pe-vicente-assuncao,consolidado-brumadinho-e-m-pe-vicente-assuncao.csv,Brumadinho,E M Pe Vicente Assuncao,Brumadinho / E M Pe Vicente Assuncao,Temperatura,33960,87.15513922751187,2019-07-22 12:00:00,2023-12-31 23:00:00
+brumadinho-e-m-pe-vicente-assuncao,consolidado-brumadinho-e-m-pe-vicente-assuncao.csv,Brumadinho,E M Pe Vicente Assuncao,Brumadinho / E M Pe Vicente Assuncao,Umidade Relativa,33736,86.58026433979212,2019-07-22 12:00:00,2023-12-31 23:00:00
+brumadinho-e-m-pe-vicente-assuncao,consolidado-brumadinho-e-m-pe-vicente-assuncao.csv,Brumadinho,E M Pe Vicente Assuncao,Brumadinho / E M Pe Vicente Assuncao,Velocidade do Vento,32354,83.03349159502118,2019-07-22 12:00:00,2023-12-31 23:00:00
+brumadinho-e-m-pe-vicente-assuncao,consolidado-brumadinho-e-m-pe-vicente-assuncao.csv,Brumadinho,E M Pe Vicente Assuncao,Brumadinho / E M Pe Vicente Assuncao,Ozônio,22314,57.26677787758245,2021-02-05 12:00:00,2023-12-31 23:00:00
+brumadinho-e-m-pe-vicente-assuncao,consolidado-brumadinho-e-m-pe-vicente-assuncao.csv,Brumadinho,E M Pe Vicente Assuncao,Brumadinho / E M Pe Vicente Assuncao,Dióxido de Enxofre,0,0.0,,
+brumadinho-e-m-pe-vicente-assuncao,consolidado-brumadinho-e-m-pe-vicente-assuncao.csv,Brumadinho,E M Pe Vicente Assuncao,Brumadinho / E M Pe Vicente Assuncao,Dióxido de Nitrogênio,0,0.0,,
+brumadinho-e-m-pe-vicente-assuncao,consolidado-brumadinho-e-m-pe-vicente-assuncao.csv,Brumadinho,E M Pe Vicente Assuncao,Brumadinho / E M Pe Vicente Assuncao,Direção do Vento,33721,86.54176825356089,2019-07-22 12:00:00,2023-12-31 23:00:00
+brumadinho-e-m-pe-vicente-assuncao,consolidado-brumadinho-e-m-pe-vicente-assuncao.csv,Brumadinho,E M Pe Vicente Assuncao,Brumadinho / E M Pe Vicente Assuncao,Precipitação,27461,70.47606826639291,2019-07-22 11:00:00,2023-12-31 23:00:00
+brumadinho-e-m-pe-vicente-assuncao,consolidado-brumadinho-e-m-pe-vicente-assuncao.csv,Brumadinho,E M Pe Vicente Assuncao,Brumadinho / E M Pe Vicente Assuncao,Radiação Solar,30095,77.23598100859746,2019-07-31 12:00:00,2023-12-31 23:00:00
+brumadinho-e-m-pe-vicente-assuncao,consolidado-brumadinho-e-m-pe-vicente-assuncao.csv,Brumadinho,E M Pe Vicente Assuncao,Brumadinho / E M Pe Vicente Assuncao,Pressão Atmosférica,34218,87.81727191068909,2019-07-22 12:00:00,2023-12-31 23:00:00
+brumadinho-e-m-pe-vicente-assuncao,consolidado-brumadinho-e-m-pe-vicente-assuncao.csv,Brumadinho,E M Pe Vicente Assuncao,Brumadinho / E M Pe Vicente Assuncao,Monóxido de Nitrogênio,0,0.0,,
+brumadinho-e-m-pe-vicente-assuncao,consolidado-brumadinho-e-m-pe-vicente-assuncao.csv,Brumadinho,E M Pe Vicente Assuncao,Brumadinho / E M Pe Vicente Assuncao,Óxidos de Nitrogênio,0,0.0,,
+brumadinho-e-m-pe-vicente-assuncao,consolidado-brumadinho-e-m-pe-vicente-assuncao.csv,Brumadinho,E M Pe Vicente Assuncao,Brumadinho / E M Pe Vicente Assuncao,HCT (ppm),0,0.0,,
+brumadinho-e-m-pe-vicente-assuncao,consolidado-brumadinho-e-m-pe-vicente-assuncao.csv,Brumadinho,E M Pe Vicente Assuncao,Brumadinho / E M Pe Vicente Assuncao,CH4 (ppm),0,0.0,,
+brumadinho-e-m-pe-vicente-assuncao,consolidado-brumadinho-e-m-pe-vicente-assuncao.csv,Brumadinho,E M Pe Vicente Assuncao,Brumadinho / E M Pe Vicente Assuncao,HCNM (ppm),0,0.0,,
+brumadinho-e-m-pe-vicente-assuncao,consolidado-brumadinho-e-m-pe-vicente-assuncao.csv,Brumadinho,E M Pe Vicente Assuncao,Brumadinho / E M Pe Vicente Assuncao,Monóxido de Carbono Média Móvel (ppm),0,0.0,,
+brumadinho-e-m-pe-vicente-assuncao,consolidado-brumadinho-e-m-pe-vicente-assuncao.csv,Brumadinho,E M Pe Vicente Assuncao,Brumadinho / E M Pe Vicente Assuncao,Média Horária,0,0.0,,
+brumadinho-e-m-pe-vicente-assuncao,consolidado-brumadinho-e-m-pe-vicente-assuncao.csv,Brumadinho,E M Pe Vicente Assuncao,Brumadinho / E M Pe Vicente Assuncao,Seno da direção do vento,0,0.0,,
+brumadinho-e-m-pe-vicente-assuncao,consolidado-brumadinho-e-m-pe-vicente-assuncao.csv,Brumadinho,E M Pe Vicente Assuncao,Brumadinho / E M Pe Vicente Assuncao,Cosseno da direção do vento,0,0.0,,
+brumadinho-e-m-pe-vicente-assuncao,consolidado-brumadinho-e-m-pe-vicente-assuncao.csv,Brumadinho,E M Pe Vicente Assuncao,Brumadinho / E M Pe Vicente Assuncao,Seno ponderado,0,0.0,,
+brumadinho-e-m-pe-vicente-assuncao,consolidado-brumadinho-e-m-pe-vicente-assuncao.csv,Brumadinho,E M Pe Vicente Assuncao,Brumadinho / E M Pe Vicente Assuncao,Cosseno ponderado,0,0.0,,
+brumadinho-e-m-pe-vicente-assuncao,consolidado-brumadinho-e-m-pe-vicente-assuncao.csv,Brumadinho,E M Pe Vicente Assuncao,Brumadinho / E M Pe Vicente Assuncao,Partículas Totais (µg/m3),0,0.0,,
+brumadinho-e-m-pe-vicente-assuncao,consolidado-brumadinho-e-m-pe-vicente-assuncao.csv,Brumadinho,E M Pe Vicente Assuncao,Brumadinho / E M Pe Vicente Assuncao,Benzeno (ppb),0,0.0,,
+brumadinho-e-m-pe-vicente-assuncao,consolidado-brumadinho-e-m-pe-vicente-assuncao.csv,Brumadinho,E M Pe Vicente Assuncao,Brumadinho / E M Pe Vicente Assuncao,Tolueno (ppb),0,0.0,,
+brumadinho-e-m-pe-vicente-assuncao,consolidado-brumadinho-e-m-pe-vicente-assuncao.csv,Brumadinho,E M Pe Vicente Assuncao,Brumadinho / E M Pe Vicente Assuncao,Etil Benzeno (ppb),0,0.0,,
+brumadinho-e-m-pe-vicente-assuncao,consolidado-brumadinho-e-m-pe-vicente-assuncao.csv,Brumadinho,E M Pe Vicente Assuncao,Brumadinho / E M Pe Vicente Assuncao,Para e Meta Xileno (ppb),0,0.0,,
+brumadinho-e-m-pe-vicente-assuncao,consolidado-brumadinho-e-m-pe-vicente-assuncao.csv,Brumadinho,E M Pe Vicente Assuncao,Brumadinho / E M Pe Vicente Assuncao,Orto Xileno (ppb),0,0.0,,
+brumadinho-e-m-pe-vicente-assuncao,consolidado-brumadinho-e-m-pe-vicente-assuncao.csv,Brumadinho,E M Pe Vicente Assuncao,Brumadinho / E M Pe Vicente Assuncao,PTS,33434,85.80520980366995,2019-07-23 10:00:00,2023-12-31 23:00:00
+brumadinho-parque-da-cachoeira,consolidado-brumadinho-parque-da-cachoeira.csv,Brumadinho,Parque Da Cachoeira,Brumadinho / Parque Da Cachoeira,PM2.5,32378,83.5087176312803,2019-07-30 12:00:00,2023-12-31 23:00:00
+brumadinho-parque-da-cachoeira,consolidado-brumadinho-parque-da-cachoeira.csv,Brumadinho,Parque Da Cachoeira,Brumadinho / Parque Da Cachoeira,PM10,30918,79.74311358712472,2019-07-30 12:00:00,2023-12-31 23:00:00
+brumadinho-parque-da-cachoeira,consolidado-brumadinho-parque-da-cachoeira.csv,Brumadinho,Parque Da Cachoeira,Brumadinho / Parque Da Cachoeira,Monóxido de Carbono,0,0.0,,
+brumadinho-parque-da-cachoeira,consolidado-brumadinho-parque-da-cachoeira.csv,Brumadinho,Parque Da Cachoeira,Brumadinho / Parque Da Cachoeira,Temperatura,24384,62.89074589910245,2019-07-30 15:00:00,2023-12-05 09:00:00
+brumadinho-parque-da-cachoeira,consolidado-brumadinho-parque-da-cachoeira.csv,Brumadinho,Parque Da Cachoeira,Brumadinho / Parque Da Cachoeira,Umidade Relativa,24548,63.31373155885691,2019-08-27 13:00:00,2023-12-31 23:00:00
+brumadinho-parque-da-cachoeira,consolidado-brumadinho-parque-da-cachoeira.csv,Brumadinho,Parque Da Cachoeira,Brumadinho / Parque Da Cachoeira,Velocidade do Vento,23834,61.4721964304137,2019-07-30 15:00:00,2023-12-05 09:00:00
+brumadinho-parque-da-cachoeira,consolidado-brumadinho-parque-da-cachoeira.csv,Brumadinho,Parque Da Cachoeira,Brumadinho / Parque Da Cachoeira,Ozônio,0,0.0,,
+brumadinho-parque-da-cachoeira,consolidado-brumadinho-parque-da-cachoeira.csv,Brumadinho,Parque Da Cachoeira,Brumadinho / Parque Da Cachoeira,Dióxido de Enxofre,0,0.0,,
+brumadinho-parque-da-cachoeira,consolidado-brumadinho-parque-da-cachoeira.csv,Brumadinho,Parque Da Cachoeira,Brumadinho / Parque Da Cachoeira,Dióxido de Nitrogênio,19848,51.19158155369855,2021-01-01 00:00:00,2023-12-31 23:00:00
+brumadinho-parque-da-cachoeira,consolidado-brumadinho-parque-da-cachoeira.csv,Brumadinho,Parque Da Cachoeira,Brumadinho / Parque Da Cachoeira,Direção do Vento,25275,65.18879603837821,2019-07-30 15:00:00,2023-12-05 09:00:00
+brumadinho-parque-da-cachoeira,consolidado-brumadinho-parque-da-cachoeira.csv,Brumadinho,Parque Da Cachoeira,Brumadinho / Parque Da Cachoeira,Precipitação,29273,75.5003610853193,2019-07-30 14:00:00,2023-12-31 23:00:00
+brumadinho-parque-da-cachoeira,consolidado-brumadinho-parque-da-cachoeira.csv,Brumadinho,Parque Da Cachoeira,Brumadinho / Parque Da Cachoeira,Radiação Solar,31281,80.6793562364593,2019-07-31 15:00:00,2023-12-05 09:00:00
+brumadinho-parque-da-cachoeira,consolidado-brumadinho-parque-da-cachoeira.csv,Brumadinho,Parque Da Cachoeira,Brumadinho / Parque Da Cachoeira,Pressão Atmosférica,23275,60.030434334055506,2019-07-30 15:00:00,2023-12-05 09:00:00
+brumadinho-parque-da-cachoeira,consolidado-brumadinho-parque-da-cachoeira.csv,Brumadinho,Parque Da Cachoeira,Brumadinho / Parque Da Cachoeira,Monóxido de Nitrogênio,0,0.0,,
+brumadinho-parque-da-cachoeira,consolidado-brumadinho-parque-da-cachoeira.csv,Brumadinho,Parque Da Cachoeira,Brumadinho / Parque Da Cachoeira,Óxidos de Nitrogênio,0,0.0,,
+brumadinho-parque-da-cachoeira,consolidado-brumadinho-parque-da-cachoeira.csv,Brumadinho,Parque Da Cachoeira,Brumadinho / Parque Da Cachoeira,HCT (ppm),0,0.0,,
+brumadinho-parque-da-cachoeira,consolidado-brumadinho-parque-da-cachoeira.csv,Brumadinho,Parque Da Cachoeira,Brumadinho / Parque Da Cachoeira,CH4 (ppm),0,0.0,,
+brumadinho-parque-da-cachoeira,consolidado-brumadinho-parque-da-cachoeira.csv,Brumadinho,Parque Da Cachoeira,Brumadinho / Parque Da Cachoeira,HCNM (ppm),0,0.0,,
+brumadinho-parque-da-cachoeira,consolidado-brumadinho-parque-da-cachoeira.csv,Brumadinho,Parque Da Cachoeira,Brumadinho / Parque Da Cachoeira,Monóxido de Carbono Média Móvel (ppm),0,0.0,,
+brumadinho-parque-da-cachoeira,consolidado-brumadinho-parque-da-cachoeira.csv,Brumadinho,Parque Da Cachoeira,Brumadinho / Parque Da Cachoeira,Média Horária,0,0.0,,
+brumadinho-parque-da-cachoeira,consolidado-brumadinho-parque-da-cachoeira.csv,Brumadinho,Parque Da Cachoeira,Brumadinho / Parque Da Cachoeira,Seno da direção do vento,0,0.0,,
+brumadinho-parque-da-cachoeira,consolidado-brumadinho-parque-da-cachoeira.csv,Brumadinho,Parque Da Cachoeira,Brumadinho / Parque Da Cachoeira,Cosseno da direção do vento,0,0.0,,
+brumadinho-parque-da-cachoeira,consolidado-brumadinho-parque-da-cachoeira.csv,Brumadinho,Parque Da Cachoeira,Brumadinho / Parque Da Cachoeira,Seno ponderado,0,0.0,,
+brumadinho-parque-da-cachoeira,consolidado-brumadinho-parque-da-cachoeira.csv,Brumadinho,Parque Da Cachoeira,Brumadinho / Parque Da Cachoeira,Cosseno ponderado,0,0.0,,
+brumadinho-parque-da-cachoeira,consolidado-brumadinho-parque-da-cachoeira.csv,Brumadinho,Parque Da Cachoeira,Brumadinho / Parque Da Cachoeira,Partículas Totais (µg/m3),0,0.0,,
+brumadinho-parque-da-cachoeira,consolidado-brumadinho-parque-da-cachoeira.csv,Brumadinho,Parque Da Cachoeira,Brumadinho / Parque Da Cachoeira,Benzeno (ppb),0,0.0,,
+brumadinho-parque-da-cachoeira,consolidado-brumadinho-parque-da-cachoeira.csv,Brumadinho,Parque Da Cachoeira,Brumadinho / Parque Da Cachoeira,Tolueno (ppb),0,0.0,,
+brumadinho-parque-da-cachoeira,consolidado-brumadinho-parque-da-cachoeira.csv,Brumadinho,Parque Da Cachoeira,Brumadinho / Parque Da Cachoeira,Etil Benzeno (ppb),0,0.0,,
+brumadinho-parque-da-cachoeira,consolidado-brumadinho-parque-da-cachoeira.csv,Brumadinho,Parque Da Cachoeira,Brumadinho / Parque Da Cachoeira,Para e Meta Xileno (ppb),0,0.0,,
+brumadinho-parque-da-cachoeira,consolidado-brumadinho-parque-da-cachoeira.csv,Brumadinho,Parque Da Cachoeira,Brumadinho / Parque Da Cachoeira,Orto Xileno (ppb),0,0.0,,
+brumadinho-parque-da-cachoeira,consolidado-brumadinho-parque-da-cachoeira.csv,Brumadinho,Parque Da Cachoeira,Brumadinho / Parque Da Cachoeira,PTS,27355,70.55349221087383,2019-07-30 15:00:00,2023-12-31 23:00:00
+conceicao-do-mato-dentro-aeroporto-cmd,consolidado-conceicao-do-mato-dentro-aeroporto-cmd.csv,Conceição do Mato Dentro,Aeroporto Cmd,Conceição do Mato Dentro / Aeroporto Cmd,PM2.5,51037,83.19803077725614,2017-03-06 21:00:00,2023-12-31 23:00:00
+conceicao-do-mato-dentro-aeroporto-cmd,consolidado-conceicao-do-mato-dentro-aeroporto-cmd.csv,Conceição do Mato Dentro,Aeroporto Cmd,Conceição do Mato Dentro / Aeroporto Cmd,PM10,53181,86.6930751173709,2017-03-07 20:00:00,2023-12-31 22:00:00
+conceicao-do-mato-dentro-aeroporto-cmd,consolidado-conceicao-do-mato-dentro-aeroporto-cmd.csv,Conceição do Mato Dentro,Aeroporto Cmd,Conceição do Mato Dentro / Aeroporto Cmd,Monóxido de Carbono,0,0.0,,
+conceicao-do-mato-dentro-aeroporto-cmd,consolidado-conceicao-do-mato-dentro-aeroporto-cmd.csv,Conceição do Mato Dentro,Aeroporto Cmd,Conceição do Mato Dentro / Aeroporto Cmd,Temperatura,47792,77.90818988002087,2017-03-06 20:00:00,2023-12-31 23:00:00
+conceicao-do-mato-dentro-aeroporto-cmd,consolidado-conceicao-do-mato-dentro-aeroporto-cmd.csv,Conceição do Mato Dentro,Aeroporto Cmd,Conceição do Mato Dentro / Aeroporto Cmd,Umidade Relativa,48363,78.8390062597809,2017-03-06 20:00:00,2023-12-31 23:00:00
+conceicao-do-mato-dentro-aeroporto-cmd,consolidado-conceicao-do-mato-dentro-aeroporto-cmd.csv,Conceição do Mato Dentro,Aeroporto Cmd,Conceição do Mato Dentro / Aeroporto Cmd,Velocidade do Vento,44218,72.0820292123109,2017-03-06 19:00:00,2023-12-31 23:00:00
+conceicao-do-mato-dentro-aeroporto-cmd,consolidado-conceicao-do-mato-dentro-aeroporto-cmd.csv,Conceição do Mato Dentro,Aeroporto Cmd,Conceição do Mato Dentro / Aeroporto Cmd,Ozônio,42643,69.5145409494001,2017-03-06 20:00:00,2023-12-31 22:00:00
+conceicao-do-mato-dentro-aeroporto-cmd,consolidado-conceicao-do-mato-dentro-aeroporto-cmd.csv,Conceição do Mato Dentro,Aeroporto Cmd,Conceição do Mato Dentro / Aeroporto Cmd,Dióxido de Enxofre,0,0.0,,
+conceicao-do-mato-dentro-aeroporto-cmd,consolidado-conceicao-do-mato-dentro-aeroporto-cmd.csv,Conceição do Mato Dentro,Aeroporto Cmd,Conceição do Mato Dentro / Aeroporto Cmd,Dióxido de Nitrogênio,0,0.0,,
+conceicao-do-mato-dentro-aeroporto-cmd,consolidado-conceicao-do-mato-dentro-aeroporto-cmd.csv,Conceição do Mato Dentro,Aeroporto Cmd,Conceição do Mato Dentro / Aeroporto Cmd,Direção do Vento,43887,71.54244913928012,2017-03-06 20:00:00,2023-12-31 23:00:00
+conceicao-do-mato-dentro-aeroporto-cmd,consolidado-conceicao-do-mato-dentro-aeroporto-cmd.csv,Conceição do Mato Dentro,Aeroporto Cmd,Conceição do Mato Dentro / Aeroporto Cmd,Precipitação,57170,93.19574856546687,2017-03-06 20:00:00,2023-12-31 23:00:00
+conceicao-do-mato-dentro-aeroporto-cmd,consolidado-conceicao-do-mato-dentro-aeroporto-cmd.csv,Conceição do Mato Dentro,Aeroporto Cmd,Conceição do Mato Dentro / Aeroporto Cmd,Radiação Solar,50130,81.71948356807512,2017-03-06 20:00:00,2023-12-31 23:00:00
+conceicao-do-mato-dentro-aeroporto-cmd,consolidado-conceicao-do-mato-dentro-aeroporto-cmd.csv,Conceição do Mato Dentro,Aeroporto Cmd,Conceição do Mato Dentro / Aeroporto Cmd,Pressão Atmosférica,46663,76.06774908711529,2017-03-06 20:00:00,2023-12-31 23:00:00
+conceicao-do-mato-dentro-aeroporto-cmd,consolidado-conceicao-do-mato-dentro-aeroporto-cmd.csv,Conceição do Mato Dentro,Aeroporto Cmd,Conceição do Mato Dentro / Aeroporto Cmd,Monóxido de Nitrogênio,0,0.0,,
+conceicao-do-mato-dentro-aeroporto-cmd,consolidado-conceicao-do-mato-dentro-aeroporto-cmd.csv,Conceição do Mato Dentro,Aeroporto Cmd,Conceição do Mato Dentro / Aeroporto Cmd,Óxidos de Nitrogênio,0,0.0,,
+conceicao-do-mato-dentro-aeroporto-cmd,consolidado-conceicao-do-mato-dentro-aeroporto-cmd.csv,Conceição do Mato Dentro,Aeroporto Cmd,Conceição do Mato Dentro / Aeroporto Cmd,HCT (ppm),0,0.0,,
+conceicao-do-mato-dentro-aeroporto-cmd,consolidado-conceicao-do-mato-dentro-aeroporto-cmd.csv,Conceição do Mato Dentro,Aeroporto Cmd,Conceição do Mato Dentro / Aeroporto Cmd,CH4 (ppm),0,0.0,,
+conceicao-do-mato-dentro-aeroporto-cmd,consolidado-conceicao-do-mato-dentro-aeroporto-cmd.csv,Conceição do Mato Dentro,Aeroporto Cmd,Conceição do Mato Dentro / Aeroporto Cmd,HCNM (ppm),0,0.0,,
+conceicao-do-mato-dentro-aeroporto-cmd,consolidado-conceicao-do-mato-dentro-aeroporto-cmd.csv,Conceição do Mato Dentro,Aeroporto Cmd,Conceição do Mato Dentro / Aeroporto Cmd,Monóxido de Carbono Média Móvel (ppm),0,0.0,,
+conceicao-do-mato-dentro-aeroporto-cmd,consolidado-conceicao-do-mato-dentro-aeroporto-cmd.csv,Conceição do Mato Dentro,Aeroporto Cmd,Conceição do Mato Dentro / Aeroporto Cmd,Média Horária,0,0.0,,
+conceicao-do-mato-dentro-aeroporto-cmd,consolidado-conceicao-do-mato-dentro-aeroporto-cmd.csv,Conceição do Mato Dentro,Aeroporto Cmd,Conceição do Mato Dentro / Aeroporto Cmd,Seno da direção do vento,0,0.0,,
+conceicao-do-mato-dentro-aeroporto-cmd,consolidado-conceicao-do-mato-dentro-aeroporto-cmd.csv,Conceição do Mato Dentro,Aeroporto Cmd,Conceição do Mato Dentro / Aeroporto Cmd,Cosseno da direção do vento,0,0.0,,
+conceicao-do-mato-dentro-aeroporto-cmd,consolidado-conceicao-do-mato-dentro-aeroporto-cmd.csv,Conceição do Mato Dentro,Aeroporto Cmd,Conceição do Mato Dentro / Aeroporto Cmd,Seno ponderado,0,0.0,,
+conceicao-do-mato-dentro-aeroporto-cmd,consolidado-conceicao-do-mato-dentro-aeroporto-cmd.csv,Conceição do Mato Dentro,Aeroporto Cmd,Conceição do Mato Dentro / Aeroporto Cmd,Cosseno ponderado,0,0.0,,
+conceicao-do-mato-dentro-aeroporto-cmd,consolidado-conceicao-do-mato-dentro-aeroporto-cmd.csv,Conceição do Mato Dentro,Aeroporto Cmd,Conceição do Mato Dentro / Aeroporto Cmd,Partículas Totais (µg/m3),0,0.0,,
+conceicao-do-mato-dentro-aeroporto-cmd,consolidado-conceicao-do-mato-dentro-aeroporto-cmd.csv,Conceição do Mato Dentro,Aeroporto Cmd,Conceição do Mato Dentro / Aeroporto Cmd,Benzeno (ppb),0,0.0,,
+conceicao-do-mato-dentro-aeroporto-cmd,consolidado-conceicao-do-mato-dentro-aeroporto-cmd.csv,Conceição do Mato Dentro,Aeroporto Cmd,Conceição do Mato Dentro / Aeroporto Cmd,Tolueno (ppb),0,0.0,,
+conceicao-do-mato-dentro-aeroporto-cmd,consolidado-conceicao-do-mato-dentro-aeroporto-cmd.csv,Conceição do Mato Dentro,Aeroporto Cmd,Conceição do Mato Dentro / Aeroporto Cmd,Etil Benzeno (ppb),0,0.0,,
+conceicao-do-mato-dentro-aeroporto-cmd,consolidado-conceicao-do-mato-dentro-aeroporto-cmd.csv,Conceição do Mato Dentro,Aeroporto Cmd,Conceição do Mato Dentro / Aeroporto Cmd,Para e Meta Xileno (ppb),0,0.0,,
+conceicao-do-mato-dentro-aeroporto-cmd,consolidado-conceicao-do-mato-dentro-aeroporto-cmd.csv,Conceição do Mato Dentro,Aeroporto Cmd,Conceição do Mato Dentro / Aeroporto Cmd,Orto Xileno (ppb),0,0.0,,
+conceicao-do-mato-dentro-aeroporto-cmd,consolidado-conceicao-do-mato-dentro-aeroporto-cmd.csv,Conceição do Mato Dentro,Aeroporto Cmd,Conceição do Mato Dentro / Aeroporto Cmd,PTS,52527,85.62695618153364,2017-03-06 20:00:00,2023-12-31 22:00:00
+conceicao-do-mato-dentro-corregos,consolidado-conceicao-do-mato-dentro-corregos.csv,Conceição do Mato Dentro,Corregos,Conceição do Mato Dentro / Corregos,PM2.5,48089,78.5088077318662,2017-01-05 18:00:00,2023-12-31 22:00:00
+conceicao-do-mato-dentro-corregos,consolidado-conceicao-do-mato-dentro-corregos.csv,Conceição do Mato Dentro,Corregos,Conceição do Mato Dentro / Corregos,PM10,49481,80.78134948492318,2017-01-04 19:00:00,2023-12-31 22:00:00
+conceicao-do-mato-dentro-corregos,consolidado-conceicao-do-mato-dentro-corregos.csv,Conceição do Mato Dentro,Corregos,Conceição do Mato Dentro / Corregos,Monóxido de Carbono,0,0.0,,
+conceicao-do-mato-dentro-corregos,consolidado-conceicao-do-mato-dentro-corregos.csv,Conceição do Mato Dentro,Corregos,Conceição do Mato Dentro / Corregos,Temperatura,0,0.0,,
+conceicao-do-mato-dentro-corregos,consolidado-conceicao-do-mato-dentro-corregos.csv,Conceição do Mato Dentro,Corregos,Conceição do Mato Dentro / Corregos,Umidade Relativa,0,0.0,,
+conceicao-do-mato-dentro-corregos,consolidado-conceicao-do-mato-dentro-corregos.csv,Conceição do Mato Dentro,Corregos,Conceição do Mato Dentro / Corregos,Velocidade do Vento,32453,52.98189476433807,2018-06-21 12:00:00,2023-12-31 23:00:00
+conceicao-do-mato-dentro-corregos,consolidado-conceicao-do-mato-dentro-corregos.csv,Conceição do Mato Dentro,Corregos,Conceição do Mato Dentro / Corregos,Ozônio,0,0.0,,
+conceicao-do-mato-dentro-corregos,consolidado-conceicao-do-mato-dentro-corregos.csv,Conceição do Mato Dentro,Corregos,Conceição do Mato Dentro / Corregos,Dióxido de Enxofre,0,0.0,,
+conceicao-do-mato-dentro-corregos,consolidado-conceicao-do-mato-dentro-corregos.csv,Conceição do Mato Dentro,Corregos,Conceição do Mato Dentro / Corregos,Dióxido de Nitrogênio,0,0.0,,
+conceicao-do-mato-dentro-corregos,consolidado-conceicao-do-mato-dentro-corregos.csv,Conceição do Mato Dentro,Corregos,Conceição do Mato Dentro / Corregos,Direção do Vento,38695,63.17241604492841,2018-06-21 12:00:00,2023-07-25 18:00:00
+conceicao-do-mato-dentro-corregos,consolidado-conceicao-do-mato-dentro-corregos.csv,Conceição do Mato Dentro,Corregos,Conceição do Mato Dentro / Corregos,Precipitação,0,0.0,,
+conceicao-do-mato-dentro-corregos,consolidado-conceicao-do-mato-dentro-corregos.csv,Conceição do Mato Dentro,Corregos,Conceição do Mato Dentro / Corregos,Radiação Solar,0,0.0,,
+conceicao-do-mato-dentro-corregos,consolidado-conceicao-do-mato-dentro-corregos.csv,Conceição do Mato Dentro,Corregos,Conceição do Mato Dentro / Corregos,Pressão Atmosférica,0,0.0,,
+conceicao-do-mato-dentro-corregos,consolidado-conceicao-do-mato-dentro-corregos.csv,Conceição do Mato Dentro,Corregos,Conceição do Mato Dentro / Corregos,Monóxido de Nitrogênio,0,0.0,,
+conceicao-do-mato-dentro-corregos,consolidado-conceicao-do-mato-dentro-corregos.csv,Conceição do Mato Dentro,Corregos,Conceição do Mato Dentro / Corregos,Óxidos de Nitrogênio,0,0.0,,
+conceicao-do-mato-dentro-corregos,consolidado-conceicao-do-mato-dentro-corregos.csv,Conceição do Mato Dentro,Corregos,Conceição do Mato Dentro / Corregos,HCT (ppm),0,0.0,,
+conceicao-do-mato-dentro-corregos,consolidado-conceicao-do-mato-dentro-corregos.csv,Conceição do Mato Dentro,Corregos,Conceição do Mato Dentro / Corregos,CH4 (ppm),0,0.0,,
+conceicao-do-mato-dentro-corregos,consolidado-conceicao-do-mato-dentro-corregos.csv,Conceição do Mato Dentro,Corregos,Conceição do Mato Dentro / Corregos,HCNM (ppm),0,0.0,,
+conceicao-do-mato-dentro-corregos,consolidado-conceicao-do-mato-dentro-corregos.csv,Conceição do Mato Dentro,Corregos,Conceição do Mato Dentro / Corregos,Monóxido de Carbono Média Móvel (ppm),0,0.0,,
+conceicao-do-mato-dentro-corregos,consolidado-conceicao-do-mato-dentro-corregos.csv,Conceição do Mato Dentro,Corregos,Conceição do Mato Dentro / Corregos,Média Horária,0,0.0,,
+conceicao-do-mato-dentro-corregos,consolidado-conceicao-do-mato-dentro-corregos.csv,Conceição do Mato Dentro,Corregos,Conceição do Mato Dentro / Corregos,Seno da direção do vento,0,0.0,,
+conceicao-do-mato-dentro-corregos,consolidado-conceicao-do-mato-dentro-corregos.csv,Conceição do Mato Dentro,Corregos,Conceição do Mato Dentro / Corregos,Cosseno da direção do vento,0,0.0,,
+conceicao-do-mato-dentro-corregos,consolidado-conceicao-do-mato-dentro-corregos.csv,Conceição do Mato Dentro,Corregos,Conceição do Mato Dentro / Corregos,Seno ponderado,0,0.0,,
+conceicao-do-mato-dentro-corregos,consolidado-conceicao-do-mato-dentro-corregos.csv,Conceição do Mato Dentro,Corregos,Conceição do Mato Dentro / Corregos,Cosseno ponderado,0,0.0,,
+conceicao-do-mato-dentro-corregos,consolidado-conceicao-do-mato-dentro-corregos.csv,Conceição do Mato Dentro,Corregos,Conceição do Mato Dentro / Corregos,Partículas Totais (µg/m3),0,0.0,,
+conceicao-do-mato-dentro-corregos,consolidado-conceicao-do-mato-dentro-corregos.csv,Conceição do Mato Dentro,Corregos,Conceição do Mato Dentro / Corregos,Benzeno (ppb),0,0.0,,
+conceicao-do-mato-dentro-corregos,consolidado-conceicao-do-mato-dentro-corregos.csv,Conceição do Mato Dentro,Corregos,Conceição do Mato Dentro / Corregos,Tolueno (ppb),0,0.0,,
+conceicao-do-mato-dentro-corregos,consolidado-conceicao-do-mato-dentro-corregos.csv,Conceição do Mato Dentro,Corregos,Conceição do Mato Dentro / Corregos,Etil Benzeno (ppb),0,0.0,,
+conceicao-do-mato-dentro-corregos,consolidado-conceicao-do-mato-dentro-corregos.csv,Conceição do Mato Dentro,Corregos,Conceição do Mato Dentro / Corregos,Para e Meta Xileno (ppb),0,0.0,,
+conceicao-do-mato-dentro-corregos,consolidado-conceicao-do-mato-dentro-corregos.csv,Conceição do Mato Dentro,Corregos,Conceição do Mato Dentro / Corregos,Orto Xileno (ppb),0,0.0,,
+conceicao-do-mato-dentro-corregos,consolidado-conceicao-do-mato-dentro-corregos.csv,Conceição do Mato Dentro,Corregos,Conceição do Mato Dentro / Corregos,PTS,51721,84.43831322547467,2017-01-04 19:00:00,2023-12-31 23:00:00
+conceicao-do-mato-dentro-sapo,consolidado-conceicao-do-mato-dentro-sapo.csv,Conceição do Mato Dentro,Sapo,Conceição do Mato Dentro / Sapo,PM2.5,51205,83.47189619196662,2017-01-01 15:00:00,2023-12-31 23:00:00
+conceicao-do-mato-dentro-sapo,consolidado-conceicao-do-mato-dentro-sapo.csv,Conceição do Mato Dentro,Sapo,Conceição do Mato Dentro / Sapo,PM10,51245,83.53710224308816,2017-01-01 15:00:00,2023-12-31 23:00:00
+conceicao-do-mato-dentro-sapo,consolidado-conceicao-do-mato-dentro-sapo.csv,Conceição do Mato Dentro,Sapo,Conceição do Mato Dentro / Sapo,Monóxido de Carbono,0,0.0,,
+conceicao-do-mato-dentro-sapo,consolidado-conceicao-do-mato-dentro-sapo.csv,Conceição do Mato Dentro,Sapo,Conceição do Mato Dentro / Sapo,Temperatura,0,0.0,,
+conceicao-do-mato-dentro-sapo,consolidado-conceicao-do-mato-dentro-sapo.csv,Conceição do Mato Dentro,Sapo,Conceição do Mato Dentro / Sapo,Umidade Relativa,0,0.0,,
+conceicao-do-mato-dentro-sapo,consolidado-conceicao-do-mato-dentro-sapo.csv,Conceição do Mato Dentro,Sapo,Conceição do Mato Dentro / Sapo,Velocidade do Vento,0,0.0,,
+conceicao-do-mato-dentro-sapo,consolidado-conceicao-do-mato-dentro-sapo.csv,Conceição do Mato Dentro,Sapo,Conceição do Mato Dentro / Sapo,Ozônio,0,0.0,,
+conceicao-do-mato-dentro-sapo,consolidado-conceicao-do-mato-dentro-sapo.csv,Conceição do Mato Dentro,Sapo,Conceição do Mato Dentro / Sapo,Dióxido de Enxofre,0,0.0,,
+conceicao-do-mato-dentro-sapo,consolidado-conceicao-do-mato-dentro-sapo.csv,Conceição do Mato Dentro,Sapo,Conceição do Mato Dentro / Sapo,Dióxido de Nitrogênio,0,0.0,,
+conceicao-do-mato-dentro-sapo,consolidado-conceicao-do-mato-dentro-sapo.csv,Conceição do Mato Dentro,Sapo,Conceição do Mato Dentro / Sapo,Direção do Vento,0,0.0,,
+conceicao-do-mato-dentro-sapo,consolidado-conceicao-do-mato-dentro-sapo.csv,Conceição do Mato Dentro,Sapo,Conceição do Mato Dentro / Sapo,Precipitação,0,0.0,,
+conceicao-do-mato-dentro-sapo,consolidado-conceicao-do-mato-dentro-sapo.csv,Conceição do Mato Dentro,Sapo,Conceição do Mato Dentro / Sapo,Radiação Solar,0,0.0,,
+conceicao-do-mato-dentro-sapo,consolidado-conceicao-do-mato-dentro-sapo.csv,Conceição do Mato Dentro,Sapo,Conceição do Mato Dentro / Sapo,Pressão Atmosférica,0,0.0,,
+conceicao-do-mato-dentro-sapo,consolidado-conceicao-do-mato-dentro-sapo.csv,Conceição do Mato Dentro,Sapo,Conceição do Mato Dentro / Sapo,Monóxido de Nitrogênio,0,0.0,,
+conceicao-do-mato-dentro-sapo,consolidado-conceicao-do-mato-dentro-sapo.csv,Conceição do Mato Dentro,Sapo,Conceição do Mato Dentro / Sapo,Óxidos de Nitrogênio,0,0.0,,
+conceicao-do-mato-dentro-sapo,consolidado-conceicao-do-mato-dentro-sapo.csv,Conceição do Mato Dentro,Sapo,Conceição do Mato Dentro / Sapo,HCT (ppm),0,0.0,,
+conceicao-do-mato-dentro-sapo,consolidado-conceicao-do-mato-dentro-sapo.csv,Conceição do Mato Dentro,Sapo,Conceição do Mato Dentro / Sapo,CH4 (ppm),0,0.0,,
+conceicao-do-mato-dentro-sapo,consolidado-conceicao-do-mato-dentro-sapo.csv,Conceição do Mato Dentro,Sapo,Conceição do Mato Dentro / Sapo,HCNM (ppm),0,0.0,,
+conceicao-do-mato-dentro-sapo,consolidado-conceicao-do-mato-dentro-sapo.csv,Conceição do Mato Dentro,Sapo,Conceição do Mato Dentro / Sapo,Monóxido de Carbono Média Móvel (ppm),0,0.0,,
+conceicao-do-mato-dentro-sapo,consolidado-conceicao-do-mato-dentro-sapo.csv,Conceição do Mato Dentro,Sapo,Conceição do Mato Dentro / Sapo,Média Horária,0,0.0,,
+conceicao-do-mato-dentro-sapo,consolidado-conceicao-do-mato-dentro-sapo.csv,Conceição do Mato Dentro,Sapo,Conceição do Mato Dentro / Sapo,Seno da direção do vento,0,0.0,,
+conceicao-do-mato-dentro-sapo,consolidado-conceicao-do-mato-dentro-sapo.csv,Conceição do Mato Dentro,Sapo,Conceição do Mato Dentro / Sapo,Cosseno da direção do vento,0,0.0,,
+conceicao-do-mato-dentro-sapo,consolidado-conceicao-do-mato-dentro-sapo.csv,Conceição do Mato Dentro,Sapo,Conceição do Mato Dentro / Sapo,Seno ponderado,0,0.0,,
+conceicao-do-mato-dentro-sapo,consolidado-conceicao-do-mato-dentro-sapo.csv,Conceição do Mato Dentro,Sapo,Conceição do Mato Dentro / Sapo,Cosseno ponderado,0,0.0,,
+conceicao-do-mato-dentro-sapo,consolidado-conceicao-do-mato-dentro-sapo.csv,Conceição do Mato Dentro,Sapo,Conceição do Mato Dentro / Sapo,Partículas Totais (µg/m3),0,0.0,,
+conceicao-do-mato-dentro-sapo,consolidado-conceicao-do-mato-dentro-sapo.csv,Conceição do Mato Dentro,Sapo,Conceição do Mato Dentro / Sapo,Benzeno (ppb),0,0.0,,
+conceicao-do-mato-dentro-sapo,consolidado-conceicao-do-mato-dentro-sapo.csv,Conceição do Mato Dentro,Sapo,Conceição do Mato Dentro / Sapo,Tolueno (ppb),0,0.0,,
+conceicao-do-mato-dentro-sapo,consolidado-conceicao-do-mato-dentro-sapo.csv,Conceição do Mato Dentro,Sapo,Conceição do Mato Dentro / Sapo,Etil Benzeno (ppb),0,0.0,,
+conceicao-do-mato-dentro-sapo,consolidado-conceicao-do-mato-dentro-sapo.csv,Conceição do Mato Dentro,Sapo,Conceição do Mato Dentro / Sapo,Para e Meta Xileno (ppb),0,0.0,,
+conceicao-do-mato-dentro-sapo,consolidado-conceicao-do-mato-dentro-sapo.csv,Conceição do Mato Dentro,Sapo,Conceição do Mato Dentro / Sapo,Orto Xileno (ppb),0,0.0,,
+conceicao-do-mato-dentro-sapo,consolidado-conceicao-do-mato-dentro-sapo.csv,Conceição do Mato Dentro,Sapo,Conceição do Mato Dentro / Sapo,PTS,52792,86.05894627021388,2017-01-01 15:00:00,2023-12-31 23:00:00
+congonhas-basilica,consolidado-congonhas-basilica.csv,Congonhas,Basilica,Congonhas / Basilica,PM2.5,39094,70.14138079517727,2019-06-05 19:00:00,2023-12-31 23:00:00
+congonhas-basilica,consolidado-congonhas-basilica.csv,Congonhas,Basilica,Congonhas / Basilica,PM10,51548,92.48600545428448,2017-08-22 17:00:00,2023-12-31 23:00:00
+congonhas-basilica,consolidado-congonhas-basilica.csv,Congonhas,Basilica,Congonhas / Basilica,Monóxido de Carbono,0,0.0,,
+congonhas-basilica,consolidado-congonhas-basilica.csv,Congonhas,Basilica,Congonhas / Basilica,Temperatura,53416,95.8375197358978,2017-08-22 17:00:00,2023-12-31 23:00:00
+congonhas-basilica,consolidado-congonhas-basilica.csv,Congonhas,Basilica,Congonhas / Basilica,Umidade Relativa,52420,94.05052389837807,2017-08-22 17:00:00,2023-12-31 23:00:00
+congonhas-basilica,consolidado-congonhas-basilica.csv,Congonhas,Basilica,Congonhas / Basilica,Velocidade do Vento,49585,88.9640447825463,2017-08-22 16:00:00,2023-12-31 23:00:00
+congonhas-basilica,consolidado-congonhas-basilica.csv,Congonhas,Basilica,Congonhas / Basilica,Ozônio,54146,97.14726568106789,2017-08-22 17:00:00,2023-12-31 23:00:00
+congonhas-basilica,consolidado-congonhas-basilica.csv,Congonhas,Basilica,Congonhas / Basilica,Dióxido de Enxofre,53858,96.63054399311038,2017-08-22 17:00:00,2023-12-31 23:00:00
+congonhas-basilica,consolidado-congonhas-basilica.csv,Congonhas,Basilica,Congonhas / Basilica,Dióxido de Nitrogênio,54232,97.3015645184441,2017-08-22 17:00:00,2023-12-31 23:00:00
+congonhas-basilica,consolidado-congonhas-basilica.csv,Congonhas,Basilica,Congonhas / Basilica,Direção do Vento,53921,96.74357686235108,2017-08-22 17:00:00,2023-12-31 23:00:00
+congonhas-basilica,consolidado-congonhas-basilica.csv,Congonhas,Basilica,Congonhas / Basilica,Precipitação,0,0.0,,
+congonhas-basilica,consolidado-congonhas-basilica.csv,Congonhas,Basilica,Congonhas / Basilica,Radiação Solar,0,0.0,,
+congonhas-basilica,consolidado-congonhas-basilica.csv,Congonhas,Basilica,Congonhas / Basilica,Pressão Atmosférica,0,0.0,,
+congonhas-basilica,consolidado-congonhas-basilica.csv,Congonhas,Basilica,Congonhas / Basilica,Monóxido de Nitrogênio,0,0.0,,
+congonhas-basilica,consolidado-congonhas-basilica.csv,Congonhas,Basilica,Congonhas / Basilica,Óxidos de Nitrogênio,0,0.0,,
+congonhas-basilica,consolidado-congonhas-basilica.csv,Congonhas,Basilica,Congonhas / Basilica,HCT (ppm),0,0.0,,
+congonhas-basilica,consolidado-congonhas-basilica.csv,Congonhas,Basilica,Congonhas / Basilica,CH4 (ppm),0,0.0,,
+congonhas-basilica,consolidado-congonhas-basilica.csv,Congonhas,Basilica,Congonhas / Basilica,HCNM (ppm),0,0.0,,
+congonhas-basilica,consolidado-congonhas-basilica.csv,Congonhas,Basilica,Congonhas / Basilica,Monóxido de Carbono Média Móvel (ppm),0,0.0,,
+congonhas-basilica,consolidado-congonhas-basilica.csv,Congonhas,Basilica,Congonhas / Basilica,Média Horária,0,0.0,,
+congonhas-basilica,consolidado-congonhas-basilica.csv,Congonhas,Basilica,Congonhas / Basilica,Seno da direção do vento,0,0.0,,
+congonhas-basilica,consolidado-congonhas-basilica.csv,Congonhas,Basilica,Congonhas / Basilica,Cosseno da direção do vento,0,0.0,,
+congonhas-basilica,consolidado-congonhas-basilica.csv,Congonhas,Basilica,Congonhas / Basilica,Seno ponderado,0,0.0,,
+congonhas-basilica,consolidado-congonhas-basilica.csv,Congonhas,Basilica,Congonhas / Basilica,Cosseno ponderado,0,0.0,,
+congonhas-basilica,consolidado-congonhas-basilica.csv,Congonhas,Basilica,Congonhas / Basilica,Partículas Totais (µg/m3),0,0.0,,
+congonhas-basilica,consolidado-congonhas-basilica.csv,Congonhas,Basilica,Congonhas / Basilica,Benzeno (ppb),0,0.0,,
+congonhas-basilica,consolidado-congonhas-basilica.csv,Congonhas,Basilica,Congonhas / Basilica,Tolueno (ppb),0,0.0,,
+congonhas-basilica,consolidado-congonhas-basilica.csv,Congonhas,Basilica,Congonhas / Basilica,Etil Benzeno (ppb),0,0.0,,
+congonhas-basilica,consolidado-congonhas-basilica.csv,Congonhas,Basilica,Congonhas / Basilica,Para e Meta Xileno (ppb),0,0.0,,
+congonhas-basilica,consolidado-congonhas-basilica.csv,Congonhas,Basilica,Congonhas / Basilica,Orto Xileno (ppb),0,0.0,,
+congonhas-basilica,consolidado-congonhas-basilica.csv,Congonhas,Basilica,Congonhas / Basilica,PTS,52517,94.2245586335582,2017-08-22 16:00:00,2023-12-31 23:00:00
+congonhas-lobo-leite,consolidado-congonhas-lobo-leite.csv,Congonhas,Lobo Leite,Congonhas / Lobo Leite,PM2.5,47565,81.43576222435283,2017-11-20 00:00:00,2023-12-31 21:00:00
+congonhas-lobo-leite,consolidado-congonhas-lobo-leite.csv,Congonhas,Lobo Leite,Congonhas / Lobo Leite,PM10,48450,82.95096562114779,2017-11-14 15:00:00,2023-12-29 16:00:00
+congonhas-lobo-leite,consolidado-congonhas-lobo-leite.csv,Congonhas,Lobo Leite,Congonhas / Lobo Leite,Monóxido de Carbono,51879,88.82173674839063,2017-11-19 23:00:00,2023-12-31 23:00:00
+congonhas-lobo-leite,consolidado-congonhas-lobo-leite.csv,Congonhas,Lobo Leite,Congonhas / Lobo Leite,Temperatura,49883,85.40439665799205,2017-12-06 10:00:00,2023-12-31 23:00:00
+congonhas-lobo-leite,consolidado-congonhas-lobo-leite.csv,Congonhas,Lobo Leite,Congonhas / Lobo Leite,Umidade Relativa,47631,81.54876044377482,2017-12-06 10:00:00,2023-12-31 22:00:00
+congonhas-lobo-leite,consolidado-congonhas-lobo-leite.csv,Congonhas,Lobo Leite,Congonhas / Lobo Leite,Velocidade do Vento,48586,83.18381043692645,2017-12-06 10:00:00,2023-12-31 23:00:00
+congonhas-lobo-leite,consolidado-congonhas-lobo-leite.csv,Congonhas,Lobo Leite,Congonhas / Lobo Leite,Ozônio,47682,81.63607724969182,2017-12-06 10:00:00,2023-12-31 23:00:00
+congonhas-lobo-leite,consolidado-congonhas-lobo-leite.csv,Congonhas,Lobo Leite,Congonhas / Lobo Leite,Dióxido de Enxofre,44437,76.08033146144363,2017-12-06 10:00:00,2023-12-31 21:00:00
+congonhas-lobo-leite,consolidado-congonhas-lobo-leite.csv,Congonhas,Lobo Leite,Congonhas / Lobo Leite,Dióxido de Nitrogênio,49275,84.36344336392276,2017-12-06 10:00:00,2023-12-31 22:00:00
+congonhas-lobo-leite,consolidado-congonhas-lobo-leite.csv,Congonhas,Lobo Leite,Congonhas / Lobo Leite,Direção do Vento,50057,85.70230105465005,2017-12-06 10:00:00,2023-12-31 23:00:00
+congonhas-lobo-leite,consolidado-congonhas-lobo-leite.csv,Congonhas,Lobo Leite,Congonhas / Lobo Leite,Precipitação,49295,84.39768524859608,2017-12-06 10:00:00,2023-12-31 23:00:00
+congonhas-lobo-leite,consolidado-congonhas-lobo-leite.csv,Congonhas,Lobo Leite,Congonhas / Lobo Leite,Radiação Solar,54152,92.71332694151486,2017-05-03 08:00:00,2023-12-31 23:00:00
+congonhas-lobo-leite,consolidado-congonhas-lobo-leite.csv,Congonhas,Lobo Leite,Congonhas / Lobo Leite,Pressão Atmosférica,8544,14.62813313244761,2023-01-01 00:00:00,2023-12-31 23:00:00
+congonhas-lobo-leite,consolidado-congonhas-lobo-leite.csv,Congonhas,Lobo Leite,Congonhas / Lobo Leite,Monóxido de Nitrogênio,0,0.0,,
+congonhas-lobo-leite,consolidado-congonhas-lobo-leite.csv,Congonhas,Lobo Leite,Congonhas / Lobo Leite,Óxidos de Nitrogênio,0,0.0,,
+congonhas-lobo-leite,consolidado-congonhas-lobo-leite.csv,Congonhas,Lobo Leite,Congonhas / Lobo Leite,HCT (ppm),0,0.0,,
+congonhas-lobo-leite,consolidado-congonhas-lobo-leite.csv,Congonhas,Lobo Leite,Congonhas / Lobo Leite,CH4 (ppm),0,0.0,,
+congonhas-lobo-leite,consolidado-congonhas-lobo-leite.csv,Congonhas,Lobo Leite,Congonhas / Lobo Leite,HCNM (ppm),0,0.0,,
+congonhas-lobo-leite,consolidado-congonhas-lobo-leite.csv,Congonhas,Lobo Leite,Congonhas / Lobo Leite,Monóxido de Carbono Média Móvel (ppm),0,0.0,,
+congonhas-lobo-leite,consolidado-congonhas-lobo-leite.csv,Congonhas,Lobo Leite,Congonhas / Lobo Leite,Média Horária,0,0.0,,
+congonhas-lobo-leite,consolidado-congonhas-lobo-leite.csv,Congonhas,Lobo Leite,Congonhas / Lobo Leite,Seno da direção do vento,0,0.0,,
+congonhas-lobo-leite,consolidado-congonhas-lobo-leite.csv,Congonhas,Lobo Leite,Congonhas / Lobo Leite,Cosseno da direção do vento,0,0.0,,
+congonhas-lobo-leite,consolidado-congonhas-lobo-leite.csv,Congonhas,Lobo Leite,Congonhas / Lobo Leite,Seno ponderado,0,0.0,,
+congonhas-lobo-leite,consolidado-congonhas-lobo-leite.csv,Congonhas,Lobo Leite,Congonhas / Lobo Leite,Cosseno ponderado,0,0.0,,
+congonhas-lobo-leite,consolidado-congonhas-lobo-leite.csv,Congonhas,Lobo Leite,Congonhas / Lobo Leite,Partículas Totais (µg/m3),0,0.0,,
+congonhas-lobo-leite,consolidado-congonhas-lobo-leite.csv,Congonhas,Lobo Leite,Congonhas / Lobo Leite,Benzeno (ppb),0,0.0,,
+congonhas-lobo-leite,consolidado-congonhas-lobo-leite.csv,Congonhas,Lobo Leite,Congonhas / Lobo Leite,Tolueno (ppb),0,0.0,,
+congonhas-lobo-leite,consolidado-congonhas-lobo-leite.csv,Congonhas,Lobo Leite,Congonhas / Lobo Leite,Etil Benzeno (ppb),0,0.0,,
+congonhas-lobo-leite,consolidado-congonhas-lobo-leite.csv,Congonhas,Lobo Leite,Congonhas / Lobo Leite,Para e Meta Xileno (ppb),0,0.0,,
+congonhas-lobo-leite,consolidado-congonhas-lobo-leite.csv,Congonhas,Lobo Leite,Congonhas / Lobo Leite,Orto Xileno (ppb),0,0.0,,
+congonhas-lobo-leite,consolidado-congonhas-lobo-leite.csv,Congonhas,Lobo Leite,Congonhas / Lobo Leite,PTS,48676,83.33789891795645,2017-11-20 02:00:00,2023-12-31 23:00:00
+congonhas-matriz,consolidado-congonhas-matriz.csv,Congonhas,Matriz,Congonhas / Matriz,PM2.5,47511,83.26936221673064,2017-06-29 08:00:00,2023-12-31 23:00:00
+congonhas-matriz,consolidado-congonhas-matriz.csv,Congonhas,Matriz,Congonhas / Matriz,PM10,51536,90.32371137634296,2017-06-28 16:00:00,2023-12-31 23:00:00
+congonhas-matriz,consolidado-congonhas-matriz.csv,Congonhas,Matriz,Congonhas / Matriz,Monóxido de Carbono,0,0.0,,
+congonhas-matriz,consolidado-congonhas-matriz.csv,Congonhas,Matriz,Congonhas / Matriz,Temperatura,0,0.0,,
+congonhas-matriz,consolidado-congonhas-matriz.csv,Congonhas,Matriz,Congonhas / Matriz,Umidade Relativa,0,0.0,,
+congonhas-matriz,consolidado-congonhas-matriz.csv,Congonhas,Matriz,Congonhas / Matriz,Velocidade do Vento,0,0.0,,
+congonhas-matriz,consolidado-congonhas-matriz.csv,Congonhas,Matriz,Congonhas / Matriz,Ozônio,0,0.0,,
+congonhas-matriz,consolidado-congonhas-matriz.csv,Congonhas,Matriz,Congonhas / Matriz,Dióxido de Enxofre,0,0.0,,
+congonhas-matriz,consolidado-congonhas-matriz.csv,Congonhas,Matriz,Congonhas / Matriz,Dióxido de Nitrogênio,0,0.0,,
+congonhas-matriz,consolidado-congonhas-matriz.csv,Congonhas,Matriz,Congonhas / Matriz,Direção do Vento,0,0.0,,
+congonhas-matriz,consolidado-congonhas-matriz.csv,Congonhas,Matriz,Congonhas / Matriz,Precipitação,0,0.0,,
+congonhas-matriz,consolidado-congonhas-matriz.csv,Congonhas,Matriz,Congonhas / Matriz,Radiação Solar,0,0.0,,
+congonhas-matriz,consolidado-congonhas-matriz.csv,Congonhas,Matriz,Congonhas / Matriz,Pressão Atmosférica,0,0.0,,
+congonhas-matriz,consolidado-congonhas-matriz.csv,Congonhas,Matriz,Congonhas / Matriz,Monóxido de Nitrogênio,0,0.0,,
+congonhas-matriz,consolidado-congonhas-matriz.csv,Congonhas,Matriz,Congonhas / Matriz,Óxidos de Nitrogênio,0,0.0,,
+congonhas-matriz,consolidado-congonhas-matriz.csv,Congonhas,Matriz,Congonhas / Matriz,HCT (ppm),0,0.0,,
+congonhas-matriz,consolidado-congonhas-matriz.csv,Congonhas,Matriz,Congonhas / Matriz,CH4 (ppm),0,0.0,,
+congonhas-matriz,consolidado-congonhas-matriz.csv,Congonhas,Matriz,Congonhas / Matriz,HCNM (ppm),0,0.0,,
+congonhas-matriz,consolidado-congonhas-matriz.csv,Congonhas,Matriz,Congonhas / Matriz,Monóxido de Carbono Média Móvel (ppm),0,0.0,,
+congonhas-matriz,consolidado-congonhas-matriz.csv,Congonhas,Matriz,Congonhas / Matriz,Média Horária,0,0.0,,
+congonhas-matriz,consolidado-congonhas-matriz.csv,Congonhas,Matriz,Congonhas / Matriz,Seno da direção do vento,0,0.0,,
+congonhas-matriz,consolidado-congonhas-matriz.csv,Congonhas,Matriz,Congonhas / Matriz,Cosseno da direção do vento,0,0.0,,
+congonhas-matriz,consolidado-congonhas-matriz.csv,Congonhas,Matriz,Congonhas / Matriz,Seno ponderado,0,0.0,,
+congonhas-matriz,consolidado-congonhas-matriz.csv,Congonhas,Matriz,Congonhas / Matriz,Cosseno ponderado,0,0.0,,
+congonhas-matriz,consolidado-congonhas-matriz.csv,Congonhas,Matriz,Congonhas / Matriz,Partículas Totais (µg/m3),0,0.0,,
+congonhas-matriz,consolidado-congonhas-matriz.csv,Congonhas,Matriz,Congonhas / Matriz,Benzeno (ppb),0,0.0,,
+congonhas-matriz,consolidado-congonhas-matriz.csv,Congonhas,Matriz,Congonhas / Matriz,Tolueno (ppb),0,0.0,,
+congonhas-matriz,consolidado-congonhas-matriz.csv,Congonhas,Matriz,Congonhas / Matriz,Etil Benzeno (ppb),0,0.0,,
+congonhas-matriz,consolidado-congonhas-matriz.csv,Congonhas,Matriz,Congonhas / Matriz,Para e Meta Xileno (ppb),0,0.0,,
+congonhas-matriz,consolidado-congonhas-matriz.csv,Congonhas,Matriz,Congonhas / Matriz,Orto Xileno (ppb),0,0.0,,
+congonhas-matriz,consolidado-congonhas-matriz.csv,Congonhas,Matriz,Congonhas / Matriz,PTS,44218,77.4979406558354,2017-06-28 15:00:00,2023-12-31 23:00:00
+congonhas-novo-plataforma,consolidado-congonhas-novo-plataforma.csv,Congonhas,Novo Plataforma,Congonhas / Novo Plataforma,PM2.5,34299,60.17368421052632,2019-08-19 12:00:00,2023-12-31 23:00:00
+congonhas-novo-plataforma,consolidado-congonhas-novo-plataforma.csv,Congonhas,Novo Plataforma,Congonhas / Novo Plataforma,PM10,53525,93.90350877192982,2017-07-06 00:00:00,2023-12-31 23:00:00
+congonhas-novo-plataforma,consolidado-congonhas-novo-plataforma.csv,Congonhas,Novo Plataforma,Congonhas / Novo Plataforma,Monóxido de Carbono,0,0.0,,
+congonhas-novo-plataforma,consolidado-congonhas-novo-plataforma.csv,Congonhas,Novo Plataforma,Congonhas / Novo Plataforma,Temperatura,0,0.0,,
+congonhas-novo-plataforma,consolidado-congonhas-novo-plataforma.csv,Congonhas,Novo Plataforma,Congonhas / Novo Plataforma,Umidade Relativa,0,0.0,,
+congonhas-novo-plataforma,consolidado-congonhas-novo-plataforma.csv,Congonhas,Novo Plataforma,Congonhas / Novo Plataforma,Velocidade do Vento,0,0.0,,
+congonhas-novo-plataforma,consolidado-congonhas-novo-plataforma.csv,Congonhas,Novo Plataforma,Congonhas / Novo Plataforma,Ozônio,0,0.0,,
+congonhas-novo-plataforma,consolidado-congonhas-novo-plataforma.csv,Congonhas,Novo Plataforma,Congonhas / Novo Plataforma,Dióxido de Enxofre,0,0.0,,
+congonhas-novo-plataforma,consolidado-congonhas-novo-plataforma.csv,Congonhas,Novo Plataforma,Congonhas / Novo Plataforma,Dióxido de Nitrogênio,0,0.0,,
+congonhas-novo-plataforma,consolidado-congonhas-novo-plataforma.csv,Congonhas,Novo Plataforma,Congonhas / Novo Plataforma,Direção do Vento,0,0.0,,
+congonhas-novo-plataforma,consolidado-congonhas-novo-plataforma.csv,Congonhas,Novo Plataforma,Congonhas / Novo Plataforma,Precipitação,0,0.0,,
+congonhas-novo-plataforma,consolidado-congonhas-novo-plataforma.csv,Congonhas,Novo Plataforma,Congonhas / Novo Plataforma,Radiação Solar,0,0.0,,
+congonhas-novo-plataforma,consolidado-congonhas-novo-plataforma.csv,Congonhas,Novo Plataforma,Congonhas / Novo Plataforma,Pressão Atmosférica,0,0.0,,
+congonhas-novo-plataforma,consolidado-congonhas-novo-plataforma.csv,Congonhas,Novo Plataforma,Congonhas / Novo Plataforma,Monóxido de Nitrogênio,0,0.0,,
+congonhas-novo-plataforma,consolidado-congonhas-novo-plataforma.csv,Congonhas,Novo Plataforma,Congonhas / Novo Plataforma,Óxidos de Nitrogênio,0,0.0,,
+congonhas-novo-plataforma,consolidado-congonhas-novo-plataforma.csv,Congonhas,Novo Plataforma,Congonhas / Novo Plataforma,HCT (ppm),0,0.0,,
+congonhas-novo-plataforma,consolidado-congonhas-novo-plataforma.csv,Congonhas,Novo Plataforma,Congonhas / Novo Plataforma,CH4 (ppm),0,0.0,,
+congonhas-novo-plataforma,consolidado-congonhas-novo-plataforma.csv,Congonhas,Novo Plataforma,Congonhas / Novo Plataforma,HCNM (ppm),0,0.0,,
+congonhas-novo-plataforma,consolidado-congonhas-novo-plataforma.csv,Congonhas,Novo Plataforma,Congonhas / Novo Plataforma,Monóxido de Carbono Média Móvel (ppm),0,0.0,,
+congonhas-novo-plataforma,consolidado-congonhas-novo-plataforma.csv,Congonhas,Novo Plataforma,Congonhas / Novo Plataforma,Média Horária,0,0.0,,
+congonhas-novo-plataforma,consolidado-congonhas-novo-plataforma.csv,Congonhas,Novo Plataforma,Congonhas / Novo Plataforma,Seno da direção do vento,0,0.0,,
+congonhas-novo-plataforma,consolidado-congonhas-novo-plataforma.csv,Congonhas,Novo Plataforma,Congonhas / Novo Plataforma,Cosseno da direção do vento,0,0.0,,
+congonhas-novo-plataforma,consolidado-congonhas-novo-plataforma.csv,Congonhas,Novo Plataforma,Congonhas / Novo Plataforma,Seno ponderado,0,0.0,,
+congonhas-novo-plataforma,consolidado-congonhas-novo-plataforma.csv,Congonhas,Novo Plataforma,Congonhas / Novo Plataforma,Cosseno ponderado,0,0.0,,
+congonhas-novo-plataforma,consolidado-congonhas-novo-plataforma.csv,Congonhas,Novo Plataforma,Congonhas / Novo Plataforma,Partículas Totais (µg/m3),0,0.0,,
+congonhas-novo-plataforma,consolidado-congonhas-novo-plataforma.csv,Congonhas,Novo Plataforma,Congonhas / Novo Plataforma,Benzeno (ppb),0,0.0,,
+congonhas-novo-plataforma,consolidado-congonhas-novo-plataforma.csv,Congonhas,Novo Plataforma,Congonhas / Novo Plataforma,Tolueno (ppb),0,0.0,,
+congonhas-novo-plataforma,consolidado-congonhas-novo-plataforma.csv,Congonhas,Novo Plataforma,Congonhas / Novo Plataforma,Etil Benzeno (ppb),0,0.0,,
+congonhas-novo-plataforma,consolidado-congonhas-novo-plataforma.csv,Congonhas,Novo Plataforma,Congonhas / Novo Plataforma,Para e Meta Xileno (ppb),0,0.0,,
+congonhas-novo-plataforma,consolidado-congonhas-novo-plataforma.csv,Congonhas,Novo Plataforma,Congonhas / Novo Plataforma,Orto Xileno (ppb),0,0.0,,
+congonhas-novo-plataforma,consolidado-congonhas-novo-plataforma.csv,Congonhas,Novo Plataforma,Congonhas / Novo Plataforma,PTS,52914,92.83157894736843,2017-07-06 00:00:00,2023-12-31 23:00:00
+contagem-cidade-industrial-vallourec,consolidado-contagem-cidade-industrial-vallourec.csv,Contagem,Cidade Industrial Vallourec,Contagem / Cidade Industrial Vallourec,PM2.5,34127,48.66387177732147,2015-04-10 14:00:00,2021-09-18 23:00:00
+contagem-cidade-industrial-vallourec,consolidado-contagem-cidade-industrial-vallourec.csv,Contagem,Cidade Industrial Vallourec,Contagem / Cidade Industrial Vallourec,PM10,35191,50.181097421857174,2015-04-10 14:00:00,2021-08-12 05:00:00
+contagem-cidade-industrial-vallourec,consolidado-contagem-cidade-industrial-vallourec.csv,Contagem,Cidade Industrial Vallourec,Contagem / Cidade Industrial Vallourec,Monóxido de Carbono,34060,48.568332192562174,2014-04-10 00:00:00,2021-04-23 09:00:00
+contagem-cidade-industrial-vallourec,consolidado-contagem-cidade-industrial-vallourec.csv,Contagem,Cidade Industrial Vallourec,Contagem / Cidade Industrial Vallourec,Temperatura,34316,48.93337896417979,2014-06-23 00:00:00,2021-01-07 16:00:00
+contagem-cidade-industrial-vallourec,consolidado-contagem-cidade-industrial-vallourec.csv,Contagem,Cidade Industrial Vallourec,Contagem / Cidade Industrial Vallourec,Umidade Relativa,32558,46.426534337211955,2014-06-23 00:00:00,2021-01-07 16:00:00
+contagem-cidade-industrial-vallourec,consolidado-contagem-cidade-industrial-vallourec.csv,Contagem,Cidade Industrial Vallourec,Contagem / Cidade Industrial Vallourec,Velocidade do Vento,33623,47.94518594569929,2014-06-23 00:00:00,2021-01-07 16:00:00
+contagem-cidade-industrial-vallourec,consolidado-contagem-cidade-industrial-vallourec.csv,Contagem,Cidade Industrial Vallourec,Contagem / Cidade Industrial Vallourec,Ozônio,40199,57.32232489162674,2014-04-10 00:00:00,2021-03-22 04:00:00
+contagem-cidade-industrial-vallourec,consolidado-contagem-cidade-industrial-vallourec.csv,Contagem,Cidade Industrial Vallourec,Contagem / Cidade Industrial Vallourec,Dióxido de Enxofre,39528,56.365503080082135,2014-04-10 00:00:00,2021-09-30 13:00:00
+contagem-cidade-industrial-vallourec,consolidado-contagem-cidade-industrial-vallourec.csv,Contagem,Cidade Industrial Vallourec,Contagem / Cidade Industrial Vallourec,Dióxido de Nitrogênio,45198,64.45071868583162,2014-04-10 00:00:00,2021-09-30 13:00:00
+contagem-cidade-industrial-vallourec,consolidado-contagem-cidade-industrial-vallourec.csv,Contagem,Cidade Industrial Vallourec,Contagem / Cidade Industrial Vallourec,Direção do Vento,37149,52.973134839151264,2014-06-23 00:00:00,2021-01-07 16:00:00
+contagem-cidade-industrial-vallourec,consolidado-contagem-cidade-industrial-vallourec.csv,Contagem,Cidade Industrial Vallourec,Contagem / Cidade Industrial Vallourec,Precipitação,39001,55.61402007757244,2014-06-23 00:00:00,2021-01-07 16:00:00
+contagem-cidade-industrial-vallourec,consolidado-contagem-cidade-industrial-vallourec.csv,Contagem,Cidade Industrial Vallourec,Contagem / Cidade Industrial Vallourec,Radiação Solar,32245,45.98020762035136,2014-06-23 00:00:00,2021-01-07 16:00:00
+contagem-cidade-industrial-vallourec,consolidado-contagem-cidade-industrial-vallourec.csv,Contagem,Cidade Industrial Vallourec,Contagem / Cidade Industrial Vallourec,Pressão Atmosférica,33141,47.257871321013006,2014-06-23 00:00:00,2020-03-09 11:00:00
+contagem-cidade-industrial-vallourec,consolidado-contagem-cidade-industrial-vallourec.csv,Contagem,Cidade Industrial Vallourec,Contagem / Cidade Industrial Vallourec,Monóxido de Nitrogênio,4581,6.532340862422998,2014-04-10 00:00:00,2014-10-28 20:00:00
+contagem-cidade-industrial-vallourec,consolidado-contagem-cidade-industrial-vallourec.csv,Contagem,Cidade Industrial Vallourec,Contagem / Cidade Industrial Vallourec,Óxidos de Nitrogênio,4581,6.532340862422998,2014-04-10 00:00:00,2014-10-28 20:00:00
+contagem-cidade-industrial-vallourec,consolidado-contagem-cidade-industrial-vallourec.csv,Contagem,Cidade Industrial Vallourec,Contagem / Cidade Industrial Vallourec,HCT (ppm),0,0.0,,
+contagem-cidade-industrial-vallourec,consolidado-contagem-cidade-industrial-vallourec.csv,Contagem,Cidade Industrial Vallourec,Contagem / Cidade Industrial Vallourec,CH4 (ppm),0,0.0,,
+contagem-cidade-industrial-vallourec,consolidado-contagem-cidade-industrial-vallourec.csv,Contagem,Cidade Industrial Vallourec,Contagem / Cidade Industrial Vallourec,HCNM (ppm),0,0.0,,
+contagem-cidade-industrial-vallourec,consolidado-contagem-cidade-industrial-vallourec.csv,Contagem,Cidade Industrial Vallourec,Contagem / Cidade Industrial Vallourec,Monóxido de Carbono Média Móvel (ppm),0,0.0,,
+contagem-cidade-industrial-vallourec,consolidado-contagem-cidade-industrial-vallourec.csv,Contagem,Cidade Industrial Vallourec,Contagem / Cidade Industrial Vallourec,Média Horária,0,0.0,,
+contagem-cidade-industrial-vallourec,consolidado-contagem-cidade-industrial-vallourec.csv,Contagem,Cidade Industrial Vallourec,Contagem / Cidade Industrial Vallourec,Seno da direção do vento,0,0.0,,
+contagem-cidade-industrial-vallourec,consolidado-contagem-cidade-industrial-vallourec.csv,Contagem,Cidade Industrial Vallourec,Contagem / Cidade Industrial Vallourec,Cosseno da direção do vento,0,0.0,,
+contagem-cidade-industrial-vallourec,consolidado-contagem-cidade-industrial-vallourec.csv,Contagem,Cidade Industrial Vallourec,Contagem / Cidade Industrial Vallourec,Seno ponderado,0,0.0,,
+contagem-cidade-industrial-vallourec,consolidado-contagem-cidade-industrial-vallourec.csv,Contagem,Cidade Industrial Vallourec,Contagem / Cidade Industrial Vallourec,Cosseno ponderado,0,0.0,,
+contagem-cidade-industrial-vallourec,consolidado-contagem-cidade-industrial-vallourec.csv,Contagem,Cidade Industrial Vallourec,Contagem / Cidade Industrial Vallourec,Partículas Totais (µg/m3),0,0.0,,
+contagem-cidade-industrial-vallourec,consolidado-contagem-cidade-industrial-vallourec.csv,Contagem,Cidade Industrial Vallourec,Contagem / Cidade Industrial Vallourec,Benzeno (ppb),0,0.0,,
+contagem-cidade-industrial-vallourec,consolidado-contagem-cidade-industrial-vallourec.csv,Contagem,Cidade Industrial Vallourec,Contagem / Cidade Industrial Vallourec,Tolueno (ppb),0,0.0,,
+contagem-cidade-industrial-vallourec,consolidado-contagem-cidade-industrial-vallourec.csv,Contagem,Cidade Industrial Vallourec,Contagem / Cidade Industrial Vallourec,Etil Benzeno (ppb),0,0.0,,
+contagem-cidade-industrial-vallourec,consolidado-contagem-cidade-industrial-vallourec.csv,Contagem,Cidade Industrial Vallourec,Contagem / Cidade Industrial Vallourec,Para e Meta Xileno (ppb),0,0.0,,
+contagem-cidade-industrial-vallourec,consolidado-contagem-cidade-industrial-vallourec.csv,Contagem,Cidade Industrial Vallourec,Contagem / Cidade Industrial Vallourec,Orto Xileno (ppb),0,0.0,,
+contagem-cidade-industrial-vallourec,consolidado-contagem-cidade-industrial-vallourec.csv,Contagem,Cidade Industrial Vallourec,Contagem / Cidade Industrial Vallourec,PTS,0,0.0,,
+coronel-fabriciano-senac,consolidado-coronel-fabriciano-senac.csv,Coronel Fabriciano,Senac,Coronel Fabriciano / Senac,PM2.5,32165,33.35511033681765,2020-03-03 17:00:00,2024-12-31 23:00:00
+coronel-fabriciano-senac,consolidado-coronel-fabriciano-senac.csv,Coronel Fabriciano,Senac,Coronel Fabriciano / Senac,PM10,75873,78.68031358885017,2014-02-28 17:00:00,2024-12-31 21:00:00
+coronel-fabriciano-senac,consolidado-coronel-fabriciano-senac.csv,Coronel Fabriciano,Senac,Coronel Fabriciano / Senac,Monóxido de Carbono,0,0.0,,
+coronel-fabriciano-senac,consolidado-coronel-fabriciano-senac.csv,Coronel Fabriciano,Senac,Coronel Fabriciano / Senac,Temperatura,29375,30.46187987390078,2014-02-28 17:00:00,2021-11-16 13:00:00
+coronel-fabriciano-senac,consolidado-coronel-fabriciano-senac.csv,Coronel Fabriciano,Senac,Coronel Fabriciano / Senac,Umidade Relativa,22384,23.212211713953874,2014-02-28 17:00:00,2021-11-16 13:00:00
+coronel-fabriciano-senac,consolidado-coronel-fabriciano-senac.csv,Coronel Fabriciano,Senac,Coronel Fabriciano / Senac,Velocidade do Vento,39741,41.211423593827774,2014-02-28 17:00:00,2021-11-16 13:00:00
+coronel-fabriciano-senac,consolidado-coronel-fabriciano-senac.csv,Coronel Fabriciano,Senac,Coronel Fabriciano / Senac,Ozônio,0,0.0,,
+coronel-fabriciano-senac,consolidado-coronel-fabriciano-senac.csv,Coronel Fabriciano,Senac,Coronel Fabriciano / Senac,Dióxido de Enxofre,0,0.0,,
+coronel-fabriciano-senac,consolidado-coronel-fabriciano-senac.csv,Coronel Fabriciano,Senac,Coronel Fabriciano / Senac,Dióxido de Nitrogênio,0,0.0,,
+coronel-fabriciano-senac,consolidado-coronel-fabriciano-senac.csv,Coronel Fabriciano,Senac,Coronel Fabriciano / Senac,Direção do Vento,39757,41.22801559648249,2014-02-28 17:00:00,2021-11-16 13:00:00
+coronel-fabriciano-senac,consolidado-coronel-fabriciano-senac.csv,Coronel Fabriciano,Senac,Coronel Fabriciano / Senac,Precipitação,0,0.0,,
+coronel-fabriciano-senac,consolidado-coronel-fabriciano-senac.csv,Coronel Fabriciano,Senac,Coronel Fabriciano / Senac,Radiação Solar,0,0.0,,
+coronel-fabriciano-senac,consolidado-coronel-fabriciano-senac.csv,Coronel Fabriciano,Senac,Coronel Fabriciano / Senac,Pressão Atmosférica,0,0.0,,
+coronel-fabriciano-senac,consolidado-coronel-fabriciano-senac.csv,Coronel Fabriciano,Senac,Coronel Fabriciano / Senac,Monóxido de Nitrogênio,0,0.0,,
+coronel-fabriciano-senac,consolidado-coronel-fabriciano-senac.csv,Coronel Fabriciano,Senac,Coronel Fabriciano / Senac,Óxidos de Nitrogênio,0,0.0,,
+coronel-fabriciano-senac,consolidado-coronel-fabriciano-senac.csv,Coronel Fabriciano,Senac,Coronel Fabriciano / Senac,HCT (ppm),0,0.0,,
+coronel-fabriciano-senac,consolidado-coronel-fabriciano-senac.csv,Coronel Fabriciano,Senac,Coronel Fabriciano / Senac,CH4 (ppm),0,0.0,,
+coronel-fabriciano-senac,consolidado-coronel-fabriciano-senac.csv,Coronel Fabriciano,Senac,Coronel Fabriciano / Senac,HCNM (ppm),0,0.0,,
+coronel-fabriciano-senac,consolidado-coronel-fabriciano-senac.csv,Coronel Fabriciano,Senac,Coronel Fabriciano / Senac,Monóxido de Carbono Média Móvel (ppm),0,0.0,,
+coronel-fabriciano-senac,consolidado-coronel-fabriciano-senac.csv,Coronel Fabriciano,Senac,Coronel Fabriciano / Senac,Média Horária,0,0.0,,
+coronel-fabriciano-senac,consolidado-coronel-fabriciano-senac.csv,Coronel Fabriciano,Senac,Coronel Fabriciano / Senac,Seno da direção do vento,0,0.0,,
+coronel-fabriciano-senac,consolidado-coronel-fabriciano-senac.csv,Coronel Fabriciano,Senac,Coronel Fabriciano / Senac,Cosseno da direção do vento,0,0.0,,
+coronel-fabriciano-senac,consolidado-coronel-fabriciano-senac.csv,Coronel Fabriciano,Senac,Coronel Fabriciano / Senac,Seno ponderado,0,0.0,,
+coronel-fabriciano-senac,consolidado-coronel-fabriciano-senac.csv,Coronel Fabriciano,Senac,Coronel Fabriciano / Senac,Cosseno ponderado,0,0.0,,
+coronel-fabriciano-senac,consolidado-coronel-fabriciano-senac.csv,Coronel Fabriciano,Senac,Coronel Fabriciano / Senac,Partículas Totais (µg/m3),0,0.0,,
+coronel-fabriciano-senac,consolidado-coronel-fabriciano-senac.csv,Coronel Fabriciano,Senac,Coronel Fabriciano / Senac,Benzeno (ppb),0,0.0,,
+coronel-fabriciano-senac,consolidado-coronel-fabriciano-senac.csv,Coronel Fabriciano,Senac,Coronel Fabriciano / Senac,Tolueno (ppb),0,0.0,,
+coronel-fabriciano-senac,consolidado-coronel-fabriciano-senac.csv,Coronel Fabriciano,Senac,Coronel Fabriciano / Senac,Etil Benzeno (ppb),0,0.0,,
+coronel-fabriciano-senac,consolidado-coronel-fabriciano-senac.csv,Coronel Fabriciano,Senac,Coronel Fabriciano / Senac,Para e Meta Xileno (ppb),0,0.0,,
+coronel-fabriciano-senac,consolidado-coronel-fabriciano-senac.csv,Coronel Fabriciano,Senac,Coronel Fabriciano / Senac,Orto Xileno (ppb),0,0.0,,
+coronel-fabriciano-senac,consolidado-coronel-fabriciano-senac.csv,Coronel Fabriciano,Senac,Coronel Fabriciano / Senac,PTS,41102,42.62278081964493,2014-02-28 17:00:00,2020-03-03 13:00:00
+ibirite-cascata,consolidado-ibirite-cascata.csv,Ibirité,Cascata,Ibirité / Cascata,PM2.5,53411,40.62538030911525,2015-11-10 09:00:00,2023-12-31 23:00:00
+ibirite-cascata,consolidado-ibirite-cascata.csv,Ibirité,Cascata,Ibirité / Cascata,PM10,111274,84.63703298040647,2009-01-09 00:00:00,2023-12-31 23:00:00
+ibirite-cascata,consolidado-ibirite-cascata.csv,Ibirité,Cascata,Ibirité / Cascata,Monóxido de Carbono,108697,82.67691980041377,2009-01-09 00:00:00,2023-12-31 23:00:00
+ibirite-cascata,consolidado-ibirite-cascata.csv,Ibirité,Cascata,Ibirité / Cascata,Temperatura,114594,87.162285505659,2009-01-01 00:00:00,2023-12-31 23:00:00
+ibirite-cascata,consolidado-ibirite-cascata.csv,Ibirité,Cascata,Ibirité / Cascata,Umidade Relativa,113730,86.50511135450894,2009-01-01 00:00:00,2023-12-31 23:00:00
+ibirite-cascata,consolidado-ibirite-cascata.csv,Ibirité,Cascata,Ibirité / Cascata,Velocidade do Vento,112835,85.82435803821346,2009-01-01 00:00:00,2023-12-31 23:00:00
+ibirite-cascata,consolidado-ibirite-cascata.csv,Ibirité,Cascata,Ibirité / Cascata,Ozônio,113684,86.47012291590605,2009-01-01 00:00:00,2023-12-31 23:00:00
+ibirite-cascata,consolidado-ibirite-cascata.csv,Ibirité,Cascata,Ibirité / Cascata,Dióxido de Enxofre,112406,85.49805281732992,2009-01-01 01:00:00,2023-12-31 23:00:00
+ibirite-cascata,consolidado-ibirite-cascata.csv,Ibirité,Cascata,Ibirité / Cascata,Dióxido de Nitrogênio,109985,83.65659608129488,2009-01-06 00:00:00,2023-12-31 23:00:00
+ibirite-cascata,consolidado-ibirite-cascata.csv,Ibirité,Cascata,Ibirité / Cascata,Direção do Vento,112452,85.53304125593282,2009-01-01 00:00:00,2023-12-31 23:00:00
+ibirite-cascata,consolidado-ibirite-cascata.csv,Ibirité,Cascata,Ibirité / Cascata,Precipitação,71757,54.57968236582695,2012-12-06 00:00:00,2023-12-31 23:00:00
+ibirite-cascata,consolidado-ibirite-cascata.csv,Ibirité,Cascata,Ibirité / Cascata,Radiação Solar,84790,64.4928197639041,2012-12-07 00:00:00,2023-12-31 23:00:00
+ibirite-cascata,consolidado-ibirite-cascata.csv,Ibirité,Cascata,Ibirité / Cascata,Pressão Atmosférica,0,0.0,,
+ibirite-cascata,consolidado-ibirite-cascata.csv,Ibirité,Cascata,Ibirité / Cascata,Monóxido de Nitrogênio,39476,30.026165267129123,2009-01-06 00:00:00,2014-10-09 09:00:00
+ibirite-cascata,consolidado-ibirite-cascata.csv,Ibirité,Cascata,Ibirité / Cascata,Óxidos de Nitrogênio,33473,25.46017402945114,2009-01-06 00:00:00,2014-10-09 09:00:00
+ibirite-cascata,consolidado-ibirite-cascata.csv,Ibirité,Cascata,Ibirité / Cascata,HCT (ppm),8989,6.837197273944262,2011-02-01 00:00:00,2014-08-01 14:00:00
+ibirite-cascata,consolidado-ibirite-cascata.csv,Ibirité,Cascata,Ibirité / Cascata,CH4 (ppm),8989,6.837197273944262,2011-02-01 00:00:00,2014-08-01 14:00:00
+ibirite-cascata,consolidado-ibirite-cascata.csv,Ibirité,Cascata,Ibirité / Cascata,HCNM (ppm),8989,6.837197273944262,2011-02-01 00:00:00,2014-08-01 14:00:00
+ibirite-cascata,consolidado-ibirite-cascata.csv,Ibirité,Cascata,Ibirité / Cascata,Monóxido de Carbono Média Móvel (ppm),0,0.0,,
+ibirite-cascata,consolidado-ibirite-cascata.csv,Ibirité,Cascata,Ibirité / Cascata,Média Horária,28,0.02129731045393696,2011-01-01 01:00:00,2014-01-01 07:00:00
+ibirite-cascata,consolidado-ibirite-cascata.csv,Ibirité,Cascata,Ibirité / Cascata,Seno da direção do vento,11745,8.933461117196057,2009-01-01 00:00:00,2010-12-31 23:00:00
+ibirite-cascata,consolidado-ibirite-cascata.csv,Ibirité,Cascata,Ibirité / Cascata,Cosseno da direção do vento,0,0.0,,
+ibirite-cascata,consolidado-ibirite-cascata.csv,Ibirité,Cascata,Ibirité / Cascata,Seno ponderado,11701,8.899993915054155,2009-01-01 00:00:00,2010-12-31 23:00:00
+ibirite-cascata,consolidado-ibirite-cascata.csv,Ibirité,Cascata,Ibirité / Cascata,Cosseno ponderado,0,0.0,,
+ibirite-cascata,consolidado-ibirite-cascata.csv,Ibirité,Cascata,Ibirité / Cascata,Partículas Totais (µg/m3),0,0.0,,
+ibirite-cascata,consolidado-ibirite-cascata.csv,Ibirité,Cascata,Ibirité / Cascata,Benzeno (ppb),0,0.0,,
+ibirite-cascata,consolidado-ibirite-cascata.csv,Ibirité,Cascata,Ibirité / Cascata,Tolueno (ppb),0,0.0,,
+ibirite-cascata,consolidado-ibirite-cascata.csv,Ibirité,Cascata,Ibirité / Cascata,Etil Benzeno (ppb),0,0.0,,
+ibirite-cascata,consolidado-ibirite-cascata.csv,Ibirité,Cascata,Ibirité / Cascata,Para e Meta Xileno (ppb),0,0.0,,
+ibirite-cascata,consolidado-ibirite-cascata.csv,Ibirité,Cascata,Ibirité / Cascata,Orto Xileno (ppb),0,0.0,,
+ibirite-cascata,consolidado-ibirite-cascata.csv,Ibirité,Cascata,Ibirité / Cascata,PTS,0,0.0,,
+ibirite-piratininga,consolidado-ibirite-piratininga.csv,Ibirité,Piratininga,Ibirité / Piratininga,PM2.5,60449,45.9786114153584,2015-11-04 10:00:00,2023-12-31 23:00:00
+ibirite-piratininga,consolidado-ibirite-piratininga.csv,Ibirité,Piratininga,Ibirité / Piratininga,PM10,101356,77.0932213703298,2009-01-20 00:00:00,2023-12-31 23:00:00
+ibirite-piratininga,consolidado-ibirite-piratininga.csv,Ibirité,Piratininga,Ibirité / Piratininga,Monóxido de Carbono,110178,83.80339539978094,2009-02-04 00:00:00,2023-12-31 23:00:00
+ibirite-piratininga,consolidado-ibirite-piratininga.csv,Ibirité,Piratininga,Ibirité / Piratininga,Temperatura,102554,78.00444201046611,2009-01-19 11:00:00,2023-12-31 23:00:00
+ibirite-piratininga,consolidado-ibirite-piratininga.csv,Ibirité,Piratininga,Ibirité / Piratininga,Umidade Relativa,101508,77.20883534136546,2009-01-19 11:00:00,2023-12-31 23:00:00
+ibirite-piratininga,consolidado-ibirite-piratininga.csv,Ibirité,Piratininga,Ibirité / Piratininga,Velocidade do Vento,91568,69.64829013021784,2009-01-19 11:00:00,2023-12-31 23:00:00
+ibirite-piratininga,consolidado-ibirite-piratininga.csv,Ibirité,Piratininga,Ibirité / Piratininga,Ozônio,117397,89.29429840574419,2009-01-06 00:00:00,2023-12-31 23:00:00
+ibirite-piratininga,consolidado-ibirite-piratininga.csv,Ibirité,Piratininga,Ibirité / Piratininga,Dióxido de Enxofre,118679,90.2694109772423,2009-01-20 00:00:00,2023-12-31 23:00:00
+ibirite-piratininga,consolidado-ibirite-piratininga.csv,Ibirité,Piratininga,Ibirité / Piratininga,Dióxido de Nitrogênio,104984,79.85274431057563,2009-01-06 00:00:00,2023-12-31 23:00:00
+ibirite-piratininga,consolidado-ibirite-piratininga.csv,Ibirité,Piratininga,Ibirité / Piratininga,Direção do Vento,101254,77.01563831081903,2011-06-28 00:00:00,2023-12-31 23:00:00
+ibirite-piratininga,consolidado-ibirite-piratininga.csv,Ibirité,Piratininga,Ibirité / Piratininga,Precipitação,94262,71.69739564317878,2009-01-16 00:00:00,2023-12-31 23:00:00
+ibirite-piratininga,consolidado-ibirite-piratininga.csv,Ibirité,Piratininga,Ibirité / Piratininga,Radiação Solar,89649,68.18866374589267,2012-12-14 00:00:00,2023-12-31 23:00:00
+ibirite-piratininga,consolidado-ibirite-piratininga.csv,Ibirité,Piratininga,Ibirité / Piratininga,Pressão Atmosférica,0,0.0,,
+ibirite-piratininga,consolidado-ibirite-piratininga.csv,Ibirité,Piratininga,Ibirité / Piratininga,Monóxido de Nitrogênio,29208,22.21613727637824,2009-01-06 00:00:00,2014-12-31 23:00:00
+ibirite-piratininga,consolidado-ibirite-piratininga.csv,Ibirité,Piratininga,Ibirité / Piratininga,Óxidos de Nitrogênio,29208,22.21613727637824,2009-01-06 00:00:00,2014-12-31 23:00:00
+ibirite-piratininga,consolidado-ibirite-piratininga.csv,Ibirité,Piratininga,Ibirité / Piratininga,HCT (ppm),0,0.0,,
+ibirite-piratininga,consolidado-ibirite-piratininga.csv,Ibirité,Piratininga,Ibirité / Piratininga,CH4 (ppm),0,0.0,,
+ibirite-piratininga,consolidado-ibirite-piratininga.csv,Ibirité,Piratininga,Ibirité / Piratininga,HCNM (ppm),0,0.0,,
+ibirite-piratininga,consolidado-ibirite-piratininga.csv,Ibirité,Piratininga,Ibirité / Piratininga,Monóxido de Carbono Média Móvel (ppm),0,0.0,,
+ibirite-piratininga,consolidado-ibirite-piratininga.csv,Ibirité,Piratininga,Ibirité / Piratininga,Média Horária,21,0.01597298284045272,2012-01-01 01:00:00,2014-01-01 07:00:00
+ibirite-piratininga,consolidado-ibirite-piratininga.csv,Ibirité,Piratininga,Ibirité / Piratininga,Seno da direção do vento,0,0.0,,
+ibirite-piratininga,consolidado-ibirite-piratininga.csv,Ibirité,Piratininga,Ibirité / Piratininga,Cosseno da direção do vento,0,0.0,,
+ibirite-piratininga,consolidado-ibirite-piratininga.csv,Ibirité,Piratininga,Ibirité / Piratininga,Seno ponderado,0,0.0,,
+ibirite-piratininga,consolidado-ibirite-piratininga.csv,Ibirité,Piratininga,Ibirité / Piratininga,Cosseno ponderado,0,0.0,,
+ibirite-piratininga,consolidado-ibirite-piratininga.csv,Ibirité,Piratininga,Ibirité / Piratininga,Partículas Totais (µg/m3),0,0.0,,
+ibirite-piratininga,consolidado-ibirite-piratininga.csv,Ibirité,Piratininga,Ibirité / Piratininga,Benzeno (ppb),0,0.0,,
+ibirite-piratininga,consolidado-ibirite-piratininga.csv,Ibirité,Piratininga,Ibirité / Piratininga,Tolueno (ppb),0,0.0,,
+ibirite-piratininga,consolidado-ibirite-piratininga.csv,Ibirité,Piratininga,Ibirité / Piratininga,Etil Benzeno (ppb),0,0.0,,
+ibirite-piratininga,consolidado-ibirite-piratininga.csv,Ibirité,Piratininga,Ibirité / Piratininga,Para e Meta Xileno (ppb),0,0.0,,
+ibirite-piratininga,consolidado-ibirite-piratininga.csv,Ibirité,Piratininga,Ibirité / Piratininga,Orto Xileno (ppb),0,0.0,,
+ibirite-piratininga,consolidado-ibirite-piratininga.csv,Ibirité,Piratininga,Ibirité / Piratininga,PTS,0,0.0,,
+ipatinga-bom-retiro,consolidado-ipatinga-bom-retiro.csv,Ipatinga,Bom Retiro,Ipatinga / Bom Retiro,PM2.5,68143,64.77964103734124,2015-11-09 10:00:00,2024-12-31 23:00:00
+ipatinga-bom-retiro,consolidado-ipatinga-bom-retiro.csv,Ipatinga,Bom Retiro,Ipatinga / Bom Retiro,PM10,93397,88.78717012700585,2013-01-14 21:00:00,2024-12-31 23:00:00
+ipatinga-bom-retiro,consolidado-ipatinga-bom-retiro.csv,Ipatinga,Bom Retiro,Ipatinga / Bom Retiro,Monóxido de Carbono,102108,97.06821811544604,2013-01-14 21:00:00,2024-12-31 23:00:00
+ipatinga-bom-retiro,consolidado-ipatinga-bom-retiro.csv,Ipatinga,Bom Retiro,Ipatinga / Bom Retiro,Temperatura,88114,83.7649250893604,2013-03-05 15:00:00,2024-12-31 23:00:00
+ipatinga-bom-retiro,consolidado-ipatinga-bom-retiro.csv,Ipatinga,Bom Retiro,Ipatinga / Bom Retiro,Umidade Relativa,85494,81.27424138717774,2013-04-26 10:00:00,2024-12-31 23:00:00
+ipatinga-bom-retiro,consolidado-ipatinga-bom-retiro.csv,Ipatinga,Bom Retiro,Ipatinga / Bom Retiro,Velocidade do Vento,90299,85.84207924557,2013-03-05 15:00:00,2024-12-31 23:00:00
+ipatinga-bom-retiro,consolidado-ipatinga-bom-retiro.csv,Ipatinga,Bom Retiro,Ipatinga / Bom Retiro,Ozônio,97708,92.88539052399422,2013-01-14 21:00:00,2024-12-31 23:00:00
+ipatinga-bom-retiro,consolidado-ipatinga-bom-retiro.csv,Ipatinga,Bom Retiro,Ipatinga / Bom Retiro,Dióxido de Enxofre,95056,90.36428625751007,2013-01-14 21:00:00,2024-12-31 23:00:00
+ipatinga-bom-retiro,consolidado-ipatinga-bom-retiro.csv,Ipatinga,Bom Retiro,Ipatinga / Bom Retiro,Dióxido de Nitrogênio,101177,96.18316982280021,2013-01-14 21:00:00,2024-12-31 23:00:00
+ipatinga-bom-retiro,consolidado-ipatinga-bom-retiro.csv,Ipatinga,Bom Retiro,Ipatinga / Bom Retiro,Direção do Vento,93354,88.74629249372576,2013-03-05 15:00:00,2024-12-31 23:00:00
+ipatinga-bom-retiro,consolidado-ipatinga-bom-retiro.csv,Ipatinga,Bom Retiro,Ipatinga / Bom Retiro,Precipitação,94483,89.81956802798692,2013-03-05 16:00:00,2024-12-31 23:00:00
+ipatinga-bom-retiro,consolidado-ipatinga-bom-retiro.csv,Ipatinga,Bom Retiro,Ipatinga / Bom Retiro,Radiação Solar,81626,77.59715567723781,2013-03-05 15:00:00,2024-12-31 23:00:00
+ipatinga-bom-retiro,consolidado-ipatinga-bom-retiro.csv,Ipatinga,Bom Retiro,Ipatinga / Bom Retiro,Pressão Atmosférica,91941,87.40303445128907,2013-03-05 15:00:00,2024-12-31 23:00:00
+ipatinga-bom-retiro,consolidado-ipatinga-bom-retiro.csv,Ipatinga,Bom Retiro,Ipatinga / Bom Retiro,Monóxido de Nitrogênio,0,0.0,,
+ipatinga-bom-retiro,consolidado-ipatinga-bom-retiro.csv,Ipatinga,Bom Retiro,Ipatinga / Bom Retiro,Óxidos de Nitrogênio,0,0.0,,
+ipatinga-bom-retiro,consolidado-ipatinga-bom-retiro.csv,Ipatinga,Bom Retiro,Ipatinga / Bom Retiro,HCT (ppm),0,0.0,,
+ipatinga-bom-retiro,consolidado-ipatinga-bom-retiro.csv,Ipatinga,Bom Retiro,Ipatinga / Bom Retiro,CH4 (ppm),0,0.0,,
+ipatinga-bom-retiro,consolidado-ipatinga-bom-retiro.csv,Ipatinga,Bom Retiro,Ipatinga / Bom Retiro,HCNM (ppm),0,0.0,,
+ipatinga-bom-retiro,consolidado-ipatinga-bom-retiro.csv,Ipatinga,Bom Retiro,Ipatinga / Bom Retiro,Monóxido de Carbono Média Móvel (ppm),0,0.0,,
+ipatinga-bom-retiro,consolidado-ipatinga-bom-retiro.csv,Ipatinga,Bom Retiro,Ipatinga / Bom Retiro,Média Horária,0,0.0,,
+ipatinga-bom-retiro,consolidado-ipatinga-bom-retiro.csv,Ipatinga,Bom Retiro,Ipatinga / Bom Retiro,Seno da direção do vento,0,0.0,,
+ipatinga-bom-retiro,consolidado-ipatinga-bom-retiro.csv,Ipatinga,Bom Retiro,Ipatinga / Bom Retiro,Cosseno da direção do vento,0,0.0,,
+ipatinga-bom-retiro,consolidado-ipatinga-bom-retiro.csv,Ipatinga,Bom Retiro,Ipatinga / Bom Retiro,Seno ponderado,0,0.0,,
+ipatinga-bom-retiro,consolidado-ipatinga-bom-retiro.csv,Ipatinga,Bom Retiro,Ipatinga / Bom Retiro,Cosseno ponderado,0,0.0,,
+ipatinga-bom-retiro,consolidado-ipatinga-bom-retiro.csv,Ipatinga,Bom Retiro,Ipatinga / Bom Retiro,Partículas Totais (µg/m3),0,0.0,,
+ipatinga-bom-retiro,consolidado-ipatinga-bom-retiro.csv,Ipatinga,Bom Retiro,Ipatinga / Bom Retiro,Benzeno (ppb),0,0.0,,
+ipatinga-bom-retiro,consolidado-ipatinga-bom-retiro.csv,Ipatinga,Bom Retiro,Ipatinga / Bom Retiro,Tolueno (ppb),0,0.0,,
+ipatinga-bom-retiro,consolidado-ipatinga-bom-retiro.csv,Ipatinga,Bom Retiro,Ipatinga / Bom Retiro,Etil Benzeno (ppb),0,0.0,,
+ipatinga-bom-retiro,consolidado-ipatinga-bom-retiro.csv,Ipatinga,Bom Retiro,Ipatinga / Bom Retiro,Para e Meta Xileno (ppb),0,0.0,,
+ipatinga-bom-retiro,consolidado-ipatinga-bom-retiro.csv,Ipatinga,Bom Retiro,Ipatinga / Bom Retiro,Orto Xileno (ppb),0,0.0,,
+ipatinga-bom-retiro,consolidado-ipatinga-bom-retiro.csv,Ipatinga,Bom Retiro,Ipatinga / Bom Retiro,PTS,95827,91.09723172864857,2013-01-10 11:00:00,2024-12-31 23:00:00
+ipatinga-cariru,consolidado-ipatinga-cariru.csv,Ipatinga,Cariru,Ipatinga / Cariru,PM2.5,85604,81.37881207696402,2013-01-01 03:00:00,2024-12-31 23:00:00
+ipatinga-cariru,consolidado-ipatinga-cariru.csv,Ipatinga,Cariru,Ipatinga / Cariru,PM10,90806,86.32405506122139,2013-01-14 21:00:00,2024-12-31 23:00:00
+ipatinga-cariru,consolidado-ipatinga-cariru.csv,Ipatinga,Cariru,Ipatinga / Cariru,Monóxido de Carbono,102580,97.5169214388927,2013-01-14 21:00:00,2024-12-31 23:00:00
+ipatinga-cariru,consolidado-ipatinga-cariru.csv,Ipatinga,Cariru,Ipatinga / Cariru,Temperatura,95551,90.83485436154841,2013-01-11 13:00:00,2024-12-31 23:00:00
+ipatinga-cariru,consolidado-ipatinga-cariru.csv,Ipatinga,Cariru,Ipatinga / Cariru,Umidade Relativa,93828,89.19689710244126,2013-01-11 13:00:00,2024-12-31 23:00:00
+ipatinga-cariru,consolidado-ipatinga-cariru.csv,Ipatinga,Cariru,Ipatinga / Cariru,Velocidade do Vento,89390,84.97794509088143,2013-01-11 13:00:00,2024-12-31 23:00:00
+ipatinga-cariru,consolidado-ipatinga-cariru.csv,Ipatinga,Cariru,Ipatinga / Cariru,Ozônio,93172,88.57327553426116,2013-01-14 21:00:00,2024-12-31 23:00:00
+ipatinga-cariru,consolidado-ipatinga-cariru.csv,Ipatinga,Cariru,Ipatinga / Cariru,Dióxido de Enxofre,96252,91.50125484827744,2013-01-14 21:00:00,2024-12-31 23:00:00
+ipatinga-cariru,consolidado-ipatinga-cariru.csv,Ipatinga,Cariru,Ipatinga / Cariru,Dióxido de Nitrogênio,100734,95.76203513575177,2013-01-14 21:00:00,2024-12-31 23:00:00
+ipatinga-cariru,consolidado-ipatinga-cariru.csv,Ipatinga,Cariru,Ipatinga / Cariru,Direção do Vento,95411,90.70176439272949,2013-01-11 13:00:00,2024-12-31 23:00:00
+ipatinga-cariru,consolidado-ipatinga-cariru.csv,Ipatinga,Cariru,Ipatinga / Cariru,Precipitação,95972,91.2350749106396,2013-01-11 13:00:00,2024-12-31 23:00:00
+ipatinga-cariru,consolidado-ipatinga-cariru.csv,Ipatinga,Cariru,Ipatinga / Cariru,Radiação Solar,85938,81.6963267168606,2013-01-14 21:00:00,2024-12-31 18:00:00
+ipatinga-cariru,consolidado-ipatinga-cariru.csv,Ipatinga,Cariru,Ipatinga / Cariru,Pressão Atmosférica,93271,88.66738915506883,2013-01-14 21:00:00,2024-12-31 23:00:00
+ipatinga-cariru,consolidado-ipatinga-cariru.csv,Ipatinga,Cariru,Ipatinga / Cariru,Monóxido de Nitrogênio,0,0.0,,
+ipatinga-cariru,consolidado-ipatinga-cariru.csv,Ipatinga,Cariru,Ipatinga / Cariru,Óxidos de Nitrogênio,0,0.0,,
+ipatinga-cariru,consolidado-ipatinga-cariru.csv,Ipatinga,Cariru,Ipatinga / Cariru,HCT (ppm),0,0.0,,
+ipatinga-cariru,consolidado-ipatinga-cariru.csv,Ipatinga,Cariru,Ipatinga / Cariru,CH4 (ppm),0,0.0,,
+ipatinga-cariru,consolidado-ipatinga-cariru.csv,Ipatinga,Cariru,Ipatinga / Cariru,HCNM (ppm),0,0.0,,
+ipatinga-cariru,consolidado-ipatinga-cariru.csv,Ipatinga,Cariru,Ipatinga / Cariru,Monóxido de Carbono Média Móvel (ppm),0,0.0,,
+ipatinga-cariru,consolidado-ipatinga-cariru.csv,Ipatinga,Cariru,Ipatinga / Cariru,Média Horária,0,0.0,,
+ipatinga-cariru,consolidado-ipatinga-cariru.csv,Ipatinga,Cariru,Ipatinga / Cariru,Seno da direção do vento,0,0.0,,
+ipatinga-cariru,consolidado-ipatinga-cariru.csv,Ipatinga,Cariru,Ipatinga / Cariru,Cosseno da direção do vento,0,0.0,,
+ipatinga-cariru,consolidado-ipatinga-cariru.csv,Ipatinga,Cariru,Ipatinga / Cariru,Seno ponderado,0,0.0,,
+ipatinga-cariru,consolidado-ipatinga-cariru.csv,Ipatinga,Cariru,Ipatinga / Cariru,Cosseno ponderado,0,0.0,,
+ipatinga-cariru,consolidado-ipatinga-cariru.csv,Ipatinga,Cariru,Ipatinga / Cariru,Partículas Totais (µg/m3),0,0.0,,
+ipatinga-cariru,consolidado-ipatinga-cariru.csv,Ipatinga,Cariru,Ipatinga / Cariru,Benzeno (ppb),0,0.0,,
+ipatinga-cariru,consolidado-ipatinga-cariru.csv,Ipatinga,Cariru,Ipatinga / Cariru,Tolueno (ppb),0,0.0,,
+ipatinga-cariru,consolidado-ipatinga-cariru.csv,Ipatinga,Cariru,Ipatinga / Cariru,Etil Benzeno (ppb),0,0.0,,
+ipatinga-cariru,consolidado-ipatinga-cariru.csv,Ipatinga,Cariru,Ipatinga / Cariru,Para e Meta Xileno (ppb),0,0.0,,
+ipatinga-cariru,consolidado-ipatinga-cariru.csv,Ipatinga,Cariru,Ipatinga / Cariru,Orto Xileno (ppb),0,0.0,,
+ipatinga-cariru,consolidado-ipatinga-cariru.csv,Ipatinga,Cariru,Ipatinga / Cariru,PTS,96278,91.52597155677238,2013-01-14 21:00:00,2024-12-31 23:00:00
+ipatinga-cidade-nobre,consolidado-ipatinga-cidade-nobre.csv,Ipatinga,Cidade Nobre,Ipatinga / Cidade Nobre,PM2.5,33096,31.462468628793065,2020-10-30 09:00:00,2024-12-31 23:00:00
+ipatinga-cidade-nobre,consolidado-ipatinga-cidade-nobre.csv,Ipatinga,Cidade Nobre,Ipatinga / Cidade Nobre,PM10,96004,91.26549547494106,2013-01-14 21:00:00,2024-12-31 23:00:00
+ipatinga-cidade-nobre,consolidado-ipatinga-cidade-nobre.csv,Ipatinga,Cidade Nobre,Ipatinga / Cidade Nobre,Monóxido de Carbono,98807,93.93014677922275,2013-01-14 21:00:00,2024-12-31 23:00:00
+ipatinga-cidade-nobre,consolidado-ipatinga-cidade-nobre.csv,Ipatinga,Cidade Nobre,Ipatinga / Cidade Nobre,Temperatura,94098,89.45357061373488,2013-01-14 21:00:00,2024-12-31 23:00:00
+ipatinga-cidade-nobre,consolidado-ipatinga-cidade-nobre.csv,Ipatinga,Cidade Nobre,Ipatinga / Cidade Nobre,Umidade Relativa,93883,89.24918244733439,2013-01-14 21:00:00,2024-12-31 23:00:00
+ipatinga-cidade-nobre,consolidado-ipatinga-cidade-nobre.csv,Ipatinga,Cidade Nobre,Ipatinga / Cidade Nobre,Velocidade do Vento,93429,88.81759069130733,2013-01-14 21:00:00,2024-12-31 23:00:00
+ipatinga-cidade-nobre,consolidado-ipatinga-cidade-nobre.csv,Ipatinga,Cidade Nobre,Ipatinga / Cidade Nobre,Ozônio,100030,95.09278272111948,2013-01-14 21:00:00,2024-12-31 23:00:00
+ipatinga-cidade-nobre,consolidado-ipatinga-cidade-nobre.csv,Ipatinga,Cidade Nobre,Ipatinga / Cidade Nobre,Dióxido de Enxofre,93315,88.70921743098334,2013-01-14 21:00:00,2024-12-31 23:00:00
+ipatinga-cidade-nobre,consolidado-ipatinga-cidade-nobre.csv,Ipatinga,Cidade Nobre,Ipatinga / Cidade Nobre,Dióxido de Nitrogênio,100984,95.99969579435698,2013-01-14 21:00:00,2024-12-31 23:00:00
+ipatinga-cidade-nobre,consolidado-ipatinga-cidade-nobre.csv,Ipatinga,Cidade Nobre,Ipatinga / Cidade Nobre,Direção do Vento,93383,88.77386113012396,2013-01-14 21:00:00,2024-12-31 23:00:00
+ipatinga-cidade-nobre,consolidado-ipatinga-cidade-nobre.csv,Ipatinga,Cidade Nobre,Ipatinga / Cidade Nobre,Precipitação,94222,89.57145030040307,2013-01-14 21:00:00,2024-12-31 23:00:00
+ipatinga-cidade-nobre,consolidado-ipatinga-cidade-nobre.csv,Ipatinga,Cidade Nobre,Ipatinga / Cidade Nobre,Radiação Solar,88409,84.04536466651456,2013-01-14 21:00:00,2024-12-31 23:00:00
+ipatinga-cidade-nobre,consolidado-ipatinga-cidade-nobre.csv,Ipatinga,Cidade Nobre,Ipatinga / Cidade Nobre,Pressão Atmosférica,85469,81.25047532131721,2013-01-14 21:00:00,2024-12-31 23:00:00
+ipatinga-cidade-nobre,consolidado-ipatinga-cidade-nobre.csv,Ipatinga,Cidade Nobre,Ipatinga / Cidade Nobre,Monóxido de Nitrogênio,0,0.0,,
+ipatinga-cidade-nobre,consolidado-ipatinga-cidade-nobre.csv,Ipatinga,Cidade Nobre,Ipatinga / Cidade Nobre,Óxidos de Nitrogênio,0,0.0,,
+ipatinga-cidade-nobre,consolidado-ipatinga-cidade-nobre.csv,Ipatinga,Cidade Nobre,Ipatinga / Cidade Nobre,HCT (ppm),0,0.0,,
+ipatinga-cidade-nobre,consolidado-ipatinga-cidade-nobre.csv,Ipatinga,Cidade Nobre,Ipatinga / Cidade Nobre,CH4 (ppm),0,0.0,,
+ipatinga-cidade-nobre,consolidado-ipatinga-cidade-nobre.csv,Ipatinga,Cidade Nobre,Ipatinga / Cidade Nobre,HCNM (ppm),0,0.0,,
+ipatinga-cidade-nobre,consolidado-ipatinga-cidade-nobre.csv,Ipatinga,Cidade Nobre,Ipatinga / Cidade Nobre,Monóxido de Carbono Média Móvel (ppm),0,0.0,,
+ipatinga-cidade-nobre,consolidado-ipatinga-cidade-nobre.csv,Ipatinga,Cidade Nobre,Ipatinga / Cidade Nobre,Média Horária,0,0.0,,
+ipatinga-cidade-nobre,consolidado-ipatinga-cidade-nobre.csv,Ipatinga,Cidade Nobre,Ipatinga / Cidade Nobre,Seno da direção do vento,0,0.0,,
+ipatinga-cidade-nobre,consolidado-ipatinga-cidade-nobre.csv,Ipatinga,Cidade Nobre,Ipatinga / Cidade Nobre,Cosseno da direção do vento,0,0.0,,
+ipatinga-cidade-nobre,consolidado-ipatinga-cidade-nobre.csv,Ipatinga,Cidade Nobre,Ipatinga / Cidade Nobre,Seno ponderado,0,0.0,,
+ipatinga-cidade-nobre,consolidado-ipatinga-cidade-nobre.csv,Ipatinga,Cidade Nobre,Ipatinga / Cidade Nobre,Cosseno ponderado,0,0.0,,
+ipatinga-cidade-nobre,consolidado-ipatinga-cidade-nobre.csv,Ipatinga,Cidade Nobre,Ipatinga / Cidade Nobre,Partículas Totais (µg/m3),0,0.0,,
+ipatinga-cidade-nobre,consolidado-ipatinga-cidade-nobre.csv,Ipatinga,Cidade Nobre,Ipatinga / Cidade Nobre,Benzeno (ppb),0,0.0,,
+ipatinga-cidade-nobre,consolidado-ipatinga-cidade-nobre.csv,Ipatinga,Cidade Nobre,Ipatinga / Cidade Nobre,Tolueno (ppb),0,0.0,,
+ipatinga-cidade-nobre,consolidado-ipatinga-cidade-nobre.csv,Ipatinga,Cidade Nobre,Ipatinga / Cidade Nobre,Etil Benzeno (ppb),0,0.0,,
+ipatinga-cidade-nobre,consolidado-ipatinga-cidade-nobre.csv,Ipatinga,Cidade Nobre,Ipatinga / Cidade Nobre,Para e Meta Xileno (ppb),0,0.0,,
+ipatinga-cidade-nobre,consolidado-ipatinga-cidade-nobre.csv,Ipatinga,Cidade Nobre,Ipatinga / Cidade Nobre,Orto Xileno (ppb),0,0.0,,
+ipatinga-cidade-nobre,consolidado-ipatinga-cidade-nobre.csv,Ipatinga,Cidade Nobre,Ipatinga / Cidade Nobre,PTS,95704,90.9803026846148,2013-01-02 12:00:00,2024-12-31 23:00:00
+ipatinga-veneza,consolidado-ipatinga-veneza.csv,Ipatinga,Veneza,Ipatinga / Veneza,PM2.5,46034,43.761883032930264,2015-11-13 17:00:00,2024-12-31 23:00:00
+ipatinga-veneza,consolidado-ipatinga-veneza.csv,Ipatinga,Veneza,Ipatinga / Veneza,PM10,63546,60.40953684690851,2013-01-14 21:00:00,2024-12-31 23:00:00
+ipatinga-veneza,consolidado-ipatinga-veneza.csv,Ipatinga,Veneza,Ipatinga / Veneza,Monóxido de Carbono,76505,72.72891474636855,2013-01-14 21:00:00,2024-12-31 23:00:00
+ipatinga-veneza,consolidado-ipatinga-veneza.csv,Ipatinga,Veneza,Ipatinga / Veneza,Temperatura,70903,67.40341470834284,2013-01-14 21:00:00,2024-12-31 23:00:00
+ipatinga-veneza,consolidado-ipatinga-veneza.csv,Ipatinga,Veneza,Ipatinga / Veneza,Umidade Relativa,64135,60.969465358582404,2013-01-14 21:00:00,2024-12-31 23:00:00
+ipatinga-veneza,consolidado-ipatinga-veneza.csv,Ipatinga,Veneza,Ipatinga / Veneza,Velocidade do Vento,70155,66.69233401779603,2013-01-14 21:00:00,2024-12-31 23:00:00
+ipatinga-veneza,consolidado-ipatinga-veneza.csv,Ipatinga,Veneza,Ipatinga / Veneza,Ozônio,72427,68.85219408320025,2013-01-14 21:00:00,2024-12-31 23:00:00
+ipatinga-veneza,consolidado-ipatinga-veneza.csv,Ipatinga,Veneza,Ipatinga / Veneza,Dióxido de Enxofre,74042,70.38748193778994,2013-01-14 21:00:00,2024-12-31 23:00:00
+ipatinga-veneza,consolidado-ipatinga-veneza.csv,Ipatinga,Veneza,Ipatinga / Veneza,Dióxido de Nitrogênio,75498,71.77161761350673,2013-01-14 21:00:00,2024-12-31 23:00:00
+ipatinga-veneza,consolidado-ipatinga-veneza.csv,Ipatinga,Veneza,Ipatinga / Veneza,Direção do Vento,71188,67.67434785915279,2013-01-14 21:00:00,2024-12-31 23:00:00
+ipatinga-veneza,consolidado-ipatinga-veneza.csv,Ipatinga,Veneza,Ipatinga / Veneza,Precipitação,69274,65.85481785687125,2013-01-14 21:00:00,2024-12-31 23:00:00
+ipatinga-veneza,consolidado-ipatinga-veneza.csv,Ipatinga,Veneza,Ipatinga / Veneza,Radiação Solar,66111,62.84793520419804,2013-07-24 11:00:00,2024-12-31 23:00:00
+ipatinga-veneza,consolidado-ipatinga-veneza.csv,Ipatinga,Veneza,Ipatinga / Veneza,Pressão Atmosférica,55783,53.029698075899304,2013-01-14 21:00:00,2024-12-31 23:00:00
+ipatinga-veneza,consolidado-ipatinga-veneza.csv,Ipatinga,Veneza,Ipatinga / Veneza,Monóxido de Nitrogênio,0,0.0,,
+ipatinga-veneza,consolidado-ipatinga-veneza.csv,Ipatinga,Veneza,Ipatinga / Veneza,Óxidos de Nitrogênio,0,0.0,,
+ipatinga-veneza,consolidado-ipatinga-veneza.csv,Ipatinga,Veneza,Ipatinga / Veneza,HCT (ppm),0,0.0,,
+ipatinga-veneza,consolidado-ipatinga-veneza.csv,Ipatinga,Veneza,Ipatinga / Veneza,CH4 (ppm),0,0.0,,
+ipatinga-veneza,consolidado-ipatinga-veneza.csv,Ipatinga,Veneza,Ipatinga / Veneza,HCNM (ppm),0,0.0,,
+ipatinga-veneza,consolidado-ipatinga-veneza.csv,Ipatinga,Veneza,Ipatinga / Veneza,Monóxido de Carbono Média Móvel (ppm),0,0.0,,
+ipatinga-veneza,consolidado-ipatinga-veneza.csv,Ipatinga,Veneza,Ipatinga / Veneza,Média Horária,0,0.0,,
+ipatinga-veneza,consolidado-ipatinga-veneza.csv,Ipatinga,Veneza,Ipatinga / Veneza,Seno da direção do vento,0,0.0,,
+ipatinga-veneza,consolidado-ipatinga-veneza.csv,Ipatinga,Veneza,Ipatinga / Veneza,Cosseno da direção do vento,0,0.0,,
+ipatinga-veneza,consolidado-ipatinga-veneza.csv,Ipatinga,Veneza,Ipatinga / Veneza,Seno ponderado,0,0.0,,
+ipatinga-veneza,consolidado-ipatinga-veneza.csv,Ipatinga,Veneza,Ipatinga / Veneza,Cosseno ponderado,0,0.0,,
+ipatinga-veneza,consolidado-ipatinga-veneza.csv,Ipatinga,Veneza,Ipatinga / Veneza,Partículas Totais (µg/m3),0,0.0,,
+ipatinga-veneza,consolidado-ipatinga-veneza.csv,Ipatinga,Veneza,Ipatinga / Veneza,Benzeno (ppb),0,0.0,,
+ipatinga-veneza,consolidado-ipatinga-veneza.csv,Ipatinga,Veneza,Ipatinga / Veneza,Tolueno (ppb),0,0.0,,
+ipatinga-veneza,consolidado-ipatinga-veneza.csv,Ipatinga,Veneza,Ipatinga / Veneza,Etil Benzeno (ppb),0,0.0,,
+ipatinga-veneza,consolidado-ipatinga-veneza.csv,Ipatinga,Veneza,Ipatinga / Veneza,Para e Meta Xileno (ppb),0,0.0,,
+ipatinga-veneza,consolidado-ipatinga-veneza.csv,Ipatinga,Veneza,Ipatinga / Veneza,Orto Xileno (ppb),0,0.0,,
+ipatinga-veneza,consolidado-ipatinga-veneza.csv,Ipatinga,Veneza,Ipatinga / Veneza,PTS,66214,62.945851395543386,2013-01-14 21:00:00,2024-12-31 23:00:00
+mariana-paracatu-baixo,consolidado-mariana-paracatu-baixo.csv,Mariana,Paracatu Baixo,Mariana / Paracatu Baixo,PM2.5,36694,59.79337765610742,2020-03-11 10:00:00,2024-12-30 15:00:00
+mariana-paracatu-baixo,consolidado-mariana-paracatu-baixo.csv,Mariana,Paracatu Baixo,Mariana / Paracatu Baixo,PM10,52379,85.35230087341937,2018-01-01 00:00:00,2024-12-30 15:00:00
+mariana-paracatu-baixo,consolidado-mariana-paracatu-baixo.csv,Mariana,Paracatu Baixo,Mariana / Paracatu Baixo,Monóxido de Carbono,0,0.0,,
+mariana-paracatu-baixo,consolidado-mariana-paracatu-baixo.csv,Mariana,Paracatu Baixo,Mariana / Paracatu Baixo,Temperatura,0,0.0,,
+mariana-paracatu-baixo,consolidado-mariana-paracatu-baixo.csv,Mariana,Paracatu Baixo,Mariana / Paracatu Baixo,Umidade Relativa,0,0.0,,
+mariana-paracatu-baixo,consolidado-mariana-paracatu-baixo.csv,Mariana,Paracatu Baixo,Mariana / Paracatu Baixo,Velocidade do Vento,0,0.0,,
+mariana-paracatu-baixo,consolidado-mariana-paracatu-baixo.csv,Mariana,Paracatu Baixo,Mariana / Paracatu Baixo,Ozônio,0,0.0,,
+mariana-paracatu-baixo,consolidado-mariana-paracatu-baixo.csv,Mariana,Paracatu Baixo,Mariana / Paracatu Baixo,Dióxido de Enxofre,0,0.0,,
+mariana-paracatu-baixo,consolidado-mariana-paracatu-baixo.csv,Mariana,Paracatu Baixo,Mariana / Paracatu Baixo,Dióxido de Nitrogênio,0,0.0,,
+mariana-paracatu-baixo,consolidado-mariana-paracatu-baixo.csv,Mariana,Paracatu Baixo,Mariana / Paracatu Baixo,Direção do Vento,0,0.0,,
+mariana-paracatu-baixo,consolidado-mariana-paracatu-baixo.csv,Mariana,Paracatu Baixo,Mariana / Paracatu Baixo,Precipitação,0,0.0,,
+mariana-paracatu-baixo,consolidado-mariana-paracatu-baixo.csv,Mariana,Paracatu Baixo,Mariana / Paracatu Baixo,Radiação Solar,0,0.0,,
+mariana-paracatu-baixo,consolidado-mariana-paracatu-baixo.csv,Mariana,Paracatu Baixo,Mariana / Paracatu Baixo,Pressão Atmosférica,0,0.0,,
+mariana-paracatu-baixo,consolidado-mariana-paracatu-baixo.csv,Mariana,Paracatu Baixo,Mariana / Paracatu Baixo,Monóxido de Nitrogênio,0,0.0,,
+mariana-paracatu-baixo,consolidado-mariana-paracatu-baixo.csv,Mariana,Paracatu Baixo,Mariana / Paracatu Baixo,Óxidos de Nitrogênio,0,0.0,,
+mariana-paracatu-baixo,consolidado-mariana-paracatu-baixo.csv,Mariana,Paracatu Baixo,Mariana / Paracatu Baixo,HCT (ppm),0,0.0,,
+mariana-paracatu-baixo,consolidado-mariana-paracatu-baixo.csv,Mariana,Paracatu Baixo,Mariana / Paracatu Baixo,CH4 (ppm),0,0.0,,
+mariana-paracatu-baixo,consolidado-mariana-paracatu-baixo.csv,Mariana,Paracatu Baixo,Mariana / Paracatu Baixo,HCNM (ppm),0,0.0,,
+mariana-paracatu-baixo,consolidado-mariana-paracatu-baixo.csv,Mariana,Paracatu Baixo,Mariana / Paracatu Baixo,Monóxido de Carbono Média Móvel (ppm),0,0.0,,
+mariana-paracatu-baixo,consolidado-mariana-paracatu-baixo.csv,Mariana,Paracatu Baixo,Mariana / Paracatu Baixo,Média Horária,0,0.0,,
+mariana-paracatu-baixo,consolidado-mariana-paracatu-baixo.csv,Mariana,Paracatu Baixo,Mariana / Paracatu Baixo,Seno da direção do vento,0,0.0,,
+mariana-paracatu-baixo,consolidado-mariana-paracatu-baixo.csv,Mariana,Paracatu Baixo,Mariana / Paracatu Baixo,Cosseno da direção do vento,0,0.0,,
+mariana-paracatu-baixo,consolidado-mariana-paracatu-baixo.csv,Mariana,Paracatu Baixo,Mariana / Paracatu Baixo,Seno ponderado,0,0.0,,
+mariana-paracatu-baixo,consolidado-mariana-paracatu-baixo.csv,Mariana,Paracatu Baixo,Mariana / Paracatu Baixo,Cosseno ponderado,0,0.0,,
+mariana-paracatu-baixo,consolidado-mariana-paracatu-baixo.csv,Mariana,Paracatu Baixo,Mariana / Paracatu Baixo,Partículas Totais (µg/m3),0,0.0,,
+mariana-paracatu-baixo,consolidado-mariana-paracatu-baixo.csv,Mariana,Paracatu Baixo,Mariana / Paracatu Baixo,Benzeno (ppb),0,0.0,,
+mariana-paracatu-baixo,consolidado-mariana-paracatu-baixo.csv,Mariana,Paracatu Baixo,Mariana / Paracatu Baixo,Tolueno (ppb),0,0.0,,
+mariana-paracatu-baixo,consolidado-mariana-paracatu-baixo.csv,Mariana,Paracatu Baixo,Mariana / Paracatu Baixo,Etil Benzeno (ppb),0,0.0,,
+mariana-paracatu-baixo,consolidado-mariana-paracatu-baixo.csv,Mariana,Paracatu Baixo,Mariana / Paracatu Baixo,Para e Meta Xileno (ppb),0,0.0,,
+mariana-paracatu-baixo,consolidado-mariana-paracatu-baixo.csv,Mariana,Paracatu Baixo,Mariana / Paracatu Baixo,Orto Xileno (ppb),0,0.0,,
+mariana-paracatu-baixo,consolidado-mariana-paracatu-baixo.csv,Mariana,Paracatu Baixo,Mariana / Paracatu Baixo,PTS,0,0.0,,
+paracatu-clube-do-uniao,consolidado-paracatu-clube-do-uniao.csv,Paracatu,Clube Do Uniao,Paracatu / Clube Do Uniao,PM2.5,70304,72.90525966484155,2014-01-16 23:00:00,2024-12-31 23:00:00
+paracatu-clube-do-uniao,consolidado-paracatu-clube-do-uniao.csv,Paracatu,Clube Do Uniao,Paracatu / Clube Do Uniao,PM10,69406,71.97403351584536,2014-01-01 00:00:00,2024-12-31 22:00:00
+paracatu-clube-do-uniao,consolidado-paracatu-clube-do-uniao.csv,Paracatu,Clube Do Uniao,Paracatu / Clube Do Uniao,Monóxido de Carbono,0,0.0,,
+paracatu-clube-do-uniao,consolidado-paracatu-clube-do-uniao.csv,Paracatu,Clube Do Uniao,Paracatu / Clube Do Uniao,Temperatura,47943,49.71689895470383,2014-01-16 12:00:00,2024-12-31 23:00:00
+paracatu-clube-do-uniao,consolidado-paracatu-clube-do-uniao.csv,Paracatu,Clube Do Uniao,Paracatu / Clube Do Uniao,Umidade Relativa,6387,6.62332005973121,2024-01-01 00:00:00,2024-12-31 23:00:00
+paracatu-clube-do-uniao,consolidado-paracatu-clube-do-uniao.csv,Paracatu,Clube Do Uniao,Paracatu / Clube Do Uniao,Velocidade do Vento,83026,86.09797577567612,2014-01-01 00:00:00,2024-12-31 23:00:00
+paracatu-clube-do-uniao,consolidado-paracatu-clube-do-uniao.csv,Paracatu,Clube Do Uniao,Paracatu / Clube Do Uniao,Ozônio,0,0.0,,
+paracatu-clube-do-uniao,consolidado-paracatu-clube-do-uniao.csv,Paracatu,Clube Do Uniao,Paracatu / Clube Do Uniao,Dióxido de Enxofre,0,0.0,,
+paracatu-clube-do-uniao,consolidado-paracatu-clube-do-uniao.csv,Paracatu,Clube Do Uniao,Paracatu / Clube Do Uniao,Dióxido de Nitrogênio,0,0.0,,
+paracatu-clube-do-uniao,consolidado-paracatu-clube-do-uniao.csv,Paracatu,Clube Do Uniao,Paracatu / Clube Do Uniao,Direção do Vento,84957,88.1004230960677,2014-01-01 00:00:00,2024-12-31 23:00:00
+paracatu-clube-do-uniao,consolidado-paracatu-clube-do-uniao.csv,Paracatu,Clube Do Uniao,Paracatu / Clube Do Uniao,Precipitação,0,0.0,,
+paracatu-clube-do-uniao,consolidado-paracatu-clube-do-uniao.csv,Paracatu,Clube Do Uniao,Paracatu / Clube Do Uniao,Radiação Solar,0,0.0,,
+paracatu-clube-do-uniao,consolidado-paracatu-clube-do-uniao.csv,Paracatu,Clube Do Uniao,Paracatu / Clube Do Uniao,Pressão Atmosférica,0,0.0,,
+paracatu-clube-do-uniao,consolidado-paracatu-clube-do-uniao.csv,Paracatu,Clube Do Uniao,Paracatu / Clube Do Uniao,Monóxido de Nitrogênio,0,0.0,,
+paracatu-clube-do-uniao,consolidado-paracatu-clube-do-uniao.csv,Paracatu,Clube Do Uniao,Paracatu / Clube Do Uniao,Óxidos de Nitrogênio,0,0.0,,
+paracatu-clube-do-uniao,consolidado-paracatu-clube-do-uniao.csv,Paracatu,Clube Do Uniao,Paracatu / Clube Do Uniao,HCT (ppm),0,0.0,,
+paracatu-clube-do-uniao,consolidado-paracatu-clube-do-uniao.csv,Paracatu,Clube Do Uniao,Paracatu / Clube Do Uniao,CH4 (ppm),0,0.0,,
+paracatu-clube-do-uniao,consolidado-paracatu-clube-do-uniao.csv,Paracatu,Clube Do Uniao,Paracatu / Clube Do Uniao,HCNM (ppm),0,0.0,,
+paracatu-clube-do-uniao,consolidado-paracatu-clube-do-uniao.csv,Paracatu,Clube Do Uniao,Paracatu / Clube Do Uniao,Monóxido de Carbono Média Móvel (ppm),0,0.0,,
+paracatu-clube-do-uniao,consolidado-paracatu-clube-do-uniao.csv,Paracatu,Clube Do Uniao,Paracatu / Clube Do Uniao,Média Horária,0,0.0,,
+paracatu-clube-do-uniao,consolidado-paracatu-clube-do-uniao.csv,Paracatu,Clube Do Uniao,Paracatu / Clube Do Uniao,Seno da direção do vento,0,0.0,,
+paracatu-clube-do-uniao,consolidado-paracatu-clube-do-uniao.csv,Paracatu,Clube Do Uniao,Paracatu / Clube Do Uniao,Cosseno da direção do vento,0,0.0,,
+paracatu-clube-do-uniao,consolidado-paracatu-clube-do-uniao.csv,Paracatu,Clube Do Uniao,Paracatu / Clube Do Uniao,Seno ponderado,0,0.0,,
+paracatu-clube-do-uniao,consolidado-paracatu-clube-do-uniao.csv,Paracatu,Clube Do Uniao,Paracatu / Clube Do Uniao,Cosseno ponderado,0,0.0,,
+paracatu-clube-do-uniao,consolidado-paracatu-clube-do-uniao.csv,Paracatu,Clube Do Uniao,Paracatu / Clube Do Uniao,Partículas Totais (µg/m3),0,0.0,,
+paracatu-clube-do-uniao,consolidado-paracatu-clube-do-uniao.csv,Paracatu,Clube Do Uniao,Paracatu / Clube Do Uniao,Benzeno (ppb),0,0.0,,
+paracatu-clube-do-uniao,consolidado-paracatu-clube-do-uniao.csv,Paracatu,Clube Do Uniao,Paracatu / Clube Do Uniao,Tolueno (ppb),0,0.0,,
+paracatu-clube-do-uniao,consolidado-paracatu-clube-do-uniao.csv,Paracatu,Clube Do Uniao,Paracatu / Clube Do Uniao,Etil Benzeno (ppb),0,0.0,,
+paracatu-clube-do-uniao,consolidado-paracatu-clube-do-uniao.csv,Paracatu,Clube Do Uniao,Paracatu / Clube Do Uniao,Para e Meta Xileno (ppb),0,0.0,,
+paracatu-clube-do-uniao,consolidado-paracatu-clube-do-uniao.csv,Paracatu,Clube Do Uniao,Paracatu / Clube Do Uniao,Orto Xileno (ppb),0,0.0,,
+paracatu-clube-do-uniao,consolidado-paracatu-clube-do-uniao.csv,Paracatu,Clube Do Uniao,Paracatu / Clube Do Uniao,PTS,82548,85.60228969636636,2014-01-01 00:00:00,2024-12-31 23:00:00
+paracatu-sergio-ulhoa,consolidado-paracatu-sergio-ulhoa.csv,Paracatu,Sergio Ulhoa,Paracatu / Sergio Ulhoa,PM2.5,67903,70.41542226646756,2014-01-01 00:00:00,2024-12-31 23:00:00
+paracatu-sergio-ulhoa,consolidado-paracatu-sergio-ulhoa.csv,Paracatu,Sergio Ulhoa,Paracatu / Sergio Ulhoa,PM10,82406,85.4550356728057,2014-01-01 00:00:00,2024-12-31 23:00:00
+paracatu-sergio-ulhoa,consolidado-paracatu-sergio-ulhoa.csv,Paracatu,Sergio Ulhoa,Paracatu / Sergio Ulhoa,Monóxido de Carbono,0,0.0,,
+paracatu-sergio-ulhoa,consolidado-paracatu-sergio-ulhoa.csv,Paracatu,Sergio Ulhoa,Paracatu / Sergio Ulhoa,Temperatura,0,0.0,,
+paracatu-sergio-ulhoa,consolidado-paracatu-sergio-ulhoa.csv,Paracatu,Sergio Ulhoa,Paracatu / Sergio Ulhoa,Umidade Relativa,0,0.0,,
+paracatu-sergio-ulhoa,consolidado-paracatu-sergio-ulhoa.csv,Paracatu,Sergio Ulhoa,Paracatu / Sergio Ulhoa,Velocidade do Vento,0,0.0,,
+paracatu-sergio-ulhoa,consolidado-paracatu-sergio-ulhoa.csv,Paracatu,Sergio Ulhoa,Paracatu / Sergio Ulhoa,Ozônio,0,0.0,,
+paracatu-sergio-ulhoa,consolidado-paracatu-sergio-ulhoa.csv,Paracatu,Sergio Ulhoa,Paracatu / Sergio Ulhoa,Dióxido de Enxofre,0,0.0,,
+paracatu-sergio-ulhoa,consolidado-paracatu-sergio-ulhoa.csv,Paracatu,Sergio Ulhoa,Paracatu / Sergio Ulhoa,Dióxido de Nitrogênio,0,0.0,,
+paracatu-sergio-ulhoa,consolidado-paracatu-sergio-ulhoa.csv,Paracatu,Sergio Ulhoa,Paracatu / Sergio Ulhoa,Direção do Vento,0,0.0,,
+paracatu-sergio-ulhoa,consolidado-paracatu-sergio-ulhoa.csv,Paracatu,Sergio Ulhoa,Paracatu / Sergio Ulhoa,Precipitação,0,0.0,,
+paracatu-sergio-ulhoa,consolidado-paracatu-sergio-ulhoa.csv,Paracatu,Sergio Ulhoa,Paracatu / Sergio Ulhoa,Radiação Solar,0,0.0,,
+paracatu-sergio-ulhoa,consolidado-paracatu-sergio-ulhoa.csv,Paracatu,Sergio Ulhoa,Paracatu / Sergio Ulhoa,Pressão Atmosférica,0,0.0,,
+paracatu-sergio-ulhoa,consolidado-paracatu-sergio-ulhoa.csv,Paracatu,Sergio Ulhoa,Paracatu / Sergio Ulhoa,Monóxido de Nitrogênio,0,0.0,,
+paracatu-sergio-ulhoa,consolidado-paracatu-sergio-ulhoa.csv,Paracatu,Sergio Ulhoa,Paracatu / Sergio Ulhoa,Óxidos de Nitrogênio,0,0.0,,
+paracatu-sergio-ulhoa,consolidado-paracatu-sergio-ulhoa.csv,Paracatu,Sergio Ulhoa,Paracatu / Sergio Ulhoa,HCT (ppm),0,0.0,,
+paracatu-sergio-ulhoa,consolidado-paracatu-sergio-ulhoa.csv,Paracatu,Sergio Ulhoa,Paracatu / Sergio Ulhoa,CH4 (ppm),0,0.0,,
+paracatu-sergio-ulhoa,consolidado-paracatu-sergio-ulhoa.csv,Paracatu,Sergio Ulhoa,Paracatu / Sergio Ulhoa,HCNM (ppm),0,0.0,,
+paracatu-sergio-ulhoa,consolidado-paracatu-sergio-ulhoa.csv,Paracatu,Sergio Ulhoa,Paracatu / Sergio Ulhoa,Monóxido de Carbono Média Móvel (ppm),0,0.0,,
+paracatu-sergio-ulhoa,consolidado-paracatu-sergio-ulhoa.csv,Paracatu,Sergio Ulhoa,Paracatu / Sergio Ulhoa,Média Horária,0,0.0,,
+paracatu-sergio-ulhoa,consolidado-paracatu-sergio-ulhoa.csv,Paracatu,Sergio Ulhoa,Paracatu / Sergio Ulhoa,Seno da direção do vento,0,0.0,,
+paracatu-sergio-ulhoa,consolidado-paracatu-sergio-ulhoa.csv,Paracatu,Sergio Ulhoa,Paracatu / Sergio Ulhoa,Cosseno da direção do vento,0,0.0,,
+paracatu-sergio-ulhoa,consolidado-paracatu-sergio-ulhoa.csv,Paracatu,Sergio Ulhoa,Paracatu / Sergio Ulhoa,Seno ponderado,0,0.0,,
+paracatu-sergio-ulhoa,consolidado-paracatu-sergio-ulhoa.csv,Paracatu,Sergio Ulhoa,Paracatu / Sergio Ulhoa,Cosseno ponderado,0,0.0,,
+paracatu-sergio-ulhoa,consolidado-paracatu-sergio-ulhoa.csv,Paracatu,Sergio Ulhoa,Paracatu / Sergio Ulhoa,Partículas Totais (µg/m3),0,0.0,,
+paracatu-sergio-ulhoa,consolidado-paracatu-sergio-ulhoa.csv,Paracatu,Sergio Ulhoa,Paracatu / Sergio Ulhoa,Benzeno (ppb),0,0.0,,
+paracatu-sergio-ulhoa,consolidado-paracatu-sergio-ulhoa.csv,Paracatu,Sergio Ulhoa,Paracatu / Sergio Ulhoa,Tolueno (ppb),0,0.0,,
+paracatu-sergio-ulhoa,consolidado-paracatu-sergio-ulhoa.csv,Paracatu,Sergio Ulhoa,Paracatu / Sergio Ulhoa,Etil Benzeno (ppb),0,0.0,,
+paracatu-sergio-ulhoa,consolidado-paracatu-sergio-ulhoa.csv,Paracatu,Sergio Ulhoa,Paracatu / Sergio Ulhoa,Para e Meta Xileno (ppb),0,0.0,,
+paracatu-sergio-ulhoa,consolidado-paracatu-sergio-ulhoa.csv,Paracatu,Sergio Ulhoa,Paracatu / Sergio Ulhoa,Orto Xileno (ppb),0,0.0,,
+paracatu-sergio-ulhoa,consolidado-paracatu-sergio-ulhoa.csv,Paracatu,Sergio Ulhoa,Paracatu / Sergio Ulhoa,PTS,64825,67.22353575576572,2014-01-01 12:00:00,2024-12-31 23:00:00
+rio-doce-estacao-principal,consolidado-rio-doce-estacao-principal.csv,Rio Doce,Estacao Principal,Rio Doce / Estacao Principal,PM2.5,29965,85.45801962126397,2020-03-16 00:00:00,2023-12-31 23:00:00
+rio-doce-estacao-principal,consolidado-rio-doce-estacao-principal.csv,Rio Doce,Estacao Principal,Rio Doce / Estacao Principal,PM10,30420,86.75564681724846,2020-03-01 02:00:00,2023-12-31 23:00:00
+rio-doce-estacao-principal,consolidado-rio-doce-estacao-principal.csv,Rio Doce,Estacao Principal,Rio Doce / Estacao Principal,Monóxido de Carbono,0,0.0,,
+rio-doce-estacao-principal,consolidado-rio-doce-estacao-principal.csv,Rio Doce,Estacao Principal,Rio Doce / Estacao Principal,Temperatura,0,0.0,,
+rio-doce-estacao-principal,consolidado-rio-doce-estacao-principal.csv,Rio Doce,Estacao Principal,Rio Doce / Estacao Principal,Umidade Relativa,0,0.0,,
+rio-doce-estacao-principal,consolidado-rio-doce-estacao-principal.csv,Rio Doce,Estacao Principal,Rio Doce / Estacao Principal,Velocidade do Vento,30533,87.07791467031713,2020-03-01 01:00:00,2023-12-31 23:00:00
+rio-doce-estacao-principal,consolidado-rio-doce-estacao-principal.csv,Rio Doce,Estacao Principal,Rio Doce / Estacao Principal,Ozônio,0,0.0,,
+rio-doce-estacao-principal,consolidado-rio-doce-estacao-principal.csv,Rio Doce,Estacao Principal,Rio Doce / Estacao Principal,Dióxido de Enxofre,0,0.0,,
+rio-doce-estacao-principal,consolidado-rio-doce-estacao-principal.csv,Rio Doce,Estacao Principal,Rio Doce / Estacao Principal,Dióxido de Nitrogênio,0,0.0,,
+rio-doce-estacao-principal,consolidado-rio-doce-estacao-principal.csv,Rio Doce,Estacao Principal,Rio Doce / Estacao Principal,Direção do Vento,32766,93.44626967830253,2020-03-01 01:00:00,2023-12-31 23:00:00
+rio-doce-estacao-principal,consolidado-rio-doce-estacao-principal.csv,Rio Doce,Estacao Principal,Rio Doce / Estacao Principal,Precipitação,33033,94.20773442847364,2020-03-01 01:00:00,2023-12-31 23:00:00
+rio-doce-estacao-principal,consolidado-rio-doce-estacao-principal.csv,Rio Doce,Estacao Principal,Rio Doce / Estacao Principal,Radiação Solar,0,0.0,,
+rio-doce-estacao-principal,consolidado-rio-doce-estacao-principal.csv,Rio Doce,Estacao Principal,Rio Doce / Estacao Principal,Pressão Atmosférica,0,0.0,,
+rio-doce-estacao-principal,consolidado-rio-doce-estacao-principal.csv,Rio Doce,Estacao Principal,Rio Doce / Estacao Principal,Monóxido de Nitrogênio,0,0.0,,
+rio-doce-estacao-principal,consolidado-rio-doce-estacao-principal.csv,Rio Doce,Estacao Principal,Rio Doce / Estacao Principal,Óxidos de Nitrogênio,0,0.0,,
+rio-doce-estacao-principal,consolidado-rio-doce-estacao-principal.csv,Rio Doce,Estacao Principal,Rio Doce / Estacao Principal,HCT (ppm),0,0.0,,
+rio-doce-estacao-principal,consolidado-rio-doce-estacao-principal.csv,Rio Doce,Estacao Principal,Rio Doce / Estacao Principal,CH4 (ppm),0,0.0,,
+rio-doce-estacao-principal,consolidado-rio-doce-estacao-principal.csv,Rio Doce,Estacao Principal,Rio Doce / Estacao Principal,HCNM (ppm),0,0.0,,
+rio-doce-estacao-principal,consolidado-rio-doce-estacao-principal.csv,Rio Doce,Estacao Principal,Rio Doce / Estacao Principal,Monóxido de Carbono Média Móvel (ppm),0,0.0,,
+rio-doce-estacao-principal,consolidado-rio-doce-estacao-principal.csv,Rio Doce,Estacao Principal,Rio Doce / Estacao Principal,Média Horária,0,0.0,,
+rio-doce-estacao-principal,consolidado-rio-doce-estacao-principal.csv,Rio Doce,Estacao Principal,Rio Doce / Estacao Principal,Seno da direção do vento,0,0.0,,
+rio-doce-estacao-principal,consolidado-rio-doce-estacao-principal.csv,Rio Doce,Estacao Principal,Rio Doce / Estacao Principal,Cosseno da direção do vento,0,0.0,,
+rio-doce-estacao-principal,consolidado-rio-doce-estacao-principal.csv,Rio Doce,Estacao Principal,Rio Doce / Estacao Principal,Seno ponderado,0,0.0,,
+rio-doce-estacao-principal,consolidado-rio-doce-estacao-principal.csv,Rio Doce,Estacao Principal,Rio Doce / Estacao Principal,Cosseno ponderado,0,0.0,,
+rio-doce-estacao-principal,consolidado-rio-doce-estacao-principal.csv,Rio Doce,Estacao Principal,Rio Doce / Estacao Principal,Partículas Totais (µg/m3),0,0.0,,
+rio-doce-estacao-principal,consolidado-rio-doce-estacao-principal.csv,Rio Doce,Estacao Principal,Rio Doce / Estacao Principal,Benzeno (ppb),0,0.0,,
+rio-doce-estacao-principal,consolidado-rio-doce-estacao-principal.csv,Rio Doce,Estacao Principal,Rio Doce / Estacao Principal,Tolueno (ppb),0,0.0,,
+rio-doce-estacao-principal,consolidado-rio-doce-estacao-principal.csv,Rio Doce,Estacao Principal,Rio Doce / Estacao Principal,Etil Benzeno (ppb),0,0.0,,
+rio-doce-estacao-principal,consolidado-rio-doce-estacao-principal.csv,Rio Doce,Estacao Principal,Rio Doce / Estacao Principal,Para e Meta Xileno (ppb),0,0.0,,
+rio-doce-estacao-principal,consolidado-rio-doce-estacao-principal.csv,Rio Doce,Estacao Principal,Rio Doce / Estacao Principal,Orto Xileno (ppb),0,0.0,,
+rio-doce-estacao-principal,consolidado-rio-doce-estacao-principal.csv,Rio Doce,Estacao Principal,Rio Doce / Estacao Principal,PTS,0,0.0,,
+rio-doce-santana-do-deserto,consolidado-rio-doce-santana-do-deserto.csv,Rio Doce,Santana Do Deserto,Rio Doce / Santana Do Deserto,PM2.5,29912,72.44544551817675,2020-03-12 14:00:00,2023-12-31 23:00:00
+rio-doce-santana-do-deserto,consolidado-rio-doce-santana-do-deserto.csv,Rio Doce,Santana Do Deserto,Rio Doce / Santana Do Deserto,PM10,37165,90.01186756763303,2019-04-16 16:00:00,2023-12-31 23:00:00
+rio-doce-santana-do-deserto,consolidado-rio-doce-santana-do-deserto.csv,Rio Doce,Santana Do Deserto,Rio Doce / Santana Do Deserto,Monóxido de Carbono,0,0.0,,
+rio-doce-santana-do-deserto,consolidado-rio-doce-santana-do-deserto.csv,Rio Doce,Santana Do Deserto,Rio Doce / Santana Do Deserto,Temperatura,0,0.0,,
+rio-doce-santana-do-deserto,consolidado-rio-doce-santana-do-deserto.csv,Rio Doce,Santana Do Deserto,Rio Doce / Santana Do Deserto,Umidade Relativa,0,0.0,,
+rio-doce-santana-do-deserto,consolidado-rio-doce-santana-do-deserto.csv,Rio Doce,Santana Do Deserto,Rio Doce / Santana Do Deserto,Velocidade do Vento,0,0.0,,
+rio-doce-santana-do-deserto,consolidado-rio-doce-santana-do-deserto.csv,Rio Doce,Santana Do Deserto,Rio Doce / Santana Do Deserto,Ozônio,0,0.0,,
+rio-doce-santana-do-deserto,consolidado-rio-doce-santana-do-deserto.csv,Rio Doce,Santana Do Deserto,Rio Doce / Santana Do Deserto,Dióxido de Enxofre,0,0.0,,
+rio-doce-santana-do-deserto,consolidado-rio-doce-santana-do-deserto.csv,Rio Doce,Santana Do Deserto,Rio Doce / Santana Do Deserto,Dióxido de Nitrogênio,0,0.0,,
+rio-doce-santana-do-deserto,consolidado-rio-doce-santana-do-deserto.csv,Rio Doce,Santana Do Deserto,Rio Doce / Santana Do Deserto,Direção do Vento,0,0.0,,
+rio-doce-santana-do-deserto,consolidado-rio-doce-santana-do-deserto.csv,Rio Doce,Santana Do Deserto,Rio Doce / Santana Do Deserto,Precipitação,0,0.0,,
+rio-doce-santana-do-deserto,consolidado-rio-doce-santana-do-deserto.csv,Rio Doce,Santana Do Deserto,Rio Doce / Santana Do Deserto,Radiação Solar,0,0.0,,
+rio-doce-santana-do-deserto,consolidado-rio-doce-santana-do-deserto.csv,Rio Doce,Santana Do Deserto,Rio Doce / Santana Do Deserto,Pressão Atmosférica,0,0.0,,
+rio-doce-santana-do-deserto,consolidado-rio-doce-santana-do-deserto.csv,Rio Doce,Santana Do Deserto,Rio Doce / Santana Do Deserto,Monóxido de Nitrogênio,0,0.0,,
+rio-doce-santana-do-deserto,consolidado-rio-doce-santana-do-deserto.csv,Rio Doce,Santana Do Deserto,Rio Doce / Santana Do Deserto,Óxidos de Nitrogênio,0,0.0,,
+rio-doce-santana-do-deserto,consolidado-rio-doce-santana-do-deserto.csv,Rio Doce,Santana Do Deserto,Rio Doce / Santana Do Deserto,HCT (ppm),0,0.0,,
+rio-doce-santana-do-deserto,consolidado-rio-doce-santana-do-deserto.csv,Rio Doce,Santana Do Deserto,Rio Doce / Santana Do Deserto,CH4 (ppm),0,0.0,,
+rio-doce-santana-do-deserto,consolidado-rio-doce-santana-do-deserto.csv,Rio Doce,Santana Do Deserto,Rio Doce / Santana Do Deserto,HCNM (ppm),0,0.0,,
+rio-doce-santana-do-deserto,consolidado-rio-doce-santana-do-deserto.csv,Rio Doce,Santana Do Deserto,Rio Doce / Santana Do Deserto,Monóxido de Carbono Média Móvel (ppm),0,0.0,,
+rio-doce-santana-do-deserto,consolidado-rio-doce-santana-do-deserto.csv,Rio Doce,Santana Do Deserto,Rio Doce / Santana Do Deserto,Média Horária,0,0.0,,
+rio-doce-santana-do-deserto,consolidado-rio-doce-santana-do-deserto.csv,Rio Doce,Santana Do Deserto,Rio Doce / Santana Do Deserto,Seno da direção do vento,0,0.0,,
+rio-doce-santana-do-deserto,consolidado-rio-doce-santana-do-deserto.csv,Rio Doce,Santana Do Deserto,Rio Doce / Santana Do Deserto,Cosseno da direção do vento,0,0.0,,
+rio-doce-santana-do-deserto,consolidado-rio-doce-santana-do-deserto.csv,Rio Doce,Santana Do Deserto,Rio Doce / Santana Do Deserto,Seno ponderado,0,0.0,,
+rio-doce-santana-do-deserto,consolidado-rio-doce-santana-do-deserto.csv,Rio Doce,Santana Do Deserto,Rio Doce / Santana Do Deserto,Cosseno ponderado,0,0.0,,
+rio-doce-santana-do-deserto,consolidado-rio-doce-santana-do-deserto.csv,Rio Doce,Santana Do Deserto,Rio Doce / Santana Do Deserto,Partículas Totais (µg/m3),0,0.0,,
+rio-doce-santana-do-deserto,consolidado-rio-doce-santana-do-deserto.csv,Rio Doce,Santana Do Deserto,Rio Doce / Santana Do Deserto,Benzeno (ppb),0,0.0,,
+rio-doce-santana-do-deserto,consolidado-rio-doce-santana-do-deserto.csv,Rio Doce,Santana Do Deserto,Rio Doce / Santana Do Deserto,Tolueno (ppb),0,0.0,,
+rio-doce-santana-do-deserto,consolidado-rio-doce-santana-do-deserto.csv,Rio Doce,Santana Do Deserto,Rio Doce / Santana Do Deserto,Etil Benzeno (ppb),0,0.0,,
+rio-doce-santana-do-deserto,consolidado-rio-doce-santana-do-deserto.csv,Rio Doce,Santana Do Deserto,Rio Doce / Santana Do Deserto,Para e Meta Xileno (ppb),0,0.0,,
+rio-doce-santana-do-deserto,consolidado-rio-doce-santana-do-deserto.csv,Rio Doce,Santana Do Deserto,Rio Doce / Santana Do Deserto,Orto Xileno (ppb),0,0.0,,
+rio-doce-santana-do-deserto,consolidado-rio-doce-santana-do-deserto.csv,Rio Doce,Santana Do Deserto,Rio Doce / Santana Do Deserto,PTS,0,0.0,,
+sao-jose-da-lapa-celvia,consolidado-sao-jose-da-lapa-celvia.csv,São José da Lapa,Celvia,São José da Lapa / Celvia,PM2.5,8105,92.5228310502283,2022-01-01 00:00:00,2022-12-31 23:00:00
+sao-jose-da-lapa-celvia,consolidado-sao-jose-da-lapa-celvia.csv,São José da Lapa,Celvia,São José da Lapa / Celvia,PM10,8480,96.80365296803653,2022-01-01 00:00:00,2022-12-31 23:00:00
+sao-jose-da-lapa-celvia,consolidado-sao-jose-da-lapa-celvia.csv,São José da Lapa,Celvia,São José da Lapa / Celvia,Monóxido de Carbono,0,0.0,,
+sao-jose-da-lapa-celvia,consolidado-sao-jose-da-lapa-celvia.csv,São José da Lapa,Celvia,São José da Lapa / Celvia,Temperatura,8616,98.35616438356165,2022-01-01 00:00:00,2022-12-31 23:00:00
+sao-jose-da-lapa-celvia,consolidado-sao-jose-da-lapa-celvia.csv,São José da Lapa,Celvia,São José da Lapa / Celvia,Umidade Relativa,8616,98.35616438356165,2022-01-01 00:00:00,2022-12-31 23:00:00
+sao-jose-da-lapa-celvia,consolidado-sao-jose-da-lapa-celvia.csv,São José da Lapa,Celvia,São José da Lapa / Celvia,Velocidade do Vento,8614,98.33333333333333,2022-01-01 00:00:00,2022-12-31 23:00:00
+sao-jose-da-lapa-celvia,consolidado-sao-jose-da-lapa-celvia.csv,São José da Lapa,Celvia,São José da Lapa / Celvia,Ozônio,0,0.0,,
+sao-jose-da-lapa-celvia,consolidado-sao-jose-da-lapa-celvia.csv,São José da Lapa,Celvia,São José da Lapa / Celvia,Dióxido de Enxofre,0,0.0,,
+sao-jose-da-lapa-celvia,consolidado-sao-jose-da-lapa-celvia.csv,São José da Lapa,Celvia,São José da Lapa / Celvia,Dióxido de Nitrogênio,0,0.0,,
+sao-jose-da-lapa-celvia,consolidado-sao-jose-da-lapa-celvia.csv,São José da Lapa,Celvia,São José da Lapa / Celvia,Direção do Vento,4313,49.2351598173516,2022-01-01 00:00:00,2022-12-31 23:00:00
+sao-jose-da-lapa-celvia,consolidado-sao-jose-da-lapa-celvia.csv,São José da Lapa,Celvia,São José da Lapa / Celvia,Precipitação,8616,98.35616438356165,2022-01-01 00:00:00,2022-12-31 23:00:00
+sao-jose-da-lapa-celvia,consolidado-sao-jose-da-lapa-celvia.csv,São José da Lapa,Celvia,São José da Lapa / Celvia,Radiação Solar,765,8.732876712328768,2022-11-29 18:00:00,2022-12-31 23:00:00
+sao-jose-da-lapa-celvia,consolidado-sao-jose-da-lapa-celvia.csv,São José da Lapa,Celvia,São José da Lapa / Celvia,Pressão Atmosférica,8615,98.34474885844749,2022-01-01 00:00:00,2022-12-31 23:00:00
+sao-jose-da-lapa-celvia,consolidado-sao-jose-da-lapa-celvia.csv,São José da Lapa,Celvia,São José da Lapa / Celvia,Monóxido de Nitrogênio,0,0.0,,
+sao-jose-da-lapa-celvia,consolidado-sao-jose-da-lapa-celvia.csv,São José da Lapa,Celvia,São José da Lapa / Celvia,Óxidos de Nitrogênio,0,0.0,,
+sao-jose-da-lapa-celvia,consolidado-sao-jose-da-lapa-celvia.csv,São José da Lapa,Celvia,São José da Lapa / Celvia,HCT (ppm),0,0.0,,
+sao-jose-da-lapa-celvia,consolidado-sao-jose-da-lapa-celvia.csv,São José da Lapa,Celvia,São José da Lapa / Celvia,CH4 (ppm),0,0.0,,
+sao-jose-da-lapa-celvia,consolidado-sao-jose-da-lapa-celvia.csv,São José da Lapa,Celvia,São José da Lapa / Celvia,HCNM (ppm),0,0.0,,
+sao-jose-da-lapa-celvia,consolidado-sao-jose-da-lapa-celvia.csv,São José da Lapa,Celvia,São José da Lapa / Celvia,Monóxido de Carbono Média Móvel (ppm),0,0.0,,
+sao-jose-da-lapa-celvia,consolidado-sao-jose-da-lapa-celvia.csv,São José da Lapa,Celvia,São José da Lapa / Celvia,Média Horária,0,0.0,,
+sao-jose-da-lapa-celvia,consolidado-sao-jose-da-lapa-celvia.csv,São José da Lapa,Celvia,São José da Lapa / Celvia,Seno da direção do vento,0,0.0,,
+sao-jose-da-lapa-celvia,consolidado-sao-jose-da-lapa-celvia.csv,São José da Lapa,Celvia,São José da Lapa / Celvia,Cosseno da direção do vento,0,0.0,,
+sao-jose-da-lapa-celvia,consolidado-sao-jose-da-lapa-celvia.csv,São José da Lapa,Celvia,São José da Lapa / Celvia,Seno ponderado,0,0.0,,
+sao-jose-da-lapa-celvia,consolidado-sao-jose-da-lapa-celvia.csv,São José da Lapa,Celvia,São José da Lapa / Celvia,Cosseno ponderado,0,0.0,,
+sao-jose-da-lapa-celvia,consolidado-sao-jose-da-lapa-celvia.csv,São José da Lapa,Celvia,São José da Lapa / Celvia,Partículas Totais (µg/m3),0,0.0,,
+sao-jose-da-lapa-celvia,consolidado-sao-jose-da-lapa-celvia.csv,São José da Lapa,Celvia,São José da Lapa / Celvia,Benzeno (ppb),0,0.0,,
+sao-jose-da-lapa-celvia,consolidado-sao-jose-da-lapa-celvia.csv,São José da Lapa,Celvia,São José da Lapa / Celvia,Tolueno (ppb),0,0.0,,
+sao-jose-da-lapa-celvia,consolidado-sao-jose-da-lapa-celvia.csv,São José da Lapa,Celvia,São José da Lapa / Celvia,Etil Benzeno (ppb),0,0.0,,
+sao-jose-da-lapa-celvia,consolidado-sao-jose-da-lapa-celvia.csv,São José da Lapa,Celvia,São José da Lapa / Celvia,Para e Meta Xileno (ppb),0,0.0,,
+sao-jose-da-lapa-celvia,consolidado-sao-jose-da-lapa-celvia.csv,São José da Lapa,Celvia,São José da Lapa / Celvia,Orto Xileno (ppb),0,0.0,,
+sao-jose-da-lapa-celvia,consolidado-sao-jose-da-lapa-celvia.csv,São José da Lapa,Celvia,São José da Lapa / Celvia,PTS,0,0.0,,
+sao-jose-da-lapa-centro,consolidado-sao-jose-da-lapa-centro.csv,São José da Lapa,Centro,São José da Lapa / Centro,PM2.5,8466,96.64383561643835,2021-01-01 00:00:00,2021-12-31 23:00:00
+sao-jose-da-lapa-centro,consolidado-sao-jose-da-lapa-centro.csv,São José da Lapa,Centro,São José da Lapa / Centro,PM10,8407,95.9703196347032,2021-01-01 00:00:00,2021-12-31 23:00:00
+sao-jose-da-lapa-centro,consolidado-sao-jose-da-lapa-centro.csv,São José da Lapa,Centro,São José da Lapa / Centro,Monóxido de Carbono,0,0.0,,
+sao-jose-da-lapa-centro,consolidado-sao-jose-da-lapa-centro.csv,São José da Lapa,Centro,São José da Lapa / Centro,Temperatura,0,0.0,,
+sao-jose-da-lapa-centro,consolidado-sao-jose-da-lapa-centro.csv,São José da Lapa,Centro,São José da Lapa / Centro,Umidade Relativa,0,0.0,,
+sao-jose-da-lapa-centro,consolidado-sao-jose-da-lapa-centro.csv,São José da Lapa,Centro,São José da Lapa / Centro,Velocidade do Vento,0,0.0,,
+sao-jose-da-lapa-centro,consolidado-sao-jose-da-lapa-centro.csv,São José da Lapa,Centro,São José da Lapa / Centro,Ozônio,0,0.0,,
+sao-jose-da-lapa-centro,consolidado-sao-jose-da-lapa-centro.csv,São José da Lapa,Centro,São José da Lapa / Centro,Dióxido de Enxofre,0,0.0,,
+sao-jose-da-lapa-centro,consolidado-sao-jose-da-lapa-centro.csv,São José da Lapa,Centro,São José da Lapa / Centro,Dióxido de Nitrogênio,0,0.0,,
+sao-jose-da-lapa-centro,consolidado-sao-jose-da-lapa-centro.csv,São José da Lapa,Centro,São José da Lapa / Centro,Direção do Vento,0,0.0,,
+sao-jose-da-lapa-centro,consolidado-sao-jose-da-lapa-centro.csv,São José da Lapa,Centro,São José da Lapa / Centro,Precipitação,0,0.0,,
+sao-jose-da-lapa-centro,consolidado-sao-jose-da-lapa-centro.csv,São José da Lapa,Centro,São José da Lapa / Centro,Radiação Solar,0,0.0,,
+sao-jose-da-lapa-centro,consolidado-sao-jose-da-lapa-centro.csv,São José da Lapa,Centro,São José da Lapa / Centro,Pressão Atmosférica,0,0.0,,
+sao-jose-da-lapa-centro,consolidado-sao-jose-da-lapa-centro.csv,São José da Lapa,Centro,São José da Lapa / Centro,Monóxido de Nitrogênio,0,0.0,,
+sao-jose-da-lapa-centro,consolidado-sao-jose-da-lapa-centro.csv,São José da Lapa,Centro,São José da Lapa / Centro,Óxidos de Nitrogênio,0,0.0,,
+sao-jose-da-lapa-centro,consolidado-sao-jose-da-lapa-centro.csv,São José da Lapa,Centro,São José da Lapa / Centro,HCT (ppm),0,0.0,,
+sao-jose-da-lapa-centro,consolidado-sao-jose-da-lapa-centro.csv,São José da Lapa,Centro,São José da Lapa / Centro,CH4 (ppm),0,0.0,,
+sao-jose-da-lapa-centro,consolidado-sao-jose-da-lapa-centro.csv,São José da Lapa,Centro,São José da Lapa / Centro,HCNM (ppm),0,0.0,,
+sao-jose-da-lapa-centro,consolidado-sao-jose-da-lapa-centro.csv,São José da Lapa,Centro,São José da Lapa / Centro,Monóxido de Carbono Média Móvel (ppm),0,0.0,,
+sao-jose-da-lapa-centro,consolidado-sao-jose-da-lapa-centro.csv,São José da Lapa,Centro,São José da Lapa / Centro,Média Horária,0,0.0,,
+sao-jose-da-lapa-centro,consolidado-sao-jose-da-lapa-centro.csv,São José da Lapa,Centro,São José da Lapa / Centro,Seno da direção do vento,0,0.0,,
+sao-jose-da-lapa-centro,consolidado-sao-jose-da-lapa-centro.csv,São José da Lapa,Centro,São José da Lapa / Centro,Cosseno da direção do vento,0,0.0,,
+sao-jose-da-lapa-centro,consolidado-sao-jose-da-lapa-centro.csv,São José da Lapa,Centro,São José da Lapa / Centro,Seno ponderado,0,0.0,,
+sao-jose-da-lapa-centro,consolidado-sao-jose-da-lapa-centro.csv,São José da Lapa,Centro,São José da Lapa / Centro,Cosseno ponderado,0,0.0,,
+sao-jose-da-lapa-centro,consolidado-sao-jose-da-lapa-centro.csv,São José da Lapa,Centro,São José da Lapa / Centro,Partículas Totais (µg/m3),0,0.0,,
+sao-jose-da-lapa-centro,consolidado-sao-jose-da-lapa-centro.csv,São José da Lapa,Centro,São José da Lapa / Centro,Benzeno (ppb),0,0.0,,
+sao-jose-da-lapa-centro,consolidado-sao-jose-da-lapa-centro.csv,São José da Lapa,Centro,São José da Lapa / Centro,Tolueno (ppb),0,0.0,,
+sao-jose-da-lapa-centro,consolidado-sao-jose-da-lapa-centro.csv,São José da Lapa,Centro,São José da Lapa / Centro,Etil Benzeno (ppb),0,0.0,,
+sao-jose-da-lapa-centro,consolidado-sao-jose-da-lapa-centro.csv,São José da Lapa,Centro,São José da Lapa / Centro,Para e Meta Xileno (ppb),0,0.0,,
+sao-jose-da-lapa-centro,consolidado-sao-jose-da-lapa-centro.csv,São José da Lapa,Centro,São José da Lapa / Centro,Orto Xileno (ppb),0,0.0,,
+sao-jose-da-lapa-centro,consolidado-sao-jose-da-lapa-centro.csv,São José da Lapa,Centro,São José da Lapa / Centro,PTS,0,0.0,,
+sao-jose-da-lapa-filhinha-gama,consolidado-sao-jose-da-lapa-filhinha-gama.csv,São José da Lapa,Filhinha Gama,São José da Lapa / Filhinha Gama,PM2.5,6607,75.21630236794171,2020-01-03 11:00:00,2020-12-28 00:00:00
+sao-jose-da-lapa-filhinha-gama,consolidado-sao-jose-da-lapa-filhinha-gama.csv,São José da Lapa,Filhinha Gama,São José da Lapa / Filhinha Gama,PM10,7649,87.0787795992714,2020-01-03 11:00:00,2020-12-28 00:00:00
+sao-jose-da-lapa-filhinha-gama,consolidado-sao-jose-da-lapa-filhinha-gama.csv,São José da Lapa,Filhinha Gama,São José da Lapa / Filhinha Gama,Monóxido de Carbono,0,0.0,,
+sao-jose-da-lapa-filhinha-gama,consolidado-sao-jose-da-lapa-filhinha-gama.csv,São José da Lapa,Filhinha Gama,São José da Lapa / Filhinha Gama,Temperatura,0,0.0,,
+sao-jose-da-lapa-filhinha-gama,consolidado-sao-jose-da-lapa-filhinha-gama.csv,São José da Lapa,Filhinha Gama,São José da Lapa / Filhinha Gama,Umidade Relativa,0,0.0,,
+sao-jose-da-lapa-filhinha-gama,consolidado-sao-jose-da-lapa-filhinha-gama.csv,São José da Lapa,Filhinha Gama,São José da Lapa / Filhinha Gama,Velocidade do Vento,0,0.0,,
+sao-jose-da-lapa-filhinha-gama,consolidado-sao-jose-da-lapa-filhinha-gama.csv,São José da Lapa,Filhinha Gama,São José da Lapa / Filhinha Gama,Ozônio,0,0.0,,
+sao-jose-da-lapa-filhinha-gama,consolidado-sao-jose-da-lapa-filhinha-gama.csv,São José da Lapa,Filhinha Gama,São José da Lapa / Filhinha Gama,Dióxido de Enxofre,0,0.0,,
+sao-jose-da-lapa-filhinha-gama,consolidado-sao-jose-da-lapa-filhinha-gama.csv,São José da Lapa,Filhinha Gama,São José da Lapa / Filhinha Gama,Dióxido de Nitrogênio,0,0.0,,
+sao-jose-da-lapa-filhinha-gama,consolidado-sao-jose-da-lapa-filhinha-gama.csv,São José da Lapa,Filhinha Gama,São José da Lapa / Filhinha Gama,Direção do Vento,0,0.0,,
+sao-jose-da-lapa-filhinha-gama,consolidado-sao-jose-da-lapa-filhinha-gama.csv,São José da Lapa,Filhinha Gama,São José da Lapa / Filhinha Gama,Precipitação,0,0.0,,
+sao-jose-da-lapa-filhinha-gama,consolidado-sao-jose-da-lapa-filhinha-gama.csv,São José da Lapa,Filhinha Gama,São José da Lapa / Filhinha Gama,Radiação Solar,0,0.0,,
+sao-jose-da-lapa-filhinha-gama,consolidado-sao-jose-da-lapa-filhinha-gama.csv,São José da Lapa,Filhinha Gama,São José da Lapa / Filhinha Gama,Pressão Atmosférica,0,0.0,,
+sao-jose-da-lapa-filhinha-gama,consolidado-sao-jose-da-lapa-filhinha-gama.csv,São José da Lapa,Filhinha Gama,São José da Lapa / Filhinha Gama,Monóxido de Nitrogênio,0,0.0,,
+sao-jose-da-lapa-filhinha-gama,consolidado-sao-jose-da-lapa-filhinha-gama.csv,São José da Lapa,Filhinha Gama,São José da Lapa / Filhinha Gama,Óxidos de Nitrogênio,0,0.0,,
+sao-jose-da-lapa-filhinha-gama,consolidado-sao-jose-da-lapa-filhinha-gama.csv,São José da Lapa,Filhinha Gama,São José da Lapa / Filhinha Gama,HCT (ppm),0,0.0,,
+sao-jose-da-lapa-filhinha-gama,consolidado-sao-jose-da-lapa-filhinha-gama.csv,São José da Lapa,Filhinha Gama,São José da Lapa / Filhinha Gama,CH4 (ppm),0,0.0,,
+sao-jose-da-lapa-filhinha-gama,consolidado-sao-jose-da-lapa-filhinha-gama.csv,São José da Lapa,Filhinha Gama,São José da Lapa / Filhinha Gama,HCNM (ppm),0,0.0,,
+sao-jose-da-lapa-filhinha-gama,consolidado-sao-jose-da-lapa-filhinha-gama.csv,São José da Lapa,Filhinha Gama,São José da Lapa / Filhinha Gama,Monóxido de Carbono Média Móvel (ppm),0,0.0,,
+sao-jose-da-lapa-filhinha-gama,consolidado-sao-jose-da-lapa-filhinha-gama.csv,São José da Lapa,Filhinha Gama,São José da Lapa / Filhinha Gama,Média Horária,0,0.0,,
+sao-jose-da-lapa-filhinha-gama,consolidado-sao-jose-da-lapa-filhinha-gama.csv,São José da Lapa,Filhinha Gama,São José da Lapa / Filhinha Gama,Seno da direção do vento,0,0.0,,
+sao-jose-da-lapa-filhinha-gama,consolidado-sao-jose-da-lapa-filhinha-gama.csv,São José da Lapa,Filhinha Gama,São José da Lapa / Filhinha Gama,Cosseno da direção do vento,0,0.0,,
+sao-jose-da-lapa-filhinha-gama,consolidado-sao-jose-da-lapa-filhinha-gama.csv,São José da Lapa,Filhinha Gama,São José da Lapa / Filhinha Gama,Seno ponderado,0,0.0,,
+sao-jose-da-lapa-filhinha-gama,consolidado-sao-jose-da-lapa-filhinha-gama.csv,São José da Lapa,Filhinha Gama,São José da Lapa / Filhinha Gama,Cosseno ponderado,0,0.0,,
+sao-jose-da-lapa-filhinha-gama,consolidado-sao-jose-da-lapa-filhinha-gama.csv,São José da Lapa,Filhinha Gama,São José da Lapa / Filhinha Gama,Partículas Totais (µg/m3),0,0.0,,
+sao-jose-da-lapa-filhinha-gama,consolidado-sao-jose-da-lapa-filhinha-gama.csv,São José da Lapa,Filhinha Gama,São José da Lapa / Filhinha Gama,Benzeno (ppb),0,0.0,,
+sao-jose-da-lapa-filhinha-gama,consolidado-sao-jose-da-lapa-filhinha-gama.csv,São José da Lapa,Filhinha Gama,São José da Lapa / Filhinha Gama,Tolueno (ppb),0,0.0,,
+sao-jose-da-lapa-filhinha-gama,consolidado-sao-jose-da-lapa-filhinha-gama.csv,São José da Lapa,Filhinha Gama,São José da Lapa / Filhinha Gama,Etil Benzeno (ppb),0,0.0,,
+sao-jose-da-lapa-filhinha-gama,consolidado-sao-jose-da-lapa-filhinha-gama.csv,São José da Lapa,Filhinha Gama,São José da Lapa / Filhinha Gama,Para e Meta Xileno (ppb),0,0.0,,
+sao-jose-da-lapa-filhinha-gama,consolidado-sao-jose-da-lapa-filhinha-gama.csv,São José da Lapa,Filhinha Gama,São José da Lapa / Filhinha Gama,Orto Xileno (ppb),0,0.0,,
+sao-jose-da-lapa-filhinha-gama,consolidado-sao-jose-da-lapa-filhinha-gama.csv,São José da Lapa,Filhinha Gama,São José da Lapa / Filhinha Gama,PTS,0,0.0,,
+sao-jose-da-lapa-jardim-encantado,consolidado-sao-jose-da-lapa-jardim-encantado.csv,São José da Lapa,Jardim Encantado,São José da Lapa / Jardim Encantado,PM2.5,12133,23.063032238442823,2019-01-01 00:00:00,2024-12-27 10:00:00
+sao-jose-da-lapa-jardim-encantado,consolidado-sao-jose-da-lapa-jardim-encantado.csv,São José da Lapa,Jardim Encantado,São José da Lapa / Jardim Encantado,PM10,11587,22.02516727493917,2019-01-01 00:00:00,2024-10-24 21:00:00
+sao-jose-da-lapa-jardim-encantado,consolidado-sao-jose-da-lapa-jardim-encantado.csv,São José da Lapa,Jardim Encantado,São José da Lapa / Jardim Encantado,Monóxido de Carbono,0,0.0,,
+sao-jose-da-lapa-jardim-encantado,consolidado-sao-jose-da-lapa-jardim-encantado.csv,São José da Lapa,Jardim Encantado,São José da Lapa / Jardim Encantado,Temperatura,10364,19.70042579075426,2019-07-16 12:00:00,2024-11-30 15:00:00
+sao-jose-da-lapa-jardim-encantado,consolidado-sao-jose-da-lapa-jardim-encantado.csv,São José da Lapa,Jardim Encantado,São José da Lapa / Jardim Encantado,Umidade Relativa,10365,19.702326642335766,2019-07-16 12:00:00,2024-11-30 15:00:00
+sao-jose-da-lapa-jardim-encantado,consolidado-sao-jose-da-lapa-jardim-encantado.csv,São José da Lapa,Jardim Encantado,São José da Lapa / Jardim Encantado,Velocidade do Vento,9639,18.322308394160583,2019-07-15 11:00:00,2024-11-30 15:00:00
+sao-jose-da-lapa-jardim-encantado,consolidado-sao-jose-da-lapa-jardim-encantado.csv,São José da Lapa,Jardim Encantado,São José da Lapa / Jardim Encantado,Ozônio,0,0.0,,
+sao-jose-da-lapa-jardim-encantado,consolidado-sao-jose-da-lapa-jardim-encantado.csv,São José da Lapa,Jardim Encantado,São José da Lapa / Jardim Encantado,Dióxido de Enxofre,0,0.0,,
+sao-jose-da-lapa-jardim-encantado,consolidado-sao-jose-da-lapa-jardim-encantado.csv,São José da Lapa,Jardim Encantado,São José da Lapa / Jardim Encantado,Dióxido de Nitrogênio,0,0.0,,
+sao-jose-da-lapa-jardim-encantado,consolidado-sao-jose-da-lapa-jardim-encantado.csv,São José da Lapa,Jardim Encantado,São José da Lapa / Jardim Encantado,Direção do Vento,6929,13.171000608272506,2019-07-15 10:00:00,2024-11-30 15:00:00
+sao-jose-da-lapa-jardim-encantado,consolidado-sao-jose-da-lapa-jardim-encantado.csv,São José da Lapa,Jardim Encantado,São José da Lapa / Jardim Encantado,Precipitação,11246,21.37697688564477,2019-01-11 15:00:00,2024-11-30 15:00:00
+sao-jose-da-lapa-jardim-encantado,consolidado-sao-jose-da-lapa-jardim-encantado.csv,São José da Lapa,Jardim Encantado,São José da Lapa / Jardim Encantado,Radiação Solar,9997,19.002813260340634,2019-07-14 21:00:00,2024-11-30 15:00:00
+sao-jose-da-lapa-jardim-encantado,consolidado-sao-jose-da-lapa-jardim-encantado.csv,São José da Lapa,Jardim Encantado,São José da Lapa / Jardim Encantado,Pressão Atmosférica,9852,18.7271897810219,2019-07-16 13:00:00,2024-10-11 21:00:00
+sao-jose-da-lapa-jardim-encantado,consolidado-sao-jose-da-lapa-jardim-encantado.csv,São José da Lapa,Jardim Encantado,São José da Lapa / Jardim Encantado,Monóxido de Nitrogênio,0,0.0,,
+sao-jose-da-lapa-jardim-encantado,consolidado-sao-jose-da-lapa-jardim-encantado.csv,São José da Lapa,Jardim Encantado,São José da Lapa / Jardim Encantado,Óxidos de Nitrogênio,0,0.0,,
+sao-jose-da-lapa-jardim-encantado,consolidado-sao-jose-da-lapa-jardim-encantado.csv,São José da Lapa,Jardim Encantado,São José da Lapa / Jardim Encantado,HCT (ppm),0,0.0,,
+sao-jose-da-lapa-jardim-encantado,consolidado-sao-jose-da-lapa-jardim-encantado.csv,São José da Lapa,Jardim Encantado,São José da Lapa / Jardim Encantado,CH4 (ppm),0,0.0,,
+sao-jose-da-lapa-jardim-encantado,consolidado-sao-jose-da-lapa-jardim-encantado.csv,São José da Lapa,Jardim Encantado,São José da Lapa / Jardim Encantado,HCNM (ppm),0,0.0,,
+sao-jose-da-lapa-jardim-encantado,consolidado-sao-jose-da-lapa-jardim-encantado.csv,São José da Lapa,Jardim Encantado,São José da Lapa / Jardim Encantado,Monóxido de Carbono Média Móvel (ppm),0,0.0,,
+sao-jose-da-lapa-jardim-encantado,consolidado-sao-jose-da-lapa-jardim-encantado.csv,São José da Lapa,Jardim Encantado,São José da Lapa / Jardim Encantado,Média Horária,0,0.0,,
+sao-jose-da-lapa-jardim-encantado,consolidado-sao-jose-da-lapa-jardim-encantado.csv,São José da Lapa,Jardim Encantado,São José da Lapa / Jardim Encantado,Seno da direção do vento,0,0.0,,
+sao-jose-da-lapa-jardim-encantado,consolidado-sao-jose-da-lapa-jardim-encantado.csv,São José da Lapa,Jardim Encantado,São José da Lapa / Jardim Encantado,Cosseno da direção do vento,0,0.0,,
+sao-jose-da-lapa-jardim-encantado,consolidado-sao-jose-da-lapa-jardim-encantado.csv,São José da Lapa,Jardim Encantado,São José da Lapa / Jardim Encantado,Seno ponderado,0,0.0,,
+sao-jose-da-lapa-jardim-encantado,consolidado-sao-jose-da-lapa-jardim-encantado.csv,São José da Lapa,Jardim Encantado,São José da Lapa / Jardim Encantado,Cosseno ponderado,0,0.0,,
+sao-jose-da-lapa-jardim-encantado,consolidado-sao-jose-da-lapa-jardim-encantado.csv,São José da Lapa,Jardim Encantado,São José da Lapa / Jardim Encantado,Partículas Totais (µg/m3),0,0.0,,
+sao-jose-da-lapa-jardim-encantado,consolidado-sao-jose-da-lapa-jardim-encantado.csv,São José da Lapa,Jardim Encantado,São José da Lapa / Jardim Encantado,Benzeno (ppb),0,0.0,,
+sao-jose-da-lapa-jardim-encantado,consolidado-sao-jose-da-lapa-jardim-encantado.csv,São José da Lapa,Jardim Encantado,São José da Lapa / Jardim Encantado,Tolueno (ppb),0,0.0,,
+sao-jose-da-lapa-jardim-encantado,consolidado-sao-jose-da-lapa-jardim-encantado.csv,São José da Lapa,Jardim Encantado,São José da Lapa / Jardim Encantado,Etil Benzeno (ppb),0,0.0,,
+sao-jose-da-lapa-jardim-encantado,consolidado-sao-jose-da-lapa-jardim-encantado.csv,São José da Lapa,Jardim Encantado,São José da Lapa / Jardim Encantado,Para e Meta Xileno (ppb),0,0.0,,
+sao-jose-da-lapa-jardim-encantado,consolidado-sao-jose-da-lapa-jardim-encantado.csv,São José da Lapa,Jardim Encantado,São José da Lapa / Jardim Encantado,Orto Xileno (ppb),0,0.0,,
+sao-jose-da-lapa-jardim-encantado,consolidado-sao-jose-da-lapa-jardim-encantado.csv,São José da Lapa,Jardim Encantado,São José da Lapa / Jardim Encantado,PTS,0,0.0,,
+timoteo-hospital-vital-brazil,consolidado-timoteo-hospital-vital-brazil.csv,Timóteo,Hospital Vital Brazil,Timóteo / Hospital Vital Brazil,PM2.5,8313,10.537724368725282,2023-01-01 00:00:00,2023-12-31 23:00:00
+timoteo-hospital-vital-brazil,consolidado-timoteo-hospital-vital-brazil.csv,Timóteo,Hospital Vital Brazil,Timóteo / Hospital Vital Brazil,PM10,7914,10.031944021904472,2015-01-01 00:00:00,2015-12-31 23:00:00
+timoteo-hospital-vital-brazil,consolidado-timoteo-hospital-vital-brazil.csv,Timóteo,Hospital Vital Brazil,Timóteo / Hospital Vital Brazil,Monóxido de Carbono,0,0.0,,
+timoteo-hospital-vital-brazil,consolidado-timoteo-hospital-vital-brazil.csv,Timóteo,Hospital Vital Brazil,Timóteo / Hospital Vital Brazil,Temperatura,11699,14.829885407159518,2015-01-20 13:00:00,2023-12-31 23:00:00
+timoteo-hospital-vital-brazil,consolidado-timoteo-hospital-vital-brazil.csv,Timóteo,Hospital Vital Brazil,Timóteo / Hospital Vital Brazil,Umidade Relativa,6863,8.699675489301288,2015-01-20 13:00:00,2023-01-06 13:00:00
+timoteo-hospital-vital-brazil,consolidado-timoteo-hospital-vital-brazil.csv,Timóteo,Hospital Vital Brazil,Timóteo / Hospital Vital Brazil,Velocidade do Vento,8569,10.86223506743738,2015-01-20 13:00:00,2023-12-31 23:00:00
+timoteo-hospital-vital-brazil,consolidado-timoteo-hospital-vital-brazil.csv,Timóteo,Hospital Vital Brazil,Timóteo / Hospital Vital Brazil,Ozônio,0,0.0,,
+timoteo-hospital-vital-brazil,consolidado-timoteo-hospital-vital-brazil.csv,Timóteo,Hospital Vital Brazil,Timóteo / Hospital Vital Brazil,Dióxido de Enxofre,0,0.0,,
+timoteo-hospital-vital-brazil,consolidado-timoteo-hospital-vital-brazil.csv,Timóteo,Hospital Vital Brazil,Timóteo / Hospital Vital Brazil,Dióxido de Nitrogênio,0,0.0,,
+timoteo-hospital-vital-brazil,consolidado-timoteo-hospital-vital-brazil.csv,Timóteo,Hospital Vital Brazil,Timóteo / Hospital Vital Brazil,Direção do Vento,8581,10.87744650643951,2015-01-01 00:00:00,2023-12-31 23:00:00
+timoteo-hospital-vital-brazil,consolidado-timoteo-hospital-vital-brazil.csv,Timóteo,Hospital Vital Brazil,Timóteo / Hospital Vital Brazil,Precipitação,0,0.0,,
+timoteo-hospital-vital-brazil,consolidado-timoteo-hospital-vital-brazil.csv,Timóteo,Hospital Vital Brazil,Timóteo / Hospital Vital Brazil,Radiação Solar,0,0.0,,
+timoteo-hospital-vital-brazil,consolidado-timoteo-hospital-vital-brazil.csv,Timóteo,Hospital Vital Brazil,Timóteo / Hospital Vital Brazil,Pressão Atmosférica,0,0.0,,
+timoteo-hospital-vital-brazil,consolidado-timoteo-hospital-vital-brazil.csv,Timóteo,Hospital Vital Brazil,Timóteo / Hospital Vital Brazil,Monóxido de Nitrogênio,0,0.0,,
+timoteo-hospital-vital-brazil,consolidado-timoteo-hospital-vital-brazil.csv,Timóteo,Hospital Vital Brazil,Timóteo / Hospital Vital Brazil,Óxidos de Nitrogênio,0,0.0,,
+timoteo-hospital-vital-brazil,consolidado-timoteo-hospital-vital-brazil.csv,Timóteo,Hospital Vital Brazil,Timóteo / Hospital Vital Brazil,HCT (ppm),0,0.0,,
+timoteo-hospital-vital-brazil,consolidado-timoteo-hospital-vital-brazil.csv,Timóteo,Hospital Vital Brazil,Timóteo / Hospital Vital Brazil,CH4 (ppm),0,0.0,,
+timoteo-hospital-vital-brazil,consolidado-timoteo-hospital-vital-brazil.csv,Timóteo,Hospital Vital Brazil,Timóteo / Hospital Vital Brazil,HCNM (ppm),0,0.0,,
+timoteo-hospital-vital-brazil,consolidado-timoteo-hospital-vital-brazil.csv,Timóteo,Hospital Vital Brazil,Timóteo / Hospital Vital Brazil,Monóxido de Carbono Média Móvel (ppm),0,0.0,,
+timoteo-hospital-vital-brazil,consolidado-timoteo-hospital-vital-brazil.csv,Timóteo,Hospital Vital Brazil,Timóteo / Hospital Vital Brazil,Média Horária,0,0.0,,
+timoteo-hospital-vital-brazil,consolidado-timoteo-hospital-vital-brazil.csv,Timóteo,Hospital Vital Brazil,Timóteo / Hospital Vital Brazil,Seno da direção do vento,0,0.0,,
+timoteo-hospital-vital-brazil,consolidado-timoteo-hospital-vital-brazil.csv,Timóteo,Hospital Vital Brazil,Timóteo / Hospital Vital Brazil,Cosseno da direção do vento,0,0.0,,
+timoteo-hospital-vital-brazil,consolidado-timoteo-hospital-vital-brazil.csv,Timóteo,Hospital Vital Brazil,Timóteo / Hospital Vital Brazil,Seno ponderado,0,0.0,,
+timoteo-hospital-vital-brazil,consolidado-timoteo-hospital-vital-brazil.csv,Timóteo,Hospital Vital Brazil,Timóteo / Hospital Vital Brazil,Cosseno ponderado,0,0.0,,
+timoteo-hospital-vital-brazil,consolidado-timoteo-hospital-vital-brazil.csv,Timóteo,Hospital Vital Brazil,Timóteo / Hospital Vital Brazil,Partículas Totais (µg/m3),0,0.0,,
+timoteo-hospital-vital-brazil,consolidado-timoteo-hospital-vital-brazil.csv,Timóteo,Hospital Vital Brazil,Timóteo / Hospital Vital Brazil,Benzeno (ppb),0,0.0,,
+timoteo-hospital-vital-brazil,consolidado-timoteo-hospital-vital-brazil.csv,Timóteo,Hospital Vital Brazil,Timóteo / Hospital Vital Brazil,Tolueno (ppb),0,0.0,,
+timoteo-hospital-vital-brazil,consolidado-timoteo-hospital-vital-brazil.csv,Timóteo,Hospital Vital Brazil,Timóteo / Hospital Vital Brazil,Etil Benzeno (ppb),0,0.0,,
+timoteo-hospital-vital-brazil,consolidado-timoteo-hospital-vital-brazil.csv,Timóteo,Hospital Vital Brazil,Timóteo / Hospital Vital Brazil,Para e Meta Xileno (ppb),0,0.0,,
+timoteo-hospital-vital-brazil,consolidado-timoteo-hospital-vital-brazil.csv,Timóteo,Hospital Vital Brazil,Timóteo / Hospital Vital Brazil,Orto Xileno (ppb),0,0.0,,
+timoteo-hospital-vital-brazil,consolidado-timoteo-hospital-vital-brazil.csv,Timóteo,Hospital Vital Brazil,Timóteo / Hospital Vital Brazil,PTS,7925,10.045887840989758,2015-01-01 00:00:00,2015-12-31 23:00:00
