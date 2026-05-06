@@ -1,6 +1,7 @@
 # File: src/training/trainer.py
 import os
 import json
+import hashlib
 import re
 import warnings
 from pathlib import Path
@@ -17,6 +18,7 @@ from lightning.pytorch.loggers import MLFlowLogger
 from omegaconf import DictConfig, OmegaConf, ListConfig
 from torch.utils.data import DataLoader, WeightedRandomSampler
 from src.data import datasets, processing
+from src.data.imputation import filter_wide_by_period, impute_wide_fit_train_transform_all
 from src.models import (
     lstm_direct,
     lstm_recursive,
@@ -94,6 +96,39 @@ def _resolve_optuna_storage_uri() -> str:
     return f"sqlite:///{db_path.as_posix()}"
 
 
+def _short_config_signature(payload: Dict[str, Any], prefix: str) -> str:
+    raw = json.dumps(payload, sort_keys=True, default=str)
+    digest = hashlib.md5(raw.encode("utf-8")).hexdigest()[:8]
+    return f"{prefix}{digest}"
+
+
+def _build_optuna_cv_contract_signature(cfg: DictConfig) -> str:
+    training_cfg = cfg.get("training", {})
+    if isinstance(training_cfg, DictConfig):
+        training_cfg = OmegaConf.to_container(training_cfg, resolve=True) or {}
+    if not isinstance(training_cfg, dict):
+        training_cfg = {}
+
+    payload = {
+        "split_strategy": training_cfg.get("split_strategy", training_cfg.get("holdout_strategy")),
+        "train_years": training_cfg.get("train_years"),
+        "val_years": training_cfg.get("val_years"),
+        "test_years": training_cfg.get("test_years"),
+        "val_ratio": training_cfg.get("val_ratio"),
+        "test_ratio": training_cfg.get("test_ratio"),
+        "cv_split_strategy": training_cfg.get("cv_split_strategy"),
+        "n_splits_validation": training_cfg.get("n_splits_validation"),
+        "cv_min_train_years": training_cfg.get("cv_min_train_years"),
+        "cv_val_years_per_split": training_cfg.get("cv_val_years_per_split"),
+        "cv_val_size_ratio": training_cfg.get("cv_val_size_ratio"),
+        "cv_min_train_size_ratio": training_cfg.get("cv_min_train_size_ratio"),
+        "cv_embargo_size": training_cfg.get("cv_embargo_size", training_cfg.get("embargo_size")),
+        "hpo_fold_specific_imputation": bool(training_cfg.get("hpo_fold_specific_imputation", True)),
+    }
+    payload = {k: v for k, v in payload.items() if v is not None}
+    return _short_config_signature(payload, "cv")
+
+
 def _build_optuna_study_name(cfg: DictConfig) -> str:
     target = _sanitize_path_component(cfg.get("data_source", {}).get("target_col", "target"))
     stations = cfg.get("data_source", {}).get("estacoes", [])
@@ -104,7 +139,8 @@ def _build_optuna_study_name(cfg: DictConfig) -> str:
     else:
         station_scope = _sanitize_path_component(stations)
 
-    return f"optuna_{cfg.run_name_tag}_{target}_{station_scope}"
+    cv_contract = _build_optuna_cv_contract_signature(cfg)
+    return f"optuna_{cfg.run_name_tag}_{target}_{station_scope}_{cv_contract}"
 
 
 def _log_config_artifact(cfg: DictConfig, run_id: str) -> None:
@@ -197,6 +233,7 @@ def _resolve_decoder_exog_indices_for_cfg(
     allow_exact = cfg.model.get("decoder_exog_allowlist_exact", None)
     exclude_prefixes = cfg.model.get("decoder_exog_exclude_prefixes", [])
     decoder_exog_mode = cfg.model.get("decoder_exog_mode", "default")
+    known_future_mode = cfg.model.get("known_future_mode", cfg.get("known_future_mode", "strict_causal"))
     return datasets.resolve_decoder_exog_indices(
         numeric_cols,
         cfg.data_source.target_col,
@@ -205,6 +242,7 @@ def _resolve_decoder_exog_indices_for_cfg(
         decoder_exog_allowlist_exact=allow_exact,
         decoder_exog_exclude_prefixes=exclude_prefixes,
         decoder_exog_mode=decoder_exog_mode,
+        known_future_mode=known_future_mode,
     )
 
 
@@ -575,6 +613,191 @@ def _compute_optuna_trials_to_run(
     return max(remaining_budget, completed_deficit)
 
 
+def _build_cv_split_mlflow_params(splits, strategy: str) -> Dict[str, Any]:
+    params: Dict[str, Any] = {
+        "training_cv_split_strategy": strategy,
+        "training_cv_fold_count": len(splits),
+    }
+    for idx, (train_dates, val_dates) in enumerate(splits, start=1):
+        train_idx = pd.to_datetime(pd.Index(train_dates))
+        val_idx = pd.to_datetime(pd.Index(val_dates))
+        if train_idx.empty or val_idx.empty:
+            continue
+        params.update({
+            f"training_cv_fold_{idx}_train_start": str(train_idx.min()),
+            f"training_cv_fold_{idx}_train_end": str(train_idx.max()),
+            f"training_cv_fold_{idx}_val_start": str(val_idx.min()),
+            f"training_cv_fold_{idx}_val_end": str(val_idx.max()),
+            f"training_cv_fold_{idx}_train_years": ",".join(str(y) for y in sorted(train_idx.year.unique())),
+            f"training_cv_fold_{idx}_val_years": ",".join(str(y) for y in sorted(val_idx.year.unique())),
+            f"training_cv_fold_{idx}_train_hours": int(len(train_idx)),
+            f"training_cv_fold_{idx}_val_hours": int(len(val_idx)),
+        })
+    return params
+
+
+def _log_final_training_state(trainer: pl.Trainer, monitor_metric: str) -> None:
+    metrics: Dict[str, float] = {"epochs_trained": float(trainer.current_epoch)}
+    best_score = getattr(trainer.checkpoint_callback, "best_model_score", None)
+    if best_score is not None:
+        try:
+            metrics["best_monitor_metric"] = float(best_score.detach().cpu().item())
+        except Exception:
+            metrics["best_monitor_metric"] = float(best_score)
+    val_loss = trainer.callback_metrics.get("val/loss")
+    if val_loss is not None:
+        try:
+            metrics["best_val_loss"] = float(val_loss.detach().cpu().item())
+        except Exception:
+            metrics["best_val_loss"] = float(val_loss)
+    mlflow.log_param("final_monitor_metric", monitor_metric)
+    mlflow.log_metrics(metrics)
+
+
+def _resolve_effective_data_source_cfg(cfg: DictConfig) -> DictConfig:
+    data_source_cfg = cfg.data_source.copy()
+    if cfg.get("period") is not None:
+        period_overrides: Dict[str, Any] = {}
+        for key in ("start_date", "end_date", "end_training_date", "exclude_covid_period"):
+            if cfg.period.get(key, None) is not None:
+                period_overrides[key] = cfg.period.get(key)
+        period_ds = cfg.period.get("data_source")
+        if period_ds is not None:
+            period_overrides.update(OmegaConf.to_container(period_ds, resolve=True) or {})
+        if period_overrides:
+            data_source_cfg = OmegaConf.merge(data_source_cfg, OmegaConf.create(period_overrides))
+
+    split_overrides: Dict[str, Any] = {}
+    for key in ("val_ratio", "test_ratio", "split_strategy", "train_years", "val_years", "test_years"):
+        if cfg.training.get(key, None) is not None:
+            split_overrides[key] = cfg.training.get(key)
+    if split_overrides:
+        data_source_cfg = OmegaConf.merge(data_source_cfg, OmegaConf.create(split_overrides))
+    return data_source_cfg
+
+
+def _resolve_hpo_raw_wide_path(cfg: DictConfig) -> Path:
+    data_source_cfg = _resolve_effective_data_source_cfg(cfg)
+    data_root = Path(str(data_source_cfg.get("data_root", cfg.data_source.get("data_root", ""))))
+    consolidated_name = str(data_source_cfg.get("consolidated_raw_name", "bruto_consolidado.csv"))
+    path = Path(consolidated_name)
+    if path.is_absolute():
+        return path
+    return data_root / consolidated_name
+
+
+def _load_hpo_raw_wide(cfg: DictConfig) -> pd.DataFrame:
+    data_source_cfg = _resolve_effective_data_source_cfg(cfg)
+    raw_wide_path = _resolve_hpo_raw_wide_path(cfg)
+    if not raw_wide_path.exists():
+        raise FileNotFoundError(
+            "HPO com imputacao fold-specific requer o CSV bruto consolidado. "
+            f"Arquivo nao encontrado: {raw_wide_path}. "
+            "Execute a preparacao de dados ou defina training.hpo_fold_specific_imputation=false "
+            "apenas para reproduzir o comportamento legado."
+        )
+
+    df_wide = pd.read_csv(raw_wide_path, index_col=0, parse_dates=True)
+    if not isinstance(df_wide.index, pd.DatetimeIndex):
+        df_wide.index = pd.to_datetime(df_wide.index, errors="coerce", format="mixed")
+        df_wide = df_wide[df_wide.index.notna()]
+    df_wide = df_wide.sort_index()
+    return filter_wide_by_period(
+        df_wide=df_wide,
+        start_date=data_source_cfg.get("start_date"),
+        end_date=data_source_cfg.get("end_date"),
+        exclude_covid=bool(data_source_cfg.get("exclude_covid_period", False)),
+    )
+
+
+def _align_processed_columns(df: pd.DataFrame, reference_columns: List[str]) -> pd.DataFrame:
+    missing_columns = [col for col in reference_columns if col not in df.columns]
+    required_missing = [col for col in missing_columns if col in {"Data e Hora", "Estacao"}]
+    if required_missing:
+        raise ValueError(f"Dataset fold-specific sem colunas obrigatorias: {required_missing}")
+
+    aligned = df.copy()
+    for col in missing_columns:
+        aligned[col] = 0.0
+    return aligned[reference_columns].copy()
+
+
+def _prepare_hpo_fold_processed_dataframes(
+    cfg: DictConfig,
+    raw_wide: pd.DataFrame,
+    train_dates: List[pd.Timestamp],
+    val_dates: List[pd.Timestamp],
+    reference_columns: List[str],
+) -> tuple[pd.DataFrame, pd.DataFrame]:
+    data_source_cfg = _resolve_effective_data_source_cfg(cfg)
+    train_idx = pd.to_datetime(pd.Index(train_dates))
+    val_idx = pd.to_datetime(pd.Index(val_dates))
+    if train_idx.empty or val_idx.empty:
+        raise ValueError("Fold HPO invalido: treino/validacao vazios.")
+
+    train_end = train_idx.max()
+    fold_end = val_idx.max()
+    raw_fold = raw_wide[raw_wide.index <= fold_end].copy()
+    if raw_fold.empty:
+        raise ValueError(f"Fold HPO sem dados brutos ate {fold_end}.")
+
+    imputation_result = impute_wide_fit_train_transform_all(
+        df_wide=raw_fold,
+        method_name=cfg.imputation.name,
+        end_training_date=train_end,
+        params=cfg.imputation.get("params", {}) or {},
+    )
+    df_long = processing.wide_to_station_long(
+        imputation_result.df_imputed,
+        stations=list(data_source_cfg.get("estacoes") or []),
+    )
+
+    feature_cfg = cfg.feature_set.copy()
+    if cfg.get("log_target", False):
+        OmegaConf.set_struct(feature_cfg, False)
+        OmegaConf.update(feature_cfg, "log_target", True, force_add=True)
+
+    feature_cols = list(feature_cfg.get("use_cols", data_source_cfg.get("use_cols", [])))
+    df_processed = processing.prepare_features(
+        df=df_long,
+        target_col=data_source_cfg.get("target_col", cfg.data_source.target_col),
+        feature_cols=feature_cols,
+        use_time_features=feature_cfg.get("use_time_features", False),
+        fourier_order=feature_cfg.get("fourier_order", 0),
+        use_lag_24=feature_cfg.get("use_lag_24", False),
+        log_target=feature_cfg.get("log_target", False),
+        use_physics_features=feature_cfg.get("use_physics_features", False),
+        use_multistation_context=feature_cfg.get("use_multistation_context", False),
+        use_traffic_features=feature_cfg.get("use_traffic_features", False),
+        use_long_lags=feature_cfg.get("use_long_lags", False),
+        use_chemical_features=feature_cfg.get("use_chemical_features", False),
+        use_rolling_stats=feature_cfg.get("use_rolling_stats", False),
+        rolling_windows=feature_cfg.get("rolling_windows", None),
+        use_missingness_features=feature_cfg.get("use_missingness_features", False),
+        use_normalization_features=feature_cfg.get("use_normalization_features", False),
+        use_causal_meteo_proxies=feature_cfg.get("use_causal_meteo_proxies", False),
+        causal_proxy_lag_hours=feature_cfg.get("causal_proxy_lag_hours", 24),
+        causal_proxy_short_lag_hours=feature_cfg.get("causal_proxy_short_lag_hours", 1),
+        causal_proxy_trend_lag_hours=feature_cfg.get("causal_proxy_trend_lag_hours", 3),
+        causal_proxy_columns=feature_cfg.get("causal_proxy_columns", None),
+        use_history_compaction=feature_cfg.get("use_history_compaction", False),
+        history_compaction_window=feature_cfg.get("history_compaction_window", 168),
+        history_compaction_block=feature_cfg.get("history_compaction_block", 6),
+        history_compaction_columns=feature_cfg.get("history_compaction_columns", None),
+    )
+    df_processed = _align_processed_columns(df_processed, reference_columns)
+
+    df_train_split = df_processed[df_processed["Data e Hora"].isin(train_idx)]
+    df_val_split = df_processed[df_processed["Data e Hora"].isin(val_idx)]
+    if df_train_split.empty or df_val_split.empty:
+        raise ValueError(
+            "Preparacao fold-specific gerou split vazio. "
+            f"train_rows={len(df_train_split)}, val_rows={len(df_val_split)}, "
+            f"train_end={train_end}, val_end={fold_end}"
+        )
+    return df_train_split, df_val_split
+
+
 def get_search_space(trial: optuna.Trial, cfg: DictConfig) -> Dict[str, Any]:
     """
     Define o espaço de busca do HPO.
@@ -688,7 +911,7 @@ def _objective(trial: optuna.Trial, cfg: DictConfig, cv_datasets, data_dims, par
     # Use CSVLogger/None instead of MLFlowLogger to avoid run spam in UI
     logger_internal = False 
 
-    # Cross-Validation loop (Para HPO rápido, o config deve passar n_splits_validation=1)
+    # Cross-validation temporal: cada fold reinicia o modelo e expande a janela de treino.
     for i, cv_data in enumerate(cv_datasets):
         # Reiniciar modelo a cada fold
         ds_train = cv_data["train"]
@@ -792,7 +1015,12 @@ def _objective(trial: optuna.Trial, cfg: DictConfig, cv_datasets, data_dims, par
             return float("inf")
 
         if val_loss is not None:
-            split_val_losses.append(val_loss.item())
+            fold_metric = val_loss.item()
+            split_val_losses.append(fold_metric)
+            try:
+                mlflow.log_metric(f"optuna_trial_fold_{i + 1}_val", fold_metric, step=trial.number)
+            except Exception:
+                pass
         else:
             split_val_losses.append(float("inf"))
 
@@ -817,10 +1045,15 @@ def run_optuna_study(cfg: DictConfig, dataset_path: str, parent_run_id: str) -> 
     df_full = processing.load_dataset(dataset_path, parse_dates=["Data e Hora"])
     unique_dates = sorted(df_full["Data e Hora"].unique())
 
-    # Divisão treino+val para HPO (sem usar o teste final)
-    val_ratio = float(cfg.training.get("val_ratio", 0.15))
-    n_val_dates = int(len(unique_dates) * val_ratio)
-    train_val_dates = unique_dates[:-n_val_dates] if n_val_dates > 0 else unique_dates
+    # Divisão treino+val para HPO (sem usar o teste final).
+    # Em modo calendar_year, usa treino+validacao oficiais e reserva o ano de teste.
+    train_dates_final, val_dates_final, _test_dates_final = processing.resolve_holdout_split_dates(
+        unique_dates,
+        split_cfg=cfg.training,
+        default_val_ratio=float(cfg.training.get("val_ratio", 0.15)),
+        default_test_ratio=float(cfg.training.get("test_ratio", 0.15)),
+    )
+    train_val_dates = sorted(train_dates_final + val_dates_final)
     df_train_val = df_full[df_full["Data e Hora"].isin(train_val_dates)]
 
     numeric_cols = sorted([c for c in df_full.columns if c not in ["Data e Hora", "Estacao"] and pd.api.types.is_numeric_dtype(df_full[c])])
@@ -838,19 +1071,31 @@ def run_optuna_study(cfg: DictConfig, dataset_path: str, parent_run_id: str) -> 
     _apply_model_runtime_safety_overrides(cfg, gpu_info)
     fast_indexing = _resolve_fast_indexing(cfg.training, dataset_device)
 
-    # Criar splits walk-forward
-    cv_val_size_ratio = float(
-        cfg.training.get("cv_val_size_ratio", cfg.training.get("val_ratio", 0.15))
-    )
-    cv_min_train_size_ratio = float(cfg.training.get("cv_min_train_size_ratio", 0.5))
-    cv_embargo_size = int(cfg.training.get("embargo_size", 0))
-    splits = processing.get_walk_forward_splits(
+    required_trials = int(cfg.optimization.n_trials or 0)
+    min_completed_trials = int(cfg.optimization.get("min_completed_trials", 0) or 0)
+    if required_trials <= 0 and min_completed_trials <= 0:
+        return {}
+
+    # Criar splits walk-forward. Em split anual oficial, isto gera folds por ano
+    # completo dentro de treino+validacao, preservando o teste final fora do HPO.
+    cv_strategy = processing.resolve_walk_forward_split_strategy(cfg.training)
+    splits = processing.resolve_walk_forward_splits(
         train_val_dates,
-        n_splits=cfg.training.n_splits_validation,
-        val_size_ratio=cv_val_size_ratio,
-        min_train_size_ratio=cv_min_train_size_ratio,
-        embargo_size=cv_embargo_size,
+        split_cfg=cfg.training,
     )
+    if not splits:
+        raise ValueError(
+            "Nenhum fold de walk-forward foi criado para o HPO. "
+            f"strategy={cv_strategy}, n_splits_validation={cfg.training.get('n_splits_validation')}"
+        )
+
+    cv_embargo_size = int(cfg.training.get("cv_embargo_size", cfg.training.get("embargo_size", 0)) or 0)
+    if processing.leakage_checks_enabled(cfg.training.get("leakage_checks", None)):
+        for train_dates, val_dates in splits:
+            processing.validate_temporal_split(train_dates, val_dates, embargo_hours=cv_embargo_size)
+    cv_mlflow_params = _build_cv_split_mlflow_params(splits, cv_strategy)
+    use_hpo_fold_specific_imputation = bool(cfg.training.get("hpo_fold_specific_imputation", True))
+    raw_wide_for_hpo = _load_hpo_raw_wide(cfg) if use_hpo_fold_specific_imputation else None
 
     # Dimensões do modelo derivadas do dataset
     num_numeric = len(numeric_cols)
@@ -877,20 +1122,34 @@ def run_optuna_study(cfg: DictConfig, dataset_path: str, parent_run_id: str) -> 
     _, dataset_class = MODEL_CLASSES[cfg.model.name]
     normalization_cfg = cfg.get("normalization", OmegaConf.create({"strategy": "station_train_only"}))
     normalization_strategy = normalization_cfg.get("strategy", "station_train_only")
-    station_stats_global = None
-    if normalization_strategy == "global_train_only":
-        station_stats_global = processing.compute_station_stats(df_train_val, numeric_cols)
+    if normalization_strategy not in {"station_train_only", "global_train_only"}:
+        warnings.warn(
+            f"Unknown normalization.strategy={normalization_strategy!r}; using fold train-only station stats.",
+            RuntimeWarning,
+            stacklevel=2,
+        )
 
     cv_datasets = []
     return_future_inputs = bool(cfg.model.get("use_known_future_inputs", False))
+    known_future_mode = cfg.model.get("known_future_mode", cfg.get("known_future_mode", "strict_causal"))
+    known_future_allow_prefixes = cfg.model.get("known_future_allowlist_prefixes", None)
+    known_future_allow_exact = cfg.model.get("known_future_allowlist_exact", None)
+    known_future_exclude_prefixes = cfg.model.get("known_future_exclude_prefixes", None)
+    reference_columns = list(df_full.columns)
     for train_dates, val_dates in splits:
-        df_train_split = df_train_val[df_train_val["Data e Hora"].isin(train_dates)]
-        df_val_split = df_train_val[df_train_val["Data e Hora"].isin(val_dates)]
-
-        if station_stats_global:
-            station_stats = station_stats_global
+        if raw_wide_for_hpo is not None:
+            df_train_split, df_val_split = _prepare_hpo_fold_processed_dataframes(
+                cfg,
+                raw_wide=raw_wide_for_hpo,
+                train_dates=train_dates,
+                val_dates=val_dates,
+                reference_columns=reference_columns,
+            )
         else:
-            station_stats = processing.compute_station_stats(df_train_split, numeric_cols)
+            df_train_split = df_train_val[df_train_val["Data e Hora"].isin(train_dates)]
+            df_val_split = df_train_val[df_train_val["Data e Hora"].isin(val_dates)]
+
+        station_stats = processing.compute_station_stats(df_train_split, numeric_cols)
 
         decoder_exog_exclude = cfg.model.get("decoder_exog_exclude_prefixes", [])
         decoder_exog_allow_prefixes = cfg.model.get("decoder_exog_allowlist_prefixes", None)
@@ -914,6 +1173,10 @@ def run_optuna_study(cfg: DictConfig, dataset_path: str, parent_run_id: str) -> 
             full_target_indices=cfg.model.get("full_target_indices", None),
             return_time_features=cfg.get("dataset", {}).get("return_time_features", False),
             return_future_inputs=return_future_inputs,
+            known_future_mode=known_future_mode,
+            known_future_allowlist_prefixes=known_future_allow_prefixes,
+            known_future_allowlist_exact=known_future_allow_exact,
+            known_future_exclude_prefixes=known_future_exclude_prefixes,
             window_stride=cfg.get("dataset", {}).get("train_window_stride", 1),
         )
         ds_val = dataset_class(
@@ -934,15 +1197,15 @@ def run_optuna_study(cfg: DictConfig, dataset_path: str, parent_run_id: str) -> 
             full_target_indices=cfg.model.get("full_target_indices", None),
             return_time_features=cfg.get("dataset", {}).get("return_time_features", False),
             return_future_inputs=return_future_inputs,
+            known_future_mode=known_future_mode,
+            known_future_allowlist_prefixes=known_future_allow_prefixes,
+            known_future_allowlist_exact=known_future_allow_exact,
+            known_future_exclude_prefixes=known_future_exclude_prefixes,
             window_stride=cfg.get("dataset", {}).get("eval_window_stride", 1),
         )
         cv_datasets.append({"train": ds_train, "val": ds_val})
 
-    required_trials = int(cfg.optimization.n_trials or 0)
-    min_completed_trials = int(cfg.optimization.get("min_completed_trials", 0) or 0)
     trials_to_run = required_trials
-    if required_trials <= 0 and min_completed_trials <= 0:
-        return {}
 
     # Optuna Setup
     storage_name = _resolve_optuna_storage_uri()
@@ -996,7 +1259,11 @@ def run_optuna_study(cfg: DictConfig, dataset_path: str, parent_run_id: str) -> 
             "training_precision_effective": cfg.training.get("precision"),
             "training_dataset_auto_mem_fraction": dataset_auto_fraction,
             "training_fast_indexing": fast_indexing,
+            "training_hpo_fold_specific_imputation": use_hpo_fold_specific_imputation,
         })
+        if raw_wide_for_hpo is not None:
+            mlflow.log_param("training_hpo_raw_wide_path", str(_resolve_hpo_raw_wide_path(cfg)))
+        mlflow.log_params(cv_mlflow_params)
         study.optimize(
             lambda trial: _objective(trial, cfg, cv_datasets, data_dims, parent_run_id),
             n_trials=trials_to_run,
@@ -1024,7 +1291,11 @@ def run_optuna_study(cfg: DictConfig, dataset_path: str, parent_run_id: str) -> 
                 "training_precision_effective": cfg.training.get("precision"),
                 "training_dataset_auto_mem_fraction": dataset_auto_fraction,
                 "training_fast_indexing": fast_indexing,
+                "training_hpo_fold_specific_imputation": use_hpo_fold_specific_imputation,
             })
+            if raw_wide_for_hpo is not None:
+                mlflow.log_param("training_hpo_raw_wide_path", str(_resolve_hpo_raw_wide_path(cfg)))
+            mlflow.log_params(cv_mlflow_params)
             study.optimize(
                 lambda trial: _objective(trial, cfg, cv_datasets, data_dims, parent_run_id),
                 n_trials=trials_to_run,
@@ -1089,14 +1360,12 @@ Dict[str, float]:
     unique_dates = sorted(df_full["Data e Hora"].unique())
 
     # Divisão Cronológica Estrita
-    test_ratio = 0.15
-    val_ratio = 0.15
-    n_test = int(len(unique_dates) * test_ratio)
-    n_val = int(len(unique_dates) * val_ratio)
-
-    test_dates = unique_dates[-n_test:]
-    val_dates = unique_dates[-(n_test + n_val):-n_test]
-    train_dates = unique_dates[:-(n_test + n_val)]
+    train_dates, val_dates, test_dates = processing.resolve_holdout_split_dates(
+        unique_dates,
+        split_cfg=final_cfg.training,
+        default_val_ratio=float(final_cfg.training.get("val_ratio", 0.15)),
+        default_test_ratio=float(final_cfg.training.get("test_ratio", 0.15)),
+    )
     embargo_size = max(0, int(final_cfg.training.get("embargo_size", 0) or 0))
     if embargo_size > 0:
         if len(val_dates) <= embargo_size or len(test_dates) <= embargo_size:
@@ -1218,6 +1487,10 @@ Dict[str, float]:
     decoder_exog_allow_exact = final_cfg.model.get("decoder_exog_allowlist_exact", None)
     decoder_exog_mode = final_cfg.model.get("decoder_exog_mode", "default")
     return_future_inputs = bool(final_cfg.model.get("use_known_future_inputs", False))
+    known_future_mode = final_cfg.model.get("known_future_mode", final_cfg.get("known_future_mode", "strict_causal"))
+    known_future_allow_prefixes = final_cfg.model.get("known_future_allowlist_prefixes", None)
+    known_future_allow_exact = final_cfg.model.get("known_future_allowlist_exact", None)
+    known_future_exclude_prefixes = final_cfg.model.get("known_future_exclude_prefixes", None)
     ds_train = dataset_class(
         df_train,
         final_cfg.experiment.in_seq_len,
@@ -1236,6 +1509,10 @@ Dict[str, float]:
         full_target_indices=final_cfg.model.get("full_target_indices", None),
         return_time_features=final_cfg.get("dataset", {}).get("return_time_features", False),
         return_future_inputs=return_future_inputs,
+        known_future_mode=known_future_mode,
+        known_future_allowlist_prefixes=known_future_allow_prefixes,
+        known_future_allowlist_exact=known_future_allow_exact,
+        known_future_exclude_prefixes=known_future_exclude_prefixes,
         window_stride=final_cfg.get("dataset", {}).get("train_window_stride", 1),
     )
     ds_val = dataset_class(
@@ -1244,6 +1521,7 @@ Dict[str, float]:
         final_cfg.experiment.out_seq_len,
         final_cfg.data_source.target_col,
         station_stats,
+        return_dates=True,
         device=final_cfg.training.get("dataset_device", "cpu"),
         fast_indexing=fast_indexing,
         return_station=True,
@@ -1256,6 +1534,10 @@ Dict[str, float]:
         full_target_indices=final_cfg.model.get("full_target_indices", None),
         return_time_features=final_cfg.get("dataset", {}).get("return_time_features", False),
         return_future_inputs=return_future_inputs,
+        known_future_mode=known_future_mode,
+        known_future_allowlist_prefixes=known_future_allow_prefixes,
+        known_future_allowlist_exact=known_future_allow_exact,
+        known_future_exclude_prefixes=known_future_exclude_prefixes,
         window_stride=final_cfg.get("dataset", {}).get("eval_window_stride", 1),
     )
     ds_test = dataset_class(
@@ -1277,6 +1559,10 @@ Dict[str, float]:
         full_target_indices=final_cfg.model.get("full_target_indices", None),
         return_time_features=final_cfg.get("dataset", {}).get("return_time_features", False),
         return_future_inputs=return_future_inputs,
+        known_future_mode=known_future_mode,
+        known_future_allowlist_prefixes=known_future_allow_prefixes,
+        known_future_allowlist_exact=known_future_allow_exact,
+        known_future_exclude_prefixes=known_future_exclude_prefixes,
         window_stride=final_cfg.get("dataset", {}).get("eval_window_stride", 1),
     )
 
@@ -1324,7 +1610,16 @@ Dict[str, float]:
     # Fit & Test
     trainer.fit(model, train_dataloaders=dl_train, val_dataloaders=dl_val)
 
-    # Avalia no melhor checkpoint
+    # Exporta métricas e artefatos do split de validação usando o melhor checkpoint.
+    # O teste final permanece separado para preservar a leitura experimental.
+    if hasattr(model, "set_evaluation_context"):
+        model.set_evaluation_context(metric_prefix="val", artifact_context="validation")
+    trainer.test(model, dataloaders=dl_val, ckpt_path="best", weights_only=False)
+
+    if hasattr(model, "set_evaluation_context"):
+        model.set_evaluation_context(metric_prefix="test", artifact_context="test")
+
+    # Avalia no melhor checkpoint no conjunto de teste final
     test_metrics = trainer.test(model, dataloaders=dl_test, ckpt_path="best", weights_only=False)[0]
 
     # Salva modelo final no MLflow
@@ -1351,10 +1646,7 @@ Dict[str, float]:
                 })
 
                 # Log informações de treinamento
-                mlflow.log_metrics({
-                    "epochs_trained": trainer.current_epoch,
-                    "best_val_loss": float(trainer.callback_metrics.get("val/loss", 0)),
-                })
+                _log_final_training_state(trainer, monitor_metric_final)
 
                 # ---------------------------------------------------------
                 # CORREÇÃO: Usar log_model para registro correto no MLflow
@@ -1380,10 +1672,7 @@ Dict[str, float]:
                     })
 
                     # Log informações de treinamento
-                    mlflow.log_metrics({
-                        "epochs_trained": trainer.current_epoch,
-                        "best_val_loss": float(trainer.callback_metrics.get("val/loss", 0)),
-                    })
+                    _log_final_training_state(trainer, monitor_metric_final)
 
                     # ---------------------------------------------------------
                     # CORREÇÃO: Usar log_model para registro correto no MLflow

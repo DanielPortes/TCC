@@ -29,6 +29,7 @@ horizon_embedding_dim: 0
 use_wide_connection: true
 use_moe: false
 num_experts: 4
+known_future_mode: "strict_causal"
 decoder_exog_mode: "known_future"
 decoder_exog_allowlist_prefixes:
   - "sin_"
@@ -44,8 +45,6 @@ decoder_exog_allowlist_exact:
   - "Direção do Vento_trend_exante"
   - "Precipitação_proxy_exante"
   - "Precipitação_trend_exante"
-  - "Pressão Atmosférica_proxy_exante"
-  - "Pressão Atmosférica_trend_exante"
   - "Radiação Solar_proxy_exante"
   - "Radiação Solar_trend_exante"
 

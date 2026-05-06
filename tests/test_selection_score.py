@@ -2,7 +2,11 @@ import math
 
 import pytest
 
-from src.models.base import _coerce_selection_metric_cfg, _compute_peak_subset_metrics
+from src.models.base import (
+    _coerce_selection_metric_cfg,
+    _compute_peak_subset_metrics,
+    _compute_selection_score,
+)
 
 
 def test_coerce_selection_metric_cfg_uses_tcc_defaults():
@@ -10,10 +14,35 @@ def test_coerce_selection_metric_cfg_uses_tcc_defaults():
 
     assert cfg == {
         "peak_threshold": 35.0,
-        "loss_weight": 0.4,
+        "overall_mae_weight": 0.4,
         "peak_mae_weight": 0.4,
         "peak_mbe_weight": 0.2,
     }
+
+
+def test_coerce_selection_metric_cfg_accepts_legacy_loss_weight_alias():
+    cfg = _coerce_selection_metric_cfg({"loss_weight": 0.25})
+
+    assert cfg["overall_mae_weight"] == pytest.approx(0.25)
+
+
+def test_compute_selection_score_uses_real_scale_mae_components():
+    cfg = _coerce_selection_metric_cfg(
+        {
+            "overall_mae_weight": 0.4,
+            "peak_mae_weight": 0.4,
+            "peak_mbe_weight": 0.2,
+        }
+    )
+
+    score = _compute_selection_score(
+        overall_mae=10.0,
+        peak_mae=20.0,
+        peak_mbe=-5.0,
+        cfg=cfg,
+    )
+
+    assert score == pytest.approx(13.0)
 
 
 def test_compute_peak_subset_metrics_uses_peak_subset_when_available():

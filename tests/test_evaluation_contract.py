@@ -78,6 +78,18 @@ def test_window_level_predictions_remain_official_and_timeline_is_auxiliary():
     assert window_metrics["mae"] > timeline_metrics["mae"]
 
 
+def test_overall_metrics_include_mape():
+    model = DummyEvalModel()
+
+    metrics = model._compute_overall_metrics(
+        np.array([10.0, 20.0], dtype=float),
+        np.array([12.0, 18.0], dtype=float),
+    )
+
+    assert metrics["mae"] == pytest.approx(2.0)
+    assert metrics["mape"] == pytest.approx(15.0)
+
+
 def test_horizon_metrics_clip_negative_predictions_before_scoring():
     model = DummyEvalModel()
 
@@ -88,6 +100,8 @@ def test_horizon_metrics_clip_negative_predictions_before_scoring():
 
     assert metrics["mae"][0] == pytest.approx(2.0)
     assert metrics["mae"][1] == pytest.approx(0.0)
+    assert metrics["mape"][0] == pytest.approx(100.0)
+    assert metrics["mape"][1] == pytest.approx(0.0)
 
 
 def test_create_xgboost_features_returns_prediction_metadata():
@@ -126,6 +140,9 @@ def test_create_xgboost_features_can_append_known_future_inputs_without_target_l
             "PM2.5__miss": [0, 1, 0, 1, 0, 1],
             "PM2.5_lag_1": np.arange(6, dtype=float) - 1.0,
             "Temperatura": np.linspace(20.0, 25.0, 6),
+            "Temperatura__miss": [0, 0, 1, 0, 1, 0],
+            "Temperatura_proxy_exante": np.linspace(19.0, 24.0, 6),
+            "sin_24h_harm1": np.linspace(0.0, 0.5, 6),
         }
     )
 
@@ -145,10 +162,103 @@ def test_create_xgboost_features_can_append_known_future_inputs_without_target_l
         append_known_future_inputs=True,
     )
 
-    assert X_base.shape == (3, 6)
-    assert X_fair.shape == (3, 8)
-    # Apenas Temperatura é anexada do bloco futuro.
-    np.testing.assert_allclose(X_fair[0, -2:], np.array([22.0, 23.0], dtype=np.float32))
+    assert X_base.shape == (3, 12)
+    assert X_fair.shape == (3, 16)
+    # Apenas features ex-ante/deterministicas sao anexadas do bloco futuro.
+    np.testing.assert_allclose(
+        X_fair[0, -4:],
+        np.array([21.0, 22.0, 0.2, 0.3], dtype=np.float32),
+    )
+
+
+def test_create_xgboost_features_respects_window_stride_like_dl_dataset():
+    dates = pd.date_range("2020-01-01", periods=7, freq="h")
+    df = pd.DataFrame(
+        {
+            "Data e Hora": dates,
+            "Estacao": ["A"] * 7,
+            "PM2.5": np.arange(7, dtype=float),
+            "Temperatura": np.linspace(20.0, 26.0, 7),
+        }
+    )
+
+    X, y, metadata = create_xgboost_features(
+        df=df,
+        target_col="PM2.5",
+        in_seq_len=2,
+        out_seq_len=2,
+        return_metadata=True,
+        window_stride=2,
+    )
+
+    assert X.shape == (2, 2)
+    assert y.shape == (2, 2)
+    assert list(metadata["window_start_dates"]) == [dates[0].to_datetime64(), dates[2].to_datetime64()]
+
+
+def test_create_xgboost_features_drops_irregular_windows_like_dl_dataset():
+    dates = pd.to_datetime(
+        [
+            "2020-01-01 00:00:00",
+            "2020-01-01 01:00:00",
+            "2020-01-01 03:00:00",
+            "2020-01-01 04:00:00",
+            "2020-01-01 05:00:00",
+        ]
+    )
+    df = pd.DataFrame(
+        {
+            "Data e Hora": dates,
+            "Estacao": ["A"] * len(dates),
+            "PM2.5": np.arange(len(dates), dtype=float),
+            "Temperatura": np.linspace(20.0, 24.0, len(dates)),
+        }
+    )
+
+    _, y, metadata = create_xgboost_features(
+        df=df,
+        target_col="PM2.5",
+        in_seq_len=2,
+        out_seq_len=1,
+        return_metadata=True,
+    )
+
+    assert y.shape == (1, 1)
+    assert y[0, 0] == pytest.approx(4.0)
+    assert list(metadata["window_start_dates"]) == [dates[2].to_datetime64()]
+
+
+def test_create_xgboost_features_can_match_dl_encoder_information_contract():
+    dates = pd.date_range("2020-01-01", periods=5, freq="h")
+    df = pd.DataFrame(
+        {
+            "Data e Hora": list(dates) * 2,
+            "Estacao": ["A"] * 5 + ["B"] * 5,
+            "PM2.5": np.arange(10, dtype=float),
+            "Temperatura": np.linspace(20.0, 29.0, 10),
+        }
+    )
+
+    X_base, _, _ = create_xgboost_features(
+        df=df,
+        target_col="PM2.5",
+        in_seq_len=2,
+        out_seq_len=1,
+        return_metadata=True,
+    )
+    X_fair, _, metadata = create_xgboost_features(
+        df=df,
+        target_col="PM2.5",
+        in_seq_len=2,
+        out_seq_len=1,
+        return_metadata=True,
+        include_historical_target=True,
+        include_station_features=True,
+    )
+
+    assert X_base.shape == (6, 2)
+    assert X_fair.shape == (6, 8)
+    assert metadata["stations"].tolist() == ["A", "A", "A", "B", "B", "B"]
 
 
 def test_baseline_window_artifact_preserves_sparse_horizon_labels():
@@ -198,8 +308,8 @@ def test_save_predictions_csv_keeps_legacy_window_level_filename():
     model = DummyEvalModel()
     saved = []
 
-    def fake_save(df, filename):
-        saved.append((filename, df.copy()))
+    def fake_save(df, filename, artifact_dir="test_outputs"):
+        saved.append((filename, artifact_dir, df.copy()))
 
     model._save_prediction_artifact = fake_save  # type: ignore[method-assign]
 
@@ -208,15 +318,41 @@ def test_save_predictions_csv_keeps_legacy_window_level_filename():
 
     model._save_predictions_csv(window_df, timeline_df)
 
-    saved_map = {filename: df for filename, df in saved}
+    saved_map = {filename: (artifact_dir, df) for filename, artifact_dir, df in saved}
     assert set(saved_map) == {
         "test_predictions.csv",
         "test_predictions_window_level.csv",
         "test_predictions_timeline.csv",
     }
-    pd.testing.assert_frame_equal(saved_map["test_predictions.csv"], window_df)
-    pd.testing.assert_frame_equal(saved_map["test_predictions_window_level.csv"], window_df)
-    pd.testing.assert_frame_equal(saved_map["test_predictions_timeline.csv"], timeline_df)
+    assert saved_map["test_predictions.csv"][0] == "test_outputs"
+    pd.testing.assert_frame_equal(saved_map["test_predictions.csv"][1], window_df)
+    pd.testing.assert_frame_equal(saved_map["test_predictions_window_level.csv"][1], window_df)
+    pd.testing.assert_frame_equal(saved_map["test_predictions_timeline.csv"][1], timeline_df)
+
+
+def test_save_predictions_csv_separates_validation_outputs():
+    model = DummyEvalModel()
+    saved = []
+
+    def fake_save(df, filename, artifact_dir="test_outputs"):
+        saved.append((filename, artifact_dir, df.copy()))
+
+    model._save_prediction_artifact = fake_save  # type: ignore[method-assign]
+
+    window_df = pd.DataFrame({"y_true": [1.0], "y_pred": [2.0]})
+    timeline_df = pd.DataFrame({"y_true": [1.5], "y_pred": [1.7]})
+
+    model._save_predictions_csv(window_df, timeline_df, metric_prefix="val")
+
+    saved_map = {filename: (artifact_dir, df) for filename, artifact_dir, df in saved}
+    assert set(saved_map) == {
+        "val_predictions.csv",
+        "val_predictions_window_level.csv",
+        "val_predictions_timeline.csv",
+    }
+    assert {artifact_dir for artifact_dir, _ in saved_map.values()} == {"validation_outputs"}
+    pd.testing.assert_frame_equal(saved_map["val_predictions.csv"][1], window_df)
+    pd.testing.assert_frame_equal(saved_map["val_predictions_timeline.csv"][1], timeline_df)
 
 
 def test_baseline_holdout_split_applies_embargo_like_final_model():
@@ -256,7 +392,9 @@ def test_build_station_metrics_uses_timeline_frame_per_station():
 
     assert sorted(metrics) == ["A", "B"]
     assert metrics["A"]["mae"] == pytest.approx(1.5)
+    assert metrics["A"]["mape"] == pytest.approx((1.0 + 2.0 / 3.0) / 2.0 * 100.0)
     assert metrics["B"]["rmse"] == pytest.approx(0.5)
+    assert metrics["B"]["mape"] == pytest.approx(25.0)
 
 
 def test_generate_baseline_visualizations_uses_timeline_and_station_metadata(monkeypatch):

@@ -126,3 +126,81 @@ def test_generate_all_clips_negative_predictions_for_horizon_artifacts(tmp_path,
     assert "metrics" in captured
     assert captured["metrics"].mae[0] == pytest.approx(2.0)
     assert captured["metrics"].mae[1] == pytest.approx(0.0)
+
+
+def test_prediction_comparison_plot_uses_full_series_by_default(tmp_path, monkeypatch):
+    exp = DummyExperiment()
+    generator = EvaluationArtifactGenerator(exp, "run-4")
+    monkeypatch.chdir(tmp_path)
+
+    captured = {}
+
+    def capture_fig(fig, filename):
+        captured["fig"] = fig
+        captured["filename"] = filename
+
+    generator._log_figure = capture_fig  # type: ignore[method-assign]
+
+    y_true = np.arange(240, dtype=float)
+    y_pred = y_true + 1.0
+    datetimes = np.arange(
+        np.datetime64("2020-01-01T00:00:00"),
+        np.datetime64("2020-01-11T00:00:00"),
+        np.timedelta64(1, "h"),
+    )
+
+    generator._save_prediction_comparison_plot(
+        y_true,
+        y_pred,
+        datetimes=datetimes,
+        filename="plots/test/prediction_vs_actual_full.html",
+    )
+
+    fig = captured["fig"]
+    assert captured["filename"] == "plots/test/prediction_vs_actual_full.html"
+    assert len(fig.data[0].x) == 240
+    assert "série completa" in fig.layout.title.text
+    assert fig.layout.xaxis.rangeslider.visible is True
+    assert [button.label for button in fig.layout.xaxis.rangeselector.buttons] == [
+        "7d",
+        "1m",
+        "3m",
+        "6m",
+        "1a",
+        "Tudo",
+    ]
+
+
+def test_generate_all_writes_full_and_168_prediction_plots(tmp_path, monkeypatch):
+    exp = DummyExperiment()
+    generator = EvaluationArtifactGenerator(exp, "run-5")
+    monkeypatch.chdir(tmp_path)
+
+    captured = []
+
+    generator._save_horizon_degradation_plot = lambda *args, **kwargs: None
+    generator._save_horizon_metrics_csv = lambda *args, **kwargs: None
+    generator._save_horizon_boxplot = lambda *args, **kwargs: None
+    generator._save_scatter_plot = lambda *args, **kwargs: None
+    generator._save_residual_analysis_plot = lambda *args, **kwargs: None
+    generator._save_error_by_pollution_level = lambda *args, **kwargs: None
+    generator._log_generation_errors = lambda: None
+
+    def capture_prediction_plot(*args, **kwargs):
+        captured.append((kwargs["filename"], kwargs.get("sample_size")))
+
+    generator._save_prediction_comparison_plot = capture_prediction_plot
+
+    y_true = np.arange(240, dtype=float).reshape(10, 24)
+    y_pred = y_true + 1.0
+
+    generator.generate_all(
+        y_true=y_true,
+        y_pred=y_pred,
+        y_true_flat=y_true.reshape(-1),
+        y_pred_flat=y_pred.reshape(-1),
+        artifact_context="test",
+    )
+
+    assert ("plots/test/prediction_vs_actual_full.html", None) in captured
+    assert ("plots/test/prediction_vs_actual_168.html", 168) in captured

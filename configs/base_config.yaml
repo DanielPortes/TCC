@@ -23,9 +23,17 @@ training:
   max_epochs_final: 40    # Reduzido de 50 - análise de logs mostra convergência ~25 épocas
   patience_final: 10       # Menos agressivo para treino final
   patience_hpo: 5          # Early stopping mais razoável no HPO
-  n_splits_validation: 2   # Mais robusto do que 1 split
+  n_splits_validation: 3   # Walk-forward anual: 2016->2017, 2016-2017->2018, 2016-2018->2019
+  cv_split_strategy: "calendar_year_walk_forward"
+  hpo_fold_specific_imputation: true
+  cv_min_train_years: 1
+  cv_val_years_per_split: 1
   cv_val_size_ratio: 0.15
   cv_min_train_size_ratio: 0.5
+  split_strategy: "calendar_year"
+  train_years: [2016, 2017, 2018]
+  val_years: [2019]
+  test_years: [2020]
 
   num_workers: "auto"
   dataset_device: "auto"
@@ -97,6 +105,10 @@ baseline:
   n_jobs: "auto"
   log_models: false
   append_known_future_inputs: false
+  known_future_mode: "strict_causal"
+  include_historical_target: true
+  train_window_stride: null  # null herda dataset.train_window_stride para comparacao justa com DL
+  eval_window_stride: null   # null herda dataset.eval_window_stride para validacao/teste
   n_estimators: 200
   learning_rate: 0.05
   max_depth: 5
@@ -110,7 +122,7 @@ mlflow:
 
 selection_metric:
   peak_threshold: 35.0
-  loss_weight: 0.4
+  overall_mae_weight: 0.4
   peak_mae_weight: 0.4
   peak_mbe_weight: 0.2
 

@@ -8,3 +8,4 @@ dropout: 0.075
 lr: 0.006
 weight_decay: 0.01
 use_known_future_inputs: false
+known_future_mode: "strict_causal"

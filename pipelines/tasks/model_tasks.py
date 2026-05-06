@@ -178,23 +178,38 @@ def create_xgboost_features(
     out_seq_len: int,
     return_metadata: bool = False,
     append_known_future_inputs: bool = False,
+    known_future_mode: str = "strict_causal",
+    known_future_allowlist_prefixes: List[str] | None = None,
+    known_future_allowlist_exact: List[str] | None = None,
+    known_future_exclude_prefixes: List[str] | None = None,
+    window_stride: int = 1,
+    include_historical_target: bool = False,
+    include_station_features: bool = False,
 ):
     """Cria features de janela deslizante para XGBoost."""
     X_list, y_list = [], []
-    dates_list, stations_list, observed_masks_list = [], [], []
+    dates_list, stations_list, observed_masks_list, start_dates_list = [], [], [], []
     non_feature_cols = ['Data e Hora', 'Estacao']
     total_window = in_seq_len + out_seq_len
+    window_stride = max(1, int(window_stride))
+    station_names = sorted(df["Estacao"].dropna().unique()) if include_station_features else []
+    station2idx = {station: idx for idx, station in enumerate(station_names)}
 
     for station, group in df.groupby('Estacao'):
         group = group.sort_values('Data e Hora').reset_index(drop=True)
-        numeric_cols = [
+        numeric_cols = sorted([
             col for col in group.columns
             if col not in non_feature_cols and pd.api.types.is_numeric_dtype(group[col])
-        ]
-        feature_cols = [col for col in numeric_cols if col != target_col]
+        ])
+        feature_cols = numeric_cols if include_historical_target else [col for col in numeric_cols if col != target_col]
         if not feature_cols:
             continue
         features = group[feature_cols].to_numpy(dtype=np.float32)
+        station_feature_block = None
+        if include_station_features and station in station2idx:
+            station_feature_block = np.zeros((len(group), len(station_names)), dtype=np.float32)
+            station_feature_block[:, station2idx[station]] = 1.0
+            features = np.concatenate([features, station_feature_block], axis=1)
         target = group[target_col].to_numpy(dtype=np.float32)
         target_dates = group["Data e Hora"].to_numpy(dtype="datetime64[ns]")
         target_missing_col = f"{target_col}__miss"
@@ -208,17 +223,38 @@ def create_xgboost_features(
             known_future_indices = dataset_utils.resolve_known_future_feature_indices(
                 numeric_cols=numeric_cols,
                 target_col=target_col,
-                num_stations=0,
+                num_stations=len(station_names) if include_station_features else 0,
+                known_future_mode=known_future_mode,
+                known_future_allowlist_prefixes=known_future_allowlist_prefixes,
+                known_future_allowlist_exact=known_future_allowlist_exact,
+                known_future_exclude_prefixes=known_future_exclude_prefixes,
             )
             future_known_cols = [
                 numeric_cols[idx]
                 for idx in known_future_indices
                 if idx < len(numeric_cols) and numeric_cols[idx] != target_col
             ]
+            future_parts = []
             if future_known_cols:
-                future_known_features = group[future_known_cols].to_numpy(dtype=np.float32)
+                future_parts.append(group[future_known_cols].to_numpy(dtype=np.float32))
+            if include_station_features and any(idx >= len(numeric_cols) for idx in known_future_indices):
+                if station_feature_block is not None:
+                    future_parts.append(station_feature_block)
+            if future_parts:
+                future_known_features = np.concatenate(future_parts, axis=1)
         n_samples = features.shape[0]
         if n_samples < total_window:
+            continue
+        max_start = n_samples - total_window + 1
+        valid_starts = np.arange(max_start)
+        dates_ns = target_dates.astype("datetime64[ns]").astype(np.int64)
+        freq_ns = 3600 * 1_000_000_000
+        expected_delta = freq_ns * (total_window - 1)
+        regular_mask = dates_ns[valid_starts + total_window - 1] - dates_ns[valid_starts] == expected_delta
+        valid_starts = valid_starts[regular_mask]
+        if window_stride > 1:
+            valid_starts = valid_starts[::window_stride]
+        if valid_starts.size == 0:
             continue
         try:
             from numpy.lib.stride_tricks import sliding_window_view
@@ -229,19 +265,19 @@ def create_xgboost_features(
             future_windows = None
             if future_known_features is not None:
                 future_windows = sliding_window_view(future_known_features, window_shape=out_seq_len, axis=0)
-            max_start = n_samples - total_window + 1
-            x_flat = x_windows[:max_start].reshape(max_start, -1)
+            x_flat = x_windows[valid_starts].reshape(valid_starts.size, -1)
             if future_windows is not None:
-                future_flat = future_windows[in_seq_len: in_seq_len + max_start].reshape(max_start, -1)
+                future_flat = future_windows[in_seq_len + valid_starts].reshape(valid_starts.size, -1)
                 x_flat = np.concatenate([x_flat, future_flat], axis=1)
             X_list.append(x_flat)
-            y_list.append(y_windows[in_seq_len: in_seq_len + max_start])
+            y_list.append(y_windows[in_seq_len + valid_starts])
             if return_metadata:
-                dates_list.append(date_windows[in_seq_len: in_seq_len + max_start])
-                stations_list.append(np.full((max_start,), station, dtype=object))
-                observed_masks_list.append((missing_windows[in_seq_len: in_seq_len + max_start] < 0.5).astype(bool))
+                dates_list.append(date_windows[in_seq_len + valid_starts])
+                stations_list.append(np.full((valid_starts.size,), station, dtype=object))
+                observed_masks_list.append((missing_windows[in_seq_len + valid_starts] < 0.5).astype(bool))
+                start_dates_list.append(target_dates[valid_starts])
         except Exception:
-            for i in range(n_samples - total_window + 1):
+            for i in valid_starts:
                 x_window = features[i: i + in_seq_len].reshape(-1)
                 if future_known_features is not None:
                     future_window = future_known_features[i + in_seq_len: i + in_seq_len + out_seq_len].reshape(-1)
@@ -255,6 +291,7 @@ def create_xgboost_features(
                     observed_masks_list.append(
                         (target_missing[i + in_seq_len: i + in_seq_len + out_seq_len] < 0.5).astype(bool)[None, :]
                     )
+                    start_dates_list.append(np.array([target_dates[i]], dtype="datetime64[ns]"))
 
     if not X_list:
         empty_x = np.empty((0, 0), dtype=np.float32)
@@ -265,6 +302,7 @@ def create_xgboost_features(
             "dates": np.empty((0, out_seq_len), dtype="datetime64[ns]"),
             "stations": np.empty((0,), dtype=object),
             "target_observed_mask": np.empty((0, out_seq_len), dtype=bool),
+            "window_start_dates": np.empty((0,), dtype="datetime64[ns]"),
         }
         return empty_x, empty_y, metadata
     X = np.concatenate(X_list, axis=0)
@@ -275,6 +313,7 @@ def create_xgboost_features(
         "dates": np.concatenate(dates_list, axis=0),
         "stations": np.concatenate(stations_list, axis=0),
         "target_observed_mask": np.concatenate(observed_masks_list, axis=0),
+        "window_start_dates": np.concatenate(start_dates_list, axis=0),
     }
     return X, y, metadata
 
@@ -330,15 +369,39 @@ def _masked_horizon_mae(
     y_pred: np.ndarray,
     selector: np.ndarray,
 ) -> float:
+    return _masked_horizon_metrics(y_true, y_pred, selector)["mae"]
+
+
+def _compute_mape(y_true: np.ndarray, y_pred: np.ndarray, epsilon: float = 1e-8) -> float:
+    y_true_arr = np.asarray(y_true, dtype=float)
+    y_pred_arr = np.asarray(y_pred, dtype=float)
+    finite_mask = np.isfinite(y_true_arr) & np.isfinite(y_pred_arr)
+    if not np.any(finite_mask):
+        return float("nan")
+    y_true_arr = y_true_arr[finite_mask]
+    y_pred_arr = y_pred_arr[finite_mask]
+    return float(np.mean(np.abs(y_true_arr - y_pred_arr) / (np.abs(y_true_arr) + epsilon)) * 100.0)
+
+
+def _masked_horizon_metrics(
+    y_true: np.ndarray,
+    y_pred: np.ndarray,
+    selector: np.ndarray,
+) -> Dict[str, float]:
     selector_arr = np.asarray(selector, dtype=bool)
     if not np.any(selector_arr):
-        return float("nan")
+        return {"mae": float("nan"), "mape": float("nan")}
     y_true_sel = np.asarray(y_true, dtype=float)[selector_arr]
     y_pred_sel = np.asarray(y_pred, dtype=float)[selector_arr]
     finite_mask = np.isfinite(y_true_sel) & np.isfinite(y_pred_sel)
     if not np.any(finite_mask):
-        return float("nan")
-    return float(mean_absolute_error(y_true_sel[finite_mask], y_pred_sel[finite_mask]))
+        return {"mae": float("nan"), "mape": float("nan")}
+    y_true_clean = y_true_sel[finite_mask]
+    y_pred_clean = y_pred_sel[finite_mask]
+    return {
+        "mae": float(mean_absolute_error(y_true_clean, y_pred_clean)),
+        "mape": _compute_mape(y_true_clean, y_pred_clean),
+    }
 
 
 def _aggregate_prediction_frame(df: pd.DataFrame) -> pd.DataFrame:
@@ -363,13 +426,20 @@ def _save_prediction_artifact(df: pd.DataFrame, filename: str) -> None:
 def _compute_frame_metrics(y_true: np.ndarray, y_pred: np.ndarray) -> Dict[str, float]:
     finite_mask = np.isfinite(y_true) & np.isfinite(y_pred)
     if not finite_mask.any():
-        return {"mae": float("nan"), "rmse": float("nan"), "r2": float("nan"), "mbe": float("nan")}
+        return {
+            "mae": float("nan"),
+            "rmse": float("nan"),
+            "mape": float("nan"),
+            "r2": float("nan"),
+            "mbe": float("nan"),
+        }
 
     y_true_clean = y_true[finite_mask]
     y_pred_clean = y_pred[finite_mask]
     return {
         "mae": float(mean_absolute_error(y_true_clean, y_pred_clean)),
         "rmse": float(np.sqrt(mean_squared_error(y_true_clean, y_pred_clean))),
+        "mape": _compute_mape(y_true_clean, y_pred_clean),
         "r2": float(r2_score(y_true_clean, y_pred_clean)),
         "mbe": float(np.mean(y_pred_clean - y_true_clean)),
     }
@@ -420,6 +490,7 @@ def _generate_baseline_visualizations(
         sample_stations=sample_stations if sample_stations is not None and len(sample_stations) == y_true.shape[0] else None,
         station_metrics=station_metrics if len(station_metrics) > 1 else None,
         datetimes=datetimes,
+        artifact_context="test",
     )
 
 
@@ -429,12 +500,12 @@ def _resolve_holdout_dates(
     test_ratio: float = 0.15,
     val_ratio: float = 0.15,
 ) -> tuple[List[pd.Timestamp], List[pd.Timestamp], List[pd.Timestamp]]:
-    n_test_dates = int(len(unique_dates) * test_ratio)
-    n_val_dates = int(len(unique_dates) * val_ratio)
-
-    test_dates = unique_dates[-n_test_dates:]
-    val_dates = unique_dates[-(n_test_dates + n_val_dates):-n_test_dates]
-    train_dates = unique_dates[:-(n_test_dates + n_val_dates)]
+    train_dates, val_dates, test_dates = processing.resolve_holdout_split_dates(
+        unique_dates,
+        split_cfg=cfg_full.training,
+        default_val_ratio=val_ratio,
+        default_test_ratio=test_ratio,
+    )
 
     embargo_size = max(0, int(cfg_full.training.get("embargo_size", 0) or 0))
     if embargo_size > 0:
@@ -479,6 +550,34 @@ def train_evaluate_xgboost_baseline_task(
     parallel_horizons = bool(baseline_cfg.get("parallel_horizons", False))
     log_models = bool(baseline_cfg.get("log_models", True))
     append_known_future_inputs = bool(baseline_cfg.get("append_known_future_inputs", False))
+    known_future_mode = str(baseline_cfg.get("known_future_mode", "strict_causal") or "strict_causal")
+    dataset_cfg = cfg_full.get("dataset", {})
+    model_cfg = cfg_full.get("model", {})
+    train_window_stride_cfg = baseline_cfg.get("train_window_stride", None)
+    if train_window_stride_cfg is None:
+        train_window_stride_cfg = dataset_cfg.get("train_window_stride", 1) if dataset_cfg else 1
+    eval_window_stride_cfg = baseline_cfg.get("eval_window_stride", None)
+    if eval_window_stride_cfg is None:
+        eval_window_stride_cfg = dataset_cfg.get("eval_window_stride", 1) if dataset_cfg else 1
+    train_window_stride = int(train_window_stride_cfg or 1)
+    eval_window_stride = int(eval_window_stride_cfg or 1)
+    include_historical_target = bool(baseline_cfg.get("include_historical_target", True))
+    include_station_features = bool(model_cfg.get("include_station_features", True)) if model_cfg else True
+    known_future_allowlist_prefixes = baseline_cfg.get(
+        "known_future_allowlist_prefixes",
+        model_cfg.get("known_future_allowlist_prefixes", model_cfg.get("decoder_exog_allowlist_prefixes", None))
+        if model_cfg else None,
+    )
+    known_future_allowlist_exact = baseline_cfg.get(
+        "known_future_allowlist_exact",
+        model_cfg.get("known_future_allowlist_exact", model_cfg.get("decoder_exog_allowlist_exact", None))
+        if model_cfg else None,
+    )
+    known_future_exclude_prefixes = baseline_cfg.get(
+        "known_future_exclude_prefixes",
+        model_cfg.get("known_future_exclude_prefixes", model_cfg.get("decoder_exog_exclude_prefixes", None))
+        if model_cfg else None,
+    )
 
     logger.info("=" * 50)
     logger.info("🌲 BASELINE XGBOOST (GPU-OPTIMIZED)")
@@ -489,6 +588,10 @@ def train_evaluate_xgboost_baseline_task(
     logger.info(f"   - Janela de entrada: {cfg_full.experiment.in_seq_len}h")
     logger.info(f"   - Target: {cfg_full.data_source.target_col}")
     logger.info(f"   - Paralelo por horizonte: {parallel_horizons}")
+    logger.info(f"   - Stride treino: {train_window_stride}")
+    logger.info(f"   - Stride validacao/teste: {eval_window_stride}")
+    logger.info(f"   - Target historico no encoder: {include_historical_target}")
+    logger.info(f"   - Features de estacao: {include_station_features}")
     logger.info("-" * 50)
 
     # Garante contexto do pai antes de criar o filho aninhado
@@ -524,6 +627,23 @@ def train_evaluate_xgboost_baseline_task(
             mlflow.log_param("xgb_parallel_horizons", parallel_horizons)
             mlflow.log_param("xgb_log_models", log_models)
             mlflow.log_param("xgb_append_known_future_inputs", append_known_future_inputs)
+            mlflow.log_param("xgb_known_future_mode", known_future_mode)
+            mlflow.log_param("xgb_train_window_stride", train_window_stride)
+            mlflow.log_param("xgb_eval_window_stride", eval_window_stride)
+            mlflow.log_param("xgb_include_historical_target", include_historical_target)
+            mlflow.log_param("xgb_include_station_features", include_station_features)
+            mlflow.log_param(
+                "xgb_known_future_allowlist_prefixes",
+                json.dumps(known_future_allowlist_prefixes, ensure_ascii=False, default=str),
+            )
+            mlflow.log_param(
+                "xgb_known_future_allowlist_exact",
+                json.dumps(known_future_allowlist_exact, ensure_ascii=False, default=str),
+            )
+            mlflow.log_param(
+                "xgb_known_future_exclude_prefixes",
+                json.dumps(known_future_exclude_prefixes, ensure_ascii=False, default=str),
+            )
 
             df_full = processing.load_dataset(dataset_path, parse_dates=["Data e Hora"])
             unique_dates = sorted(df_full["Data e Hora"].unique())
@@ -543,6 +663,13 @@ def train_evaluate_xgboost_baseline_task(
                 out_seq_len,
                 return_metadata=True,
                 append_known_future_inputs=append_known_future_inputs,
+                known_future_mode=known_future_mode,
+                known_future_allowlist_prefixes=known_future_allowlist_prefixes,
+                known_future_allowlist_exact=known_future_allowlist_exact,
+                known_future_exclude_prefixes=known_future_exclude_prefixes,
+                window_stride=train_window_stride,
+                include_historical_target=include_historical_target,
+                include_station_features=include_station_features,
             )
             X_val, y_val, val_metadata = create_xgboost_features(
                 df_val,
@@ -551,6 +678,13 @@ def train_evaluate_xgboost_baseline_task(
                 out_seq_len,
                 return_metadata=True,
                 append_known_future_inputs=append_known_future_inputs,
+                known_future_mode=known_future_mode,
+                known_future_allowlist_prefixes=known_future_allowlist_prefixes,
+                known_future_allowlist_exact=known_future_allowlist_exact,
+                known_future_exclude_prefixes=known_future_exclude_prefixes,
+                window_stride=eval_window_stride,
+                include_historical_target=include_historical_target,
+                include_station_features=include_station_features,
             )
             X_test, y_test, test_metadata = create_xgboost_features(
                 df_test,
@@ -559,6 +693,13 @@ def train_evaluate_xgboost_baseline_task(
                 out_seq_len,
                 return_metadata=True,
                 append_known_future_inputs=append_known_future_inputs,
+                known_future_mode=known_future_mode,
+                known_future_allowlist_prefixes=known_future_allowlist_prefixes,
+                known_future_allowlist_exact=known_future_allowlist_exact,
+                known_future_exclude_prefixes=known_future_exclude_prefixes,
+                window_stride=eval_window_stride,
+                include_historical_target=include_historical_target,
+                include_station_features=include_station_features,
             )
 
             logger.info(f"📊 Dados preparados:")
@@ -643,7 +784,9 @@ def train_evaluate_xgboost_baseline_task(
                 y_pred_h = np.clip(bst.predict(dtest), a_min=0.0, a_max=None)
                 all_predictions[:, i] = y_pred_h
 
-                mae_h = _masked_horizon_mae(y_test[:, h_idx], y_pred_h, test_selector)
+                horizon_scores = _masked_horizon_metrics(y_test[:, h_idx], y_pred_h, test_selector)
+                mae_h = horizon_scores["mae"]
+                mape_h = horizon_scores["mape"]
 
                 # Criar wrapper XGBRegressor para compatibilidade com MLflow
                 model_wrapper = xgb.XGBRegressor()
@@ -651,7 +794,7 @@ def train_evaluate_xgboost_baseline_task(
                 # model_wrapper.n_features_in_ = X_train_part.shape[1]
                 models.append(model_wrapper)
 
-                horizon_metrics.append({"horizon": h_idx + 1, "mae": mae_h})
+                horizon_metrics.append({"horizon": h_idx + 1, "mae": mae_h, "mape": mape_h})
                 if np.isnan(mae_h):
                     logger.warning(
                         f"   ⚠️ Horizonte t+{h_idx + 1} sem alvos observados no teste; "
@@ -663,7 +806,7 @@ def train_evaluate_xgboost_baseline_task(
                 else:
                     logger.info(
                         f"   ✓ Horizonte t+{h_idx + 1}: MAE = {mae_h:.4f} "
-                        f"(rounds: {bst.best_iteration})"
+                        f"MAPE = {mape_h:.2f}% (rounds: {bst.best_iteration})"
                     )
 
             logger.info("-" * 50)
@@ -683,6 +826,7 @@ def train_evaluate_xgboost_baseline_task(
             y_pred_eval = y_pred[finite_eval_mask]
             mae_overall = mean_absolute_error(y_true_eval, y_pred_eval)
             rmse_overall = np.sqrt(mean_squared_error(y_true_eval, y_pred_eval))
+            mape_overall = _compute_mape(y_true_eval, y_pred_eval)
             r2_overall = r2_score(y_true_eval, y_pred_eval)
             mbe_overall = np.mean(y_pred_eval - y_true_eval)
 
@@ -697,16 +841,20 @@ def train_evaluate_xgboost_baseline_task(
             timeline_df = _aggregate_prediction_frame(window_df)
             timeline_mae = mean_absolute_error(timeline_df["y_true"], timeline_df["y_pred"])
             timeline_rmse = np.sqrt(mean_squared_error(timeline_df["y_true"], timeline_df["y_pred"]))
+            timeline_mape = _compute_mape(timeline_df["y_true"], timeline_df["y_pred"])
             timeline_r2 = r2_score(timeline_df["y_true"], timeline_df["y_pred"])
             timeline_mbe = float(np.mean(timeline_df["y_pred"] - timeline_df["y_true"]))
 
             metrics = {
+                "test/input_contract_version": 2.0,
                 "test/overall_mae": mae_overall,
                 "test/overall_rmse": rmse_overall,
+                "test/overall_mape": mape_overall,
                 "test/overall_r2": r2_overall,
                 "test/overall_mbe": mbe_overall,
                 "test/timeline_overall_mae": timeline_mae,
                 "test/timeline_overall_rmse": timeline_rmse,
+                "test/timeline_overall_mape": timeline_mape,
                 "test/timeline_overall_r2": timeline_r2,
                 "test/timeline_overall_mbe": timeline_mbe,
                 "test/observed_point_count": float(finite_eval_mask.sum()),
@@ -716,10 +864,12 @@ def train_evaluate_xgboost_baseline_task(
             mlflow.log_metrics({
                 "overall_mae": mae_overall,
                 "overall_rmse": rmse_overall,
+                "overall_mape": mape_overall,
                 "overall_r2": r2_overall,
                 "overall_mbe": mbe_overall,
                 "timeline_overall_mae": timeline_mae,
                 "timeline_overall_rmse": timeline_rmse,
+                "timeline_overall_mape": timeline_mape,
                 "timeline_overall_r2": timeline_r2,
                 "timeline_overall_mbe": timeline_mbe,
             })
@@ -729,6 +879,11 @@ def train_evaluate_xgboost_baseline_task(
                 mlflow.log_metric(
                     f"horizon_{hm['horizon']}_mae",
                     hm["mae"],
+                    step=int(hm["horizon"]),
+                )
+                mlflow.log_metric(
+                    f"horizon_{hm['horizon']}_mape",
+                    hm["mape"],
                     step=int(hm["horizon"]),
                 )
 
@@ -781,6 +936,7 @@ def train_evaluate_xgboost_baseline_task(
             logger.info("📈 Métricas Gerais:")
             logger.info(f"   - MAE: {mae_overall:.4f}")
             logger.info(f"   - RMSE: {rmse_overall:.4f}")
+            logger.info(f"   - MAPE: {mape_overall:.2f}%")
             logger.info(f"   - R²: {r2_overall:.4f}")
             logger.info(f"   - MBE: {mbe_overall:.4f}")
             logger.info(f"   - Timeline MAE: {timeline_mae:.4f}")
@@ -799,11 +955,11 @@ def train_evaluate_xgboost_baseline_task(
 | max_depth | `{xgb_params['max_depth']}` |
 
 ### Métricas por Horizonte
-| Horizonte | MAE |
-|-----------|-----|
+| Horizonte | MAE | MAPE |
+|-----------|-----|------|
 """
             for hm in horizon_metrics:
-                baseline_md += f"| t+{hm['horizon']} | `{hm['mae']:.4f}` |\n"
+                baseline_md += f"| t+{hm['horizon']} | `{hm['mae']:.4f}` | `{hm['mape']:.2f}%` |\n"
 
             baseline_md += f"""
 ### Métricas Gerais
@@ -811,9 +967,11 @@ def train_evaluate_xgboost_baseline_task(
 |---------|-------|
 | MAE | `{mae_overall:.4f}` |
 | RMSE | `{rmse_overall:.4f}` |
+| MAPE | `{mape_overall:.2f}%` |
 | R² | `{r2_overall:.4f}` |
 | MBE | `{mbe_overall:.4f}` |
 | Timeline MAE | `{timeline_mae:.4f}` |
+| Timeline MAPE | `{timeline_mape:.2f}%` |
 """
 
             create_markdown_artifact_on_root_flow(

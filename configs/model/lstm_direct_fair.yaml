@@ -7,3 +7,4 @@ lr: 0.001226305667435972
 weight_decay: 2.6330639900411054e-05
 hidden_dim: 256
 use_known_future_inputs: true
+known_future_mode: "strict_causal"
