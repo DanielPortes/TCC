@@ -1,11 +1,3 @@
-# File: configs/model/seq2seq_attention.yaml
-
-# --- BEFORE ---
-# scheduled_sampling:
-#   enabled: true
-#   ...
-
-# --- AFTER ---
 name: "seq2seq_attention"
 compile_model: true
 compile_mode: "default"
@@ -38,7 +30,7 @@ use_wide_connection: true
 use_moe: false
 num_experts: 4
 known_future_mode: "strict_causal"
-decoder_exog_mode: "default"
+decoder_exog_mode: "known_future"
 decoder_exog_allowlist_prefixes:
   - "sin_"
   - "cos_"
@@ -82,6 +74,6 @@ scheduled_sampling_params:
   min_ratio: 0.2
   max_ratio: 1.0
   direction: "decrease"
-  decay_type: 'linear'
+  decay_type: "linear"
   decay_rate: 0.05
   start_decay_epoch: 0

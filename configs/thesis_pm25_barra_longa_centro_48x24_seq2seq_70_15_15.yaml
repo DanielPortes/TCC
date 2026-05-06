@@ -2,7 +2,7 @@ defaults:
   - base_config
   - override data_source: barra_longa_centro
   - _self_
-  - override model: seq2seq_attention_fair
+  - override model: seq2seq_attention
 
 data_source:
   disable_cache: true

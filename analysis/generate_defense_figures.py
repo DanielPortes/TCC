@@ -101,9 +101,6 @@ def extract_model_metrics(runs_df: pd.DataFrame) -> pd.DataFrame:
             'lstm_recursive': 'LSTM Recursive',
             'seq2seq_basic': 'Seq2Seq Basic',
             'seq2seq_attention': 'Seq2Seq Attention',
-            'seq2seq_attention_bilstm': 'Seq2Seq Attn BiLSTM',
-            'seq2seq_attention_residual': 'Seq2Seq Attn Residual',
-            'seq2seq_attention_no_ss': 'Seq2Seq Attn (no SS)',
         }
 
         metrics.append({

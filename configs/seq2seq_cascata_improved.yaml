@@ -1,7 +1,7 @@
 defaults:
-  - thesis_pm25_cascata_48x24_fair
+  - thesis_pm25_cascata_48x24_comparable
   - _self_
-  - override model: seq2seq_attention_fair
+  - override model: seq2seq_attention
 
 baseline:
   enabled: false
