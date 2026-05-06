@@ -130,7 +130,20 @@ def _build_optuna_study_name(cfg: DictConfig) -> str:
         station_scope = _sanitize_path_component(stations)
 
     cv_contract = _build_optuna_cv_contract_signature(cfg)
-    return f"optuna_{cfg.run_name_tag}_{target}_{station_scope}_{cv_contract}"
+    study_name = f"optuna_{cfg.run_name_tag}_{target}_{station_scope}_{cv_contract}"
+
+    optimization_cfg = cfg.get("optimization", {})
+    if isinstance(optimization_cfg, DictConfig):
+        study_suffix = optimization_cfg.get("study_name_suffix")
+    elif isinstance(optimization_cfg, dict):
+        study_suffix = optimization_cfg.get("study_name_suffix")
+    else:
+        study_suffix = None
+
+    if study_suffix:
+        study_name = f"{study_name}_{_sanitize_path_component(study_suffix)}"
+
+    return study_name
 
 
 def _log_config_artifact(cfg: DictConfig, run_id: str) -> None:
