@@ -52,10 +52,21 @@ if str(BASE_DIR) not in sys.path:
 _BASELINE_CACHE = {}
 BASELINE_CACHE_DIR = BASE_DIR / "data" / "baseline_cache"
 BASELINE_CACHE_DIR.mkdir(parents=True, exist_ok=True)
+BASELINE_CACHE_REQUIRED_METRICS = (
+    "test/input_contract_version",
+    "test/overall_mae",
+    "test/overall_mape",
+    "test/timeline_overall_mape",
+)
+BASELINE_INPUT_CONTRACT_VERSION = 2
 
 
 def _baseline_cache_path(key: str) -> Path:
     return BASELINE_CACHE_DIR / f"{key}.json"
+
+
+def _baseline_cache_is_current(metrics: dict) -> bool:
+    return all(metric in metrics for metric in BASELINE_CACHE_REQUIRED_METRICS)
 
 
 def _load_baseline_cache_from_disk() -> None:
@@ -63,7 +74,7 @@ def _load_baseline_cache_from_disk() -> None:
         try:
             with open(path, "r") as f:
                 data = json.load(f)
-            if isinstance(data, dict):
+            if isinstance(data, dict) and _baseline_cache_is_current(data):
                 _BASELINE_CACHE[path.stem] = data
         except Exception:
             continue
@@ -71,14 +82,18 @@ def _load_baseline_cache_from_disk() -> None:
 
 def _read_baseline_cache(key: str):
     if key in _BASELINE_CACHE:
-        return _BASELINE_CACHE[key]
+        cached = _BASELINE_CACHE[key]
+        if _baseline_cache_is_current(cached):
+            return cached
+        _BASELINE_CACHE.pop(key, None)
+        return None
     path = _baseline_cache_path(key)
     if not path.exists():
         return None
     try:
         with open(path, "r") as f:
             data = json.load(f)
-        if isinstance(data, dict):
+        if isinstance(data, dict) and _baseline_cache_is_current(data):
             _BASELINE_CACHE[key] = data
             return data
     except Exception:
@@ -110,13 +125,27 @@ _load_baseline_cache_from_disk()
 ABLATION_CONFIG_PREFIXES = ("ablation_new/", "ablation/")
 
 
+def _cache_disabled_for_cfg(cfg: Any) -> bool:
+    if os.environ.get("DISABLE_DATASET_CACHE", "0") == "1":
+        return True
+    data_source = cfg.get("data_source", {}) if cfg is not None else {}
+    if isinstance(data_source, DictConfig):
+        return bool(data_source.get("disable_cache", False))
+    if isinstance(data_source, dict):
+        return bool(data_source.get("disable_cache", False))
+    return False
+
+
 def _baseline_signature(baseline_cfg: dict) -> str:
     if not baseline_cfg:
-        return "b0"
+        baseline_cfg = {}
     signature_keys = [
         "horizons",
         "max_horizons",
         "horizon_stride",
+        "train_window_stride",
+        "eval_window_stride",
+        "include_historical_target",
         "n_estimators",
         "learning_rate",
         "max_depth",
@@ -125,10 +154,118 @@ def _baseline_signature(baseline_cfg: dict) -> str:
         "early_stopping_rounds",
     ]
     payload = {k: baseline_cfg.get(k) for k in signature_keys}
+    append_known_future_inputs = bool(baseline_cfg.get("append_known_future_inputs", False))
+    payload["append_known_future_inputs"] = append_known_future_inputs
+    if append_known_future_inputs:
+        payload["known_future_mode"] = str(
+            baseline_cfg.get("known_future_mode", "strict_causal") or "strict_causal"
+        )
     payload = {k: v for k, v in payload.items() if v is not None}
+    payload["input_contract_version"] = BASELINE_INPUT_CONTRACT_VERSION
     raw = json.dumps(payload, sort_keys=True)
     digest = hashlib.md5(raw.encode("utf-8")).hexdigest()[:8]
     return f"b{digest}"
+
+
+def _plain_mapping(value: Any) -> dict:
+    if isinstance(value, DictConfig):
+        value = OmegaConf.to_container(value, resolve=True) or {}
+    if isinstance(value, Mapping):
+        return dict(value)
+    return {}
+
+
+def _section(cfg: Any, name: str) -> dict:
+    if cfg is None:
+        return {}
+    if isinstance(cfg, DictConfig):
+        return _plain_mapping(cfg.get(name, {}))
+    if isinstance(cfg, Mapping):
+        return _plain_mapping(cfg.get(name, {}))
+    getter = getattr(cfg, "get", None)
+    if callable(getter):
+        return _plain_mapping(getter(name, {}))
+    return {}
+
+
+def _baseline_input_contract_signature(cfg: Any) -> str:
+    dataset_cfg = _section(cfg, "dataset")
+    model_cfg = _section(cfg, "model")
+    baseline_cfg = _section(cfg, "baseline")
+
+    append_known_future_inputs = bool(baseline_cfg.get("append_known_future_inputs", False))
+    train_window_stride = baseline_cfg.get("train_window_stride", None)
+    if train_window_stride is None:
+        train_window_stride = dataset_cfg.get("train_window_stride", 1)
+    eval_window_stride = baseline_cfg.get("eval_window_stride", None)
+    if eval_window_stride is None:
+        eval_window_stride = dataset_cfg.get("eval_window_stride", 1)
+    payload = {
+        "version": BASELINE_INPUT_CONTRACT_VERSION,
+        "train_window_stride": train_window_stride,
+        "eval_window_stride": eval_window_stride,
+        "include_historical_target": bool(baseline_cfg.get("include_historical_target", True)),
+        "include_station_features": bool(model_cfg.get("include_station_features", True)),
+        "regular_hourly_windows": True,
+        "append_known_future_inputs": append_known_future_inputs,
+    }
+    if append_known_future_inputs:
+        payload.update(
+            {
+                "known_future_mode": str(
+                    baseline_cfg.get("known_future_mode", "strict_causal") or "strict_causal"
+                ),
+                "known_future_allowlist_prefixes": baseline_cfg.get(
+                    "known_future_allowlist_prefixes",
+                    model_cfg.get(
+                        "known_future_allowlist_prefixes",
+                        model_cfg.get("decoder_exog_allowlist_prefixes", None),
+                    ),
+                ),
+                "known_future_allowlist_exact": baseline_cfg.get(
+                    "known_future_allowlist_exact",
+                    model_cfg.get(
+                        "known_future_allowlist_exact",
+                        model_cfg.get("decoder_exog_allowlist_exact", None),
+                    ),
+                ),
+                "known_future_exclude_prefixes": baseline_cfg.get(
+                    "known_future_exclude_prefixes",
+                    model_cfg.get(
+                        "known_future_exclude_prefixes",
+                        model_cfg.get("decoder_exog_exclude_prefixes", None),
+                    ),
+                ),
+            }
+        )
+    raw = json.dumps(payload, sort_keys=True, default=str)
+    digest = hashlib.md5(raw.encode("utf-8")).hexdigest()[:8]
+    return f"i{digest}"
+
+
+def _split_signature(training_cfg) -> str:
+    if isinstance(training_cfg, DictConfig):
+        training_cfg = OmegaConf.to_container(training_cfg, resolve=True) or {}
+    if not isinstance(training_cfg, dict):
+        training_cfg = {}
+
+    signature_keys = [
+        "split_strategy",
+        "holdout_strategy",
+        "train_years",
+        "val_years",
+        "test_years",
+        "val_ratio",
+        "test_ratio",
+        "embargo_size",
+    ]
+    payload = {k: training_cfg.get(k) for k in signature_keys}
+    payload = {k: v for k, v in payload.items() if v is not None}
+    if not payload:
+        return "s0"
+    raw = json.dumps(payload, sort_keys=True, default=str)
+    digest = hashlib.md5(raw.encode("utf-8")).hexdigest()[:8]
+    return f"s{digest}"
 
 
 def _get_data_config_key(cfg) -> str:
@@ -138,9 +275,11 @@ def _get_data_config_key(cfg) -> str:
     if isinstance(baseline_cfg, DictConfig):
         baseline_cfg = OmegaConf.to_container(baseline_cfg, resolve=True) or {}
     baseline_sig = _baseline_signature(baseline_cfg)
+    input_sig = _baseline_input_contract_signature(cfg)
+    split_sig = _split_signature(cfg.get("training", {}))
     return (
         f"{cfg.imputation.name}_{cfg.feature_set.name}_"
-        f"{cfg.experiment.name}_{cfg.period.name}_{log_tag}_{baseline_sig}"
+        f"{cfg.experiment.name}_{cfg.period.name}_{log_tag}_{split_sig}_{baseline_sig}_{input_sig}"
     )
 
 
@@ -148,12 +287,14 @@ def _get_data_config_key_from_dict(cfg_dict: dict) -> str:
     log_tag = "log" if cfg_dict.get("log_target", False) else "raw"
     baseline_cfg = cfg_dict.get("baseline", {}) or {}
     baseline_sig = _baseline_signature(baseline_cfg)
+    input_sig = _baseline_input_contract_signature(cfg_dict)
+    split_sig = _split_signature(cfg_dict.get("training", {}))
     return (
         f"{cfg_dict['imputation']['name']}_"
         f"{cfg_dict['feature_set']['name']}_"
         f"{cfg_dict['experiment']['name']}_"
         f"{cfg_dict['period']['name']}_"
-        f"{log_tag}_{baseline_sig}"
+        f"{log_tag}_{split_sig}_{baseline_sig}_{input_sig}"
     )
 
 
@@ -307,19 +448,23 @@ def run_single_experiment_task(cfg_full_dict: dict):
         else:
             # Gera chave única para config de dados (não inclui modelo DL)
             data_config_key = _get_data_config_key(cfg_full)
-            baseline_metrics = _read_baseline_cache(data_config_key)
+            baseline_cache_disabled = _cache_disabled_for_cfg(cfg_full)
+            baseline_metrics = None if baseline_cache_disabled else _read_baseline_cache(data_config_key)
+            if baseline_cache_disabled:
+                logger.info(f"   ⚠️  Cache de baseline desativado; treinando novo baseline para: {data_config_key}")
             if baseline_metrics:
                 logger.info(f"   ♻️  Reutilizando baseline cacheado: {data_config_key}")
                 logger.info(f"   📊 MAE do cache: {baseline_metrics.get('test/overall_mae', 'N/A'):.4f}" if baseline_metrics.get('test/overall_mae') else "")
             else:
                 # Treina novo baseline e adiciona ao cache
-                logger.info(f"   🆕 Treinando novo baseline para: {data_config_key}")
+                if not baseline_cache_disabled:
+                    logger.info(f"   🆕 Treinando novo baseline para: {data_config_key}")
                 baseline_metrics = baseline_flow(
                     dataset_path=dataset_path,
                     cfg_full=cfg_full,
                     parent_run_id=parent_run_id
                 )
-                if baseline_metrics:
+                if baseline_metrics and not baseline_cache_disabled:
                     _write_baseline_cache(data_config_key, baseline_metrics)
                     logger.info(f"   💾 Baseline salvo no cache")
 
@@ -343,6 +488,7 @@ def run_single_experiment_task(cfg_full_dict: dict):
             logger.info("📈 MÉTRICAS DO MODELO DL:")
             logger.info(f"   - MAE:  {model_metrics.get('test/overall_mae', 'N/A'):.4f}" if model_metrics.get('test/overall_mae') else "   - MAE: N/A")
             logger.info(f"   - RMSE: {model_metrics.get('test/overall_rmse', 'N/A'):.4f}" if model_metrics.get('test/overall_rmse') else "   - RMSE: N/A")
+            logger.info(f"   - MAPE: {model_metrics.get('test/overall_mape', 'N/A'):.2f}%" if model_metrics.get('test/overall_mape') else "   - MAPE: N/A")
             logger.info(f"   - R²:   {model_metrics.get('test/overall_r2', 'N/A'):.4f}" if model_metrics.get('test/overall_r2') else "   - R²: N/A")
 
         if baseline_metrics:
@@ -350,6 +496,7 @@ def run_single_experiment_task(cfg_full_dict: dict):
             logger.info("🌲 MÉTRICAS DO BASELINE XGBOOST:")
             logger.info(f"   - MAE:  {baseline_metrics.get('test/overall_mae', 'N/A'):.4f}" if baseline_metrics.get('test/overall_mae') else "   - MAE: N/A")
             logger.info(f"   - RMSE: {baseline_metrics.get('test/overall_rmse', 'N/A'):.4f}" if baseline_metrics.get('test/overall_rmse') else "   - RMSE: N/A")
+            logger.info(f"   - MAPE: {baseline_metrics.get('test/overall_mape', 'N/A'):.2f}%" if baseline_metrics.get('test/overall_mape') else "   - MAPE: N/A")
 
         # Comparação
         if model_metrics and baseline_metrics:

@@ -120,6 +120,17 @@ class EvaluationArtifactGenerator:
         "title_font": {"size": 16},
     }
 
+    TIME_AXIS_SELECTOR = {
+        "buttons": [
+            {"count": 7, "label": "7d", "step": "day", "stepmode": "backward"},
+            {"count": 1, "label": "1m", "step": "month", "stepmode": "backward"},
+            {"count": 3, "label": "3m", "step": "month", "stepmode": "backward"},
+            {"count": 6, "label": "6m", "step": "month", "stepmode": "backward"},
+            {"count": 1, "label": "1a", "step": "year", "stepmode": "backward"},
+            {"label": "Tudo", "step": "all"},
+        ]
+    }
+
     def __init__(self, mlflow_experiment, run_id: str):
         """
         Args:
@@ -142,6 +153,7 @@ class EvaluationArtifactGenerator:
         sample_stations: Optional[np.ndarray] = None,
         station_metrics: Optional[Dict[str, Dict[str, float]]] = None,
         datetimes: Optional[np.ndarray] = None,
+        artifact_context: Optional[str] = None,
     ) -> None:
         """
         Gera todos os artefatos de teste.
@@ -159,10 +171,20 @@ class EvaluationArtifactGenerator:
             sample_stations: Opcional, array de nomes das estações por amostra (2D)
             station_metrics: Opcional, métricas pré-calculadas por estação
             datetimes: Opcional, array de datetimes para análise temporal
+            artifact_context: Opcional, contexto para separar artefatos (ex: validation/test)
         """
         station_list = self._resolve_station_list(stations, sample_stations)
         has_multiple_stations = len(station_list) > 1
         y_pred_report = np.clip(np.asarray(y_pred, dtype=float), a_min=0.0, a_max=None)
+        context = self._sanitize_station_name(artifact_context) if artifact_context else ""
+        plot_dir = f"plots/{context}" if context else "plots"
+        output_dir = f"{context}_outputs" if context else "test_outputs"
+
+        def plot_path(name: str) -> str:
+            return f"{plot_dir}/{name}"
+
+        def output_path(name: str) -> str:
+            return f"{output_dir}/{name}"
 
         y_pred_std_flat = None
         if y_pred_std is not None:
@@ -193,14 +215,14 @@ class EvaluationArtifactGenerator:
                                 f"horizon_degradation_plot_{station}",
                                 self._save_horizon_degradation_plot,
                                 horizon_metrics,
-                                filename=f"plots/horizon_degradation_{tag}.html",
+                                filename=plot_path(f"horizon_degradation_{tag}.html"),
                                 title_suffix=title_suffix,
                             )
                             self._safe_call(
                                 f"horizon_metrics_csv_{station}",
                                 self._save_horizon_metrics_csv,
                                 horizon_metrics,
-                                filename=f"test_outputs/per_horizon_metrics_{tag}.csv",
+                                filename=output_path(f"per_horizon_metrics_{tag}.csv"),
                             )
                         except Exception as exc:
                             self._record_generation_error(f"horizon_metrics_{station}", exc)
@@ -210,7 +232,7 @@ class EvaluationArtifactGenerator:
                             self._save_horizon_boxplot,
                             y_true_st,
                             y_pred_st,
-                            filename=f"plots/horizon_error_boxplot_{tag}.html",
+                            filename=plot_path(f"horizon_error_boxplot_{tag}.html"),
                             title_suffix=title_suffix,
                         )
 
@@ -221,13 +243,24 @@ class EvaluationArtifactGenerator:
                     y_pred_flat_st = y_pred_flat[mask_flat]
                     if y_true_flat_st.size > 0:
                         self._safe_call(
-                            f"prediction_comparison_plot_{station}",
+                            f"prediction_comparison_plot_full_{station}",
                             self._save_prediction_comparison_plot,
                             y_true_flat_st,
                             y_pred_flat_st,
                             y_pred_std=y_pred_std_flat[mask_flat] if y_pred_std_flat is not None else None,
                             datetimes=datetimes[mask_flat] if datetimes is not None else None,
-                            filename=f"plots/prediction_vs_actual_{tag}.html",
+                            filename=plot_path(f"prediction_vs_actual_full_{tag}.html"),
+                            title_suffix=title_suffix,
+                        )
+                        self._safe_call(
+                            f"prediction_comparison_plot_168_{station}",
+                            self._save_prediction_comparison_plot,
+                            y_true_flat_st,
+                            y_pred_flat_st,
+                            sample_size=168,
+                            y_pred_std=y_pred_std_flat[mask_flat] if y_pred_std_flat is not None else None,
+                            datetimes=datetimes[mask_flat] if datetimes is not None else None,
+                            filename=plot_path(f"prediction_vs_actual_168_{tag}.html"),
                             title_suffix=title_suffix,
                         )
 
@@ -237,7 +270,7 @@ class EvaluationArtifactGenerator:
                             self._save_scatter_plot,
                             y_true_flat_st,
                             y_pred_flat_st,
-                            filename=f"plots/scatter_real_vs_pred_{tag}.html",
+                            filename=plot_path(f"scatter_real_vs_pred_{tag}.html"),
                             title_suffix=title_suffix,
                         )
 
@@ -247,7 +280,7 @@ class EvaluationArtifactGenerator:
                             self._save_residual_analysis_plot,
                             y_true_flat_st,
                             y_pred_flat_st,
-                            filename=f"plots/residual_analysis_{tag}.html",
+                            filename=plot_path(f"residual_analysis_{tag}.html"),
                             title_suffix=title_suffix,
                         )
 
@@ -257,7 +290,7 @@ class EvaluationArtifactGenerator:
                             self._save_error_by_pollution_level,
                             y_true_flat_st,
                             y_pred_flat_st,
-                            filename=f"plots/error_by_pollution_level_{tag}.html",
+                            filename=plot_path(f"error_by_pollution_level_{tag}.html"),
                             title_suffix=title_suffix,
                         )
 
@@ -270,7 +303,7 @@ class EvaluationArtifactGenerator:
                                 y_true_flat_st,
                                 y_pred_flat_st,
                                 dt_station,
-                                filename=f"plots/error_by_hour_{tag}.html",
+                                filename=plot_path(f"error_by_hour_{tag}.html"),
                                 title_suffix=title_suffix,
                             )
                             self._safe_call(
@@ -279,7 +312,7 @@ class EvaluationArtifactGenerator:
                                 y_true_flat_st,
                                 y_pred_flat_st,
                                 dt_station,
-                                filename=f"plots/error_heatmap_hour_dayofweek_{tag}.html",
+                                filename=plot_path(f"error_heatmap_hour_dayofweek_{tag}.html"),
                                 title_suffix=title_suffix,
                             )
                             self._safe_call(
@@ -288,7 +321,7 @@ class EvaluationArtifactGenerator:
                                 y_true_flat_st,
                                 y_pred_flat_st,
                                 dt_station,
-                                filename=f"plots/error_by_month_{tag}.html",
+                                filename=plot_path(f"error_by_month_{tag}.html"),
                                 title_suffix=title_suffix,
                             )
 
@@ -307,7 +340,7 @@ class EvaluationArtifactGenerator:
                             self._save_attention_heatmap,
                             attn_st[best_idx],
                             "best_case",
-                            filename=f"plots/attention_heatmap_best_case_{tag}.html",
+                            filename=plot_path(f"attention_heatmap_best_case_{tag}.html"),
                             title_suffix=title_suffix,
                         )
                         self._safe_call(
@@ -315,7 +348,7 @@ class EvaluationArtifactGenerator:
                             self._save_attention_heatmap,
                             attn_st[worst_idx],
                             "worst_case",
-                            filename=f"plots/attention_heatmap_worst_case_{tag}.html",
+                            filename=plot_path(f"attention_heatmap_worst_case_{tag}.html"),
                             title_suffix=title_suffix,
                         )
 
@@ -334,34 +367,61 @@ class EvaluationArtifactGenerator:
                     "horizon_degradation_plot",
                     self._save_horizon_degradation_plot,
                     horizon_metrics,
+                    filename=plot_path("horizon_degradation.html"),
                 )
                 self._safe_call(
                     "horizon_metrics_csv",
                     self._save_horizon_metrics_csv,
                     horizon_metrics,
+                    filename=output_path("per_horizon_metrics.csv"),
                 )
 
-            self._safe_call("horizon_error_boxplot", self._save_horizon_boxplot, y_true, y_pred_report)
             self._safe_call(
-                "prediction_comparison_plot",
+                "horizon_error_boxplot",
+                self._save_horizon_boxplot,
+                y_true,
+                y_pred_report,
+                filename=plot_path("horizon_error_boxplot.html"),
+            )
+            self._safe_call(
+                "prediction_comparison_plot_full",
                 self._save_prediction_comparison_plot,
                 y_true_flat,
                 y_pred_flat,
                 y_pred_std=y_pred_std_flat,
                 datetimes=datetimes,
+                filename=plot_path("prediction_vs_actual_full.html"),
             )
-            self._safe_call("scatter_plot", self._save_scatter_plot, y_true_flat, y_pred_flat)
+            self._safe_call(
+                "prediction_comparison_plot_168",
+                self._save_prediction_comparison_plot,
+                y_true_flat,
+                y_pred_flat,
+                sample_size=168,
+                y_pred_std=y_pred_std_flat,
+                datetimes=datetimes,
+                filename=plot_path("prediction_vs_actual_168.html"),
+            )
+            self._safe_call(
+                "scatter_plot",
+                self._save_scatter_plot,
+                y_true_flat,
+                y_pred_flat,
+                filename=plot_path("scatter_real_vs_pred.html"),
+            )
             self._safe_call(
                 "residual_analysis_plot",
                 self._save_residual_analysis_plot,
                 y_true_flat,
                 y_pred_flat,
+                filename=plot_path("residual_analysis.html"),
             )
             self._safe_call(
                 "error_by_pollution_level",
                 self._save_error_by_pollution_level,
                 y_true_flat,
                 y_pred_flat,
+                filename=plot_path("error_by_pollution_level.html"),
             )
 
             if datetimes is not None and len(datetimes) > 0:
@@ -371,6 +431,7 @@ class EvaluationArtifactGenerator:
                     y_true_flat,
                     y_pred_flat,
                     datetimes,
+                    filename=plot_path("error_by_hour.html"),
                 )
                 self._safe_call(
                     "error_heatmap_hour_dayofweek",
@@ -378,6 +439,7 @@ class EvaluationArtifactGenerator:
                     y_true_flat,
                     y_pred_flat,
                     datetimes,
+                    filename=plot_path("error_heatmap_hour_dayofweek.html"),
                 )
                 self._safe_call(
                     "error_by_month",
@@ -385,6 +447,7 @@ class EvaluationArtifactGenerator:
                     y_true_flat,
                     y_pred_flat,
                     datetimes,
+                    filename=plot_path("error_by_month.html"),
                 )
 
             if attention_weights is not None and len(attention_weights) > 0:
@@ -396,12 +459,14 @@ class EvaluationArtifactGenerator:
                     self._save_attention_heatmap,
                     attention_weights[best_idx],
                     "best_case",
+                    filename=plot_path("attention_heatmap_best_case.html"),
                 )
                 self._safe_call(
                     "attention_heatmap_worst_case",
                     self._save_attention_heatmap,
                     attention_weights[worst_idx],
                     "worst_case",
+                    filename=plot_path("attention_heatmap_worst_case.html"),
                 )
 
             if station_metrics and len(station_metrics) > 1:
@@ -409,6 +474,7 @@ class EvaluationArtifactGenerator:
                     "station_comparison_plot",
                     self._save_station_comparison_plot,
                     station_metrics,
+                    filename=plot_path("station_comparison.html"),
                 )
 
         self._log_generation_errors()
@@ -500,17 +566,19 @@ class EvaluationArtifactGenerator:
         self,
         y_true: np.ndarray,
         y_pred: np.ndarray,
-        sample_size: int = 168,
+        sample_size: Optional[int] = None,
         y_pred_std: Optional[np.ndarray] = None,
         datetimes: Optional[np.ndarray] = None,
         filename: str = "plots/prediction_vs_actual.html",
         title_suffix: str = "",
     ) -> None:
         """Gera gráfico de previsão vs real com intervalo de confiança opcional."""
-        # Amostra do meio do conjunto de teste
+        # Por padrão, plota a série temporal completa. sample_size fica disponível
+        # apenas para chamadas explícitas que precisem de uma prévia menor.
         n_samples = len(y_true)
-        sample_size = min(sample_size, n_samples)
-        start_idx = max(0, n_samples // 2 - sample_size // 2)
+        full_series = sample_size is None
+        sample_size = n_samples if full_series else min(sample_size, n_samples)
+        start_idx = 0 if full_series else max(0, n_samples // 2 - sample_size // 2)
         end_idx = start_idx + sample_size
 
         time_axis = np.arange(sample_size)
@@ -560,7 +628,11 @@ class EvaluationArtifactGenerator:
 
         fig.update_layout(
             **self.LAYOUT_DEFAULTS,
-            title=f"Previsão vs Real (amostra de {sample_size}h){title_suffix}",
+            title=(
+                f"Previsão vs Real (série completa, {sample_size} pontos){title_suffix}"
+                if full_series
+                else f"Previsão vs Real (amostra de {sample_size}h){title_suffix}"
+            ),
             xaxis_title=xaxis_title,
             xaxis_type=xaxis_type,
             yaxis_title="PM2.5 (μg/m³)",
@@ -568,7 +640,18 @@ class EvaluationArtifactGenerator:
             hovermode="x unified",
         )
 
+        if xaxis_type == "date":
+            self._add_time_axis_controls(fig)
+
         self._log_figure(fig, filename)
+
+    def _add_time_axis_controls(self, fig: go.Figure) -> None:
+        """Adiciona range slider e seletores rápidos em plots temporais."""
+        fig.update_xaxes(
+            rangeselector=self.TIME_AXIS_SELECTOR,
+            rangeslider={"visible": True},
+            type="date",
+        )
 
     @staticmethod
     def _sanitize_station_name(station: str) -> str:
@@ -667,21 +750,35 @@ class EvaluationArtifactGenerator:
 
         self._log_figure(fig, filename)
 
-    def _save_station_comparison_plot(self, station_metrics: Dict[str, Dict[str, float]]) -> None:
+    def _save_station_comparison_plot(
+        self,
+        station_metrics: Dict[str, Dict[str, float]],
+        filename: str = "plots/station_comparison.html",
+    ) -> None:
         """Gera gráfico comparando métricas por estação."""
         stations = list(station_metrics.keys())
         if len(stations) < 2:
             return  # Não faz sentido comparar 1 estação
 
-        metrics_to_plot = ["mae", "rmse", "r2"]
-        metric_labels = {"mae": "MAE (μg/m³)", "rmse": "RMSE (μg/m³)", "r2": "R²"}
+        metrics_to_plot = ["mae", "rmse", "mape", "r2"]
+        metric_labels = {
+            "mae": "MAE (μg/m³)",
+            "rmse": "RMSE (μg/m³)",
+            "mape": "MAPE (%)",
+            "r2": "R²",
+        }
 
         fig = make_subplots(
-            rows=1, cols=3,
+            rows=1, cols=4,
             subplot_titles=[metric_labels[m] for m in metrics_to_plot],
         )
 
-        colors = [self.COLORS["primary"], self.COLORS["secondary"], self.COLORS["success"]]
+        colors = [
+            self.COLORS["primary"],
+            self.COLORS["secondary"],
+            self.COLORS["warning"],
+            self.COLORS["success"],
+        ]
 
         for i, metric in enumerate(metrics_to_plot):
             values = [station_metrics[st].get(metric, 0) for st in stations]
@@ -705,7 +802,7 @@ class EvaluationArtifactGenerator:
             height=400,
         )
 
-        self._log_figure(fig, "plots/station_comparison.html")
+        self._log_figure(fig, filename)
 
     def _save_residual_analysis_plot(
         self,

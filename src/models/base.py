@@ -314,12 +314,26 @@ def _coerce_config_mapping(raw_cfg: Any) -> Dict[str, Any]:
 
 def _coerce_selection_metric_cfg(raw_cfg: Any) -> Dict[str, float]:
     cfg = _coerce_config_mapping(raw_cfg)
+    overall_mae_weight = float(cfg.get("overall_mae_weight", cfg.get("loss_weight", 0.4)))
     return {
         "peak_threshold": float(cfg.get("peak_threshold", 35.0)),
-        "loss_weight": float(cfg.get("loss_weight", 0.4)),
+        "overall_mae_weight": overall_mae_weight,
         "peak_mae_weight": float(cfg.get("peak_mae_weight", 0.4)),
         "peak_mbe_weight": float(cfg.get("peak_mbe_weight", 0.2)),
     }
+
+
+def _compute_selection_score(
+    overall_mae: float,
+    peak_mae: float,
+    peak_mbe: float,
+    cfg: Dict[str, float],
+) -> float:
+    return float(
+        cfg["overall_mae_weight"] * overall_mae
+        + cfg["peak_mae_weight"] * peak_mae
+        + cfg["peak_mbe_weight"] * abs(peak_mbe)
+    )
 
 
 def _compute_peak_subset_metrics(
@@ -355,6 +369,17 @@ def _compute_peak_subset_metrics(
     }
 
 
+def _compute_mape(y_true: np.ndarray, y_pred: np.ndarray, epsilon: float = 1e-8) -> float:
+    y_true_arr = np.asarray(y_true, dtype=float)
+    y_pred_arr = np.asarray(y_pred, dtype=float)
+    finite_mask = np.isfinite(y_true_arr) & np.isfinite(y_pred_arr)
+    if not np.any(finite_mask):
+        return float("nan")
+    y_true_arr = y_true_arr[finite_mask]
+    y_pred_arr = y_pred_arr[finite_mask]
+    return float(np.mean(np.abs(y_true_arr - y_pred_arr) / (np.abs(y_true_arr) + epsilon)) * 100.0)
+
+
 class BaseLightningModule(pl.LightningModule, ABC):
     """
     Classe base abstrata para modelos de previsão de séries temporais.
@@ -378,6 +403,8 @@ class BaseLightningModule(pl.LightningModule, ABC):
         self.l1_loss = nn.L1Loss()
         self.gaussian_nll = nn.GaussianNLLLoss(full=True, reduction="mean")
         self._test_outputs: List[Dict] = []
+        self._evaluation_metric_prefix = "test"
+        self._evaluation_artifact_context = "test"
 
         # Novas losses (inicializadas sob demanda em _init_loss_functions)
         self._asymmetric_loss: Optional[AsymmetricLoss] = None
@@ -387,6 +414,20 @@ class BaseLightningModule(pl.LightningModule, ABC):
         self.latest_aux_event_logits: Optional[torch.Tensor] = None
         self._loss_initialized = False
         self._reset_validation_selection_state()
+
+    def set_evaluation_context(self, metric_prefix: str = "test", artifact_context: Optional[str] = None) -> None:
+        """Define prefixos usados pelos artefatos gerados via trainer.test."""
+        prefix = str(metric_prefix or "test").strip().lower()
+        self._evaluation_metric_prefix = prefix
+        if artifact_context is None:
+            artifact_context = "validation" if prefix in {"val", "validation"} else prefix
+        self._evaluation_artifact_context = str(artifact_context or prefix).strip().lower()
+
+    def _get_evaluation_metric_prefix(self) -> str:
+        return str(getattr(self, "_evaluation_metric_prefix", "test") or "test")
+
+    def _get_evaluation_artifact_context(self) -> str:
+        return str(getattr(self, "_evaluation_artifact_context", "test") or "test")
 
     def _reset_validation_selection_state(self) -> None:
         self._val_abs_error_sum = 0.0
@@ -828,6 +869,9 @@ class BaseLightningModule(pl.LightningModule, ABC):
                 if should_log_metrics:
                     mae = torch.mean(torch.abs(means_denorm - y_denorm))
                     rmse = torch.sqrt(torch.mean((means_denorm - y_denorm) ** 2))
+                    mape = torch.mean(
+                        torch.abs(means_denorm - y_denorm) / (torch.abs(y_denorm) + 1e-8)
+                    ) * 100.0
                 if step_name == "val" and should_log_metrics:
                     self._update_validation_selection_state(
                         means_denorm_full,
@@ -848,6 +892,8 @@ class BaseLightningModule(pl.LightningModule, ABC):
                 self.log(f"{step_name}/mae", mae, on_step=False, on_epoch=True,
                          prog_bar=True, sync_dist=sync_dist, batch_size=batch_size)
                 self.log(f"{step_name}/rmse", rmse, on_step=False, on_epoch=True,
+                         prog_bar=False, sync_dist=sync_dist, batch_size=batch_size)
+                self.log(f"{step_name}/mape", mape, on_step=False, on_epoch=True,
                          prog_bar=False, sync_dist=sync_dist, batch_size=batch_size)
             for metric_name, metric_value in aux_event_metrics.items():
                 self.log(
@@ -887,13 +933,13 @@ class BaseLightningModule(pl.LightningModule, ABC):
         val_loss_metric = getattr(self.trainer, "callback_metrics", {}).get("val/loss")
         if val_loss_metric is None:
             return
-        val_loss = float(val_loss_metric.item()) if hasattr(val_loss_metric, "item") else float(val_loss_metric)
 
         cfg = self._get_selection_metric_cfg()
-        selection_score = (
-            cfg["loss_weight"] * val_loss
-            + cfg["peak_mae_weight"] * peak_mae
-            + cfg["peak_mbe_weight"] * abs(peak_mbe)
+        selection_score = _compute_selection_score(
+            overall_mae=overall_mae,
+            peak_mae=peak_mae,
+            peak_mbe=peak_mbe,
+            cfg=cfg,
         )
 
         batch_size = max(1, self._val_count)
@@ -951,10 +997,11 @@ class BaseLightningModule(pl.LightningModule, ABC):
                 station_peak_mae = station_mae
                 station_peak_mbe = station_mbe
 
-            station_score = (
-                cfg["loss_weight"] * station_mae
-                + cfg["peak_mae_weight"] * station_peak_mae
-                + cfg["peak_mbe_weight"] * abs(station_peak_mbe)
+            station_score = _compute_selection_score(
+                overall_mae=station_mae,
+                peak_mae=station_peak_mae,
+                peak_mbe=station_peak_mbe,
+                cfg=cfg,
             )
             station_scores[station] = float(station_score)
 
@@ -1103,6 +1150,8 @@ class BaseLightningModule(pl.LightningModule, ABC):
 
         num_samples, horizon = y_true.shape
         should_log_artifacts = self.hparams.get("log_test_artifacts", True)
+        metric_prefix = self._get_evaluation_metric_prefix()
+        artifact_context = self._get_evaluation_artifact_context()
 
         # Predições oficiais em nível de janela (comparáveis ao baseline)
         window_df = self._build_window_level_predictions(y_true, y_pred, horizon)
@@ -1116,29 +1165,29 @@ class BaseLightningModule(pl.LightningModule, ABC):
 
         # 1. Métricas gerais
         overall_metrics = self._compute_overall_metrics(y_true_flat, y_pred_flat)
-        self._log_overall_metrics(overall_metrics)
+        self._log_overall_metrics(overall_metrics, metric_prefix=metric_prefix)
 
         # 2. Métricas por estação
-        self._log_per_station_metrics(window_df)
+        self._log_per_station_metrics(window_df, metric_prefix=metric_prefix)
 
         # 3. Métricas por horizonte
         horizon_metrics = self._compute_horizon_metrics(y_true, y_pred)
-        self._log_horizon_metrics(horizon_metrics, horizon)
+        self._log_horizon_metrics(horizon_metrics, horizon, metric_prefix=metric_prefix)
 
         # 3b. Métricas auxiliares da visão temporal agregada
         timeline_metrics = self._compute_overall_metrics(
             timeline_y_true_flat,
             timeline_y_pred_flat,
         )
-        self._log_timeline_metrics(timeline_metrics)
+        self._log_timeline_metrics(timeline_metrics, metric_prefix=metric_prefix)
 
         # 4. Baseline de persistência
         persistence = self._compute_persistence_baseline(y_true, overall_metrics["mae"])
-        self._log_persistence_metrics(persistence)
+        self._log_persistence_metrics(persistence, metric_prefix=metric_prefix)
 
         # 5. Salvar CSV de predições
         if should_log_artifacts:
-            self._save_predictions_csv(window_df, aggregated_df)
+            self._save_predictions_csv(window_df, aggregated_df, metric_prefix=metric_prefix)
 
         # 6. Gerar visualizações (delegado ao módulo de visualização)
         # Executado apenas no final do teste (~6-10s), não impacta treino
@@ -1149,6 +1198,7 @@ class BaseLightningModule(pl.LightningModule, ABC):
                 timeline_y_true_flat,
                 timeline_y_pred_flat,
                 aggregated_df,
+                artifact_context=artifact_context,
             )
 
     def _build_window_level_predictions(
@@ -1200,35 +1250,44 @@ class BaseLightningModule(pl.LightningModule, ABC):
         y_true = np.asarray(y_true)[finite_mask]
         y_pred = np.asarray(y_pred)[finite_mask]
         if y_true.size == 0:
-            return {"mae": float("nan"), "rmse": float("nan"), "r2": float("nan"), "mbe": float("nan")}
+            return {
+                "mae": float("nan"),
+                "rmse": float("nan"),
+                "mape": float("nan"),
+                "r2": float("nan"),
+                "mbe": float("nan"),
+            }
         return {
-            "mae": mean_absolute_error(y_true, y_pred),
-            "rmse": np.sqrt(mean_squared_error(y_true, y_pred)),
-            "r2": r2_score(y_true, y_pred),
-            "mbe": np.mean(y_pred - y_true),
+            "mae": float(mean_absolute_error(y_true, y_pred)),
+            "rmse": float(np.sqrt(mean_squared_error(y_true, y_pred))),
+            "mape": _compute_mape(y_true, y_pred),
+            "r2": float(r2_score(y_true, y_pred)),
+            "mbe": float(np.mean(y_pred - y_true)),
         }
 
-    def _log_overall_metrics(self, metrics: Dict[str, float]) -> None:
+    def _log_overall_metrics(self, metrics: Dict[str, float], metric_prefix: str = "test") -> None:
         """Loga métricas gerais no MLflow."""
         if not self._is_trainer_attached():
             return
 
-        self.log("test/overall_mae", metrics["mae"], sync_dist=True)
-        self.log("test/overall_rmse", metrics["rmse"], sync_dist=True)
-        self.log("test/overall_r2", metrics["r2"], sync_dist=True)
-        self.log("test/overall_mbe", metrics["mbe"], sync_dist=True)
+        self.log(f"{metric_prefix}/overall_mae", metrics["mae"], sync_dist=True)
+        self.log(f"{metric_prefix}/overall_rmse", metrics["rmse"], sync_dist=True)
+        self.log(f"{metric_prefix}/overall_mape", metrics["mape"], sync_dist=True)
+        self.log(f"{metric_prefix}/overall_r2", metrics["r2"], sync_dist=True)
+        self.log(f"{metric_prefix}/overall_mbe", metrics["mbe"], sync_dist=True)
 
-    def _log_timeline_metrics(self, metrics: Dict[str, float]) -> None:
+    def _log_timeline_metrics(self, metrics: Dict[str, float], metric_prefix: str = "test") -> None:
         """Loga a visão temporal agregada apenas como métrica auxiliar."""
         if not self._is_trainer_attached():
             return
 
-        self.log("test/timeline_overall_mae", metrics["mae"], sync_dist=True)
-        self.log("test/timeline_overall_rmse", metrics["rmse"], sync_dist=True)
-        self.log("test/timeline_overall_r2", metrics["r2"], sync_dist=True)
-        self.log("test/timeline_overall_mbe", metrics["mbe"], sync_dist=True)
+        self.log(f"{metric_prefix}/timeline_overall_mae", metrics["mae"], sync_dist=True)
+        self.log(f"{metric_prefix}/timeline_overall_rmse", metrics["rmse"], sync_dist=True)
+        self.log(f"{metric_prefix}/timeline_overall_mape", metrics["mape"], sync_dist=True)
+        self.log(f"{metric_prefix}/timeline_overall_r2", metrics["r2"], sync_dist=True)
+        self.log(f"{metric_prefix}/timeline_overall_mbe", metrics["mbe"], sync_dist=True)
 
-    def _log_per_station_metrics(self, df: pd.DataFrame) -> None:
+    def _log_per_station_metrics(self, df: pd.DataFrame, metric_prefix: str = "test") -> None:
         """Loga métricas por estação."""
         if not self._is_trainer_attached():
             return
@@ -1243,10 +1302,11 @@ class BaseLightningModule(pl.LightningModule, ABC):
 
             metrics = self._compute_overall_metrics(y_true_st, y_pred_st)
 
-            self.log(f"test/{station}_mae", metrics["mae"], sync_dist=True)
-            self.log(f"test/{station}_rmse", metrics["rmse"], sync_dist=True)
-            self.log(f"test/{station}_r2", metrics["r2"], sync_dist=True)
-            self.log(f"test/{station}_mbe", metrics["mbe"], sync_dist=True)
+            self.log(f"{metric_prefix}/{station}_mae", metrics["mae"], sync_dist=True)
+            self.log(f"{metric_prefix}/{station}_rmse", metrics["rmse"], sync_dist=True)
+            self.log(f"{metric_prefix}/{station}_mape", metrics["mape"], sync_dist=True)
+            self.log(f"{metric_prefix}/{station}_r2", metrics["r2"], sync_dist=True)
+            self.log(f"{metric_prefix}/{station}_mbe", metrics["mbe"], sync_dist=True)
 
     def _compute_horizon_metrics(self, y_true: np.ndarray, y_pred: np.ndarray) -> Dict[str, np.ndarray]:
         """Calcula métricas por horizonte de previsão."""
@@ -1262,7 +1322,12 @@ class BaseLightningModule(pl.LightningModule, ABC):
             "mape": np.nanmean(abs_errors / (np.abs(y_true) + epsilon), axis=0) * 100,
         }
 
-    def _log_horizon_metrics(self, metrics: Dict[str, np.ndarray], horizon: int) -> None:
+    def _log_horizon_metrics(
+        self,
+        metrics: Dict[str, np.ndarray],
+        horizon: int,
+        metric_prefix: str = "test",
+    ) -> None:
         """Loga métricas por horizonte no MLflow."""
         if not self._is_trainer_attached():
             return
@@ -1271,9 +1336,9 @@ class BaseLightningModule(pl.LightningModule, ABC):
         for h in key_horizons:
             if h <= horizon:
                 idx = h - 1
-                self.log(f"test/horizon_{h}_mae", metrics["mae"][idx], sync_dist=True)
-                self.log(f"test/horizon_{h}_rmse", metrics["rmse"][idx], sync_dist=True)
-                self.log(f"test/horizon_{h}_mape", metrics["mape"][idx], sync_dist=True)
+                self.log(f"{metric_prefix}/horizon_{h}_mae", metrics["mae"][idx], sync_dist=True)
+                self.log(f"{metric_prefix}/horizon_{h}_rmse", metrics["rmse"][idx], sync_dist=True)
+                self.log(f"{metric_prefix}/horizon_{h}_mape", metrics["mape"][idx], sync_dist=True)
 
     def _compute_persistence_baseline(self, y_true: np.ndarray, model_mae: float) -> Dict[str, float]:
         """Calcula baseline de persistência."""
@@ -1281,41 +1346,56 @@ class BaseLightningModule(pl.LightningModule, ABC):
 
         persistence_mae = np.nanmean(np.abs(y_true - persistence_pred))
         persistence_rmse = np.sqrt(np.nanmean(np.square(y_true - persistence_pred)))
+        persistence_mape = np.nanmean(np.abs(y_true - persistence_pred) / (np.abs(y_true) + 1e-8)) * 100.0
         skill_score = 1.0 - (model_mae / persistence_mae) if persistence_mae > 0 else 0.0
 
         return {
             "mae": persistence_mae,
             "rmse": persistence_rmse,
+            "mape": persistence_mape,
             "skill_score": skill_score,
         }
 
-    def _log_persistence_metrics(self, metrics: Dict[str, float]) -> None:
+    def _log_persistence_metrics(self, metrics: Dict[str, float], metric_prefix: str = "test") -> None:
         """Loga métricas de persistência."""
         if not self._is_trainer_attached():
             return
 
-        self.log("test/baseline_persistence_mae", metrics["mae"], sync_dist=True)
-        self.log("test/baseline_persistence_rmse", metrics["rmse"], sync_dist=True)
-        self.log("test/skill_score_mae", metrics["skill_score"], sync_dist=True)
+        self.log(f"{metric_prefix}/baseline_persistence_mae", metrics["mae"], sync_dist=True)
+        self.log(f"{metric_prefix}/baseline_persistence_rmse", metrics["rmse"], sync_dist=True)
+        self.log(f"{metric_prefix}/baseline_persistence_mape", metrics["mape"], sync_dist=True)
+        self.log(f"{metric_prefix}/skill_score_mae", metrics["skill_score"], sync_dist=True)
 
-    def _save_prediction_artifact(self, df: pd.DataFrame, filename: str) -> None:
+    def _save_prediction_artifact(
+        self,
+        df: pd.DataFrame,
+        filename: str,
+        artifact_dir: str = "test_outputs",
+    ) -> None:
         """Salva um DataFrame de predições como artefato MLflow."""
         if not self._has_mlflow_logger():
             return
 
         try:
-            path = filename
+            path = os.path.basename(filename)
             df.to_csv(path, index=False)
-            self.logger.experiment.log_artifact(self.logger.run_id, path, "test_outputs")
+            self.logger.experiment.log_artifact(self.logger.run_id, path, artifact_dir)
             os.remove(path)
         except Exception as e:
             print(f"AVISO: Falha ao salvar CSV de predições: {e}")
 
-    def _save_predictions_csv(self, window_df: pd.DataFrame, aggregated_df: pd.DataFrame) -> None:
-        """Salva as visões oficial e temporal das predições de teste."""
-        self._save_prediction_artifact(window_df, "test_predictions.csv")
-        self._save_prediction_artifact(window_df, "test_predictions_window_level.csv")
-        self._save_prediction_artifact(aggregated_df, "test_predictions_timeline.csv")
+    def _save_predictions_csv(
+        self,
+        window_df: pd.DataFrame,
+        aggregated_df: pd.DataFrame,
+        metric_prefix: str = "test",
+    ) -> None:
+        """Salva as visões oficial e temporal das predições do split avaliado."""
+        split_name = "val" if metric_prefix in {"val", "validation"} else metric_prefix
+        artifact_dir = "validation_outputs" if split_name == "val" else f"{split_name}_outputs"
+        self._save_prediction_artifact(window_df, f"{split_name}_predictions.csv", artifact_dir)
+        self._save_prediction_artifact(window_df, f"{split_name}_predictions_window_level.csv", artifact_dir)
+        self._save_prediction_artifact(aggregated_df, f"{split_name}_predictions_timeline.csv", artifact_dir)
 
     def _generate_visualizations(
         self,
@@ -1324,6 +1404,7 @@ class BaseLightningModule(pl.LightningModule, ABC):
         y_true_flat: np.ndarray,
         y_pred_flat: np.ndarray,
         aggregated_df: pd.DataFrame,
+        artifact_context: str = "test",
     ) -> None:
         """
         Gera visualizações usando o módulo de visualização.
@@ -1396,6 +1477,7 @@ class BaseLightningModule(pl.LightningModule, ABC):
                 sample_stations=sample_stations,
                 station_metrics=station_metrics if len(station_metrics) > 1 else None,
                 datetimes=datetimes,
+                artifact_context=artifact_context,
             )
 
         except ImportError:

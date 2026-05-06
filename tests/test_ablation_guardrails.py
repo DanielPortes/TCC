@@ -2,7 +2,12 @@ from types import SimpleNamespace
 
 from omegaconf import OmegaConf
 
-from pipelines.flows.main_experiment import _apply_ablation_guardrails
+from pipelines.flows.main_experiment import (
+    _apply_ablation_guardrails,
+    _baseline_signature,
+    _get_data_config_key,
+    _get_data_config_key_from_dict,
+)
 from scripts.ablation.run_tcc_ablation import _apply_winner_state, _build_common_overrides
 
 
@@ -18,6 +23,100 @@ def test_apply_ablation_guardrails_forces_exclude_covid_false():
 
     assert guarded.period.exclude_covid_period is False
     assert guarded.data_source.exclude_covid_period is False
+
+
+def test_baseline_signature_changes_when_known_future_contract_changes():
+    common_cfg = {
+        "horizons": None,
+        "n_estimators": 50,
+        "learning_rate": 0.05,
+        "append_known_future_inputs": True,
+    }
+
+    strict_signature = _baseline_signature(
+        {**common_cfg, "known_future_mode": "strict_causal"}
+    )
+    oracle_signature = _baseline_signature(
+        {**common_cfg, "known_future_mode": "oracle_future"}
+    )
+    no_future_signature = _baseline_signature(
+        {**common_cfg, "append_known_future_inputs": False}
+    )
+
+    assert strict_signature != oracle_signature
+    assert strict_signature != no_future_signature
+
+
+def test_baseline_data_config_key_changes_when_holdout_split_changes():
+    base_cfg = {
+        "imputation": {"name": "linear"},
+        "feature_set": {"name": "fs_lag"},
+        "experiment": {"name": "seq_len_24h"},
+        "period": {"name": "consolidated"},
+        "baseline": {"n_estimators": 100, "learning_rate": 0.05},
+        "log_target": False,
+        "training": {
+            "split_strategy": "calendar_year",
+            "train_years": [2016, 2017, 2018],
+            "val_years": [2019],
+            "test_years": [2020],
+        },
+    }
+    changed_split_cfg = {
+        **base_cfg,
+        "training": {
+            **base_cfg["training"],
+            "train_years": [2016, 2017],
+            "val_years": [2018],
+            "test_years": [2019],
+        },
+    }
+
+    assert _get_data_config_key(OmegaConf.create(base_cfg)) != _get_data_config_key(
+        OmegaConf.create(changed_split_cfg)
+    )
+    assert _get_data_config_key_from_dict(base_cfg) != _get_data_config_key_from_dict(
+        changed_split_cfg
+    )
+
+
+def test_baseline_data_config_key_changes_when_input_contract_changes():
+    base_cfg = {
+        "imputation": {"name": "linear"},
+        "feature_set": {"name": "fs_lag"},
+        "experiment": {"name": "seq_len_48x24"},
+        "period": {"name": "ratio_70_15_15"},
+        "baseline": {
+            "append_known_future_inputs": True,
+            "known_future_mode": "strict_causal",
+        },
+        "dataset": {"train_window_stride": 1, "eval_window_stride": 1},
+        "model": {
+            "include_station_features": True,
+            "decoder_exog_allowlist_prefixes": ["sin_", "cos_"],
+            "decoder_exog_allowlist_exact": ["Temperatura_proxy_exante"],
+        },
+        "log_target": False,
+        "training": {"split_strategy": "ratio", "val_ratio": 0.15, "test_ratio": 0.15},
+    }
+    changed_stride_cfg = {
+        **base_cfg,
+        "dataset": {"train_window_stride": 2, "eval_window_stride": 1},
+    }
+    changed_feature_contract_cfg = {
+        **base_cfg,
+        "model": {
+            **base_cfg["model"],
+            "decoder_exog_allowlist_exact": ["Temperatura_proxy_exante", "Precipitação_proxy_exante"],
+        },
+    }
+
+    assert _get_data_config_key_from_dict(base_cfg) != _get_data_config_key_from_dict(
+        changed_stride_cfg
+    )
+    assert _get_data_config_key_from_dict(base_cfg) != _get_data_config_key_from_dict(
+        changed_feature_contract_cfg
+    )
 
 
 def test_ablation_common_overrides_force_exclude_covid_false():
