@@ -1,0 +1,4 @@
+name: "cmd_sapo_2016_2020_ratio_70_15_15"
+start_date: "2016-01-01 00:00:00"
+end_date: "2020-12-31 23:00:00"
+exclude_covid_period: false
