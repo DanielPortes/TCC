@@ -1,5 +1,6 @@
 import os
 import json
+import gc
 from typing import Dict, Any, List, Sequence
 
 import mlflow
@@ -797,14 +798,53 @@ def train_evaluate_xgboost_baseline_task(
             dtrain = xgb.DMatrix(X_train_selected, label=y_train_selected)
             dval = xgb.DMatrix(X_val_selected, label=y_val_selected)
             evals = [(dtrain, "train"), (dval, "eval")]
-            bst = xgb.train(
-                native_params,
-                dtrain,
-                num_boost_round=xgb_params["n_estimators"],
-                evals=evals,
-                early_stopping_rounds=xgb_params["early_stopping_rounds"],
-                verbose_eval=False,
-            )
+            actual_xgb_device = xgb_device
+            fallback_to_cpu = False
+            try:
+                bst = xgb.train(
+                    native_params,
+                    dtrain,
+                    num_boost_round=xgb_params["n_estimators"],
+                    evals=evals,
+                    early_stopping_rounds=xgb_params["early_stopping_rounds"],
+                    verbose_eval=False,
+                )
+            except xgb.core.XGBoostError as exc:
+                message = str(exc)
+                is_cuda_oom = (
+                    xgb_use_gpu
+                    and (
+                        "cudaErrorMemoryAllocation" in message
+                        or "Memory allocation error" in message
+                        or "out of memory" in message.lower()
+                    )
+                )
+                if not is_cuda_oom:
+                    raise
+
+                logger.warning(
+                    "⚠️ XGBoost multi-output excedeu a memória da GPU; "
+                    "retentando o mesmo treino em CPU."
+                )
+                fallback_to_cpu = True
+                actual_xgb_device = "cpu"
+                if torch.cuda.is_available():
+                    torch.cuda.empty_cache()
+                gc.collect()
+
+                cpu_params = dict(native_params)
+                cpu_params.pop("device", None)
+                cpu_params["nthread"] = int(n_jobs)
+                bst = xgb.train(
+                    cpu_params,
+                    dtrain,
+                    num_boost_round=xgb_params["n_estimators"],
+                    evals=evals,
+                    early_stopping_rounds=xgb_params["early_stopping_rounds"],
+                    verbose_eval=False,
+                )
+            mlflow.log_param("xgb_actual_device", actual_xgb_device)
+            mlflow.log_param("xgb_fallback_to_cpu", fallback_to_cpu)
 
             y_pred = np.asarray(bst.predict(dtest), dtype=np.float32)
             if y_pred.ndim == 1:
