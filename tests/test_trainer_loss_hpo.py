@@ -181,6 +181,25 @@ def test_build_optuna_study_name_isolated_by_cv_contract():
     assert calendar_name != legacy_imputation_name
 
 
+def test_build_optuna_study_name_accepts_explicit_campaign_suffix():
+    cfg = OmegaConf.create(
+        {
+            "run_name_tag": "lstm_direct_knn_lag_seq_len_24h_consolidated",
+            "data_source": {
+                "target_col": "PM2.5",
+                "estacoes": ["Cascata"],
+            },
+            "optimization": {
+                "study_name_suffix": "rerun 2026/05/05",
+            },
+        }
+    )
+
+    study_name = _build_optuna_study_name(cfg)
+
+    assert study_name.endswith("_rerun_2026_05_05")
+
+
 def test_build_cv_split_mlflow_params_records_year_boundaries():
     train_dates = [
         "2016-01-01 00:00:00",
