@@ -1,0 +1,53 @@
+defaults:
+  - base_config
+  - override data_source: cmd_sapo
+  - _self_
+  - override model: seq2seq_attention_fair
+
+data_source:
+  disable_cache: true
+
+period:
+  name: "cmd_sapo_2016_2020"
+  start_date: "2016-01-01 00:00:00"
+  end_date: "2020-12-31 23:00:00"
+  exclude_covid_period: false
+
+feature_set:
+  name: "lag_cmd_sapo"
+
+experiment:
+  name: "seq_len_48x24_cmd_sapo"
+
+baseline:
+  enabled: true
+  mode: "per_experiment"
+  horizons: null
+  append_known_future_inputs: true
+  known_future_mode: "strict_causal"
+
+training:
+  batch_size_train: 2048
+  batch_size_val: 4096
+  batch_size_test: 4096
+  max_epochs_final: 72
+  patience_final: 16
+  dataset_device: "auto"
+  enable_rich_progress: false
+  enable_lr_monitor: false
+  log_attention: false
+  log_learning_curves: true
+  log_test_artifacts: true
+  log_test_artifacts_max_rows: 2000000
+
+dataset:
+  train_window_stride: 2
+  eval_window_stride: 1
+
+optimization:
+  n_trials: 0
+  max_epochs: 0
+  timeout_seconds: null
+
+mlflow:
+  experiment_name: "TCC_PM25_CMD_Sapo_48x24_Seq2Seq"

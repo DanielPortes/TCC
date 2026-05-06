@@ -2,7 +2,8 @@
 SHELL := /bin/bash
 VENV  ?= .venv
 PY    ?= $(VENV)/bin/python
-PREFECT := $(VENV)/bin/prefect
+PREFECT := $(PY) -m prefect
+MLFLOW := $(PY) -m mlflow
 
 # Endereços de Serviço
 API_URL := http://127.0.0.1:4200/api
@@ -37,6 +38,11 @@ RUN_CONFIGS := \
 	quick_run_seq2seq_basic \
 	quick_run_seq2seq_attention \
 	quick_run_seq2seq_attention_residual \
+	thesis_pm25_cmd_sapo_48x24_seq2seq \
+	thesis_pm25_cmd_sapo_48x24_seq2seq_70_15_15 \
+	thesis_pm25_barra_longa_centro_48x24_seq2seq_70_15_15 \
+	thesis_pm25_cmd_aeroporto_48x24_seq2seq_70_15_15 \
+	thesis_pm25_ibirite_cascata_48x24_seq2seq_70_15_15 \
 	ablation_new/step0_min_lookback \
 	ablation_new/step1_delta_impact \
 	ablation_new/step2_imputation_impact \
@@ -81,7 +87,7 @@ setup-prefect-profile:
 mlflow-server:
 	@echo "--> 📊 Iniciando MLflow Server..."
 	@mkdir -p .logs .pids
-	$(VENV)/bin/mlflow server --host 127.0.0.1 --port 5000 --backend-store-uri sqlite:///mlflow.db --default-artifact-root ./mlartifacts
+	$(MLFLOW) server --host 127.0.0.1 --port 5000 --backend-store-uri sqlite:///mlflow.db --default-artifact-root ./mlartifacts
 
 .PHONY: prefect-server
 prefect-server: setup-prefect-profile
@@ -96,14 +102,14 @@ start-services: setup-prefect-profile
 
 	@echo "--> 📊 Iniciando MLflow..."
 	@if [ ! -f .pids/mlflow.pid ] || ! kill -0 $$(cat .pids/mlflow.pid) 2>/dev/null; then \
-		nohup $(VENV)/bin/mlflow server --host 127.0.0.1 --port 5000 --backend-store-uri sqlite:///mlflow.db --default-artifact-root ./mlartifacts > .logs/mlflow.log 2>&1 & echo $$! > .pids/mlflow.pid; \
+		nohup setsid $(MLFLOW) server --host 127.0.0.1 --port 5000 --backend-store-uri sqlite:///mlflow.db --default-artifact-root ./mlartifacts > .logs/mlflow.log 2>&1 & echo $$! > .pids/mlflow.pid; \
 	else \
 		echo "    ⚠️  MLflow já rodando."; \
 	fi
 
 	@echo "--> 🌪️  Iniciando Prefect..."
 	@if [ ! -f .pids/prefect.pid ] || ! kill -0 $$(cat .pids/prefect.pid) 2>/dev/null; then \
-		nohup $(PREFECT) server start --host $(SERVER_HOST) --port $(SERVER_PORT) > .logs/prefect.log 2>&1 & echo $$! > .pids/prefect.pid; \
+		nohup setsid $(PREFECT) server start --host $(SERVER_HOST) --port $(SERVER_PORT) > .logs/prefect.log 2>&1 & echo $$! > .pids/prefect.pid; \
 		echo "    ⏳ Aguardando Prefect API subir em $(API_URL)..."; \
 		for i in {1..30}; do \
 			if curl -s -o /dev/null $(API_URL)/health; then \
@@ -188,7 +194,7 @@ start-worker-bg:
 	@$(PREFECT) work-pool update $(POOL_NAME) --concurrency-limit 1 >/dev/null 2>&1 || true
 	@echo "--> Iniciando worker em background..."
 	@mkdir -p .logs .pids
-	@nohup $(PREFECT) worker start --pool $(POOL_NAME) > .logs/worker.log 2>&1 & echo $$! > .pids/worker.pid
+	@nohup setsid $(PREFECT) worker start --pool $(POOL_NAME) > .logs/worker.log 2>&1 & echo $$! > .pids/worker.pid
 
 .PHONY: stop-worker
 stop-worker:

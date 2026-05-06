@@ -66,6 +66,10 @@ def _safe_metric(fn, *args) -> float:
         return float("nan")
 
 
+def _mape(y_true: np.ndarray, y_pred: np.ndarray, epsilon: float = 1e-8) -> float:
+    return float(np.mean(np.abs(y_pred - y_true) / (np.abs(y_true) + epsilon)) * 100.0)
+
+
 def _subset_metrics(df: pd.DataFrame, threshold: float) -> tuple[float, float]:
     mask = df["y_true"].to_numpy(dtype=float) >= float(threshold)
     if not np.any(mask):
@@ -95,6 +99,7 @@ def summarize_run(spec: RunSpec, search_roots: Iterable[Path]) -> dict[str, obje
 
     overall_mae = float(mean_absolute_error(y_true, y_pred))
     overall_rmse = float(np.sqrt(mean_squared_error(y_true, y_pred)))
+    overall_mape = _mape(y_true, y_pred)
     overall_r2 = _safe_metric(r2_score, y_true, y_pred)
     overall_mbe = float(np.mean(y_pred - y_true))
 
@@ -115,6 +120,7 @@ def summarize_run(spec: RunSpec, search_roots: Iterable[Path]) -> dict[str, obje
         "run_id": spec.run_id,
         "overall_mae": overall_mae,
         "overall_rmse": overall_rmse,
+        "overall_mape": overall_mape,
         "overall_r2": overall_r2,
         "overall_mbe": overall_mbe,
         "peak35_mae": peak35_mae,

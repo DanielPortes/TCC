@@ -10,7 +10,7 @@ push: null
 # Forçamos o worker a ir para a pasta exata do projeto no seu WSL.
 pull:
   - prefect.deployments.steps.set_working_directory:
-      directory: /home/portes/TCC-wsl
+      directory: /home/portes/DEV/TCC/TCC-wsl
 
 deployments:
   - name: main-experiment-flow
@@ -19,8 +19,8 @@ deployments:
       name: process-pool-local
       job_variables:
         env:
-          PYTHONPATH: "/home/portes/TCC-wsl"  # Garante imports absolutos
-          PROJECT_ROOT: "/home/portes/TCC-wsl" # Usaremos isso no Python
+          PYTHONPATH: "/home/portes/DEV/TCC/TCC-wsl"  # Garante imports absolutos
+          PROJECT_ROOT: "/home/portes/DEV/TCC/TCC-wsl" # Usaremos isso no Python
           HYDRA_FULL_ERROR: "1"
           # Otimização para sua RTX 3070 (evita fragmentação de memória no Pytorch)
           PYTORCH_ALLOC_CONF: "max_split_size_mb:128"
@@ -34,8 +34,8 @@ deployments:
       name: process-pool-local
       job_variables:
         env:
-          PYTHONPATH: "/home/portes/TCC-wsl"
-          PROJECT_ROOT: "/home/portes/TCC-wsl"
+          PYTHONPATH: "/home/portes/DEV/TCC/TCC-wsl"
+          PROJECT_ROOT: "/home/portes/DEV/TCC/TCC-wsl"
     parameters:
       config_name: "dry_run_config"
     schedules: []
@@ -46,8 +46,8 @@ deployments:
       name: process-pool-local
       job_variables:
         env:
-          PYTHONPATH: "/home/portes/TCC-wsl"
-          PROJECT_ROOT: "/home/portes/TCC-wsl"
+          PYTHONPATH: "/home/portes/DEV/TCC/TCC-wsl"
+          PROJECT_ROOT: "/home/portes/DEV/TCC/TCC-wsl"
     parameters:
       config_name: "quick_run_lstm_direct"
     schedules: []
