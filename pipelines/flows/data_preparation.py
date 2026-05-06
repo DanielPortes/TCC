@@ -43,6 +43,14 @@ def _compute_dataset_path_early(
     return f"data/processed/dataset_{full_hash}.parquet", full_hash
 
 
+def _merge_data_source_overrides(cfg_data_source: DictConfig, overrides: dict) -> DictConfig:
+    """Merge runtime-only data source keys without inheriting Hydra struct locks."""
+    cfg_dict = OmegaConf.to_container(cfg_data_source, resolve=True) or {}
+    cfg_unstructured = OmegaConf.create(cfg_dict)
+    OmegaConf.set_struct(cfg_unstructured, False)
+    return OmegaConf.merge(cfg_unstructured, OmegaConf.create(overrides))
+
+
 @flow(name="Data Preparation", flow_run_name="data-prep-{cfg_full.run_name_tag}", log_prints=True)
 def data_preparation_flow(cfg_full: DictConfig) -> str:
     """
@@ -72,7 +80,9 @@ def data_preparation_flow(cfg_full: DictConfig) -> str:
                 period_overrides.update(period_ds_dict)
 
         if period_overrides:
-            cfg_data_source_effective = OmegaConf.merge(cfg_full.data_source, OmegaConf.create(period_overrides))
+            cfg_data_source_effective = _merge_data_source_overrides(
+                cfg_full.data_source, period_overrides
+            )
 
     if cfg_full.get("training") is not None:
         split_overrides = {}
@@ -80,7 +90,9 @@ def data_preparation_flow(cfg_full: DictConfig) -> str:
             if cfg_full.training.get(key, None) is not None:
                 split_overrides[key] = cfg_full.training.get(key)
         if split_overrides:
-            cfg_data_source_effective = OmegaConf.merge(cfg_data_source_effective, OmegaConf.create(split_overrides))
+            cfg_data_source_effective = _merge_data_source_overrides(
+                cfg_data_source_effective, split_overrides
+            )
 
     logger.info("=" * 50)
     logger.info("📁 PREPARAÇÃO DE DADOS")
