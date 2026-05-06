@@ -6,6 +6,8 @@ from typing import Dict, Any, List, Tuple, Optional
 from collections import Counter
 
 EPSILON = 1e-6
+STRICT_KNOWN_FUTURE_PREFIXES = ("sin_", "cos_")
+STRICT_KNOWN_FUTURE_SUFFIXES = ("_proxy_exante", "_trend_exante")
 
 def _normalize_list(value: Optional[List[str]]) -> Optional[List[str]]:
     if value is None:
@@ -27,15 +29,38 @@ def is_target_derived_feature(col: str, target_col: str) -> bool:
     )
 
 
+def is_strict_known_future_feature(col: str) -> bool:
+    if col.endswith("__miss"):
+        return False
+    return col.startswith(STRICT_KNOWN_FUTURE_PREFIXES) or col.endswith(STRICT_KNOWN_FUTURE_SUFFIXES)
+
+
 def resolve_known_future_feature_indices(
         numeric_cols: List[str],
         target_col: str,
         num_stations: int,
+        known_future_mode: str = "strict_causal",
+        known_future_allowlist_prefixes: Optional[List[str]] = None,
+        known_future_allowlist_exact: Optional[List[str]] = None,
+        known_future_exclude_prefixes: Optional[List[str]] = None,
 ) -> List[int]:
-    known_future_indices = [
-        i for i, col in enumerate(numeric_cols)
-        if not is_target_derived_feature(col, target_col)
-    ]
+    mode = str(known_future_mode or "strict_causal").lower().strip()
+    allow_prefixes = _normalize_list(known_future_allowlist_prefixes) or []
+    allow_exact = _normalize_list(known_future_allowlist_exact) or []
+    exclude_prefixes = _normalize_list(known_future_exclude_prefixes) or []
+
+    known_future_indices = []
+    for i, col in enumerate(numeric_cols):
+        if is_target_derived_feature(col, target_col):
+            continue
+        if any(col.startswith(prefix) for prefix in exclude_prefixes):
+            continue
+        if mode in {"all_non_target", "oracle", "oracle_future"}:
+            known_future_indices.append(i)
+            continue
+        if is_strict_known_future_feature(col) or _matches_allowlist(col, allow_prefixes, allow_exact):
+            known_future_indices.append(i)
+
     station_start = len(numeric_cols)
     station_end = station_start + max(0, int(num_stations))
     known_future_indices.extend(range(station_start, station_end))
@@ -50,6 +75,7 @@ def resolve_decoder_exog_indices(
         decoder_exog_allowlist_exact: Optional[List[str]] = None,
         decoder_exog_exclude_prefixes: Optional[List[str]] = None,
         decoder_exog_mode: str = "default",
+        known_future_mode: str = "strict_causal",
 ) -> List[int]:
     mode = str(decoder_exog_mode or "default").lower().strip()
     allow_prefixes = _normalize_list(decoder_exog_allowlist_prefixes)
@@ -70,7 +96,15 @@ def resolve_decoder_exog_indices(
     if mode == "known_future":
         numeric_candidate_indices = [
             idx
-            for idx in resolve_known_future_feature_indices(numeric_cols, target_col, 0)
+            for idx in resolve_known_future_feature_indices(
+                numeric_cols,
+                target_col,
+                0,
+                known_future_mode=known_future_mode,
+                known_future_allowlist_prefixes=allow_prefixes,
+                known_future_allowlist_exact=allow_exact,
+                known_future_exclude_prefixes=exclude_prefixes,
+            )
             if idx < len(numeric_cols)
         ]
 
@@ -118,6 +152,10 @@ class FastTensorDataset(Dataset):
             full_target_indices: Optional[List[int]] = None,
             return_time_features: bool = False,
             return_future_inputs: bool = False,
+            known_future_mode: str = "strict_causal",
+            known_future_allowlist_prefixes: Optional[List[str]] = None,
+            known_future_allowlist_exact: Optional[List[str]] = None,
+            known_future_exclude_prefixes: Optional[List[str]] = None,
             window_stride: int = 1,
     ):
         super().__init__()
@@ -292,12 +330,17 @@ class FastTensorDataset(Dataset):
             decoder_exog_allowlist_exact=decoder_exog_allowlist_exact,
             decoder_exog_exclude_prefixes=decoder_exog_exclude_prefixes,
             decoder_exog_mode=decoder_exog_mode,
+            known_future_mode=known_future_mode,
         )
         self._exog_indices = torch.tensor(exog_indices, dtype=torch.long, device=self.device)
         known_future_indices = resolve_known_future_feature_indices(
             self.numeric_cols,
             target_col,
             self.num_stations if self.include_station_features else 0,
+            known_future_mode=known_future_mode,
+            known_future_allowlist_prefixes=known_future_allowlist_prefixes,
+            known_future_allowlist_exact=known_future_allowlist_exact,
+            known_future_exclude_prefixes=known_future_exclude_prefixes,
         )
         self._known_future_indices = torch.tensor(known_future_indices, dtype=torch.long, device=self.device)
         self._known_future_mask = torch.zeros(self.feature_dim, dtype=torch.bool, device=self.device)

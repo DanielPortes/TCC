@@ -1,0 +1,27 @@
+name: "cmd_sapo"
+data_root: "data"
+raw_files:
+  Sapo: "OUTRAS_USINAS/consolidado-conceicao-do-mato-dentro-sapo.csv"
+consolidated_raw_name: "experiments/conceicao_sapo/bruto_consolidado_cmd_sapo.csv"
+imputed_csv_name: "dataset_imputado_cmd_sapo.csv"
+use_cols:
+  - "Data e Hora"
+  - "PM2.5"
+  - "PM10"
+  - "Monóxido de Carbono"
+  - "Temperatura"
+  - "Umidade Relativa"
+  - "Velocidade do Vento"
+  - "Direção do Vento"
+  - "Precipitação"
+  - "Radiação Solar"
+  - "Ozônio"
+  - "Dióxido de Enxofre"
+  - "Dióxido de Nitrogênio"
+target_col: "PM2.5"
+estacoes:
+  - "Sapo"
+start_date: "2016-01-01 00:00:00"
+end_date: "2020-12-31 23:00:00"
+exclude_covid_period: false
+disable_cache: true

@@ -14,7 +14,6 @@ causal_proxy_columns:
   - "Velocidade do Vento"
   - "Direção do Vento"
   - "Precipitação"
-  - "Pressão Atmosférica"
   - "Radiação Solar"
 use_history_compaction: false
 history_compaction_window: 168
@@ -31,5 +30,4 @@ use_cols:
   - 'Precipitação'
   # Optional useful ones
   - 'Umidade Relativa'
-  - 'Pressão Atmosférica'
   - 'Radiação Solar'

@@ -76,7 +76,7 @@ def data_preparation_flow(cfg_full: DictConfig) -> str:
 
     if cfg_full.get("training") is not None:
         split_overrides = {}
-        for key in ("val_ratio", "test_ratio"):
+        for key in ("val_ratio", "test_ratio", "split_strategy", "train_years", "val_years", "test_years"):
             if cfg_full.training.get(key, None) is not None:
                 split_overrides[key] = cfg_full.training.get(key)
         if split_overrides:
@@ -95,12 +95,14 @@ def data_preparation_flow(cfg_full: DictConfig) -> str:
     logger.info("-" * 50)
 
     # Etapa 1: Consolidação (com cache em disco)
+    disable_cache = bool(cfg_data_source_effective.get("disable_cache", False)) or os.environ.get("DISABLE_DATASET_CACHE", "0") == "1"
     logger.info("📥 Etapa 1: Consolidando dados brutos...")
     consolidated_data_path = consolidate_and_clean_data_task(
         data_root=cfg_full.data_source.data_root,
         raw_files=cfg_full.data_source.raw_files,
         use_cols=cfg_full.data_source.use_cols,
-        output_filename=cfg_full.data_source.consolidated_raw_name
+        output_filename=cfg_full.data_source.consolidated_raw_name,
+        disable_cache=disable_cache,
     )
     logger.info(f"   ✓ Dados consolidados: {consolidated_data_path}")
 
@@ -120,7 +122,6 @@ def data_preparation_flow(cfg_full: DictConfig) -> str:
     # VERIFICAÇÃO DE CACHE ANTECIPADA
     # Se o dataset processado já existe, pular todas as etapas
     # ========================================
-    disable_cache = bool(cfg_data_source_effective.get("disable_cache", False)) or os.environ.get("DISABLE_DATASET_CACHE", "0") == "1"
     if disable_cache:
         logger.info("⚠️  Cache desativado para este experimento (reprocessando dataset).")
     else:
@@ -183,7 +184,8 @@ def data_preparation_flow(cfg_full: DictConfig) -> str:
     dataset_path = save_processed_dataset_task(
         df=df_featured,
         config_hash=config_hash,
-        storage_cfg=cfg_full.get("data_storage", None)
+        storage_cfg=cfg_full.get("data_storage", None),
+        disable_cache=disable_cache,
     )
 
     logger.info("=" * 50)

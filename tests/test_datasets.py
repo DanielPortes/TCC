@@ -177,6 +177,9 @@ def test_future_inputs_exclude_target_derived_columns():
             "PM2.5_lag_1": np.linspace(8.0, 15.0, 8),
             "PM2.5_all_mean": np.linspace(9.0, 16.0, 8),
             "Temperatura": np.linspace(20.0, 27.0, 8),
+            "Temperatura_proxy_exante": np.linspace(18.0, 25.0, 8),
+            "sin_24h_harm1": np.linspace(0.0, 1.0, 8),
+            "Temperatura__miss": np.zeros(8),
             "Estacao": ["Cascata"] * 8,
         }
     )
@@ -196,8 +199,9 @@ def test_future_inputs_exclude_target_derived_columns():
     future_known_mask = sample["future_known_mask"].cpu().numpy().astype(bool)
 
     numeric_cols = dataset.numeric_cols
-    leaked_cols = ["PM2.5", "PM2.5__miss", "PM2.5_lag_1", "PM2.5_all_mean"]
-    safe_idx = numeric_cols.index("Temperatura")
+    leaked_cols = ["PM2.5", "PM2.5__miss", "PM2.5_lag_1", "PM2.5_all_mean", "Temperatura", "Temperatura__miss"]
+    proxy_idx = numeric_cols.index("Temperatura_proxy_exante")
+    time_idx = numeric_cols.index("sin_24h_harm1")
     station_idx = len(numeric_cols)
 
     for col in leaked_cols:
@@ -205,8 +209,10 @@ def test_future_inputs_exclude_target_derived_columns():
         assert not future_known_mask[col_idx]
         assert np.allclose(future_inputs[:, col_idx], 0.0)
 
-    assert future_known_mask[safe_idx]
-    assert not np.allclose(future_inputs[:, safe_idx], 0.0)
+    assert future_known_mask[proxy_idx]
+    assert not np.allclose(future_inputs[:, proxy_idx], 0.0)
+    assert future_known_mask[time_idx]
+    assert not np.allclose(future_inputs[:, time_idx], 0.0)
     assert future_known_mask[station_idx]
     assert np.allclose(future_inputs[:, station_idx], 1.0)
 
