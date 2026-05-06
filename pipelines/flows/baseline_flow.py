@@ -8,7 +8,7 @@ from typing import Dict, Optional
 def baseline_flow(dataset_path: str, cfg_full: DictConfig, parent_run_id: str) -> Optional[Dict[str, float]]:
     """
     Subflow de treinamento do baseline XGBoost.
-    Treina um modelo XGBoost separado para cada horizonte de previsão.
+    Treina um único modelo XGBoost multi-output para os horizontes de previsão.
     """
     logger = get_run_logger()
     run_tag = cfg_full.get("run_name_tag", "baseline")
@@ -23,7 +23,8 @@ def baseline_flow(dataset_path: str, cfg_full: DictConfig, parent_run_id: str) -
     if horizons:
         logger.info(f"📊 Horizontes: {sorted(horizons)}")
     else:
-        logger.info(f"📊 Horizontes: {cfg_full.experiment.out_seq_len}")
+        logger.info(f"📊 Horizontes: todos os {cfg_full.experiment.out_seq_len} passos")
+    logger.info(f"🌲 Estratégia XGBoost: {baseline_cfg.get('multi_strategy', 'multi_output_tree')}")
     logger.info("-" * 50)
 
     if not parent_run_id:
