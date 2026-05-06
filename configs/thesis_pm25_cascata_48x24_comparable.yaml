@@ -13,4 +13,4 @@ baseline:
   append_known_future_inputs: true
 
 mlflow:
-  experiment_name: "TCC_Thesis_PM25_Cascata_48x24_Fair"
+  experiment_name: "TCC_Thesis_PM25_Cascata_48x24_Comparable"

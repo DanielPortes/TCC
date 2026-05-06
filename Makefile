@@ -37,7 +37,6 @@ RUN_CONFIGS := \
 	quick_run_lstm_recursive \
 	quick_run_seq2seq_basic \
 	quick_run_seq2seq_attention \
-	quick_run_seq2seq_attention_residual \
 	thesis_pm25_cmd_sapo_48x24_seq2seq \
 	thesis_pm25_cmd_sapo_48x24_seq2seq_70_15_15 \
 	thesis_pm25_barra_longa_centro_48x24_seq2seq_70_15_15 \
@@ -52,10 +51,7 @@ RUN_CONFIGS := \
 	campaigns/campaign_lstm_direct \
 	campaigns/campaign_lstm_recursive \
 	campaigns/campaign_seq2seq_basic \
-	campaigns/campaign_seq2seq_attention \
-	campaigns/campaign_seq2seq_attention_no_ss \
-	campaigns/campaign_seq2seq_attention_bilstm \
-	campaigns/campaign_seq2seq_attention_residual
+	campaigns/campaign_seq2seq_attention
 
 # ==== AJUDA =================================================================
 .PHONY: help
@@ -267,10 +263,6 @@ run-quick-seq2seq-basic:
 run-quick-seq2seq-attention:
 	@$(MAKE) run-config CONFIG=quick_run_seq2seq_attention
 
-.PHONY: run-quick-seq2seq-attention-residual
-run-quick-seq2seq-attention-residual:
-	@$(MAKE) run-config CONFIG=quick_run_seq2seq_attention_residual
-
 .PHONY: run-ablation-step1-delta
 run-ablation-step1-delta:
 	@bash scripts/ablation/run_step1_delta_impact.sh
@@ -314,18 +306,6 @@ run-campaign-seq2seq-basic:
 .PHONY: run-campaign-seq2seq-attention
 run-campaign-seq2seq-attention:
 	@$(MAKE) run-config CONFIG=campaigns/campaign_seq2seq_attention
-
-.PHONY: run-campaign-seq2seq-attention-no-ss
-run-campaign-seq2seq-attention-no-ss:
-	@$(MAKE) run-config CONFIG=campaigns/campaign_seq2seq_attention_no_ss
-
-.PHONY: run-campaign-seq2seq-attention-bilstm
-run-campaign-seq2seq-attention-bilstm:
-	@$(MAKE) run-config CONFIG=campaigns/campaign_seq2seq_attention_bilstm
-
-.PHONY: run-campaign-seq2seq-attention-residual
-run-campaign-seq2seq-attention-residual:
-	@$(MAKE) run-config CONFIG=campaigns/campaign_seq2seq_attention_residual
 
 # ==== DISPARADORES ===========================================================
 .PHONY: dry-run

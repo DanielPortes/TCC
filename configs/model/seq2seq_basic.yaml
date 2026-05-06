@@ -1,0 +1,27 @@
+name: "seq2seq_basic"
+compile_model: true
+compile_mode: "default"
+hidden_dim: 128
+num_layers: 2
+dropout: 0.15
+lr: 0.0008
+weight_decay: 0.0001
+residual_learning: false
+known_future_mode: "strict_causal"
+decoder_exog_mode: "known_future"
+decoder_exog_allowlist_prefixes:
+  - "sin_"
+  - "cos_"
+decoder_exog_allowlist_exact:
+  - "Temperatura_proxy_exante"
+  - "Temperatura_trend_exante"
+  - "Umidade Relativa_proxy_exante"
+  - "Umidade Relativa_trend_exante"
+  - "Velocidade do Vento_proxy_exante"
+  - "Velocidade do Vento_trend_exante"
+  - "Direção do Vento_proxy_exante"
+  - "Direção do Vento_trend_exante"
+  - "Precipitação_proxy_exante"
+  - "Precipitação_trend_exante"
+  - "Radiação Solar_proxy_exante"
+  - "Radiação Solar_trend_exante"

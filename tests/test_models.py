@@ -1,3 +1,5 @@
+from pathlib import Path
+
 import pytest
 import torch
 import torch.nn as nn
@@ -7,7 +9,7 @@ from src.models.lstm_recursive import RecursiveLSTMLightningModule
 from src.models.lstm_direct import DirectLSTMLightningModule
 from src.models.seq2seq_basic import Seq2SeqLightningModule
 from src.models.seq2seq_attention import Seq2SeqAttnScheduledLightningModule
-from src.models.seq2seq_attention_residual import Seq2SeqAttnResidualLightningModule
+from src.training.trainer import MODEL_CLASSES
 
 # --- Parâmetros de Teste Comuns ---
 BATCH_SIZE = 4
@@ -31,6 +33,42 @@ DECODER_INPUT_DIM_TARGET_ONLY = 1
 DECODER_EXOG_DIM = NUM_KNOWN_FUTURE_FEATURES + NUM_STATIONS
 DECODER_INPUT_DIM_FULL = DECODER_INPUT_DIM_TARGET_ONLY + DECODER_EXOG_DIM
 # ---
+
+
+def test_trainer_model_registry_is_thesis_scope():
+    assert set(MODEL_CLASSES) == {
+        "lstm_recursive",
+        "lstm_direct",
+        "seq2seq_basic",
+        "seq2seq_attention",
+    }
+
+
+def test_model_config_group_is_thesis_scope():
+    model_dir = Path(__file__).resolve().parents[1] / "configs" / "model"
+
+    assert {path.stem for path in model_dir.glob("*.yaml")} == {
+        "lstm_recursive",
+        "lstm_direct",
+        "seq2seq_basic",
+        "seq2seq_attention",
+    }
+
+
+def test_known_future_feature_allowlist_is_shared_across_architectures():
+    model_dir = Path(__file__).resolve().parents[1] / "configs" / "model"
+    configs = {path.stem: OmegaConf.load(path) for path in model_dir.glob("*.yaml")}
+    prefixes = list(configs["seq2seq_attention"].decoder_exog_allowlist_prefixes)
+    exact = list(configs["seq2seq_attention"].decoder_exog_allowlist_exact)
+
+    assert configs["seq2seq_attention"].decoder_exog_mode == "known_future"
+    assert configs["seq2seq_basic"].decoder_exog_mode == "known_future"
+    assert list(configs["seq2seq_basic"].decoder_exog_allowlist_prefixes) == prefixes
+    assert list(configs["seq2seq_basic"].decoder_exog_allowlist_exact) == exact
+    for model_name in ("lstm_recursive", "lstm_direct"):
+        assert configs[model_name].use_known_future_inputs is True
+        assert list(configs[model_name].known_future_allowlist_prefixes) == prefixes
+        assert list(configs[model_name].known_future_allowlist_exact) == exact
 
 def test_base_module_logging():
     # Teste simples para garantir que a lógica de logging na classe base funciona
@@ -341,28 +379,3 @@ def test_loss_config_dictconfig_initializes_requested_loss():
     assert model._asymmetric_loss is None
     assert model._adaptive_loss is not None
 
-def test_seq2seq_attention_residual_smoke():
-    model = Seq2SeqAttnResidualLightningModule(
-        encoder_input_dim=ENCODER_INPUT_DIM,
-        decoder_input_dim_target_only=DECODER_INPUT_DIM_TARGET_ONLY,
-        decoder_exog_dim=DECODER_EXOG_DIM,
-        hidden_dim_encoder=64,
-        hidden_dim_decoder=64,
-        num_layers=NUM_LAYERS,
-        dropout=DROPOUT,
-        lr=LR,
-        out_seq_len=OUT_SEQ_LEN,
-        scheduled_sampling_params={'enabled': False}
-    )
-    encoder_input = torch.randn(BATCH_SIZE, IN_SEQ_LEN, ENCODER_INPUT_DIM)
-    decoder_input = torch.randn(BATCH_SIZE, OUT_SEQ_LEN, DECODER_INPUT_DIM_FULL)
-    target_normalized = torch.randn(BATCH_SIZE, OUT_SEQ_LEN)
-    means, stds, attention = model.model(
-        encoder_input,
-        decoder_input,
-        target_normalized=target_normalized,
-        teacher_forcing_ratio=0.0
-    )
-    assert means.shape == (BATCH_SIZE, OUT_SEQ_LEN)
-    assert stds.shape == (BATCH_SIZE, OUT_SEQ_LEN)
-    assert attention.shape == (BATCH_SIZE, OUT_SEQ_LEN, IN_SEQ_LEN)

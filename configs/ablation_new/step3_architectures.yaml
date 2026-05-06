@@ -10,8 +10,9 @@ pipeline:
   concurrency: 1
   # Comparando a evolucao da complexidade
   deep_learning_models:
-    - lstm_direct
     - lstm_recursive
+    - lstm_direct
+    - seq2seq_basic
     - seq2seq_attention
 
   imputation_methods:

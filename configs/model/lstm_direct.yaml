@@ -2,10 +2,26 @@
 name: "lstm_direct"
 compile_model: true
 compile_mode: "default"
-hidden_dim: 104
 num_layers: 1
-dropout: 0.075
-lr: 0.006
-weight_decay: 0.01
-use_known_future_inputs: false
+dropout: 0.1471798557871219
+lr: 0.001226305667435972
+weight_decay: 2.6330639900411054e-05
+hidden_dim: 256
+use_known_future_inputs: true
 known_future_mode: "strict_causal"
+known_future_allowlist_prefixes:
+  - "sin_"
+  - "cos_"
+known_future_allowlist_exact:
+  - "Temperatura_proxy_exante"
+  - "Temperatura_trend_exante"
+  - "Umidade Relativa_proxy_exante"
+  - "Umidade Relativa_trend_exante"
+  - "Velocidade do Vento_proxy_exante"
+  - "Velocidade do Vento_trend_exante"
+  - "Direção do Vento_proxy_exante"
+  - "Direção do Vento_trend_exante"
+  - "Precipitação_proxy_exante"
+  - "Precipitação_trend_exante"
+  - "Radiação Solar_proxy_exante"
+  - "Radiação Solar_trend_exante"

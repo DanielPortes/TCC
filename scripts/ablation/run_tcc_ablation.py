@@ -190,7 +190,7 @@ def _step2_physics_overrides(state: dict[str, object]) -> list[str]:
 
 
 def _step3_overrides(state: dict[str, object]) -> list[str]:
-    models = _unique(["lstm_direct", "lstm_recursive", "seq2seq_attention", str(state["model"])])
+    models = _unique(["lstm_recursive", "lstm_direct", "seq2seq_basic", "seq2seq_attention", str(state["model"])])
     return [
         f"pipeline.deep_learning_models={_hydra_list(models)}",
         *_with_state_overrides(state),

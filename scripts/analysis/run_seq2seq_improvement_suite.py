@@ -25,10 +25,10 @@ from src.training.trainer import run_final_model_training
 CONFIGS_DIR = PROJECT_ROOT / "configs"
 OUTPUT_DIR = PROJECT_ROOT / "runtime" / "reports" / "seq2seq_improvement_suite_2026_04_21"
 EXPERIMENT_NAME = "Seq2Seq_Improvement_Suite_2026_04_21"
-CONFIG_NAME = "thesis_pm25_cascata_48x24_fair"
+CONFIG_NAME = "thesis_pm25_cascata_48x24_comparable"
 
 BASE_OVERRIDES = [
-    "model=seq2seq_attention_fair",
+    "model=seq2seq_attention",
     "baseline.enabled=false",
     "optimization.n_trials=0",
     "training.batch_size_train=2048",

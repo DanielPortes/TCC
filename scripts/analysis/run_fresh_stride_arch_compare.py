@@ -59,11 +59,11 @@ COMMON_OVERRIDES = [
 RUNS = [
     {
         "name": "seq2seq_attention_stride1",
-        "architecture": "seq2seq_attention_fair",
+        "architecture": "seq2seq_attention",
         "stride": 1,
         "epochs": 8,
         "overrides": [
-            "model=seq2seq_attention_fair",
+            "model=seq2seq_attention",
             "model.hidden_dim_encoder=96",
             "model.hidden_dim_decoder=96",
             "model.num_layers=1",
@@ -84,11 +84,11 @@ RUNS = [
     },
     {
         "name": "seq2seq_attention_stride4_budget_matched",
-        "architecture": "seq2seq_attention_fair",
+        "architecture": "seq2seq_attention",
         "stride": 4,
         "epochs": 32,
         "overrides": [
-            "model=seq2seq_attention_fair",
+            "model=seq2seq_attention",
             "model.hidden_dim_encoder=96",
             "model.hidden_dim_decoder=96",
             "model.num_layers=1",
@@ -109,11 +109,11 @@ RUNS = [
     },
     {
         "name": "seq2seq_attention_stride2_budget_matched",
-        "architecture": "seq2seq_attention_fair",
+        "architecture": "seq2seq_attention",
         "stride": 2,
         "epochs": 16,
         "overrides": [
-            "model=seq2seq_attention_fair",
+            "model=seq2seq_attention",
             "model.hidden_dim_encoder=96",
             "model.hidden_dim_decoder=96",
             "model.num_layers=1",
@@ -134,11 +134,11 @@ RUNS = [
     },
     {
         "name": "lstm_direct_stride1",
-        "architecture": "lstm_direct_fair",
+        "architecture": "lstm_direct",
         "stride": 1,
         "epochs": 8,
         "overrides": [
-            "model=lstm_direct_fair",
+            "model=lstm_direct",
             "model.hidden_dim=128",
             "model.num_layers=1",
             "model.dropout=0.10",
@@ -155,11 +155,11 @@ RUNS = [
     },
     {
         "name": "lstm_direct_stride2_budget_matched",
-        "architecture": "lstm_direct_fair",
+        "architecture": "lstm_direct",
         "stride": 2,
         "epochs": 16,
         "overrides": [
-            "model=lstm_direct_fair",
+            "model=lstm_direct",
             "model.hidden_dim=128",
             "model.num_layers=1",
             "model.dropout=0.10",
@@ -176,11 +176,11 @@ RUNS = [
     },
     {
         "name": "lstm_direct_stride4_budget_matched",
-        "architecture": "lstm_direct_fair",
+        "architecture": "lstm_direct",
         "stride": 4,
         "epochs": 32,
         "overrides": [
-            "model=lstm_direct_fair",
+            "model=lstm_direct",
             "model.hidden_dim=128",
             "model.num_layers=1",
             "model.dropout=0.10",

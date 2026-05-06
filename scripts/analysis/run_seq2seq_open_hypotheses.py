@@ -33,7 +33,7 @@ OUTPUT_DIR = PROJECT_ROOT / "runtime" / "reports" / "seq2seq_open_hypotheses_202
 EXPERIMENT_NAME = "Seq2Seq_Open_Hypotheses_2026_04_21"
 
 BASE_OVERRIDES = [
-    "model=seq2seq_attention_fair",
+    "model=seq2seq_attention",
     "baseline.enabled=false",
     "optimization.n_trials=0",
     "training.batch_size_train=2048",

@@ -23,7 +23,6 @@ from src.models import (
     lstm_direct,
     lstm_recursive,
     seq2seq_attention,
-    seq2seq_attention_residual,
     seq2seq_basic,
 )
 from src.training.callbacks import OptunaFoldPruningCallback, TeacherForcingRatioLogger
@@ -48,18 +47,9 @@ RUNTIME_DIR = PROJECT_ROOT / "runtime"
 
 MODEL_CLASSES = {
     "lstm_recursive": (lstm_recursive.RecursiveLSTMLightningModule, datasets.LSTMDataset),
-    "lstm_recursive_fair": (lstm_recursive.RecursiveLSTMLightningModule, datasets.LSTMDataset),
     "lstm_direct": (lstm_direct.DirectLSTMLightningModule, datasets.LSTMDataset),
-    "lstm_direct_fair": (lstm_direct.DirectLSTMLightningModule, datasets.LSTMDataset),
     "seq2seq_basic": (seq2seq_basic.Seq2SeqLightningModule, datasets.Seq2SeqDataset),
     "seq2seq_attention": (seq2seq_attention.Seq2SeqAttnScheduledLightningModule, datasets.Seq2SeqDataset),
-    "seq2seq_attention_fair": (seq2seq_attention.Seq2SeqAttnScheduledLightningModule, datasets.Seq2SeqDataset),
-    "seq2seq_attention_no_ss": (seq2seq_attention.Seq2SeqAttnScheduledLightningModule, datasets.Seq2SeqDataset),
-    # Mapeia para o mesmo
-    "seq2seq_attention_bilstm": (seq2seq_attention.Seq2SeqAttnScheduledLightningModule, datasets.Seq2SeqDataset),
-    # Mapeia para o mesmo
-    "seq2seq_attention_residual": (seq2seq_attention_residual.Seq2SeqAttnResidualLightningModule,
-                                   datasets.Seq2SeqDataset),
 }
 
 
