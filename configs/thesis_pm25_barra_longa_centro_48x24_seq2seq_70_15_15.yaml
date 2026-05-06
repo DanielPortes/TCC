@@ -1,0 +1,59 @@
+defaults:
+  - base_config
+  - override data_source: barra_longa_centro
+  - _self_
+  - override model: seq2seq_attention_fair
+
+data_source:
+  disable_cache: true
+
+period:
+  name: "barra_longa_centro_2016_2020_ratio_70_15_15"
+  start_date: "2016-01-01 00:00:00"
+  end_date: "2020-12-31 23:00:00"
+  exclude_covid_period: false
+
+feature_set:
+  name: "lag_barra_longa_centro_ratio_70_15_15"
+
+experiment:
+  name: "seq_len_48x24_barra_longa_centro_70_15_15"
+
+baseline:
+  enabled: true
+  mode: "per_experiment"
+  horizons: null
+  append_known_future_inputs: true
+  known_future_mode: "strict_causal"
+
+training:
+  split_strategy: "ratio"
+  train_years: null
+  val_years: null
+  test_years: null
+  val_ratio: 0.15
+  test_ratio: 0.15
+  batch_size_train: 2048
+  batch_size_val: 4096
+  batch_size_test: 4096
+  max_epochs_final: 72
+  patience_final: 16
+  dataset_device: "auto"
+  enable_rich_progress: false
+  enable_lr_monitor: false
+  log_attention: false
+  log_learning_curves: true
+  log_test_artifacts: false
+  log_test_artifacts_max_rows: 2000000
+
+dataset:
+  train_window_stride: 2
+  eval_window_stride: 1
+
+optimization:
+  n_trials: 0
+  max_epochs: 0
+  timeout_seconds: null
+
+mlflow:
+  experiment_name: "TCC_PM25_TopStations_48x24_Seq2Seq_70_15_15"
