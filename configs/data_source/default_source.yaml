@@ -15,7 +15,6 @@ use_cols:
   - 'Velocidade do Vento'
   - 'Direção do Vento'
   - 'Precipitação'
-  - 'Pressão Atmosférica'
   - 'Radiação Solar'
   - 'Ozônio'
   - 'Dióxido de Enxofre'

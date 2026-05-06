@@ -2,6 +2,7 @@ import os
 import hashlib
 import json
 import re
+import uuid
 from typing import Dict, Any, List, Tuple
 import pandas as pd
 from prefect import task, get_run_logger
@@ -11,7 +12,8 @@ from src.data.processing import (
     add_time_features,
     add_lag_features,
     filter_dataframe_by_period,
-    prepare_features
+    prepare_features,
+    infer_end_training_date_for_holdout,
 )
 from src.data.imputation import (
     filter_wide_by_period,
@@ -43,7 +45,21 @@ from pathlib import Path
 # Cache em disco robusto (sobrevive a reinícios do worker)
 _imputation_cache = DiskCache(namespace="imputation")
 _features_cache = DiskCache(namespace="features")
-DATA_PREP_CACHE_VERSION = "station_scope_v3"
+DATA_PREP_CACHE_VERSION = "calendar_split_causal_v1"
+
+
+def _dataset_cache_disabled(cfg_data_source: Any | None = None, *, explicit: Any | None = None) -> bool:
+    if os.environ.get("DISABLE_DATASET_CACHE", "0") == "1":
+        return True
+    if explicit is not None:
+        return bool(explicit)
+    if cfg_data_source is None:
+        return False
+    if isinstance(cfg_data_source, DictConfig):
+        return bool(cfg_data_source.get("disable_cache", False))
+    if isinstance(cfg_data_source, dict):
+        return bool(cfg_data_source.get("disable_cache", False))
+    return False
 
 
 def _normalize_cache_sequence(value: Any, *, sort_values: bool = False) -> list[Any]:
@@ -63,17 +79,17 @@ def _infer_end_training_date(
     unique_dates,
     val_ratio: float = 0.15,
     test_ratio: float = 0.15,
+    split_config: Dict[str, Any] | DictConfig | None = None,
 ):
-    unique_sorted = sorted(pd.to_datetime(pd.Index(unique_dates).unique()))
-    n_dates = len(unique_sorted)
-    n_val_dates = int(n_dates * float(val_ratio))
-    n_test_dates = int(n_dates * float(test_ratio))
-    reserve = n_val_dates + n_test_dates
-
-    if reserve <= 0 or n_dates <= reserve:
-        raise ValueError("Não foi possível inferir end_training_date (dataset muito pequeno).")
-
-    return unique_sorted[-(reserve + 1)]
+    try:
+        return infer_end_training_date_for_holdout(
+            unique_dates,
+            split_cfg=split_config,
+            default_val_ratio=val_ratio,
+            default_test_ratio=test_ratio,
+        )
+    except ValueError as exc:
+        raise ValueError("Não foi possível inferir end_training_date (dataset muito pequeno).") from exc
 
 
 def _make_stable_cache_key(context, params: Dict[str, Any]) -> str:
@@ -258,6 +274,9 @@ def _imputation_cache_key_fn(context, params: Dict[str, Any]) -> str:
     cfg_imputation = params.get("cfg_imputation", {})
     cfg_data_source = params.get("cfg_data_source", {})
 
+    if _dataset_cache_disabled(cfg_data_source):
+        return f"Impute_Data_NoCache_{uuid.uuid4().hex}"
+
     # Hash do arquivo
     file_hash = get_file_content_hash(consolidated_path)
 
@@ -280,6 +299,10 @@ def _imputation_cache_key_fn(context, params: Dict[str, Any]) -> str:
             "end_training_date": cfg_data_source.get("end_training_date"),
             "val_ratio": cfg_data_source.get("val_ratio"),
             "test_ratio": cfg_data_source.get("test_ratio"),
+            "split_strategy": cfg_data_source.get("split_strategy"),
+            "train_years": _normalize_cache_sequence(cfg_data_source.get("train_years")),
+            "val_years": _normalize_cache_sequence(cfg_data_source.get("val_years")),
+            "test_years": _normalize_cache_sequence(cfg_data_source.get("test_years")),
         }
     }
 
@@ -341,6 +364,7 @@ def impute_data_task(
             unique_dates,
             val_ratio=val_ratio,
             test_ratio=test_ratio,
+            split_config=cfg_data_source,
         )
         logger.warning(
             "cfg_data_source.end_training_date ausente; inferindo automaticamente como "
@@ -387,6 +411,9 @@ def _features_cache_key_fn(context, params: Dict[str, Any]) -> str:
     df = params.get("df")
     cfg_features = params.get("cfg_features", {})
     cfg_data_source = params.get("cfg_data_source", {})
+
+    if _dataset_cache_disabled(cfg_data_source):
+        return f"Create_Features_NoCache_{uuid.uuid4().hex}"
 
     # Hash do DataFrame
     df_hash = _dataframe_signature_hash(df)
@@ -490,6 +517,8 @@ def create_features_task(df: pd.DataFrame, cfg_features: DictConfig, cfg_data_so
 
 
 def _save_processed_dataset_cache_key_fn(context, params: Dict[str, Any]) -> str:
+    if _dataset_cache_disabled(explicit=params.get("disable_cache", False)):
+        return f"Save_Processed_Dataset_NoCache_{uuid.uuid4().hex}"
     df_hash = _dataframe_signature_hash(params.get("df"))
     config_hash = params.get("config_hash", "")
     storage_fmt = _resolve_dataset_format(_resolve_storage_cfg(params.get("storage_cfg")))
@@ -514,7 +543,8 @@ def _save_processed_dataset_cache_key_fn(context, params: Dict[str, Any]) -> str
 def save_processed_dataset_task(
         df: pd.DataFrame,
         config_hash: str,
-        storage_cfg: Dict[str, Any] | DictConfig | None = None
+        storage_cfg: Dict[str, Any] | DictConfig | None = None,
+        disable_cache: bool = False,
 ) -> str:
     logger = get_run_logger()
     save_dir = "data/processed"
@@ -688,6 +718,7 @@ def create_consolidated_report_task(
         metric_cols = {
             "metrics.test/overall_mae": "MAE Modelo",
             "metrics.test/overall_rmse": "RMSE Modelo",
+            "metrics.test/overall_mape": "MAPE Modelo",
             "metrics.test/overall_r2": "R² Modelo",
         }
         selection_metric_col = (
@@ -705,6 +736,14 @@ def create_consolidated_report_task(
         if baseline_metric_col is None:
             baseline_metric_col = "metrics.baseline_overall_mae"
         metric_cols[baseline_metric_col] = "MAE Baseline"
+        baseline_mape_col = None
+        for candidate in ("metrics.baseline_overall_mape", "metrics.baseline_test/overall_mape"):
+            if candidate in runs_df.columns:
+                baseline_mape_col = candidate
+                break
+        if baseline_mape_col is None:
+            baseline_mape_col = "metrics.baseline_overall_mape"
+        metric_cols[baseline_mape_col] = "MAPE Baseline"
         all_expected_cols = ["run_id", "tags.mlflow.runName"] + list(param_cols.keys()) + list(metric_cols.keys())
         for col in all_expected_cols:
             if col not in runs_df.columns:

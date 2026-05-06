@@ -1,6 +1,7 @@
 import os
 import hashlib
 import json
+import uuid
 import pandas as pd
 from prefect import task, get_run_logger
 from typing import List, Dict, Any, Optional
@@ -50,6 +51,58 @@ def _normalize_columns(df: pd.DataFrame) -> pd.DataFrame:
     return df
 
 
+def _canonicalize_requested_col(col: str) -> str:
+    rename_map = {
+        "Direcao do Vento": "Direção do Vento",
+        "Precipitacao": "Precipitação",
+        "Radiacao Solar": "Radiação Solar",
+        "Pressao Atmosferica": "Pressão Atmosférica",
+    }
+    return rename_map.get(str(col), str(col))
+
+
+def _expected_consolidated_columns(raw_files: Dict[str, str], use_cols: List[str]) -> set[str]:
+    value_cols = [
+        _canonicalize_requested_col(col)
+        for col in use_cols
+        if _canonicalize_requested_col(col) != "Data e Hora"
+    ]
+    return {
+        f"{col}_{estacao}"
+        for estacao in raw_files.keys()
+        for col in value_cols
+    }
+
+
+def _existing_consolidated_matches_config(
+        output_path: str,
+        raw_files: Dict[str, str],
+        use_cols: List[str],
+) -> tuple[bool, str]:
+    try:
+        df_check = pd.read_csv(output_path, index_col=0, nrows=5)
+    except Exception as exc:
+        return False, f"arquivo corrompido ou ilegivel: {exc}"
+
+    if len(df_check) == 0:
+        return False, "arquivo existente nao contem linhas"
+
+    expected_cols = _expected_consolidated_columns(raw_files, use_cols)
+    actual_cols = set(df_check.columns)
+    extra_cols = sorted(actual_cols - expected_cols)
+    missing_cols = sorted(expected_cols - actual_cols)
+
+    if extra_cols or missing_cols:
+        parts = []
+        if extra_cols:
+            parts.append(f"colunas extras={extra_cols}")
+        if missing_cols:
+            parts.append(f"colunas ausentes={missing_cols}")
+        return False, "; ".join(parts)
+
+    return True, "ok"
+
+
 def _consolidation_cache_key_fn(context, params: Dict[str, Any]) -> str:
     """
     Cache key para consolidação usando Prefect 3.x cache_key_fn.
@@ -63,6 +116,10 @@ def _consolidation_cache_key_fn(context, params: Dict[str, Any]) -> str:
     raw_files = params.get("raw_files", {})
     use_cols = params.get("use_cols", [])
     output_filename = params.get("output_filename", "")
+    disable_cache = bool(params.get("disable_cache", False)) or os.environ.get("DISABLE_DATASET_CACHE", "0") == "1"
+
+    if disable_cache:
+        return f"Consolidate_NoCache_{uuid.uuid4().hex}"
 
     # Hash dos arquivos de entrada
     file_hashes = []
@@ -98,7 +155,8 @@ def consolidate_and_clean_data_task(
         data_root: str,
         raw_files: Dict[str, str],
         use_cols: List[str],
-        output_filename: str
+        output_filename: str,
+        disable_cache: bool = False,
 ) -> str:
     """
     Consolida múltiplos arquivos CSV brutos de estações de monitoramento em um
@@ -111,16 +169,18 @@ def consolidate_and_clean_data_task(
     """
     logger = get_run_logger()
     output_path = f"{data_root}/{output_filename}"
+    use_cols = [_canonicalize_requested_col(col) for col in use_cols]
 
     # Verificar se arquivo consolidado já existe no disco (backup extra)
-    if os.path.exists(output_path):
-        try:
-            df_check = pd.read_csv(output_path, index_col=0, nrows=5)
-            if len(df_check) > 0:
-                logger.info(f"♻️  Arquivo consolidado já existe: {output_path}")
-                return output_path
-        except Exception:
-            logger.warning(f"⚠️  Arquivo corrompido. Reprocessando...")
+    if not disable_cache and os.path.exists(output_path):
+        is_valid, reason = _existing_consolidated_matches_config(output_path, raw_files, use_cols)
+        if is_valid:
+            logger.info(f"♻️  Arquivo consolidado já existe: {output_path}")
+            return output_path
+        logger.warning(
+            "⚠️  Arquivo consolidado existente não bate com a configuração atual "
+            f"({reason}). Reprocessando..."
+        )
 
     logger.info("📦 Consolidando dados brutos...")
 
@@ -154,6 +214,17 @@ def consolidate_and_clean_data_task(
     # Converte para datetime e ordena para garantir a consistência
     df_consolidated['Data e Hora'] = pd.to_datetime(df_consolidated['Data e Hora'])
     df_consolidated.sort_values(by=['Estacao', 'Data e Hora'], inplace=True)
+    duplicate_mask = df_consolidated.duplicated(subset=['Data e Hora', 'Estacao'], keep=False)
+    duplicate_count = int(duplicate_mask.sum())
+    if duplicate_count:
+        logger.warning(
+            "Encontradas %s linhas com Data e Hora/Estacao duplicadas; mantendo o ultimo registro por chave.",
+            duplicate_count,
+        )
+        df_consolidated = df_consolidated.drop_duplicates(
+            subset=['Data e Hora', 'Estacao'],
+            keep='last',
+        )
     df_consolidated.reset_index(drop=True, inplace=True)
 
     # Pivota o DataFrame para o formato wide
@@ -168,6 +239,9 @@ def consolidate_and_clean_data_task(
 
     # Salva o arquivo consolidado
     output_path = f"{data_root}/{output_filename}"
+    output_dir = os.path.dirname(output_path)
+    if output_dir:
+        os.makedirs(output_dir, exist_ok=True)
     df_wide.to_csv(output_path)
 
     logger.info(f"Dados brutos consolidados e pivotados salvos em: {output_path}")

@@ -6,6 +6,15 @@ import numpy as np
 from typing import List, Tuple, Dict, Iterable, Optional
 
 
+def _cfg_get(cfg, key: str, default=None):
+    if cfg is None:
+        return default
+    try:
+        return cfg.get(key, default)
+    except AttributeError:
+        return getattr(cfg, key, default)
+
+
 def load_dataset(dataset_path: str, parse_dates: Optional[List[str]] = None) -> pd.DataFrame:
     """
     Load dataset from CSV, Parquet, or Pickle based on file extension.
@@ -24,6 +33,74 @@ def load_dataset(dataset_path: str, parse_dates: Optional[List[str]] = None) -> 
             if col in df.columns and not pd.api.types.is_datetime64_any_dtype(df[col]):
                 df[col] = pd.to_datetime(df[col])
     return df
+
+
+def parse_wide_columns(
+        columns: List[str],
+        stations: Optional[List[str]] = None
+) -> Tuple[List[str], List[Tuple[str, str]]]:
+    parsed = []
+    usable_cols = []
+    stations_sorted = sorted(stations or [], key=len, reverse=True)
+    for col in columns:
+        if "_" not in col:
+            continue
+        variable = None
+        station = None
+        is_miss = False
+        base_col = col
+        if col.endswith("__miss"):
+            base_col = col[:-6]
+            is_miss = True
+        if stations_sorted:
+            for st in stations_sorted:
+                suffix = f"_{st}"
+                if base_col.endswith(suffix):
+                    variable = base_col[: -len(suffix)]
+                    station = st
+                    break
+        if variable is None or station is None:
+            variable, station = base_col.rsplit("_", 1)
+        if not variable:
+            continue
+        if is_miss:
+            variable = f"{variable}__miss"
+        usable_cols.append(col)
+        parsed.append((variable, station))
+    return usable_cols, parsed
+
+
+def wide_to_station_long(
+        df_wide: pd.DataFrame,
+        stations: Optional[List[str]] = None
+) -> pd.DataFrame:
+    df_reset = df_wide.reset_index()
+    if "Data e Hora" not in df_reset.columns:
+        df_reset = df_reset.rename(columns={"index": "Data e Hora"})
+
+    df_reset["Data e Hora"] = pd.to_datetime(df_reset["Data e Hora"])
+    value_cols = [col for col in df_reset.columns if col != "Data e Hora"]
+
+    usable_cols, parsed = parse_wide_columns(value_cols, stations=stations)
+    if not parsed:
+        raise ValueError("Nenhuma coluna no formato '<variavel>_<estacao>' foi encontrada.")
+
+    multi_cols = pd.MultiIndex.from_tuples(parsed, names=["Variavel", "Estacao"])
+    df_values = df_reset[usable_cols].copy()
+    df_values.columns = multi_cols
+    df_values.index = df_reset["Data e Hora"]
+
+    df_long = (
+        df_values
+        .stack(level="Estacao", future_stack=True)
+        .reset_index()
+    )
+    if stations:
+        df_long = df_long[df_long["Estacao"].isin(stations)].copy()
+    df_long = df_long.sort_values(["Data e Hora", "Estacao"]).drop_duplicates(
+        subset=["Data e Hora", "Estacao"], keep="last"
+    )
+    return df_long
 
 
 def filter_dataframe_by_period(
@@ -63,6 +140,90 @@ def compute_station_stats(
             std_df.loc[station_name].values.astype(np.float32),
         )
     return stats
+
+
+def _normalize_years(value) -> List[int]:
+    if value is None:
+        return []
+    if isinstance(value, (str, int)):
+        value = [value]
+    return sorted({int(year) for year in value})
+
+
+def resolve_holdout_split_dates(
+        unique_dates,
+        split_cfg=None,
+        default_val_ratio: float = 0.15,
+        default_test_ratio: float = 0.15,
+) -> Tuple[List[pd.Timestamp], List[pd.Timestamp], List[pd.Timestamp]]:
+    """
+    Resolve o split final de treino/validacao/teste.
+
+    O modo oficial do TCC usa anos completos para preservar o ciclo sazonal anual
+    de PM2.5: treino=2016-2018, validacao=2019, teste=2020. O fallback por razao
+    preserva a compatibilidade com experimentos antigos.
+    """
+    dates = _extract_unique_sorted_dates(unique_dates)
+    if not dates:
+        raise ValueError("Nao ha datas suficientes para criar split temporal.")
+
+    strategy = str(
+        _cfg_get(split_cfg, "split_strategy", _cfg_get(split_cfg, "holdout_strategy", "ratio"))
+        or "ratio"
+    ).lower().strip()
+
+    if strategy in {"calendar_year", "year", "yearly", "annual"}:
+        years_available = sorted({date.year for date in dates})
+        train_years = _normalize_years(_cfg_get(split_cfg, "train_years", None))
+        val_years = _normalize_years(_cfg_get(split_cfg, "val_years", None))
+        test_years = _normalize_years(_cfg_get(split_cfg, "test_years", None))
+
+        if not train_years or not val_years or not test_years:
+            if len(years_available) < 3:
+                raise ValueError(
+                    "Split calendar_year requer ao menos 3 anos ou train_years/val_years/test_years explicitos."
+                )
+            train_years = years_available[:-2]
+            val_years = [years_available[-2]]
+            test_years = [years_available[-1]]
+
+        train_dates = [date for date in dates if date.year in train_years]
+        val_dates = [date for date in dates if date.year in val_years]
+        test_dates = [date for date in dates if date.year in test_years]
+
+        if not train_dates or not val_dates or not test_dates:
+            raise ValueError(
+                "Split calendar_year gerou algum conjunto vazio. "
+                f"years_available={years_available}, train={train_years}, val={val_years}, test={test_years}"
+            )
+        if max(train_dates) >= min(val_dates) or max(val_dates) >= min(test_dates):
+            raise ValueError("Split calendar_year invalido: anos de treino/validacao/teste devem ser cronologicos.")
+        return train_dates, val_dates, test_dates
+
+    test_ratio = float(_cfg_get(split_cfg, "test_ratio", default_test_ratio) or default_test_ratio)
+    val_ratio = float(_cfg_get(split_cfg, "val_ratio", default_val_ratio) or default_val_ratio)
+    n_test = int(len(dates) * test_ratio)
+    n_val = int(len(dates) * val_ratio)
+    reserve = n_test + n_val
+    if reserve <= 0 or len(dates) <= reserve:
+        raise ValueError("Nao foi possivel criar split temporal por razao (dataset muito pequeno).")
+
+    return dates[:-reserve], dates[-reserve:-n_test], dates[-n_test:]
+
+
+def infer_end_training_date_for_holdout(
+        unique_dates,
+        split_cfg=None,
+        default_val_ratio: float = 0.15,
+        default_test_ratio: float = 0.15,
+) -> pd.Timestamp:
+    train_dates, _, _ = resolve_holdout_split_dates(
+        unique_dates,
+        split_cfg=split_cfg,
+        default_val_ratio=default_val_ratio,
+        default_test_ratio=default_test_ratio,
+    )
+    return pd.to_datetime(train_dates[-1])
 
 
 def load_and_pivot_raw_data(
@@ -213,6 +374,113 @@ def get_walk_forward_splits(
     return splits
 
 
+def resolve_walk_forward_split_strategy(split_cfg=None) -> str:
+    cv_strategy = _cfg_get(split_cfg, "cv_split_strategy", None)
+    if cv_strategy is None:
+        holdout_strategy = str(
+            _cfg_get(split_cfg, "split_strategy", _cfg_get(split_cfg, "holdout_strategy", "ratio"))
+            or "ratio"
+        ).lower().strip()
+        if holdout_strategy in {"calendar_year", "year", "yearly", "annual"}:
+            return "calendar_year_walk_forward"
+        return "ratio"
+    return str(cv_strategy or "ratio").lower().strip()
+
+
+def get_calendar_year_walk_forward_splits(
+        df_or_dates,
+        n_splits: int,
+        min_train_years: int = 1,
+        val_years_per_split: int = 1,
+        embargo_size: int = 0,
+) -> List[Tuple[List[pd.Timestamp], List[pd.Timestamp]]]:
+    """
+    Expanding-window walk-forward split with complete calendar years.
+
+    Example for 2016-2019 with min_train_years=1 and val_years_per_split=1:
+    2016 -> 2017, 2016-2017 -> 2018, 2016-2018 -> 2019.
+    If n_splits is smaller than the number of possible folds, the most recent
+    folds are used because they are closest to the final training regime.
+    """
+    dates = _extract_unique_sorted_dates(df_or_dates)
+    if not dates:
+        return []
+
+    n_splits = max(0, int(n_splits))
+    min_train_years = max(1, int(min_train_years))
+    val_years_per_split = max(1, int(val_years_per_split))
+    embargo_size = max(0, int(embargo_size))
+    if n_splits == 0:
+        return []
+
+    years_available = sorted({date.year for date in dates})
+    max_val_start_pos = len(years_available) - val_years_per_split
+    if max_val_start_pos < min_train_years:
+        return []
+
+    candidates = []
+    for val_start_pos in range(min_train_years, max_val_start_pos + 1):
+        train_years = set(years_available[:val_start_pos])
+        val_years = set(years_available[val_start_pos:val_start_pos + val_years_per_split])
+        train_dates = [date for date in dates if date.year in train_years]
+        val_dates = [date for date in dates if date.year in val_years]
+        if embargo_size > 0:
+            if len(val_dates) <= embargo_size:
+                continue
+            val_dates = val_dates[embargo_size:]
+        if train_dates and val_dates:
+            candidates.append((train_dates, val_dates))
+
+    if n_splits > 0:
+        candidates = candidates[-n_splits:]
+    return candidates
+
+
+def resolve_walk_forward_splits(
+        df_or_dates,
+        split_cfg=None,
+        n_splits: Optional[int] = None,
+        val_size_ratio: Optional[float] = None,
+        min_train_size_ratio: Optional[float] = None,
+        embargo_size: Optional[int] = None,
+) -> List[Tuple[List[pd.Timestamp], List[pd.Timestamp]]]:
+    n_splits = int(n_splits if n_splits is not None else _cfg_get(split_cfg, "n_splits_validation", 1))
+    embargo_size = int(
+        embargo_size
+        if embargo_size is not None
+        else _cfg_get(split_cfg, "cv_embargo_size", _cfg_get(split_cfg, "embargo_size", 0))
+    )
+    strategy = resolve_walk_forward_split_strategy(split_cfg)
+
+    if strategy in {"calendar_year", "year", "yearly", "annual", "calendar_year_walk_forward",
+                    "annual_walk_forward", "yearly_walk_forward"}:
+        return get_calendar_year_walk_forward_splits(
+            df_or_dates,
+            n_splits=n_splits,
+            min_train_years=int(_cfg_get(split_cfg, "cv_min_train_years", 1)),
+            val_years_per_split=int(_cfg_get(split_cfg, "cv_val_years_per_split", 1)),
+            embargo_size=embargo_size,
+        )
+
+    val_size_ratio = float(
+        val_size_ratio
+        if val_size_ratio is not None
+        else _cfg_get(split_cfg, "cv_val_size_ratio", _cfg_get(split_cfg, "val_ratio", 0.15))
+    )
+    min_train_size_ratio = float(
+        min_train_size_ratio
+        if min_train_size_ratio is not None
+        else _cfg_get(split_cfg, "cv_min_train_size_ratio", 0.5)
+    )
+    return get_walk_forward_splits(
+        df_or_dates,
+        n_splits=n_splits,
+        val_size_ratio=val_size_ratio,
+        min_train_size_ratio=min_train_size_ratio,
+        embargo_size=embargo_size,
+    )
+
+
 def create_walk_forward_splits(
         df: pd.DataFrame,
         n_splits: int,
@@ -324,6 +592,15 @@ def add_physics_features(df: pd.DataFrame) -> pd.DataFrame:
     Requer colunas padronizadas: 'Velocidade do Vento', 'Direção do Vento', 'Precipitação', 'Temperatura'.
     """
     df_aug = df.copy()
+    for col in ['Velocidade do Vento', 'Direção do Vento', 'Precipitação', 'Temperatura']:
+        if col in df_aug.columns:
+            if pd.api.types.is_numeric_dtype(df_aug[col]):
+                df_aug[col] = pd.to_numeric(df_aug[col], errors='coerce')
+            else:
+                df_aug[col] = pd.to_numeric(
+                    df_aug[col].astype(str).str.replace(',', '.', regex=False),
+                    errors='coerce',
+                )
     
     # 1. Decomposição Vetorial do Vento (Transporte)
     # Direção costuma ser graus (0=Norte, 90=Leste). Converter para radianos.
@@ -412,6 +689,13 @@ def add_causal_meteo_proxy_features(
     for col in candidate_columns:
         if col not in df_aug.columns:
             continue
+        if pd.api.types.is_numeric_dtype(df_aug[col]):
+            df_aug[col] = pd.to_numeric(df_aug[col], errors='coerce')
+        else:
+            df_aug[col] = pd.to_numeric(
+                df_aug[col].astype(str).str.replace(',', '.', regex=False),
+                errors='coerce',
+            )
 
         if has_group:
             grouped = df_aug.groupby(groupby_cols, group_keys=False)[col]
@@ -524,6 +808,16 @@ def prepare_features(
     # Check if columns exist
     cols_to_keep = [c for c in final_cols_set if c in df.columns]
     df_processed = df[cols_to_keep].copy()
+    for col in df_processed.columns:
+        if col in {"Data e Hora", "Estacao"}:
+            continue
+        if pd.api.types.is_numeric_dtype(df_processed[col]):
+            df_processed[col] = pd.to_numeric(df_processed[col], errors='coerce')
+        else:
+            df_processed[col] = pd.to_numeric(
+                df_processed[col].astype(str).str.replace(',', '.', regex=False),
+                errors='coerce',
+            )
     
     df_processed = df_processed.sort_values(['Estacao', 'Data e Hora'])
 

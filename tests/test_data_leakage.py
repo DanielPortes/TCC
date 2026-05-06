@@ -6,8 +6,11 @@ from src.data.processing import (
     compute_station_stats,
     add_lag_features,
     create_walk_forward_splits,
+    get_calendar_year_walk_forward_splits,
     get_walk_forward_splits,
     filter_dataframe_by_period,
+    resolve_walk_forward_splits,
+    resolve_holdout_split_dates,
     detect_future_feature_columns,
     validate_no_future_features,
     validate_temporal_split
@@ -76,6 +79,79 @@ class TestTemporalSplitIntegrity:
         for train_dates, val_dates in splits:
             assert max(train_dates) < min(val_dates)
             validate_temporal_split(train_dates, val_dates, embargo_hours=3)
+
+    def test_calendar_year_holdout_preserves_full_years(self):
+        dates = pd.date_range("2016-01-01", "2020-12-31 23:00:00", freq="h")
+
+        train_dates, val_dates, test_dates = resolve_holdout_split_dates(
+            dates,
+            split_cfg={
+                "split_strategy": "calendar_year",
+                "train_years": [2016, 2017, 2018],
+                "val_years": [2019],
+                "test_years": [2020],
+            },
+        )
+
+        assert min(train_dates) == pd.Timestamp("2016-01-01 00:00:00")
+        assert max(train_dates) == pd.Timestamp("2018-12-31 23:00:00")
+        assert min(val_dates) == pd.Timestamp("2019-01-01 00:00:00")
+        assert max(val_dates) == pd.Timestamp("2019-12-31 23:00:00")
+        assert min(test_dates) == pd.Timestamp("2020-01-01 00:00:00")
+        assert max(test_dates) == pd.Timestamp("2020-12-31 23:00:00")
+
+    def test_calendar_year_walk_forward_preserves_full_validation_years(self):
+        dates = pd.date_range("2016-01-01", "2019-12-31 23:00:00", freq="h")
+
+        splits = get_calendar_year_walk_forward_splits(dates, n_splits=3)
+
+        assert len(splits) == 3
+        expected = [
+            ([2016], [2017]),
+            ([2016, 2017], [2018]),
+            ([2016, 2017, 2018], [2019]),
+        ]
+        for (train_dates, val_dates), (expected_train_years, expected_val_years) in zip(splits, expected):
+            train_idx = pd.to_datetime(pd.Index(train_dates))
+            val_idx = pd.to_datetime(pd.Index(val_dates))
+            assert sorted(train_idx.year.unique().tolist()) == expected_train_years
+            assert sorted(val_idx.year.unique().tolist()) == expected_val_years
+            assert val_idx.min().strftime("%m-%d %H:%M:%S") == "01-01 00:00:00"
+            assert val_idx.max().strftime("%m-%d %H:%M:%S") == "12-31 23:00:00"
+            validate_temporal_split(train_dates, val_dates)
+
+    def test_calendar_year_walk_forward_uses_most_recent_folds_when_limited(self):
+        dates = pd.date_range("2016-01-01", "2019-12-31 23:00:00", freq="h")
+
+        splits = get_calendar_year_walk_forward_splits(dates, n_splits=2)
+
+        assert len(splits) == 2
+        assert sorted(pd.to_datetime(pd.Index(splits[0][1])).year.unique().tolist()) == [2018]
+        assert sorted(pd.to_datetime(pd.Index(splits[1][1])).year.unique().tolist()) == [2019]
+
+    def test_calendar_year_walk_forward_honors_zero_splits(self):
+        dates = pd.date_range("2016-01-01", "2019-12-31 23:00:00", freq="h")
+
+        splits = get_calendar_year_walk_forward_splits(dates, n_splits=0)
+
+        assert splits == []
+
+    def test_resolve_walk_forward_splits_uses_annual_strategy_for_calendar_holdout(self):
+        dates = pd.date_range("2016-01-01", "2019-12-31 23:00:00", freq="h")
+
+        splits = resolve_walk_forward_splits(
+            dates,
+            split_cfg={
+                "split_strategy": "calendar_year",
+                "n_splits_validation": 2,
+                "cv_min_train_years": 1,
+                "cv_val_years_per_split": 1,
+            },
+        )
+
+        assert len(splits) == 2
+        assert sorted(pd.to_datetime(pd.Index(splits[0][1])).year.unique().tolist()) == [2018]
+        assert sorted(pd.to_datetime(pd.Index(splits[1][1])).year.unique().tolist()) == [2019]
 
 
 class TestNormalizationNoLeakage:
