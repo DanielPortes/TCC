@@ -549,9 +549,17 @@ def _run_campaign_baselines(configs_to_run: list) -> None:
         set_or_create_mlflow_experiment(cfg_full.mlflow.experiment_name)
         with mlflow.start_run(run_name=run_name_tag) as parent_run:
             parent_run_id = parent_run.info.run_id
+            try:
+                git_commit = subprocess.check_output(
+                    ["git", "rev-parse", "--short", "HEAD"]
+                ).strip().decode("utf-8")
+                mlflow.set_tag("git_commit", git_commit)
+            except Exception:
+                mlflow.set_tag("git_commit", "unknown")
             mlflow.set_tag("model_type", "xgboost_baseline")
             mlflow.set_tag("baseline_mode", "campaign_end")
             mlflow.set_tag("data_config_key", key)
+            mlflow.set_tag("run_name_tag", run_name_tag)
 
             if cached_metrics:
                 metrics_to_log = {f"baseline_{k.replace('test/', '')}": v for k, v in cached_metrics.items()}
