@@ -1,0 +1,23 @@
+# Base + Tempo + Fourier + Lag, nomeado para a campanha Sapo 70/15/15.
+name: "lag_cmd_sapo_ratio_70_15_15"
+use_time_features: true
+fourier_order: 2
+use_lag_24: true
+use_physics_features: true
+use_missingness_features: true
+use_multistation_context: false
+use_causal_meteo_proxies: true
+causal_proxy_lag_hours: 24
+causal_proxy_short_lag_hours: 1
+causal_proxy_trend_lag_hours: 3
+causal_proxy_columns:
+  - "Temperatura"
+  - "Umidade Relativa"
+  - "Velocidade do Vento"
+  - "Direção do Vento"
+  - "Precipitação"
+  - "Radiação Solar"
+use_history_compaction: false
+history_compaction_window: 168
+history_compaction_block: 6
+history_compaction_columns: ["PM2.5"]

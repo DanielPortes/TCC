@@ -1,0 +1,71 @@
+# @package _global_
+defaults:
+  - /base_config
+  - override /data_source: cmd_sapo
+  - _self_
+
+mlflow:
+  experiment_name: "TCC_Rerun_4DL_XGBMulti_Sapo_70_15_15"
+
+pipeline:
+  concurrency: 1
+  deep_learning_models:
+    - lstm_recursive
+    - lstm_direct
+    - seq2seq_basic
+    - seq2seq_attention
+
+  imputation_methods:
+    - knn
+  feature_sets:
+    - lag_cmd_sapo_ratio_70_15_15
+  seq_lens:
+    - seq_len_48x24_cmd_sapo_70_15_15
+  periods:
+    - cmd_sapo_2016_2020_ratio_70_15_15
+
+data_source:
+  disable_cache: true
+
+training:
+  split_strategy: "ratio"
+  holdout_strategy: "ratio"
+  train_years: null
+  val_years: null
+  test_years: null
+  val_ratio: 0.15
+  test_ratio: 0.15
+  cv_split_strategy: "ratio"
+  cv_val_size_ratio: 0.15
+  max_epochs_final: 30
+  batch_size_train: 4096
+  batch_size_val: 8192
+  batch_size_test: 8192
+  enable_rich_progress: false
+  enable_lr_monitor: false
+  log_attention: false
+  log_learning_curves: true
+
+dataset:
+  train_window_stride: 1
+  eval_window_stride: 1
+
+optimization:
+  n_trials: 5
+  max_epochs: 20
+  timeout_seconds: null
+  study_name_suffix: null
+
+baseline:
+  enabled: true
+  mode: "campaign_end"
+  multi_strategy: "multi_output_tree"
+  horizons: null
+  max_horizons: null
+  horizon_stride: 1
+  log_models: false
+  append_known_future_inputs: true
+  known_future_mode: "strict_causal"
+  include_historical_target: true
+  train_window_stride: null
+  eval_window_stride: null
