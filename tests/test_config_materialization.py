@@ -5,10 +5,13 @@ from omegaconf import OmegaConf
 
 from pipelines.utils.config_materialization import (
     ConfigMaterializationError,
+    attach_precomputed_dataset,
+    data_preparation_contract_key,
     expand_campaign_configs,
     load_hydra_config,
     materialize_baseline_config,
     validate_concrete_config,
+    validate_precomputed_dataset_contract,
 )
 from scripts.run_locked_scope_baseline import load_cfg as load_baseline_only_cfg
 
@@ -63,6 +66,51 @@ def test_sapo_architecture_campaign_materializes_all_dl_configs():
         assert run_cfg.baseline.max_bin == 64
         assert run_cfg.baseline.max_depth == 4
         assert run_cfg.baseline.max_cached_hist_node == 2048
+
+
+def test_data_preparation_contract_is_shared_across_architectures_only():
+    cfg = load_hydra_config(
+        "ablation_new/step3_architectures_sapo_70_15_15",
+        config_dir=CONFIGS_DIR,
+    )
+    materialized = expand_campaign_configs(
+        cfg,
+        config_dir=CONFIGS_DIR,
+        source_config_name="ablation_new/step3_architectures_sapo_70_15_15",
+    )
+
+    assert len({data_preparation_contract_key(run_cfg) for run_cfg in materialized}) == 1
+
+    changed_feature_cfg = materialized[0].copy()
+    OmegaConf.set_struct(changed_feature_cfg, False)
+    changed_feature_cfg.feature_set = OmegaConf.load(CONFIGS_DIR / "feature_set" / "fs_lag.yaml")
+    OmegaConf.set_struct(changed_feature_cfg, True)
+
+    assert data_preparation_contract_key(changed_feature_cfg) != data_preparation_contract_key(
+        materialized[0]
+    )
+
+
+def test_precomputed_dataset_contract_detects_wrong_dataset_binding():
+    cfg = load_hydra_config(
+        "ablation_new/step3_architectures_sapo_70_15_15",
+        config_dir=CONFIGS_DIR,
+    )
+    run_cfg = expand_campaign_configs(
+        cfg,
+        config_dir=CONFIGS_DIR,
+        source_config_name="ablation_new/step3_architectures_sapo_70_15_15",
+    )[0]
+
+    attached = attach_precomputed_dataset(run_cfg, "data/processed/dataset_ok.parquet")
+    validate_precomputed_dataset_contract(attached)
+
+    OmegaConf.set_struct(attached, False)
+    attached.runtime.precomputed_dataset.contract_key = "wrong"
+    OmegaConf.set_struct(attached, True)
+
+    with pytest.raises(ConfigMaterializationError, match="dataset precomputado"):
+        validate_precomputed_dataset_contract(attached)
 
 
 def test_baseline_only_materialization_uses_unique_campaign_data_contract():

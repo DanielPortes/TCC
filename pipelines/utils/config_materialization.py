@@ -243,6 +243,70 @@ def config_contract_tags(cfg: Any) -> dict[str, str]:
     return tags
 
 
+def effective_data_source_for_preparation(cfg: Any) -> dict:
+    data_source = _plain_mapping(_get(cfg, "data_source", {}))
+    period = _plain_mapping(_get(cfg, "period", {}))
+    training = _plain_mapping(_get(cfg, "training", {}))
+
+    for key in ("start_date", "end_date", "end_training_date", "exclude_covid_period"):
+        if period.get(key) is not None:
+            data_source[key] = period.get(key)
+
+    period_data_source = period.get("data_source")
+    if isinstance(period_data_source, Mapping):
+        data_source.update(dict(period_data_source))
+
+    for key in ("val_ratio", "test_ratio", "split_strategy", "train_years", "val_years", "test_years"):
+        if training.get(key) is not None:
+            data_source[key] = training.get(key)
+
+    return data_source
+
+
+def data_preparation_contract_key(cfg: Any) -> str:
+    payload = {
+        "data_source_effective": effective_data_source_for_preparation(cfg),
+        "imputation": _section_payload(cfg, "imputation"),
+        "feature_set": _section_payload(cfg, "feature_set"),
+        "data_storage": _section_payload(cfg, "data_storage"),
+        "log_target": bool(_get(cfg, "log_target", False)),
+    }
+    return _stable_digest(payload)
+
+
+def attach_precomputed_dataset(cfg: DictConfig, dataset_path: str) -> DictConfig:
+    run_cfg = deepcopy(cfg)
+    OmegaConf.set_struct(run_cfg, False)
+    OmegaConf.update(
+        run_cfg,
+        "runtime.precomputed_dataset",
+        {
+            "path": str(dataset_path),
+            "contract_key": data_preparation_contract_key(run_cfg),
+        },
+        force_add=True,
+    )
+    OmegaConf.set_struct(run_cfg, True)
+    validate_precomputed_dataset_contract(run_cfg)
+    return run_cfg
+
+
+def validate_precomputed_dataset_contract(cfg: Any) -> str | None:
+    precomputed = _get(_get(cfg, "runtime", {}), "precomputed_dataset", None)
+    if not precomputed:
+        return None
+
+    dataset_path = _get(precomputed, "path", None)
+    actual_key = _get(precomputed, "contract_key", None)
+    expected_key = data_preparation_contract_key(cfg)
+    if not dataset_path or actual_key != expected_key:
+        raise ConfigMaterializationError(
+            "Contrato de dataset precomputado divergiu da config materializada: "
+            f"contrato={actual_key!r}, esperado={expected_key!r}, path={dataset_path!r}."
+        )
+    return str(dataset_path)
+
+
 def baseline_data_contract_key(cfg: Any) -> str:
     model_cfg = _plain_mapping(_get(cfg, "model", {}))
     baseline_cfg = _plain_mapping(_get(cfg, "baseline", {}))
