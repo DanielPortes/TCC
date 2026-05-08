@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import re
 from uuid import UUID
 
 from prefect.artifacts import create_markdown_artifact
@@ -14,6 +15,13 @@ def _coerce_uuid(value: UUID | str | None) -> UUID | None:
     if isinstance(value, UUID):
         return value
     return UUID(str(value))
+
+
+def _sanitize_artifact_key(key: str | None) -> str | None:
+    if key is None:
+        return None
+    sanitized = re.sub(r"[^a-z0-9-]+", "-", key.lower()).strip("-")
+    return sanitized or None
 
 
 def create_markdown_artifact_on_root_flow(
@@ -36,6 +44,8 @@ def create_markdown_artifact_on_root_flow(
       falhar, cria no contexto atual usando a API padrão.
     """
 
+    key = _sanitize_artifact_key(key)
+
     try:
         target_flow_run_id = _coerce_uuid(flow_run.parent_flow_run_id) or _coerce_uuid(flow_run.id)
         if target_flow_run_id is None:
@@ -54,4 +64,3 @@ def create_markdown_artifact_on_root_flow(
         return artifact.id
     except Exception:
         return create_markdown_artifact(markdown=markdown, key=key, description=description)
-

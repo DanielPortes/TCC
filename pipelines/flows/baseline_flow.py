@@ -2,6 +2,7 @@ from prefect import flow, get_run_logger
 from omegaconf import DictConfig
 from pipelines.tasks.model_tasks import train_evaluate_xgboost_baseline_task
 from typing import Dict, Optional
+from pipelines.utils.config_materialization import validate_concrete_config
 
 
 @flow(name="Baseline XGBoost", flow_run_name="baseline-{cfg_full.run_name_tag}", log_prints=True)
@@ -11,6 +12,7 @@ def baseline_flow(dataset_path: str, cfg_full: DictConfig, parent_run_id: str) -
     Treina um único modelo XGBoost multi-output para os horizontes de previsão.
     """
     logger = get_run_logger()
+    validate_concrete_config(cfg_full)
     run_tag = cfg_full.get("run_name_tag", "baseline")
 
     logger.info("=" * 50)

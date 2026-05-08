@@ -10,6 +10,7 @@ from pipelines.tasks.data_tasks import (
 from pipelines.tasks.data_preprocessing_tasks import consolidate_and_clean_data_task
 from pipelines.utils.prefect_artifacts import create_markdown_artifact_on_root_flow
 from pipelines.utils.disk_cache import get_file_content_hash, _stable_hash
+from pipelines.utils.config_materialization import validate_concrete_config
 
 
 def _compute_dataset_path_early(
@@ -61,6 +62,7 @@ def data_preparation_flow(cfg_full: DictConfig) -> str:
     4. Salvamento do dataset processado
     """
     logger = get_run_logger()
+    validate_concrete_config(cfg_full)
     run_tag = cfg_full.get("run_name_tag", "data_prep")
 
     # Resolve o período efetivo (period.* ou period.data_source.* sobrescreve data_source.*).
