@@ -73,3 +73,6 @@ baseline:
   include_historical_target: true
   train_window_stride: null
   eval_window_stride: null
+  max_bin: 64
+  max_depth: 4
+  max_cached_hist_node: 2048
