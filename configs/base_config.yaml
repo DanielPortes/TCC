@@ -110,10 +110,12 @@ baseline:
   eval_window_stride: null   # null herda dataset.eval_window_stride para validacao/teste
   n_estimators: 200
   learning_rate: 0.05
+  max_bin: 256
   max_depth: 5
   subsample: 0.8
   colsample_bytree: 0.8
   early_stopping_rounds: 10
+  max_cached_hist_node: null  # opcional: limita cache de histogramas sem mudar o contrato dos dados
 
 mlflow:
   experiment_name: "TCC_PM25_Default_Experiment"

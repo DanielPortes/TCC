@@ -10,6 +10,7 @@ import torch
 import xgboost as xgb
 from prefect import task, get_run_logger
 from pipelines.utils.prefect_artifacts import create_markdown_artifact_on_root_flow
+from pipelines.utils.config_materialization import config_contract_tags, validate_concrete_config
 from omegaconf import DictConfig, OmegaConf
 from sklearn.metrics import mean_absolute_error, mean_squared_error, r2_score
 from src.training.trainer import run_optuna_study, run_final_model_training
@@ -87,6 +88,28 @@ def _resolve_xgb_multi_strategy(baseline_cfg: Dict[str, Any]) -> str:
     return strategy
 
 
+def _is_xgb_cuda_oom(exc: xgb.core.XGBoostError) -> bool:
+    message = str(exc)
+    return (
+        "cudaErrorMemoryAllocation" in message
+        or "Memory allocation error" in message
+        or "out of memory" in message.lower()
+    )
+
+
+def _xgb_matrix(
+    data: np.ndarray,
+    *,
+    label: np.ndarray | None = None,
+    use_gpu: bool = False,
+    max_bin: int | None = None,
+    ref: xgb.DMatrix | None = None,
+) -> xgb.DMatrix:
+    if use_gpu and hasattr(xgb, "QuantileDMatrix"):
+        return xgb.QuantileDMatrix(data, label=label, max_bin=max_bin, ref=ref)
+    return xgb.DMatrix(data, label=label)
+
+
 @task(name="Optuna HPO")
 def optimize_hyperparameters_task(
         dataset_path: str,
@@ -97,6 +120,7 @@ def optimize_hyperparameters_task(
     Task de otimização de hiperparâmetros usando Optuna com Cross-Validation.
     """
     logger = get_run_logger()
+    validate_concrete_config(cfg_full)
     model_name = cfg_full.model.name
     run_tag = cfg_full.get("run_name_tag", model_name)
 
@@ -138,6 +162,7 @@ def train_final_model_task(
     Task de treinamento final do modelo com os melhores hiperparâmetros.
     """
     logger = get_run_logger()
+    validate_concrete_config(cfg_full)
     model_name = cfg_full.model.name
     run_tag = cfg_full.get("run_name_tag", model_name)
 
@@ -562,6 +587,7 @@ def train_evaluate_xgboost_baseline_task(
     - Evita predict desnecessário ao salvar modelos
     """
     logger = get_run_logger()
+    validate_concrete_config(cfg_full)
     run_tag = cfg_full.get("run_name_tag", "xgboost_baseline")
     out_seq_len = cfg_full.experiment.out_seq_len
     baseline_cfg = _get_baseline_cfg(cfg_full)
@@ -620,6 +646,8 @@ def train_evaluate_xgboost_baseline_task(
             mlflow.set_tag("mlflow.runName", f"XGBoost_Baseline_{run_tag}")
             mlflow.set_tag("model_type", "xgboost_baseline")
             mlflow.set_tag("parent_run_tag", run_tag)
+            for tag_key, tag_value in config_contract_tags(cfg_full).items():
+                mlflow.set_tag(tag_key, tag_value)
 
             xgb_device = _resolve_xgb_runtime_device(baseline_cfg)
             xgb_use_gpu = xgb_device == "cuda"
@@ -631,10 +659,12 @@ def train_evaluate_xgboost_baseline_task(
             xgb_params = {
                 "n_estimators": baseline_cfg.get("n_estimators", 500),
                 "learning_rate": baseline_cfg.get("learning_rate", 0.05),
+                "max_bin": baseline_cfg.get("max_bin", 256),
                 "max_depth": baseline_cfg.get("max_depth", 5),
                 "subsample": baseline_cfg.get("subsample", 0.8),
                 "colsample_bytree": baseline_cfg.get("colsample_bytree", 0.8),
                 "early_stopping_rounds": baseline_cfg.get("early_stopping_rounds", 20),
+                "max_cached_hist_node": baseline_cfg.get("max_cached_hist_node", None),
                 "multi_strategy": multi_strategy,
                 "tree_method": "hist",
                 "device": xgb_device,
@@ -735,10 +765,6 @@ def train_evaluate_xgboost_baseline_task(
                 logger.error("❌ Não foi possível criar janelas de treino/val/teste para o XGBoost.")
                 return {}
 
-            logger.info("🚀 Criando DMatrix de teste...")
-            dtest = xgb.DMatrix(X_test)
-            logger.info(f"   ✓ DMatrix de teste criada: test={dtest.num_row()}")
-
             logger.info("-" * 50)
             logger.info(
                 f"🔄 Treinando 1 modelo XGBoost multi-output para {len(horizon_indices)} horizontes..."
@@ -750,6 +776,7 @@ def train_evaluate_xgboost_baseline_task(
                 "objective": "reg:squarederror",
                 "tree_method": "hist",
                 "multi_strategy": multi_strategy,
+                "max_bin": xgb_params["max_bin"],
                 "max_depth": xgb_params["max_depth"],
                 "learning_rate": xgb_params["learning_rate"],
                 "subsample": xgb_params["subsample"],
@@ -757,6 +784,8 @@ def train_evaluate_xgboost_baseline_task(
                 "verbosity": 0,
                 "seed": cfg_full.seed,
             }
+            if xgb_params["max_cached_hist_node"] is not None:
+                native_params["max_cached_hist_node"] = int(xgb_params["max_cached_hist_node"])
             if xgb_use_gpu:
                 native_params["device"] = "cuda"
             else:
@@ -795,12 +824,32 @@ def train_evaluate_xgboost_baseline_task(
             logger.info(f"   - Linhas treino com alvo completo: {int(train_selector.sum())}")
             logger.info(f"   - Linhas validação com alvo completo: {int(val_selector.sum())}")
 
-            dtrain = xgb.DMatrix(X_train_selected, label=y_train_selected)
-            dval = xgb.DMatrix(X_val_selected, label=y_val_selected)
-            evals = [(dtrain, "train"), (dval, "eval")]
             actual_xgb_device = xgb_device
             fallback_to_cpu = False
+            dtrain = None
+            dval = None
+            matrix_type = "QuantileDMatrix" if xgb_use_gpu and hasattr(xgb, "QuantileDMatrix") else "DMatrix"
+            mlflow.log_param("xgb_matrix_type_requested", matrix_type)
+            if xgb_use_gpu and torch.cuda.is_available():
+                torch.cuda.empty_cache()
+                gc.collect()
+                logger.info("   ✓ Cache CUDA liberado antes de construir QuantileDMatrix.")
             try:
+                logger.info(f"   - Matriz XGBoost solicitada: {matrix_type}")
+                dtrain = _xgb_matrix(
+                    X_train_selected,
+                    label=y_train_selected,
+                    use_gpu=xgb_use_gpu,
+                    max_bin=int(xgb_params["max_bin"]),
+                )
+                dval = _xgb_matrix(
+                    X_val_selected,
+                    label=y_val_selected,
+                    use_gpu=xgb_use_gpu,
+                    max_bin=int(xgb_params["max_bin"]),
+                    ref=dtrain if xgb_use_gpu else None,
+                )
+                evals = [(dtrain, "train"), (dval, "eval")]
                 bst = xgb.train(
                     native_params,
                     dtrain,
@@ -810,15 +859,7 @@ def train_evaluate_xgboost_baseline_task(
                     verbose_eval=False,
                 )
             except xgb.core.XGBoostError as exc:
-                message = str(exc)
-                is_cuda_oom = (
-                    xgb_use_gpu
-                    and (
-                        "cudaErrorMemoryAllocation" in message
-                        or "Memory allocation error" in message
-                        or "out of memory" in message.lower()
-                    )
-                )
+                is_cuda_oom = xgb_use_gpu and _is_xgb_cuda_oom(exc)
                 if not is_cuda_oom:
                     raise
 
@@ -828,6 +869,8 @@ def train_evaluate_xgboost_baseline_task(
                 )
                 fallback_to_cpu = True
                 actual_xgb_device = "cpu"
+                dtrain = None
+                dval = None
                 if torch.cuda.is_available():
                     torch.cuda.empty_cache()
                 gc.collect()
@@ -835,6 +878,10 @@ def train_evaluate_xgboost_baseline_task(
                 cpu_params = dict(native_params)
                 cpu_params.pop("device", None)
                 cpu_params["nthread"] = int(n_jobs)
+                logger.info("   - Recriando matrizes XGBoost em CPU com DMatrix.")
+                dtrain = xgb.DMatrix(X_train_selected, label=y_train_selected)
+                dval = xgb.DMatrix(X_val_selected, label=y_val_selected)
+                evals = [(dtrain, "train"), (dval, "eval")]
                 bst = xgb.train(
                     cpu_params,
                     dtrain,
@@ -845,7 +892,19 @@ def train_evaluate_xgboost_baseline_task(
                 )
             mlflow.log_param("xgb_actual_device", actual_xgb_device)
             mlflow.log_param("xgb_fallback_to_cpu", fallback_to_cpu)
+            mlflow.log_param(
+                "xgb_matrix_type_actual",
+                "QuantileDMatrix" if actual_xgb_device == "cuda" and hasattr(xgb, "QuantileDMatrix") else "DMatrix",
+            )
 
+            logger.info("🚀 Criando matriz de teste para predição...")
+            dtest = _xgb_matrix(
+                X_test,
+                use_gpu=actual_xgb_device == "cuda",
+                max_bin=int(xgb_params["max_bin"]),
+                ref=dtrain if actual_xgb_device == "cuda" else None,
+            )
+            logger.info(f"   ✓ Matriz de teste criada: test={dtest.num_row()}")
             y_pred = np.asarray(bst.predict(dtest), dtype=np.float32)
             if y_pred.ndim == 1:
                 y_pred = y_pred.reshape(-1, len(horizon_indices))
@@ -1017,7 +1076,9 @@ def train_evaluate_xgboost_baseline_task(
 | Janela Entrada | `{in_seq_len}h` |
 | n_estimators | `{xgb_params['n_estimators']}` |
 | learning_rate | `{xgb_params['learning_rate']}` |
+| max_bin | `{xgb_params['max_bin']}` |
 | max_depth | `{xgb_params['max_depth']}` |
+| max_cached_hist_node | `{xgb_params['max_cached_hist_node']}` |
 
 ### Métricas por Horizonte
 | Horizonte | MAE | MAPE |
