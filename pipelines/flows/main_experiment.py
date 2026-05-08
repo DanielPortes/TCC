@@ -1,6 +1,7 @@
 import json
 import hashlib
 import mlflow
+import time
 from pathlib import Path
 from typing import Any, Mapping
 from omegaconf import DictConfig, OmegaConf
@@ -331,6 +332,30 @@ def set_or_create_mlflow_experiment(experiment_name: str):
             print(f"Warning: Could not create/set experiment {experiment_name}: {e}")
 
 
+def _prepare_reused_campaign_datasets(materialized_configs: list[DictConfig], logger) -> dict[str, str]:
+    unique_configs: dict[str, DictConfig] = {}
+    for cfg in materialized_configs:
+        key = config_utils.data_preparation_contract_key(cfg)
+        unique_configs.setdefault(key, cfg)
+
+    logger.info(
+        f"📁 Preparando datasets compartilhados: {len(unique_configs)} contrato(s) de dados únicos."
+    )
+    dataset_paths: dict[str, str] = {}
+    for key, cfg in unique_configs.items():
+        started = time.perf_counter()
+        logger.info(
+            "   🧱 Preparando dataset compartilhado "
+            f"{key}: {cfg.imputation.name}/{cfg.feature_set.name}/{cfg.experiment.name}/{cfg.period.name}"
+        )
+        dataset_paths[key] = data_preparation_flow(cfg_full=cfg)
+        logger.info(
+            f"   ✓ Dataset compartilhado pronto em {time.perf_counter() - started:.1f}s: "
+            f"{dataset_paths[key]}"
+        )
+    return dataset_paths
+
+
 @task(name="Experiment Run", task_run_name="run-{cfg_full_dict[run_name_tag]}", log_prints=True, retries=0)
 def run_single_experiment_task(cfg_full_dict: dict):
     """
@@ -340,11 +365,14 @@ def run_single_experiment_task(cfg_full_dict: dict):
     3. Baseline XGBoost
     """
     logger = get_run_logger()
+    experiment_started = time.perf_counter()
 
     # Reconstruindo Config object
     cfg_full = OmegaConf.create(cfg_full_dict)
     OmegaConf.set_struct(cfg_full, False)
     config_utils.validate_concrete_config(cfg_full)
+    precomputed_dataset_path = config_utils.validate_precomputed_dataset_contract(cfg_full)
+    dataset_contract_key = config_utils.data_preparation_contract_key(cfg_full)
 
     # Recupera tag única já definida no flow
     run_name_tag = cfg_full.run_name_tag
@@ -414,28 +442,43 @@ def run_single_experiment_task(cfg_full_dict: dict):
             "log_target": cfg_full.get("log_target", False),
         }
         mlflow.log_params(_flatten_dict(params_to_log))
+        mlflow.log_param("dataset_contract_key", dataset_contract_key)
+        mlflow.log_param("dataset_precomputed", bool(precomputed_dataset_path))
 
         # --- FASE 1: PREPARAÇÃO DE DADOS ---
         logger.info("")
         logger.info("📁 FASE 1: Preparação de Dados")
         logger.info("-" * 40)
-        dataset_path = data_preparation_flow(cfg_full=cfg_full)
-        logger.info(f"   ✅ Dataset pronto: {dataset_path}")
+        data_prep_started = time.perf_counter()
+        if precomputed_dataset_path:
+            dataset_path = precomputed_dataset_path
+            data_preparation_seconds = 0.0
+            logger.info(f"   ♻️  Dataset precomputado validado: {dataset_path}")
+        else:
+            dataset_path = data_preparation_flow(cfg_full=cfg_full)
+            data_preparation_seconds = time.perf_counter() - data_prep_started
+            logger.info(f"   ✅ Dataset pronto: {dataset_path}")
+        mlflow.log_param("dataset_path", dataset_path)
+        mlflow.log_metric("runtime/data_preparation_seconds", data_preparation_seconds)
 
         # --- FASE 2: MODELO DEEP LEARNING ---
         logger.info("")
         logger.info("🧠 FASE 2: Treinamento Deep Learning")
         logger.info("-" * 40)
+        model_training_started = time.perf_counter()
         model_metrics = model_training_flow(
             dataset_path=dataset_path,
             cfg_full=cfg_full,
             parent_run_id=parent_run_id
         )
+        model_training_seconds = time.perf_counter() - model_training_started
+        mlflow.log_metric("runtime/model_training_seconds", model_training_seconds)
 
         # --- FASE 3: BASELINE XGBOOST (com cache) ---
         logger.info("")
         logger.info("🌲 FASE 3: Baseline XGBoost")
         logger.info("-" * 40)
+        baseline_started = time.perf_counter()
 
         baseline_cfg = cfg_full.get("baseline", {})
         baseline_enabled = baseline_cfg.get("enabled", True) if baseline_cfg else True
@@ -468,6 +511,9 @@ def run_single_experiment_task(cfg_full_dict: dict):
                 if baseline_metrics and not baseline_cache_disabled:
                     _write_baseline_cache(data_config_key, baseline_metrics)
                     logger.info(f"   💾 Baseline salvo no cache")
+        baseline_seconds = time.perf_counter() - baseline_started
+        mlflow.log_metric("runtime/baseline_seconds", baseline_seconds)
+        mlflow.log_metric("runtime/experiment_total_seconds", time.perf_counter() - experiment_started)
 
         # Logging Metrics no MLflow
         if model_metrics:
@@ -514,7 +560,7 @@ def run_single_experiment_task(cfg_full_dict: dict):
         logger.info("=" * 70)
 
 
-def _run_campaign_baselines(configs_to_run: list) -> None:
+def _run_campaign_baselines(configs_to_run: list, dataset_paths_by_key: dict[str, str] | None = None) -> None:
     logger = get_run_logger()
     unique_configs = {}
     for cfg_dict in configs_to_run:
@@ -556,18 +602,32 @@ def _run_campaign_baselines(configs_to_run: list) -> None:
             mlflow.set_tag("baseline_mode", "campaign_end")
             mlflow.set_tag("data_config_key", key)
             mlflow.set_tag("run_name_tag", run_name_tag)
+            dataset_contract_key = config_utils.data_preparation_contract_key(cfg_full)
+            mlflow.log_param("dataset_contract_key", dataset_contract_key)
 
             if cached_metrics:
                 metrics_to_log = {f"baseline_{k.replace('test/', '')}": v for k, v in cached_metrics.items()}
                 mlflow.log_metrics(metrics_to_log)
                 continue
 
-            dataset_path = data_preparation_flow(cfg_full=cfg_full)
+            data_prep_started = time.perf_counter()
+            if dataset_paths_by_key and dataset_contract_key in dataset_paths_by_key:
+                dataset_path = dataset_paths_by_key[dataset_contract_key]
+                data_preparation_seconds = 0.0
+                logger.info(f"   ♻️  Reutilizando dataset compartilhado para baseline: {dataset_path}")
+            else:
+                dataset_path = data_preparation_flow(cfg_full=cfg_full)
+                data_preparation_seconds = time.perf_counter() - data_prep_started
+            mlflow.log_param("dataset_path", dataset_path)
+            mlflow.log_param("dataset_precomputed", data_preparation_seconds == 0.0)
+            mlflow.log_metric("runtime/data_preparation_seconds", data_preparation_seconds)
+            baseline_started = time.perf_counter()
             baseline_metrics = baseline_flow(
                 dataset_path=dataset_path,
                 cfg_full=cfg_full,
                 parent_run_id=parent_run_id
             )
+            mlflow.log_metric("runtime/baseline_seconds", time.perf_counter() - baseline_started)
             if baseline_metrics:
                 metrics_to_log = {f"baseline_{k.replace('test/', '')}": v for k, v in baseline_metrics.items()}
                 mlflow.log_metrics(metrics_to_log)
@@ -690,6 +750,19 @@ def main_experiment_flow(
             source_config_name=resolved_config_name,
         )
         logger.info(f"Preparando {len(materialized_configs)} configurações de experimento materializadas...")
+        reuse_prepared_datasets = bool(pipeline_cfg.get("reuse_prepared_datasets", True))
+        dataset_paths_by_key: dict[str, str] = {}
+        if reuse_prepared_datasets:
+            dataset_paths_by_key = _prepare_reused_campaign_datasets(materialized_configs, logger)
+            materialized_configs = [
+                config_utils.attach_precomputed_dataset(
+                    run_cfg,
+                    dataset_paths_by_key[config_utils.data_preparation_contract_key(run_cfg)],
+                )
+                for run_cfg in materialized_configs
+            ]
+        else:
+            logger.info("📁 Reuso de datasets preparados desativado via pipeline.reuse_prepared_datasets=false.")
         configs_to_run = [
             OmegaConf.to_container(run_cfg, resolve=True)
             for run_cfg in materialized_configs
@@ -715,7 +788,7 @@ def main_experiment_flow(
             future.result()
 
         if baseline_enabled and baseline_mode == "campaign_end":
-            _run_campaign_baselines(configs_to_run)
+            _run_campaign_baselines(configs_to_run, dataset_paths_by_key=dataset_paths_by_key)
 
     else:
         logger.info("🎯 MODO EXECUÇÃO ÚNICA")
