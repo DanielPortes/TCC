@@ -9,7 +9,6 @@ import mlflow
 from mlflow.tracking import MlflowClient
 from hydra import compose, initialize_config_dir
 from hydra.core.global_hydra import GlobalHydra
-from omegaconf import OmegaConf
 
 ROOT = Path(__file__).resolve().parents[1]
 CONFIGS_DIR = ROOT / "configs"
@@ -19,6 +18,12 @@ if str(ROOT) not in sys.path:
 
 from pipelines.flows.baseline_flow import baseline_flow
 from pipelines.flows.data_preparation import data_preparation_flow
+from pipelines.utils.config_materialization import (
+    apply_ablation_guardrails,
+    config_contract_tags,
+    is_ablation_config,
+    materialize_baseline_config,
+)
 
 
 def parse_args() -> argparse.Namespace:
@@ -43,10 +48,13 @@ def load_cfg(config_name: str, overrides: list[str] | None = None):
     GlobalHydra.instance().clear()
     with initialize_config_dir(config_dir=str(CONFIGS_DIR), version_base=None):
         cfg = compose(config_name=config_name, overrides=overrides or [])
-    OmegaConf.set_struct(cfg, False)
-    cfg.run_name_tag = f"baseline_only_{config_name}"
-    OmegaConf.set_struct(cfg, True)
-    return cfg
+    if is_ablation_config(config_name):
+        cfg = apply_ablation_guardrails(cfg)
+    return materialize_baseline_config(
+        cfg,
+        config_dir=CONFIGS_DIR,
+        source_config_name=config_name,
+    )
 
 
 def main() -> None:
@@ -58,6 +66,8 @@ def main() -> None:
 
     mlflow.set_experiment(cfg.mlflow.experiment_name)
     with mlflow.start_run(run_name=f"baseline_only_{args.config_name}") as run:
+        for tag_key, tag_value in config_contract_tags(cfg).items():
+            mlflow.set_tag(tag_key, tag_value)
         result = baseline_flow(
             dataset_path=dataset_path,
             cfg_full=cfg,

@@ -54,6 +54,25 @@ def test_baseline_signature_changes_when_known_future_contract_changes():
     assert strict_signature != different_xgb_strategy_signature
 
 
+def test_baseline_signature_changes_when_gpu_memory_params_change():
+    common_cfg = {
+        "horizons": None,
+        "n_estimators": 200,
+        "learning_rate": 0.05,
+        "max_depth": 4,
+        "max_bin": 64,
+        "max_cached_hist_node": 2048,
+        "multi_strategy": "multi_output_tree",
+    }
+
+    assert _baseline_signature(common_cfg) != _baseline_signature(
+        {**common_cfg, "max_bin": 256}
+    )
+    assert _baseline_signature(common_cfg) != _baseline_signature(
+        {**common_cfg, "max_cached_hist_node": None}
+    )
+
+
 def test_baseline_disk_cache_rejects_stale_input_contract_version():
     current_metrics = {
         "test/input_contract_version": 3.0,

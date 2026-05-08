@@ -5,6 +5,7 @@ from pipelines.tasks.model_tasks import (
     train_final_model_task,
 )
 from typing import Dict
+from pipelines.utils.config_materialization import validate_concrete_config
 from pipelines.utils.prefect_artifacts import create_markdown_artifact_on_root_flow
 
 @flow(name="Deep Learning Training", flow_run_name="model-training-{cfg_full.run_name_tag}", log_prints=True)
@@ -14,6 +15,7 @@ def model_training_flow(dataset_path: str, cfg_full: DictConfig, parent_run_id: 
     O nome do flow é gerado dinamicamente baseado na configuração.
     """
     logger = get_run_logger()
+    validate_concrete_config(cfg_full)
     model_name = cfg_full.model.name
     run_tag = cfg_full.get("run_name_tag", model_name)
 
