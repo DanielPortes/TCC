@@ -1,5 +1,6 @@
 import torch
 import torch.nn as nn
+from typing import Optional
 from .base import BaseLightningModule
 
 class Encoder(nn.Module):
@@ -47,12 +48,63 @@ class Decoder(nn.Module):
 
 
 class Seq2SeqBasic(nn.Module):
-    def __init__(self, encoder, decoder, out_seq_len, residual_learning: bool = False):
+    def __init__(
+            self,
+            encoder,
+            decoder,
+            out_seq_len,
+            residual_learning: bool = False,
+            residual_baseline_mode: str = "decoder",
+            residual_baseline_lag: int = 24,
+            residual_baseline_lags: Optional[list[int]] = None,
+            target_idx_in_encoder: int = 0,
+    ):
         super().__init__()
         self.encoder = encoder
         self.decoder = decoder
         self.out_seq_len = out_seq_len
         self.residual_learning = residual_learning
+        self.residual_baseline_mode = str(residual_baseline_mode or "decoder").lower().strip()
+        if self.residual_baseline_mode not in {"decoder", "persistence", "seasonal_lag", "lag_ensemble"}:
+            raise ValueError(
+                "residual_baseline_mode must be 'decoder', 'persistence', 'seasonal_lag' or 'lag_ensemble', "
+                f"got {residual_baseline_mode!r}"
+            )
+        self.residual_baseline_lag = max(1, int(residual_baseline_lag or 24))
+        raw_lags = residual_baseline_lags if residual_baseline_lags is not None else [24, 48]
+        self.residual_baseline_lags = sorted({max(1, int(lag)) for lag in raw_lags if lag is not None})
+        if not self.residual_baseline_lags:
+            self.residual_baseline_lags = [self.residual_baseline_lag]
+        self.target_idx_in_encoder = max(0, int(target_idx_in_encoder or 0))
+
+    def _seasonal_lag_baseline(self, encoder_input: torch.Tensor, anchor_target: torch.Tensor) -> torch.Tensor:
+        baselines = anchor_target.unsqueeze(1).expand(-1, self.out_seq_len).clone()
+        if encoder_input.dim() != 3 or encoder_input.size(1) <= 0:
+            return baselines
+
+        target_idx = min(self.target_idx_in_encoder, encoder_input.size(2) - 1)
+        in_seq_len = int(encoder_input.size(1))
+        for step in range(self.out_seq_len):
+            source_idx = in_seq_len - self.residual_baseline_lag + step
+            if 0 <= source_idx < in_seq_len:
+                baselines[:, step] = encoder_input[:, source_idx, target_idx]
+        return baselines
+
+    def _lag_ensemble_baseline(self, encoder_input: torch.Tensor, anchor_target: torch.Tensor) -> torch.Tensor:
+        baselines = anchor_target.unsqueeze(1).expand(-1, self.out_seq_len).clone()
+        if encoder_input.dim() != 3 or encoder_input.size(1) <= 0:
+            return baselines
+
+        target_idx = min(self.target_idx_in_encoder, encoder_input.size(2) - 1)
+        in_seq_len = int(encoder_input.size(1))
+        for step in range(self.out_seq_len):
+            candidates = [anchor_target]
+            for lag in self.residual_baseline_lags:
+                source_idx = in_seq_len - int(lag) + step
+                if 0 <= source_idx < in_seq_len:
+                    candidates.append(encoder_input[:, source_idx, target_idx])
+            baselines[:, step] = torch.stack(candidates, dim=1).mean(dim=1)
+        return baselines
 
     def forward(self, encoder_input, decoder_input, target_normalized=None, teacher_forcing=False):
         hidden, cell = self.encoder(encoder_input)
@@ -66,11 +118,23 @@ class Seq2SeqBasic(nn.Module):
 
         current_step_input = decoder_input[:, 0, :].unsqueeze(1)
         last_prediction = current_step_input[:, 0, 0]
+        anchor_target = last_prediction
+        seasonal_baseline = None
+        if self.residual_learning and self.residual_baseline_mode == "seasonal_lag":
+            seasonal_baseline = self._seasonal_lag_baseline(encoder_input, anchor_target)
+        elif self.residual_learning and self.residual_baseline_mode == "lag_ensemble":
+            seasonal_baseline = self._lag_ensemble_baseline(encoder_input, anchor_target)
 
         for t in range(self.out_seq_len):
             mean_t, logvar_t, hidden, cell = self.decoder(current_step_input, hidden, cell)
             if self.residual_learning:
-                step_prediction = last_prediction + mean_t
+                if seasonal_baseline is not None:
+                    residual_base = seasonal_baseline[:, t]
+                elif self.residual_baseline_mode == "persistence":
+                    residual_base = anchor_target
+                else:
+                    residual_base = last_prediction
+                step_prediction = residual_base + mean_t
             else:
                 step_prediction = mean_t
             means_norm[:, t] = step_prediction
@@ -93,6 +157,10 @@ class Seq2SeqBasic(nn.Module):
 class Seq2SeqLightningModule(BaseLightningModule):
     def __init__(self, encoder_input_dim, decoder_input_dim, hidden_dim, num_layers, dropout, lr, out_seq_len,
                  residual_learning: bool = False,
+                 residual_baseline_mode: str = "decoder",
+                 residual_baseline_lag: int = 24,
+                 residual_baseline_lags: Optional[list[int]] = None,
+                 target_idx_in_numeric: int = 0,
                  compile_model: bool = False, compile_mode: str = "reduce-overhead", **kwargs):
         super().__init__()
         self.save_hyperparameters()
@@ -109,7 +177,16 @@ class Seq2SeqLightningModule(BaseLightningModule):
             num_layers=num_layers,
             dropout=dropout
         )
-        self.model = Seq2SeqBasic(encoder, decoder, out_seq_len, residual_learning=residual_learning)
+        self.model = Seq2SeqBasic(
+            encoder,
+            decoder,
+            out_seq_len,
+            residual_learning=residual_learning,
+            residual_baseline_mode=residual_baseline_mode,
+            residual_baseline_lag=residual_baseline_lag,
+            residual_baseline_lags=residual_baseline_lags,
+            target_idx_in_encoder=target_idx_in_numeric,
+        )
         if compile_model and hasattr(torch, "compile"):
             self.model = torch.compile(self.model, mode=compile_mode)
 

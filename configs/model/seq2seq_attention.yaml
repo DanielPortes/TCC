@@ -9,6 +9,9 @@ dropout: 0.15
 lr: 0.0008
 weight_decay: 0.0001
 residual_learning: false
+residual_baseline_mode: "decoder"
+residual_baseline_lag: 24
+residual_baseline_lags: [24, 48]
 use_input_attention_encoder: false
 input_attention_hidden_dim: 96
 input_attention_use_softmax: true
@@ -17,6 +20,16 @@ input_attention_scale_features: true
 attention_conditioning: "current_state"
 attention_bias_mode: "none"
 attention_recency_strength: 0.0
+attention_seasonal_lag: 24
+attention_seasonal_strength: 0.0
+attention_seasonal_width: 2.0
+attention_num_heads: 1
+attention_score_activation: "softmax"
+attention_temperature: 1.0
+attention_group_mode: "none"
+attention_group_window: 2
+attention_query_use_horizon: false
+attention_query_use_decoder_exog: false
 station_embedding_dim: 0
 station_embedding_mode: "replace"
 use_input_feeding: true

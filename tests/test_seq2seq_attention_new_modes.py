@@ -1,6 +1,6 @@
 import torch
 
-from src.models.seq2seq_attention import Seq2SeqAttnScheduledLightningModule
+from src.models.seq2seq_attention import Attention, Seq2SeqAttnScheduledLightningModule
 
 
 BATCH_SIZE = 4
@@ -47,6 +47,137 @@ def test_seq2seq_attention_recency_bias_smoke():
     assert stds.shape == (BATCH_SIZE, OUT_SEQ_LEN)
 
 
+def test_attention_seasonal_lag_bias_targets_horizon_aligned_step():
+    seq_len = 48
+    lag = 24
+    step = 7
+    attention = Attention(
+        hidden_dim_encoder=8,
+        hidden_dim_decoder=8,
+        bias_mode="seasonal_lag",
+        seasonal_lag=lag,
+        seasonal_strength=4.0,
+        seasonal_width=1.0,
+    )
+    for param in attention.parameters():
+        param.data.zero_()
+
+    decoder_hidden = torch.zeros(BATCH_SIZE, 8)
+    encoder_outputs = torch.zeros(BATCH_SIZE, seq_len, 8)
+    weights = attention(decoder_hidden, encoder_outputs, decoder_step_idx=step)
+
+    expected_idx = seq_len - lag + step
+    assert torch.equal(weights.argmax(dim=1), torch.full((BATCH_SIZE,), expected_idx))
+
+
+def test_attention_multihead_context_keeps_public_weight_shape():
+    attention = Attention(
+        hidden_dim_encoder=8,
+        hidden_dim_decoder=8,
+        num_heads=4,
+    )
+    decoder_hidden = torch.randn(BATCH_SIZE, 8)
+    encoder_outputs = torch.randn(BATCH_SIZE, IN_SEQ_LEN, 8)
+
+    context, weights = attention.compute_context(decoder_hidden, encoder_outputs)
+
+    assert context.shape == (BATCH_SIZE, 1, 8)
+    assert weights.shape == (BATCH_SIZE, IN_SEQ_LEN)
+    assert torch.allclose(weights.sum(dim=1), torch.ones(BATCH_SIZE), atol=1e-5)
+
+
+def test_attention_temporal_sigmoid_gates_are_normalized_for_context():
+    attention = Attention(
+        hidden_dim_encoder=8,
+        hidden_dim_decoder=8,
+        score_activation="sigmoid",
+    )
+    decoder_hidden = torch.randn(BATCH_SIZE, 8)
+    encoder_outputs = torch.randn(BATCH_SIZE, IN_SEQ_LEN, 8)
+
+    weights = attention(decoder_hidden, encoder_outputs)
+
+    assert weights.shape == (BATCH_SIZE, IN_SEQ_LEN)
+    assert torch.all(weights >= 0.0)
+    assert torch.allclose(weights.sum(dim=1), torch.ones(BATCH_SIZE), atol=1e-5)
+
+
+def test_attention_lag_group_mode_returns_timestep_diagnostics_weights():
+    attention = Attention(
+        hidden_dim_encoder=8,
+        hidden_dim_decoder=8,
+        group_mode="lag_buckets",
+    )
+    decoder_hidden = torch.randn(BATCH_SIZE, 8)
+    encoder_outputs = torch.randn(BATCH_SIZE, 48, 8)
+
+    context, weights = attention.compute_context(decoder_hidden, encoder_outputs, decoder_step_idx=3)
+
+    assert context.shape == (BATCH_SIZE, 1, 8)
+    assert weights.shape == (BATCH_SIZE, 48)
+    assert torch.allclose(weights.sum(dim=1), torch.ones(BATCH_SIZE), atol=1e-5)
+
+
+def test_attention_query_extra_changes_scores():
+    attention = Attention(
+        hidden_dim_encoder=8,
+        hidden_dim_decoder=8,
+        query_extra_dim=3,
+    )
+    decoder_hidden = torch.randn(BATCH_SIZE, 8)
+    encoder_outputs = torch.randn(BATCH_SIZE, IN_SEQ_LEN, 8)
+    query_extra_a = torch.zeros(BATCH_SIZE, 3)
+    query_extra_b = torch.ones(BATCH_SIZE, 3)
+
+    weights_a = attention(decoder_hidden, encoder_outputs, query_extra=query_extra_a)
+    weights_b = attention(decoder_hidden, encoder_outputs, query_extra=query_extra_b)
+
+    assert not torch.allclose(weights_a, weights_b)
+
+
+def test_attention_override_lag24_uses_horizon_aligned_encoder_state():
+    seq_len = 48
+    hidden_dim = 3
+    step = 5
+    attention = Attention(hidden_dim_encoder=hidden_dim, hidden_dim_decoder=hidden_dim)
+    attention.set_override_mode("lag24")
+    encoder_outputs = torch.arange(seq_len, dtype=torch.float32).view(1, seq_len, 1).repeat(BATCH_SIZE, 1, hidden_dim)
+    decoder_hidden = torch.zeros(BATCH_SIZE, hidden_dim)
+
+    context, weights = attention.compute_context(decoder_hidden, encoder_outputs, decoder_step_idx=step)
+
+    expected_idx = seq_len - 24 + step
+    assert torch.equal(weights.argmax(dim=1), torch.full((BATCH_SIZE,), expected_idx))
+    assert torch.allclose(context[:, 0, :], encoder_outputs[:, expected_idx, :])
+
+
+def test_attention_override_zero_context_removes_temporal_context():
+    attention = Attention(hidden_dim_encoder=8, hidden_dim_decoder=8)
+    attention.set_override_mode("zero_context")
+    decoder_hidden = torch.randn(BATCH_SIZE, 8)
+    encoder_outputs = torch.randn(BATCH_SIZE, IN_SEQ_LEN, 8)
+
+    context, weights = attention.compute_context(decoder_hidden, encoder_outputs)
+
+    assert torch.equal(context, torch.zeros_like(context))
+    assert torch.equal(weights, torch.zeros_like(weights))
+
+
+def test_attention_diagnostics_accumulate_without_full_tensor_collection():
+    model = _build_model(log_test_artifacts=False)
+    weights = torch.full((BATCH_SIZE, OUT_SEQ_LEN, IN_SEQ_LEN), 1.0 / IN_SEQ_LEN)
+
+    model.on_test_start()
+    model._update_attention_diagnostics(weights)
+    model._update_attention_diagnostics(weights)
+    diagnostics = model._attention_diagnostics()
+
+    assert model.test_attention_weights == []
+    expected_mass = 1.0 / IN_SEQ_LEN
+    assert abs(diagnostics["attention_last_step_mass"] - expected_mass) < 1e-6
+    assert abs(diagnostics["attention_lag24_aligned_mass"] - expected_mass) < 1e-6
+
+
 def test_seq2seq_attention_semi_direct_ignores_future_shifted_targets():
     torch.manual_seed(0)
     model = _build_model(
@@ -71,3 +202,65 @@ def test_seq2seq_attention_semi_direct_ignores_future_shifted_targets():
 
     assert torch.allclose(means_ref, means_alt)
     assert torch.allclose(stds_ref, stds_alt)
+
+
+def test_seq2seq_attention_seasonal_residual_baseline_uses_encoder_lag():
+    target_idx = 3
+    lag = OUT_SEQ_LEN
+    model = _build_model(
+        residual_learning=True,
+        residual_baseline_mode="seasonal_lag",
+        residual_baseline_lag=lag,
+        target_idx_in_numeric=target_idx,
+    )
+
+    encoder_input = torch.zeros(BATCH_SIZE, IN_SEQ_LEN, ENCODER_INPUT_DIM)
+    target_history = torch.arange(IN_SEQ_LEN, dtype=torch.float32)
+    encoder_input[:, :, target_idx] = target_history
+    anchor = torch.full((BATCH_SIZE,), -7.0)
+
+    baseline = model.model._seasonal_lag_baseline(encoder_input, anchor)
+
+    expected = target_history[IN_SEQ_LEN - lag : IN_SEQ_LEN].unsqueeze(0).expand(BATCH_SIZE, -1)
+    assert torch.allclose(baseline, expected)
+
+
+def test_seq2seq_attention_persistence_residual_baseline_uses_anchor():
+    model = _build_model(
+        residual_learning=True,
+        residual_baseline_mode="persistence",
+    )
+    last_prediction = torch.full((BATCH_SIZE,), 12.0)
+    anchor = torch.full((BATCH_SIZE,), 3.0)
+
+    base = model.model._residual_base_for_step(
+        0,
+        last_prediction=last_prediction,
+        anchor_target=anchor,
+        seasonal_baseline=None,
+    )
+
+    assert torch.equal(base, anchor)
+
+
+def test_seq2seq_attention_lag_ensemble_baseline_averages_anchor_lag24_lag48():
+    target_idx = 2
+    model = _build_model(
+        residual_learning=True,
+        residual_baseline_mode="lag_ensemble",
+        residual_baseline_lags=[24, 48],
+        target_idx_in_numeric=target_idx,
+        out_seq_len=4,
+    )
+    encoder_input = torch.zeros(BATCH_SIZE, 48, ENCODER_INPUT_DIM)
+    target_history = torch.arange(48, dtype=torch.float32)
+    encoder_input[:, :, target_idx] = target_history
+    anchor = torch.full((BATCH_SIZE,), 100.0)
+
+    baseline = model.model._lag_ensemble_baseline(encoder_input, anchor)
+
+    expected = []
+    for step in range(4):
+        expected.append((100.0 + float(24 + step) + float(step)) / 3.0)
+    expected_tensor = torch.tensor(expected).unsqueeze(0).expand(BATCH_SIZE, -1)
+    assert torch.allclose(baseline, expected_tensor)

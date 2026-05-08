@@ -233,6 +233,36 @@ def test_seq2seq_basic_smoke():
     assert means.shape == (BATCH_SIZE, OUT_SEQ_LEN)
     assert stds.shape == (BATCH_SIZE, OUT_SEQ_LEN)
 
+
+def test_seq2seq_basic_lag_ensemble_residual_baseline():
+    target_idx = 1
+    model = Seq2SeqLightningModule(
+        encoder_input_dim=ENCODER_INPUT_DIM,
+        decoder_input_dim=DECODER_INPUT_DIM_FULL,
+        hidden_dim=32,
+        num_layers=1,
+        dropout=0.0,
+        lr=LR,
+        out_seq_len=4,
+        residual_learning=True,
+        residual_baseline_mode="lag_ensemble",
+        residual_baseline_lags=[24, 48],
+        target_idx_in_numeric=target_idx,
+    )
+    encoder_input = torch.zeros(BATCH_SIZE, 48, ENCODER_INPUT_DIM)
+    target_history = torch.arange(48, dtype=torch.float32)
+    encoder_input[:, :, target_idx] = target_history
+    anchor = torch.full((BATCH_SIZE,), 90.0)
+
+    baseline = model.model._lag_ensemble_baseline(encoder_input, anchor)
+
+    expected = []
+    for step in range(4):
+        expected.append((90.0 + float(24 + step) + float(step)) / 3.0)
+    expected_tensor = torch.tensor(expected).unsqueeze(0).expand(BATCH_SIZE, -1)
+    assert torch.allclose(baseline, expected_tensor)
+
+
 def test_seq2seq_attention_smoke():
     model = Seq2SeqAttnScheduledLightningModule(
         encoder_input_dim=ENCODER_INPUT_DIM,

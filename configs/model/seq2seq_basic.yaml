@@ -7,6 +7,9 @@ dropout: 0.15
 lr: 0.0008
 weight_decay: 0.0001
 residual_learning: false
+residual_baseline_mode: "decoder"
+residual_baseline_lag: 24
+residual_baseline_lags: [24, 48]
 known_future_mode: "strict_causal"
 decoder_exog_mode: "known_future"
 decoder_exog_allowlist_prefixes:

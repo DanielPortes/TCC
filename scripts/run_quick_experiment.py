@@ -102,6 +102,8 @@ def _wide_to_station_long(df_wide: pd.DataFrame, stations: list[str] | None = No
                     break
         if variable is None or station is None:
             variable, station = base_col.rsplit("_", 1)
+        if variable == "Estacao":
+            continue
         if not variable:
             continue
         if is_miss:
