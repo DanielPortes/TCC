@@ -157,6 +157,7 @@ class FastTensorDataset(Dataset):
             known_future_allowlist_exact: Optional[List[str]] = None,
             known_future_exclude_prefixes: Optional[List[str]] = None,
             window_stride: int = 1,
+            return_encoder_target_observed_mask: bool = False,
     ):
         super().__init__()
         device = str(device).lower()
@@ -177,9 +178,14 @@ class FastTensorDataset(Dataset):
         self.return_full_target = bool(return_full_target)
         self.return_time_features = bool(return_time_features)
         self.return_future_inputs = bool(return_future_inputs)
+        self.return_encoder_target_observed_mask = bool(return_encoder_target_observed_mask)
         self.total_window = in_seq_len + out_seq_len
         self.fast_indexing = bool(fast_indexing)
         self.window_stride = max(1, int(window_stride))
+        try:
+            self.freq_ns = pd.tseries.frequencies.to_offset(freq).nanos
+        except (TypeError, ValueError) as exc:
+            raise ValueError(f"Invalid dataset freq={freq!r}") from exc
         
         # 1. Preparação de Metadados
         if "Data e Hora" not in df.columns:
@@ -265,6 +271,8 @@ class FastTensorDataset(Dataset):
                 "station_name": estacao,
                 "target_missing": torch.from_numpy(target_missing).to(self.device),
             }
+            if self.return_full_target:
+                block_data["numeric_raw"] = torch.from_numpy(numeric_data).to(self.device)
             
             if self.return_time_features:
                 dt_series = group["Data e Hora"].dt
@@ -296,8 +304,7 @@ class FastTensorDataset(Dataset):
                 continue
             
             dates_ns = group_dates.astype('datetime64[ns]').astype(np.int64)
-            freq_ns = 3600 * 1_000_000_000 # 1h
-            expected_delta = freq_ns * (self.total_window - 1)
+            expected_delta = self.freq_ns * (self.total_window - 1)
             
             valid_starts = np.arange(n_samples - self.total_window + 1)
             mask = (dates_ns[valid_starts + self.total_window - 1] - dates_ns[valid_starts] == expected_delta)
@@ -348,7 +355,20 @@ class FastTensorDataset(Dataset):
             self._known_future_mask[self._known_future_indices] = True
         if full_target_indices is None:
             full_target_indices = list(range(self.num_numeric))
+        full_target_indices = [int(idx) for idx in full_target_indices]
         self._full_target_indices = torch.tensor(full_target_indices, dtype=torch.long, device=self.device)
+        full_target_missing_indices = []
+        for idx in full_target_indices:
+            col = self.numeric_cols[int(idx)]
+            missing_col = f"{col}__miss"
+            full_target_missing_indices.append(
+                self.numeric_cols.index(missing_col) if missing_col in self.numeric_cols else -1
+            )
+        self._full_target_missing_indices = torch.tensor(
+            full_target_missing_indices,
+            dtype=torch.long,
+            device=self.device,
+        )
 
     def __len__(self) -> int:
         return self.indices.shape[0]
@@ -382,6 +402,9 @@ class FastTensorDataset(Dataset):
         encoder_input = torch.empty((batch_size, self.in_seq_len, self.feature_dim), device=device, dtype=dtype)
         target = torch.empty((batch_size, self.out_seq_len), device=device, dtype=dtype)
         target_observed_mask = torch.ones((batch_size, self.out_seq_len), device=device, dtype=dtype)
+        encoder_target_observed_mask = None
+        if self.return_encoder_target_observed_mask:
+            encoder_target_observed_mask = torch.ones((batch_size, self.in_seq_len), device=device, dtype=dtype)
         
         time_features_enc = None
         time_features_tar = None
@@ -392,6 +415,7 @@ class FastTensorDataset(Dataset):
 
         decoder_input = None
         full_target = None
+        full_target_observed_mask = None
         future_inputs = None
         future_known_mask = None
         if self.model_type == "seq2seq":
@@ -403,6 +427,7 @@ class FastTensorDataset(Dataset):
                 device=device,
                 dtype=dtype,
             )
+            full_target_observed_mask = torch.ones_like(full_target)
         if self.return_future_inputs:
             future_inputs = torch.zeros(
                 (batch_size, self.out_seq_len, self.feature_dim),
@@ -425,6 +450,9 @@ class FastTensorDataset(Dataset):
             encoder_input[batch_positions] = enc
             target[batch_positions] = tar
             target_missing = self._gather_windows(block_id, block_starts, key="target_missing")
+            if encoder_target_observed_mask is not None:
+                encoder_missing = target_missing[:, :self.in_seq_len]
+                encoder_target_observed_mask[batch_positions] = (encoder_missing < 0.5).to(dtype)
             target_missing = target_missing[:, self.in_seq_len:self.in_seq_len + self.out_seq_len]
             target_observed_mask[batch_positions] = (target_missing < 0.5).to(dtype)
             
@@ -462,6 +490,17 @@ class FastTensorDataset(Dataset):
                 future_block = windows[:, self.in_seq_len:self.in_seq_len + self.out_seq_len, :]
                 full_target_block = future_block.index_select(2, self._full_target_indices)
                 full_target[batch_positions] = full_target_block
+                if "numeric_raw" in self.data_blocks[block_id] and self._full_target_missing_indices.numel() > 0:
+                    windows_raw = self._gather_windows(block_id, block_starts, key="numeric_raw")
+                    future_raw = windows_raw[:, self.in_seq_len:self.in_seq_len + self.out_seq_len, :]
+                    mask_block = torch.ones_like(full_target_block)
+                    valid_missing = self._full_target_missing_indices >= 0
+                    if torch.any(valid_missing):
+                        missing_positions = torch.nonzero(valid_missing, as_tuple=False).squeeze(1)
+                        missing_indices = self._full_target_missing_indices.index_select(0, missing_positions)
+                        missing_values = future_raw.index_select(2, missing_indices)
+                        mask_block[:, :, missing_positions] = (missing_values < 0.5).to(dtype)
+                    full_target_observed_mask[batch_positions] = mask_block
 
         block_ids_device = block_ids.to(device, non_blocking=True)
         res = {
@@ -477,11 +516,14 @@ class FastTensorDataset(Dataset):
             
         if self.return_full_target:
             res["target_full"] = full_target
+            res["target_full_observed_mask"] = full_target_observed_mask
             res["mean_features"] = self.mean_features.index_select(0, block_ids_device)
             res["std_features"] = self.std_features.index_select(0, block_ids_device)
         if self.return_future_inputs:
             res["future_inputs"] = future_inputs
             res["future_known_mask"] = future_known_mask
+        if encoder_target_observed_mask is not None:
+            res["encoder_target_observed_mask"] = encoder_target_observed_mask
 
         if self.model_type == "lstm":
             res["input"] = encoder_input

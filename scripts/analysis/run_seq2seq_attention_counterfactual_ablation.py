@@ -296,7 +296,7 @@ def _evaluate_attention_mode(
     y_pred_batches = []
     for batch in loader:
         batch = _move_batch(batch, device)
-        means_norm, _stds_norm, attention_weights, _event_logits = model.model(
+        means_norm, _stds_norm, attention_weights, _event_logits, _aux_predictions = model.model(
             batch["encoder_input"],
             batch["decoder_input"],
             target_normalized=None,
@@ -404,7 +404,7 @@ def _gradient_diagnostics(ckpt_path: Path, loader: DataLoader, device: torch.dev
     attention.compute_context = wrapped_compute_context
     attention._score_weights = wrapped_score_weights
     try:
-        means_norm, _stds_norm, _attention_weights, _event_logits = model.model(
+        means_norm, _stds_norm, _attention_weights, _event_logits, _aux_predictions = model.model(
             batch["encoder_input"],
             batch["decoder_input"],
             target_normalized=None,

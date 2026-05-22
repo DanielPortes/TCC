@@ -9,6 +9,7 @@ defaults:
 
 normalization:
   strategy: "station_train_only"
+  ignore_imputed_values: false
 
 data_storage:
   format: "auto"           # auto|parquet|csv|pickle

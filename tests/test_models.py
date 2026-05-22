@@ -263,6 +263,30 @@ def test_seq2seq_basic_lag_ensemble_residual_baseline():
     assert torch.allclose(baseline, expected_tensor)
 
 
+def test_seq2seq_basic_decoder_activation_is_configurable():
+    model = Seq2SeqLightningModule(
+        encoder_input_dim=ENCODER_INPUT_DIM,
+        decoder_input_dim=DECODER_INPUT_DIM_FULL,
+        hidden_dim=32,
+        num_layers=1,
+        dropout=0.0,
+        lr=LR,
+        out_seq_len=OUT_SEQ_LEN,
+        decoder_output_activation="silu",
+    )
+    batch = {
+        "encoder_input": torch.randn(BATCH_SIZE, IN_SEQ_LEN, ENCODER_INPUT_DIM),
+        "decoder_input": torch.randn(BATCH_SIZE, OUT_SEQ_LEN, DECODER_INPUT_DIM_FULL),
+    }
+
+    model.eval()
+    means, stds = model.predict_step(batch)
+
+    assert model.model.decoder.output_activation == "silu"
+    assert means.shape == (BATCH_SIZE, OUT_SEQ_LEN)
+    assert stds.shape == (BATCH_SIZE, OUT_SEQ_LEN)
+
+
 def test_seq2seq_attention_smoke():
     model = Seq2SeqAttnScheduledLightningModule(
         encoder_input_dim=ENCODER_INPUT_DIM,
@@ -285,6 +309,53 @@ def test_seq2seq_attention_smoke():
     means, stds = model.predict_step(batch)
     assert means.shape == (BATCH_SIZE, OUT_SEQ_LEN)
     assert stds.shape == (BATCH_SIZE, OUT_SEQ_LEN)
+
+
+def test_seq2seq_attention_multitarget_auxiliary_loss():
+    aux_dim = 2
+    model = Seq2SeqAttnScheduledLightningModule(
+        encoder_input_dim=ENCODER_INPUT_DIM,
+        decoder_input_dim_target_only=DECODER_INPUT_DIM_TARGET_ONLY,
+        decoder_exog_dim=DECODER_EXOG_DIM,
+        hidden_dim_encoder=32,
+        hidden_dim_decoder=32,
+        num_layers=1,
+        dropout=0.0,
+        lr=LR,
+        out_seq_len=OUT_SEQ_LEN,
+        scheduled_sampling_params={"enabled": False},
+        use_input_attention_encoder=False,
+        use_decoder_exog_gate=False,
+        use_wide_connection=False,
+        multi_target_aux={
+            "enabled": True,
+            "loss_weight": 0.2,
+            "loss_type": "huber",
+            "huber_delta": 1.0,
+            "head_hidden_dim": 16,
+            "dropout": 0.0,
+        },
+        aux_target_dim=aux_dim,
+        aux_target_indices_in_numeric=[1, 2],
+        aux_target_names=["PM10", "PTS"],
+    )
+    batch = {
+        "encoder_input": torch.randn(BATCH_SIZE, IN_SEQ_LEN, ENCODER_INPUT_DIM),
+        "decoder_input": torch.randn(BATCH_SIZE, OUT_SEQ_LEN, DECODER_INPUT_DIM_FULL),
+        "target_normalized": torch.randn(BATCH_SIZE, OUT_SEQ_LEN),
+        "target_full": torch.randn(BATCH_SIZE, OUT_SEQ_LEN, aux_dim),
+        "target_full_observed_mask": torch.ones(BATCH_SIZE, OUT_SEQ_LEN, aux_dim),
+        "mean_target": torch.zeros(BATCH_SIZE),
+        "std_target": torch.ones(BATCH_SIZE),
+        "mean_features": torch.zeros(BATCH_SIZE, NUM_NUMERIC_FEATURES),
+        "std_features": torch.ones(BATCH_SIZE, NUM_NUMERIC_FEATURES),
+    }
+
+    loss = model.training_step(batch, 0)
+
+    assert loss.requires_grad
+    assert model.latest_aux_target_predictions.shape == (BATCH_SIZE, OUT_SEQ_LEN, aux_dim)
+
 
 def test_seq2seq_attention_current_state_attention_and_wide_shortcut():
     model = Seq2SeqAttnScheduledLightningModule(
@@ -321,7 +392,7 @@ def test_seq2seq_attention_teacher_forcing_shapes():
     encoder_input = torch.randn(BATCH_SIZE, IN_SEQ_LEN, ENCODER_INPUT_DIM)
     decoder_input = torch.randn(BATCH_SIZE, OUT_SEQ_LEN, DECODER_INPUT_DIM_FULL)
     target_normalized = torch.randn(BATCH_SIZE, OUT_SEQ_LEN)
-    means, stds, attention, event_logits = model.model(
+    means, stds, attention, event_logits, aux_predictions = model.model(
         encoder_input,
         decoder_input,
         target_normalized=target_normalized,
@@ -331,6 +402,7 @@ def test_seq2seq_attention_teacher_forcing_shapes():
     assert stds.shape == (BATCH_SIZE, OUT_SEQ_LEN)
     assert attention.shape == (BATCH_SIZE, OUT_SEQ_LEN, IN_SEQ_LEN)
     assert event_logits is None or event_logits.shape[0] == BATCH_SIZE
+    assert aux_predictions is None
 
 def test_asymmetric_loss_can_regularize_variance_head():
     class DummyVarianceModel(BaseLightningModule):
@@ -408,4 +480,69 @@ def test_loss_config_dictconfig_initializes_requested_loss():
 
     assert model._asymmetric_loss is None
     assert model._adaptive_loss is not None
+
+
+def test_l1_loss_type_is_supported_without_variance_penalty():
+    class DummyModel(BaseLightningModule):
+        def __init__(self):
+            super().__init__()
+            self.bias = torch.nn.Parameter(torch.tensor(0.0))
+            self.save_hyperparameters({"loss_config": {"type": "l1"}})
+
+        def predict_step(self, batch):
+            means = torch.zeros_like(batch["target_normalized"]) + self.bias
+            stds = torch.ones_like(means)
+            return means, stds
+
+        def configure_optimizers(self):
+            return torch.optim.Adam(self.parameters(), lr=1e-3)
+
+    model = DummyModel()
+    batch = {
+        "target_normalized": torch.ones(BATCH_SIZE, OUT_SEQ_LEN),
+        "mean_target": torch.zeros(BATCH_SIZE),
+        "std_target": torch.ones(BATCH_SIZE),
+    }
+
+    loss = model.training_step(batch, 0)
+
+    assert torch.isclose(loss.detach(), torch.tensor(1.0), atol=1e-6)
+
+
+def test_weighted_l1_penalizes_high_pollution_underestimation_more():
+    class DummyModel(BaseLightningModule):
+        def __init__(self, loss_cfg):
+            super().__init__()
+            self.bias = torch.nn.Parameter(torch.tensor(0.0))
+            self.save_hyperparameters({"loss_config": loss_cfg})
+
+        def predict_step(self, batch):
+            means = torch.zeros_like(batch["target_normalized"]) + self.bias
+            stds = torch.ones_like(means)
+            return means, stds
+
+        def configure_optimizers(self):
+            return torch.optim.Adam(self.parameters(), lr=1e-3)
+
+    batch = {
+        "target_normalized": torch.ones(BATCH_SIZE, OUT_SEQ_LEN),
+        "mean_target": torch.zeros(BATCH_SIZE),
+        "std_target": torch.full((BATCH_SIZE,), 40.0),
+    }
+    l1_model = DummyModel({"type": "l1"})
+    weighted_model = DummyModel(
+        {
+            "type": "weighted_l1",
+            "moderate_pollution_threshold": 15.0,
+            "high_pollution_threshold": 35.0,
+            "moderate_weight": 1.2,
+            "high_weight": 1.8,
+            "high_underestimate_factor": 1.5,
+        }
+    )
+
+    l1_loss = l1_model.training_step(batch, 0)
+    weighted_loss = weighted_model.training_step(batch, 0)
+
+    assert float(weighted_loss.detach()) > float(l1_loss.detach())
 

@@ -158,6 +158,12 @@ def prepare_dataset_simple(cfg: DictConfig) -> str:
         "data_source": OmegaConf.to_container(cfg_data_source, resolve=True),
         "imputation": OmegaConf.to_container(cfg.imputation, resolve=True),
         "feature_set": OmegaConf.to_container(cfg.feature_set, resolve=True),
+        "holdout_split": {
+            key: OmegaConf.to_container(cfg.training.get(key), resolve=True)
+            if hasattr(cfg.training.get(key), "_metadata")
+            else cfg.training.get(key)
+            for key in ("split_strategy", "train_years", "val_years", "test_years", "val_ratio", "test_ratio")
+        },
         "log_target": cfg.get("log_target", False),
     }
     config_hash = _stable_hash(config_dict)[:12]
@@ -216,10 +222,17 @@ def prepare_dataset_simple(cfg: DictConfig) -> str:
         exclude_covid=bool(cfg_data_source.get("exclude_covid_period", False)),
     )
 
-    # Inferir end_training_date
+    # Inferir end_training_date a partir do holdout real. A imputação deve ser
+    # ajustada apenas no treino, sem usar validação/teste como âncora.
     unique_dates = sorted(df_wide.index.unique())
-    n_test_dates = int(len(unique_dates) * 0.15)
-    end_training_date = unique_dates[-(n_test_dates + 1)]
+    end_training_date = cfg_data_source.get("end_training_date", None)
+    if end_training_date is None:
+        end_training_date = processing.infer_end_training_date_for_holdout(
+            unique_dates,
+            split_cfg=cfg.training,
+            default_val_ratio=float(cfg.training.get("val_ratio", 0.15)),
+            default_test_ratio=float(cfg.training.get("test_ratio", 0.15)),
+        )
 
     params = cfg.imputation.get("params", {}) or {}
     result = impute_wide_fit_train_transform_all(
@@ -284,6 +297,7 @@ def prepare_dataset_simple(cfg: DictConfig) -> str:
         history_compaction_window=cfg.feature_set.get("history_compaction_window", 168),
         history_compaction_block=cfg.feature_set.get("history_compaction_block", 6),
         history_compaction_columns=cfg.feature_set.get("history_compaction_columns", None),
+        drop_constant_features=cfg.feature_set.get("drop_constant_features", False),
     )
 
     # Verificar novamente se todas as estações esperadas permanecem após engenharia de features

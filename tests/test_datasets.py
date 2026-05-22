@@ -109,6 +109,32 @@ def test_seq2seq_dataset_creation_and_shape(sample_dataframe):
     assert isinstance(sample["encoder_input"], torch.Tensor)
     assert sample["encoder_input"].dtype == torch.float32
 
+
+def test_seq2seq_dataset_accepts_daily_frequency():
+    dates = pd.to_datetime(pd.date_range(start="2023-01-01", periods=10, freq="D"))
+    df = pd.DataFrame(
+        {
+            "Data e Hora": dates,
+            "PM2.5": np.linspace(10.0, 20.0, len(dates)),
+            "PM10": np.linspace(20.0, 30.0, len(dates)),
+            "Estacao": ["Cascata"] * len(dates),
+        }
+    )
+    station_stats = compute_station_stats(df)
+    dataset = Seq2SeqDataset(
+        df=df,
+        in_seq_len=2,
+        out_seq_len=1,
+        target_col="PM2.5",
+        station_stats=station_stats,
+        freq="D",
+    )
+
+    assert len(dataset) == 8
+    sample = dataset[0]
+    assert sample["encoder_input"].shape[0] == 2
+    assert sample["target_normalized"].shape == (1,)
+
 def test_dataset_with_multiple_stations():
     dates = pd.to_datetime(pd.date_range(start="2023-01-01", periods=100, freq="h"))
     data1 = {'Data e Hora': dates, 'PM2.5': np.random.rand(100), 'Estacao': ['Cascata'] * 100}
@@ -217,6 +243,36 @@ def test_future_inputs_exclude_target_derived_columns():
     assert np.allclose(future_inputs[:, station_idx], 1.0)
 
 
+def test_dataset_can_return_encoder_target_observed_mask():
+    dates = pd.to_datetime(pd.date_range(start="2023-01-01", periods=8, freq="h"))
+    df = pd.DataFrame(
+        {
+            "Data e Hora": dates,
+            "PM2.5": np.arange(8, dtype=float),
+            "PM2.5__miss": [0, 1, 0, 1, 0, 0, 1, 0],
+            "Estacao": ["Cascata"] * 8,
+        }
+    )
+    station_stats = compute_station_stats(df)
+    dataset = Seq2SeqDataset(
+        df=df,
+        in_seq_len=3,
+        out_seq_len=2,
+        target_col="PM2.5",
+        station_stats=station_stats,
+        return_encoder_target_observed_mask=True,
+        device="cpu",
+    )
+
+    sample = dataset.get_batch(torch.tensor([0]))
+
+    assert "encoder_target_observed_mask" in sample
+    np.testing.assert_array_equal(
+        sample["encoder_target_observed_mask"][0].cpu().numpy(),
+        np.array([1.0, 0.0, 1.0], dtype=np.float32),
+    )
+
+
 def test_seq2seq_decoder_known_future_mode_respects_allowlists_without_leakage():
     dates = pd.to_datetime(pd.date_range(start="2023-01-01", periods=8, freq="h"))
     df = pd.DataFrame(
@@ -262,3 +318,40 @@ def test_seq2seq_decoder_known_future_mode_respects_allowlists_without_leakage()
     np.testing.assert_allclose(decoder_input[:, 1], block_data[3:5, proxy_idx])
     np.testing.assert_allclose(decoder_input[:, 2], block_data[3:5, hour_idx])
     np.testing.assert_allclose(decoder_input[:, 3], np.ones(2, dtype=np.float32))
+
+
+def test_seq2seq_full_target_observed_mask_uses_feature_missing_flags():
+    dates = pd.to_datetime(pd.date_range(start="2023-01-01", periods=8, freq="h"))
+    df = pd.DataFrame(
+        {
+            "Data e Hora": dates,
+            "PM2.5": np.linspace(10.0, 17.0, 8),
+            "PM2.5__miss": np.zeros(8, dtype=float),
+            "PM10": np.linspace(20.0, 27.0, 8),
+            "PM10__miss": [0, 0, 0, 0, 1, 0, 0, 0],
+            "PTS": np.linspace(30.0, 37.0, 8),
+            "Estacao": ["Cascata"] * 8,
+        }
+    )
+    numeric_cols = sorted(
+        [col for col in df.columns if col not in {"Data e Hora", "Estacao"} and pd.api.types.is_numeric_dtype(df[col])]
+    )
+    station_stats = compute_station_stats(df)
+    dataset = Seq2SeqDataset(
+        df=df,
+        in_seq_len=3,
+        out_seq_len=2,
+        target_col="PM2.5",
+        station_stats=station_stats,
+        return_full_target=True,
+        full_target_indices=[numeric_cols.index("PM10"), numeric_cols.index("PTS")],
+        device="cpu",
+    )
+
+    sample = dataset.get_batch(torch.tensor([1]))
+
+    assert sample["target_full"].shape == (1, 2, 2)
+    np.testing.assert_array_equal(
+        sample["target_full_observed_mask"][0].cpu().numpy(),
+        np.array([[0.0, 1.0], [1.0, 1.0]], dtype=np.float32),
+    )

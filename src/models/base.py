@@ -704,6 +704,15 @@ class BaseLightningModule(pl.LightningModule, ABC):
 
         return aux_weight * aux_loss, metrics
 
+    def _compute_extra_loss_terms(
+        self,
+        batch: Dict,
+        step_name: str,
+        loss_mask: Optional[torch.Tensor],
+    ) -> tuple[Optional[torch.Tensor], Dict[str, torch.Tensor]]:
+        """Hook para losses auxiliares específicas de um modelo."""
+        return None, {}
+
     # =========================================================================
     # TREINAMENTO E VALIDAÇÃO
     # =========================================================================
@@ -802,6 +811,67 @@ class BaseLightningModule(pl.LightningModule, ABC):
             # Apenas Quantile Loss
             total_loss = self._quantile_loss(means_loss, y_loss)
 
+        elif loss_type == "l1":
+            total_loss = torch.abs(means_loss - y_loss).mean()
+            if gnll_loss is not None:
+                total_loss = total_loss + gaussian_nll_weight * gnll_loss
+
+        elif loss_type == "huber":
+            huber_delta = float(loss_cfg.get("huber_delta", 1.0) or 1.0)
+            diff = means_loss - y_loss
+            abs_diff = torch.abs(diff)
+            quadratic = torch.clamp(abs_diff, max=huber_delta)
+            linear = abs_diff - quadratic
+            total_loss = (0.5 * quadratic.pow(2) + huber_delta * linear).mean()
+            if gnll_loss is not None:
+                total_loss = total_loss + gaussian_nll_weight * gnll_loss
+
+        elif loss_type == "weighted_l1":
+            if mean_target.dim() == 1:
+                mean_t = mean_target.unsqueeze(1)
+                std_t = std_target.unsqueeze(1)
+            else:
+                mean_t, std_t = mean_target, std_target
+
+            y_true_real = y_norm * std_t + mean_t
+            if self.hparams.get("log_target", False):
+                y_true_real = invert_log1p_pm25_safe(y_true_real)
+
+            moderate_threshold = float(loss_cfg.get("moderate_pollution_threshold", 15.0) or 15.0)
+            high_threshold = float(loss_cfg.get("high_pollution_threshold", 35.0) or 35.0)
+            moderate_weight = float(loss_cfg.get("moderate_weight", 1.25) or 1.25)
+            high_weight = float(loss_cfg.get("high_weight", 1.75) or 1.75)
+            high_underestimate_factor = float(loss_cfg.get("high_underestimate_factor", 1.25) or 1.25)
+
+            weights = torch.ones_like(y_norm)
+            weights = torch.where(
+                y_true_real >= moderate_threshold,
+                torch.full_like(weights, moderate_weight),
+                weights,
+            )
+            weights = torch.where(
+                y_true_real >= high_threshold,
+                torch.full_like(weights, high_weight),
+                weights,
+            )
+            high_under_mask = (means_norm < y_norm) & (y_true_real >= high_threshold)
+            weights = torch.where(
+                high_under_mask,
+                weights * high_underestimate_factor,
+                weights,
+            )
+            extra_weight = self._build_future_window_weight(y_true_real, loss_mask)
+            if extra_weight is not None:
+                weights = weights * extra_weight
+
+            weighted_abs = torch.abs(means_norm - y_norm) * weights
+            if loss_mask is not None:
+                total_loss = weighted_abs[loss_mask].mean()
+            else:
+                total_loss = weighted_abs.mean()
+            if gnll_loss is not None:
+                total_loss = total_loss + gaussian_nll_weight * gnll_loss
+
         elif loss_type == "mse":
             total_loss = (means_loss - y_loss).pow(2).mean()
             if gnll_loss is not None:
@@ -842,6 +912,14 @@ class BaseLightningModule(pl.LightningModule, ABC):
         )
         if aux_event_loss is not None:
             total_loss = total_loss + aux_event_loss
+
+        extra_loss, extra_metrics = self._compute_extra_loss_terms(
+            batch,
+            step_name,
+            loss_mask,
+        )
+        if extra_loss is not None:
+            total_loss = total_loss + extra_loss
 
         # Métricas denormalizadas
         should_log_metrics = step_name != "train" or self.hparams.get("log_train_metrics", True)
@@ -896,6 +974,16 @@ class BaseLightningModule(pl.LightningModule, ABC):
                 self.log(f"{step_name}/mape", mape, on_step=False, on_epoch=True,
                          prog_bar=False, sync_dist=sync_dist, batch_size=batch_size)
             for metric_name, metric_value in aux_event_metrics.items():
+                self.log(
+                    f"{step_name}/{metric_name}",
+                    metric_value,
+                    on_step=False,
+                    on_epoch=True,
+                    prog_bar=False,
+                    sync_dist=sync_dist,
+                    batch_size=batch_size,
+                )
+            for metric_name, metric_value in extra_metrics.items():
                 self.log(
                     f"{step_name}/{metric_name}",
                     metric_value,

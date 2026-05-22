@@ -2,7 +2,7 @@ import json
 import tempfile
 import warnings
 from pathlib import Path
-from typing import Optional, Tuple
+from typing import Dict, Optional, Tuple
 
 import matplotlib.pyplot as plt
 import numpy as np
@@ -13,6 +13,34 @@ import torch.nn.functional as F
 from .base import BaseLightningModule
 from .station_embedding import StationEmbeddingAdapter
 from src.training.callbacks import TeacherForcingScheduler
+
+
+def _apply_named_activation(x: torch.Tensor, activation: str) -> torch.Tensor:
+    activation_name = str(activation or "identity").lower().strip()
+    if activation_name in {"identity", "linear", "none"}:
+        return x
+    if activation_name == "tanh":
+        return torch.tanh(x)
+    if activation_name == "relu":
+        return F.relu(x)
+    if activation_name == "gelu":
+        return F.gelu(x)
+    if activation_name == "silu":
+        return F.silu(x)
+    if activation_name == "leaky_relu":
+        return F.leaky_relu(x)
+    if activation_name == "elu":
+        return F.elu(x)
+    raise ValueError(
+        "activation must be one of identity, tanh, relu, gelu, silu, leaky_relu or elu, "
+        f"got {activation!r}"
+    )
+
+
+def _safe_metric_token(value: object) -> str:
+    token = "".join(ch if str(ch).isalnum() else "_" for ch in str(value))
+    token = "_".join(part for part in token.split("_") if part)
+    return token[:48] or "target"
 
 
 class Attention(nn.Module):
@@ -29,16 +57,28 @@ class Attention(nn.Module):
         seasonal_strength: float = 0.0,
         seasonal_width: float = 2.0,
         num_heads: int = 1,
+        score_type: str = "additive",
         score_activation: str = "softmax",
         temperature: float = 1.0,
         group_mode: str = "none",
         group_window: int = 2,
+        local_window: int = 0,
+        local_center: str = "none",
+        decoder_horizon: int = 1,
     ):
         super().__init__()
         self.hidden_dim_encoder = int(hidden_dim_encoder)
         self.hidden_dim_decoder = int(hidden_dim_decoder)
         self.query_extra_dim = max(0, int(query_extra_dim or 0))
         self.num_heads = max(1, int(num_heads or 1))
+        self.score_type = str(score_type or "additive").lower().strip()
+        if self.score_type not in {"additive", "dot", "general"}:
+            raise ValueError(
+                "attention score_type must be 'additive', 'dot' or 'general', "
+                f"got {score_type!r}"
+            )
+        if self.score_type != "additive" and self.num_heads != 1:
+            raise ValueError("Luong dot/general attention is implemented as single-head attention.")
         self.attn_W_h = nn.Linear(
             self.hidden_dim_decoder + self.query_extra_dim,
             self.hidden_dim_decoder * self.num_heads,
@@ -51,6 +91,17 @@ class Attention(nn.Module):
         )
         self.attn_v = nn.Parameter(torch.empty(self.num_heads, self.hidden_dim_decoder))
         nn.init.xavier_uniform_(self.attn_v)
+        query_input_dim = self.hidden_dim_decoder + self.query_extra_dim
+        self.dot_query_projection = (
+            nn.Linear(query_input_dim, self.hidden_dim_encoder, bias=False)
+            if self.score_type == "dot" and query_input_dim != self.hidden_dim_encoder
+            else None
+        )
+        self.general_query_projection = (
+            nn.Linear(query_input_dim, self.hidden_dim_encoder, bias=False)
+            if self.score_type == "general"
+            else None
+        )
         self.multihead_out = (
             nn.Linear(self.hidden_dim_encoder * self.num_heads, self.hidden_dim_encoder, bias=False)
             if self.num_heads > 1
@@ -65,6 +116,9 @@ class Attention(nn.Module):
         self.temperature = max(float(temperature or 1.0), 1e-4)
         self.group_mode = str(group_mode or "none").lower().strip()
         self.group_window = max(0, int(group_window or 0))
+        self.local_window = max(0, int(local_window or 0))
+        self.local_center = str(local_center or "none").lower().strip()
+        self.decoder_horizon = max(1, int(decoder_horizon or 1))
         self.override_mode = "none"
         if self.bias_mode not in {"none", "recency", "seasonal_lag", "recency_seasonal_lag"}:
             raise ValueError(
@@ -78,6 +132,11 @@ class Attention(nn.Module):
             )
         if self.group_mode not in {"none", "lag_buckets"}:
             raise ValueError(f"attention group_mode must be 'none' or 'lag_buckets', got {group_mode!r}")
+        if self.local_center not in {"none", "last", "monotonic", "seasonal_lag", "lag24", "lag48"}:
+            raise ValueError(
+                "attention local_center must be 'none', 'last', 'monotonic', "
+                f"'seasonal_lag', 'lag24' or 'lag48', got {local_center!r}"
+            )
 
     def set_override_mode(self, mode: str = "none") -> None:
         mode = str(mode or "none").lower().strip()
@@ -156,12 +215,7 @@ class Attention(nn.Module):
     ) -> torch.Tensor:
         batch_size, seq_len, _ = key_values.shape
         query_input = self._query_input(decoder_hidden_state_t, query_extra)
-        query_proj = self.attn_W_h(query_input).view(batch_size, self.num_heads, self.hidden_dim_decoder)
-        query_proj = query_proj.unsqueeze(2)
-        key_proj = self.attn_W_s(key_values).view(batch_size, seq_len, self.num_heads, self.hidden_dim_decoder)
-        key_proj = key_proj.permute(0, 2, 1, 3)
-        energy = torch.tanh(query_proj + key_proj)
-        attention_scores = torch.sum(energy * self.attn_v.view(1, self.num_heads, 1, -1), dim=-1)
+        attention_scores = self._raw_attention_scores(query_input, key_values)
 
         if apply_temporal_bias:
             position_bias = self._position_bias(key_values)
@@ -170,11 +224,64 @@ class Attention(nn.Module):
             seasonal_lag_bias = self._seasonal_lag_bias(key_values, decoder_step_idx)
             if seasonal_lag_bias is not None:
                 attention_scores = attention_scores + seasonal_lag_bias.unsqueeze(1)
+            local_mask = self._local_attention_mask(
+                seq_len=seq_len,
+                decoder_step_idx=decoder_step_idx,
+                device=key_values.device,
+            )
+            if local_mask is not None:
+                attention_scores = attention_scores.masked_fill(~local_mask.view(1, 1, seq_len), -1.0e4)
 
         if self.score_activation == "sigmoid":
             gates = torch.sigmoid(attention_scores / self.temperature)
             return gates / gates.sum(dim=-1, keepdim=True).clamp_min(1e-6)
         return F.softmax(attention_scores / self.temperature, dim=-1)
+
+    def _raw_attention_scores(self, query_input: torch.Tensor, key_values: torch.Tensor) -> torch.Tensor:
+        batch_size, seq_len, _ = key_values.shape
+        if self.score_type == "additive":
+            query_proj = self.attn_W_h(query_input).view(batch_size, self.num_heads, self.hidden_dim_decoder)
+            query_proj = query_proj.unsqueeze(2)
+            key_proj = self.attn_W_s(key_values).view(batch_size, seq_len, self.num_heads, self.hidden_dim_decoder)
+            key_proj = key_proj.permute(0, 2, 1, 3)
+            energy = torch.tanh(query_proj + key_proj)
+            return torch.sum(energy * self.attn_v.view(1, self.num_heads, 1, -1), dim=-1)
+
+        if self.score_type == "general":
+            query_vector = self.general_query_projection(query_input)
+        elif self.dot_query_projection is not None:
+            query_vector = self.dot_query_projection(query_input)
+        else:
+            query_vector = query_input
+        scores = torch.bmm(key_values, query_vector.unsqueeze(2)).squeeze(2)
+        return scores.unsqueeze(1)
+
+    def _local_attention_mask(
+        self,
+        seq_len: int,
+        decoder_step_idx: int,
+        device: torch.device,
+    ) -> Optional[torch.Tensor]:
+        if self.local_window <= 0 or self.local_center == "none":
+            return None
+
+        center: Optional[int]
+        if self.local_center == "last":
+            center = seq_len - 1
+        elif self.local_center == "monotonic":
+            center = int(round(((int(decoder_step_idx) + 1) / float(self.decoder_horizon)) * max(seq_len - 1, 0)))
+        elif self.local_center in {"seasonal_lag", "lag24"}:
+            lag = self.seasonal_lag if self.local_center == "seasonal_lag" else 24
+            center = seq_len - int(lag) + int(decoder_step_idx)
+        elif self.local_center == "lag48":
+            center = seq_len - 48 + int(decoder_step_idx)
+        else:
+            center = None
+
+        if center is None or center < 0 or center >= seq_len:
+            return None
+        positions = torch.arange(seq_len, device=device)
+        return (positions >= center - self.local_window) & (positions <= center + self.local_window)
 
     def _lag_group_matrix(
         self,
@@ -367,6 +474,57 @@ class ContextualFeatureGate(nn.Module):
         return gated, weights
 
 
+class DARNNInputAttentionGate(nn.Module):
+    """
+    Input attention from DA-RNN: feature scores use the previous encoder state
+    and each driving series over the full encoder window.
+    """
+
+    def __init__(
+        self,
+        feature_dim: int,
+        context_dim: int,
+        sequence_length: int,
+        hidden_dim: Optional[int] = None,
+    ):
+        super().__init__()
+        self.feature_dim = int(feature_dim)
+        self.sequence_length = max(1, int(sequence_length or 1))
+        hidden_dim = int(hidden_dim or max(16, min(128, context_dim)))
+        self.context_proj = nn.Linear(context_dim * 2, hidden_dim, bias=False)
+        self.series_proj = nn.Linear(self.sequence_length, hidden_dim, bias=False)
+        self.score = nn.Linear(hidden_dim, 1, bias=False)
+
+    def forward(
+        self,
+        sequence_values: torch.Tensor,
+        step_idx: int,
+        hidden_state: torch.Tensor,
+        cell_state: torch.Tensor,
+    ) -> Tuple[torch.Tensor, torch.Tensor]:
+        if sequence_values.dim() != 3:
+            raise ValueError(
+                f"sequence_values must be [batch, sequence_length, feature_dim], "
+                f"got {tuple(sequence_values.shape)}"
+            )
+
+        seq_len = int(sequence_values.size(1))
+        if seq_len != self.sequence_length:
+            raise ValueError(
+                f"DA-RNN input attention was initialized for sequence_length={self.sequence_length}, "
+                f"got {seq_len}. Set model.encoder_seq_len to the encoder window length."
+            )
+
+        context = torch.cat([hidden_state, cell_state], dim=1)
+        context_hidden = self.context_proj(context).unsqueeze(1)
+        feature_series = sequence_values.transpose(1, 2)
+        feature_hidden = self.series_proj(feature_series)
+        scores = self.score(torch.tanh(context_hidden + feature_hidden)).squeeze(-1)
+        weights = F.softmax(scores, dim=1)
+        gated = sequence_values[:, int(step_idx), :] * weights
+        return gated, weights
+
+
 class MoEHead(nn.Module):
     """Mixture of Experts head kept for backward compatibility."""
 
@@ -448,6 +606,8 @@ class EncoderWithInputAttention(nn.Module):
         gate_use_softmax: bool = True,
         gate_temperature: float = 1.0,
         gate_scale_features: bool = True,
+        attention_mode: str = "contextual",
+        sequence_length: Optional[int] = None,
         num_station_features: int = 0,
         station_embedding_dim: int = 0,
         station_embedding_mode: str = "replace",
@@ -456,6 +616,12 @@ class EncoderWithInputAttention(nn.Module):
         self.bidirectional = False
         self.num_layers = int(num_layers)
         self.hidden_dim = int(hidden_dim)
+        self.attention_mode = str(attention_mode or "contextual").lower().strip()
+        if self.attention_mode not in {"contextual", "darnn"}:
+            raise ValueError(
+                f"input attention_mode must be 'contextual' or 'darnn', got {attention_mode!r}"
+            )
+        self.sequence_length = sequence_length
         self.station_adapter = StationEmbeddingAdapter(
             input_dim=input_dim,
             num_station_features=num_station_features,
@@ -465,15 +631,25 @@ class EncoderWithInputAttention(nn.Module):
         effective_input_dim = self.station_adapter.output_dim
         self.layernorm = nn.LayerNorm(effective_input_dim)
         self.input_dropout = nn.Dropout(dropout)
-        self.input_gate = ContextualFeatureGate(
-            feature_dim=effective_input_dim,
-            context_dim=hidden_dim,
-            hidden_dim=gate_hidden_dim,
-            use_cell_state=True,
-            use_softmax=gate_use_softmax,
-            temperature=gate_temperature,
-            scale_features=gate_scale_features,
-        )
+        if self.attention_mode == "darnn":
+            if sequence_length is None:
+                raise ValueError("DA-RNN input attention requires encoder_seq_len/sequence_length.")
+            self.input_gate = DARNNInputAttentionGate(
+                feature_dim=effective_input_dim,
+                context_dim=hidden_dim,
+                sequence_length=int(sequence_length),
+                hidden_dim=gate_hidden_dim,
+            )
+        else:
+            self.input_gate = ContextualFeatureGate(
+                feature_dim=effective_input_dim,
+                context_dim=hidden_dim,
+                hidden_dim=gate_hidden_dim,
+                use_cell_state=True,
+                use_softmax=gate_use_softmax,
+                temperature=gate_temperature,
+                scale_features=gate_scale_features,
+            )
         self.lstm = nn.LSTM(
             effective_input_dim,
             hidden_dim,
@@ -500,8 +676,11 @@ class EncoderWithInputAttention(nn.Module):
 
         self.lstm.flatten_parameters()
         for t in range(seq_len):
-            x_t = x_norm[:, t, :]
-            gated_x_t, gate_weights_t = self.input_gate(x_t, hidden[-1], cell[-1])
+            if self.attention_mode == "darnn":
+                gated_x_t, gate_weights_t = self.input_gate(x_norm, t, hidden[-1], cell[-1])
+            else:
+                x_t = x_norm[:, t, :]
+                gated_x_t, gate_weights_t = self.input_gate(x_t, hidden[-1], cell[-1])
             gated_x_t = self.input_dropout(gated_x_t)
             out_t, (hidden, cell) = self.lstm(gated_x_t.unsqueeze(1), (hidden, cell))
             encoder_outputs.append(out_t)
@@ -537,12 +716,16 @@ class DecoderWithAttention(nn.Module):
         attention_seasonal_strength: float = 0.0,
         attention_seasonal_width: float = 2.0,
         attention_num_heads: int = 1,
+        attention_score_type: str = "additive",
         attention_score_activation: str = "softmax",
         attention_temperature: float = 1.0,
         attention_group_mode: str = "none",
         attention_group_window: int = 2,
+        attention_local_window: int = 0,
+        attention_local_center: str = "none",
         attention_query_use_horizon: bool = False,
         attention_query_use_decoder_exog: bool = False,
+        attention_projection_activation: str = "tanh",
         decoder_strategy: str = "autoregressive",
         horizon_embedding_dim: int = 0,
         out_seq_len: int = 1,
@@ -582,6 +765,8 @@ class DecoderWithAttention(nn.Module):
         encoder_output_dim = hidden_dim_encoder * 2 if bidirectional_encoder else hidden_dim_encoder
         self.attention_query_use_horizon = bool(attention_query_use_horizon)
         self.attention_query_use_decoder_exog = bool(attention_query_use_decoder_exog and self.decoder_exog_dim > 0)
+        self.attention_projection_activation = str(attention_projection_activation or "tanh").lower().strip()
+        _apply_named_activation(torch.zeros(1), self.attention_projection_activation)
         attention_query_extra_dim = 0
         if self.attention_query_use_horizon:
             attention_query_extra_dim += self.horizon_embedding_dim
@@ -597,10 +782,14 @@ class DecoderWithAttention(nn.Module):
             seasonal_strength=attention_seasonal_strength,
             seasonal_width=attention_seasonal_width,
             num_heads=attention_num_heads,
+            score_type=attention_score_type,
             score_activation=attention_score_activation,
             temperature=attention_temperature,
             group_mode=attention_group_mode,
             group_window=attention_group_window,
+            local_window=attention_local_window,
+            local_center=attention_local_center,
+            decoder_horizon=out_seq_len,
         )
         self.horizon_embedding = None
         if self.horizon_embedding_dim > 0:
@@ -725,10 +914,11 @@ class DecoderWithAttention(nn.Module):
                 query_extra=query_extra,
             )
 
-        attentional_hidden = torch.tanh(
+        attentional_hidden = _apply_named_activation(
             self.attention_projection(
                 torch.cat((decoder_output.squeeze(1), context_vector.squeeze(1)), dim=1)
-            )
+            ),
+            self.attention_projection_activation,
         )
         attentional_hidden = self.dropout_layer(attentional_hidden)
 
@@ -764,11 +954,15 @@ class Seq2SeqAttention(nn.Module):
         out_seq_len: int,
         decoder_input_dim_target_only: int,
         event_head: Optional[nn.Module] = None,
+        aux_target_head: Optional[nn.Module] = None,
+        aux_target_dim: int = 0,
         residual_learning: bool = True,
         decoder_strategy: str = "autoregressive",
         residual_baseline_mode: str = "decoder",
         residual_baseline_lag: int = 24,
         residual_baseline_lags: Optional[list[int]] = None,
+        residual_baseline_use_observed_mask: bool = False,
+        reset_decoder_state_each_step: bool = False,
         target_idx_in_encoder: int = 0,
     ):
         super().__init__()
@@ -779,6 +973,8 @@ class Seq2SeqAttention(nn.Module):
         self.out_seq_len = int(out_seq_len)
         self.decoder_input_dim_target_only = int(decoder_input_dim_target_only)
         self.event_head = event_head
+        self.aux_target_head = aux_target_head
+        self.aux_target_dim = max(0, int(aux_target_dim or 0))
         self.residual_learning = bool(residual_learning)
         self.decoder_strategy = str(decoder_strategy or "autoregressive").lower().strip()
         if self.decoder_strategy not in {"autoregressive", "semi_direct"}:
@@ -798,37 +994,87 @@ class Seq2SeqAttention(nn.Module):
         if not self.residual_baseline_lags:
             self.residual_baseline_lags = [self.residual_baseline_lag]
         self.target_idx_in_encoder = max(0, int(target_idx_in_encoder or 0))
+        self.residual_baseline_use_observed_mask = bool(residual_baseline_use_observed_mask)
+        self.reset_decoder_state_each_step = bool(reset_decoder_state_each_step)
         self.latest_encoder_feature_weights: Optional[torch.Tensor] = None
         self.latest_decoder_exog_weights: Optional[torch.Tensor] = None
         self.latest_event_logits: Optional[torch.Tensor] = None
+        self.latest_aux_target_predictions: Optional[torch.Tensor] = None
 
-    def _seasonal_lag_baseline(self, encoder_input: torch.Tensor, anchor_target: torch.Tensor) -> torch.Tensor:
+    @staticmethod
+    def _masked_mean_or_fallback(
+        candidates: list[torch.Tensor],
+        masks: list[torch.Tensor],
+        fallback: torch.Tensor,
+    ) -> torch.Tensor:
+        values = torch.stack(candidates, dim=1)
+        valid = torch.stack(masks, dim=1).to(device=values.device, dtype=values.dtype)
+        counts = valid.sum(dim=1)
+        averaged = (values * valid).sum(dim=1) / counts.clamp_min(1.0)
+        return torch.where(counts > 0.0, averaged, fallback)
+
+    def _seasonal_lag_baseline(
+        self,
+        encoder_input: torch.Tensor,
+        anchor_target: torch.Tensor,
+        encoder_target_observed_mask: Optional[torch.Tensor] = None,
+    ) -> torch.Tensor:
         baselines = anchor_target.unsqueeze(1).expand(-1, self.out_seq_len).clone()
         if encoder_input.dim() != 3 or encoder_input.size(1) <= 0:
             return baselines
 
         target_idx = min(self.target_idx_in_encoder, encoder_input.size(2) - 1)
         in_seq_len = int(encoder_input.size(1))
+        use_mask = (
+            self.residual_baseline_use_observed_mask
+            and encoder_target_observed_mask is not None
+            and encoder_target_observed_mask.shape[:2] == encoder_input.shape[:2]
+        )
         for step in range(self.out_seq_len):
             source_idx = in_seq_len - self.residual_baseline_lag + step
             if 0 <= source_idx < in_seq_len:
-                baselines[:, step] = encoder_input[:, source_idx, target_idx]
+                source = encoder_input[:, source_idx, target_idx]
+                if use_mask:
+                    source_observed = encoder_target_observed_mask[:, source_idx].to(device=source.device) > 0.5
+                    baselines[:, step] = torch.where(source_observed, source, anchor_target)
+                else:
+                    baselines[:, step] = source
         return baselines
 
-    def _lag_ensemble_baseline(self, encoder_input: torch.Tensor, anchor_target: torch.Tensor) -> torch.Tensor:
+    def _lag_ensemble_baseline(
+        self,
+        encoder_input: torch.Tensor,
+        anchor_target: torch.Tensor,
+        encoder_target_observed_mask: Optional[torch.Tensor] = None,
+    ) -> torch.Tensor:
         baselines = anchor_target.unsqueeze(1).expand(-1, self.out_seq_len).clone()
         if encoder_input.dim() != 3 or encoder_input.size(1) <= 0:
             return baselines
 
         target_idx = min(self.target_idx_in_encoder, encoder_input.size(2) - 1)
         in_seq_len = int(encoder_input.size(1))
+        use_mask = (
+            self.residual_baseline_use_observed_mask
+            and encoder_target_observed_mask is not None
+            and encoder_target_observed_mask.shape[:2] == encoder_input.shape[:2]
+        )
         for step in range(self.out_seq_len):
             candidates = [anchor_target]
+            masks = [torch.ones_like(anchor_target, dtype=torch.bool)]
+            if use_mask:
+                masks[0] = encoder_target_observed_mask[:, -1].to(device=anchor_target.device) > 0.5
             for lag in self.residual_baseline_lags:
                 source_idx = in_seq_len - int(lag) + step
                 if 0 <= source_idx < in_seq_len:
                     candidates.append(encoder_input[:, source_idx, target_idx])
-            baselines[:, step] = torch.stack(candidates, dim=1).mean(dim=1)
+                    if use_mask:
+                        masks.append(encoder_target_observed_mask[:, source_idx].to(device=anchor_target.device) > 0.5)
+                    else:
+                        masks.append(torch.ones_like(anchor_target, dtype=torch.bool))
+            if use_mask:
+                baselines[:, step] = self._masked_mean_or_fallback(candidates, masks, anchor_target)
+            else:
+                baselines[:, step] = torch.stack(candidates, dim=1).mean(dim=1)
         return baselines
 
     def _residual_base_for_step(
@@ -850,7 +1096,8 @@ class Seq2SeqAttention(nn.Module):
         decoder_input: torch.Tensor,
         target_normalized: Optional[torch.Tensor] = None,
         teacher_forcing_ratio: float = 0.0,
-    ) -> Tuple[torch.Tensor, torch.Tensor, torch.Tensor, Optional[torch.Tensor]]:
+        encoder_target_observed_mask: Optional[torch.Tensor] = None,
+    ) -> Tuple[torch.Tensor, torch.Tensor, torch.Tensor, Optional[torch.Tensor], Optional[torch.Tensor]]:
         batch_size = encoder_input.size(0)
         device = encoder_input.device
 
@@ -868,6 +1115,9 @@ class Seq2SeqAttention(nn.Module):
             hidden = self.fc_transform_hidden(hidden)
             cell = self.fc_transform_cell(cell)
 
+        initial_hidden = hidden
+        initial_cell = cell
+
         if self.event_head is not None:
             self.latest_event_logits = self.event_head(hidden[-1])
         else:
@@ -876,6 +1126,9 @@ class Seq2SeqAttention(nn.Module):
         means = torch.empty(batch_size, self.out_seq_len, device=device)
         logvars = torch.empty(batch_size, self.out_seq_len, device=device)
         attn_weights_all = torch.empty(batch_size, self.out_seq_len, encoder_outputs.size(1), device=device)
+        aux_target_predictions = None
+        if self.aux_target_head is not None and self.aux_target_dim > 0:
+            aux_target_predictions = torch.empty(batch_size, self.out_seq_len, self.aux_target_dim, device=device)
         decoder_exog_weights_all = []
 
         current_step_input = decoder_input[:, 0, :].unsqueeze(1)
@@ -884,28 +1137,39 @@ class Seq2SeqAttention(nn.Module):
         prev_attentional_vector = None
         seasonal_baseline = None
         if self.residual_learning and self.residual_baseline_mode == "seasonal_lag":
-            seasonal_baseline = self._seasonal_lag_baseline(encoder_input, anchor_target)
+            seasonal_baseline = self._seasonal_lag_baseline(
+                encoder_input,
+                anchor_target,
+                encoder_target_observed_mask=encoder_target_observed_mask,
+            )
         elif self.residual_learning and self.residual_baseline_mode == "lag_ensemble":
-            seasonal_baseline = self._lag_ensemble_baseline(encoder_input, anchor_target)
+            seasonal_baseline = self._lag_ensemble_baseline(
+                encoder_input,
+                anchor_target,
+                encoder_target_observed_mask=encoder_target_observed_mask,
+            )
 
         use_tf_votes = torch.rand((batch_size, self.out_seq_len), device=device) < teacher_forcing_ratio
 
         for t in range(self.out_seq_len):
+            step_hidden = initial_hidden if self.reset_decoder_state_each_step else hidden
+            step_cell = initial_cell if self.reset_decoder_state_each_step else cell
+            step_attentional_vector = None if self.reset_decoder_state_each_step else prev_attentional_vector
             (
                 delta_mean,
                 logvar_t,
-                hidden,
-                cell,
+                next_hidden,
+                next_cell,
                 attn_weights,
                 _gate_weights,
                 attentional_hidden,
                 exog_weights,
             ) = self.decoder(
                 current_step_input,
-                hidden,
-                cell,
+                step_hidden,
+                step_cell,
                 encoder_outputs,
-                prev_attentional_vector,
+                step_attentional_vector,
                 decoder_step_idx=t,
             )
 
@@ -925,8 +1189,13 @@ class Seq2SeqAttention(nn.Module):
             attn_weights_all[:, t] = attn_weights
             if exog_weights is not None:
                 decoder_exog_weights_all.append(exog_weights)
+            if aux_target_predictions is not None:
+                aux_target_predictions[:, t, :] = self.aux_target_head(attentional_hidden)
 
-            prev_attentional_vector = attentional_hidden.unsqueeze(1)
+            if not self.reset_decoder_state_each_step:
+                hidden = next_hidden
+                cell = next_cell
+                prev_attentional_vector = attentional_hidden.unsqueeze(1)
 
             if t < self.out_seq_len - 1:
                 if self.decoder_strategy == "semi_direct":
@@ -947,8 +1216,9 @@ class Seq2SeqAttention(nn.Module):
         else:
             self.latest_decoder_exog_weights = None
 
+        self.latest_aux_target_predictions = aux_target_predictions
         stds = torch.sqrt(torch.exp(logvars.clamp(min=-10.0, max=10.0)) + 1e-6)
-        return means, stds, attn_weights_all, self.latest_event_logits
+        return means, stds, attn_weights_all, self.latest_event_logits, aux_target_predictions
 
 
 class Seq2SeqAttnScheduledLightningModule(BaseLightningModule):
@@ -974,10 +1244,12 @@ class Seq2SeqAttnScheduledLightningModule(BaseLightningModule):
         num_experts: int = 4,
         use_wide_connection: bool = False,
         use_input_attention_encoder: bool = True,
+        input_attention_mode: str = "contextual",
         input_attention_hidden_dim: Optional[int] = None,
         input_attention_use_softmax: bool = True,
         input_attention_temperature: float = 1.0,
         input_attention_scale_features: bool = True,
+        encoder_seq_len: Optional[int] = None,
         use_input_feeding: bool = True,
         use_decoder_exog_gate: bool = True,
         decoder_exog_gate_hidden_dim: Optional[int] = None,
@@ -990,12 +1262,24 @@ class Seq2SeqAttnScheduledLightningModule(BaseLightningModule):
         attention_seasonal_strength: float = 0.0,
         attention_seasonal_width: float = 2.0,
         attention_num_heads: int = 1,
+        attention_score_type: str = "additive",
         attention_score_activation: str = "softmax",
         attention_temperature: float = 1.0,
         attention_group_mode: str = "none",
         attention_group_window: int = 2,
+        attention_local_window: int = 0,
+        attention_local_center: str = "none",
         attention_query_use_horizon: bool = False,
         attention_query_use_decoder_exog: bool = False,
+        attention_guidance_weight: float = 0.0,
+        attention_guidance_mode: str = "none",
+        attention_guidance_loss: str = "kl",
+        attention_guidance_recency_weight: float = 1.0,
+        attention_guidance_lag24_weight: float = 1.0,
+        attention_guidance_lag48_weight: float = 1.0,
+        attention_guidance_recency_tau: float = 6.0,
+        attention_guidance_lag_width: float = 2.0,
+        attention_projection_activation: str = "tanh",
         decoder_strategy: str = "autoregressive",
         horizon_embedding_dim: int = 0,
         num_station_features: int = 0,
@@ -1004,8 +1288,14 @@ class Seq2SeqAttnScheduledLightningModule(BaseLightningModule):
         residual_baseline_mode: str = "decoder",
         residual_baseline_lag: int = 24,
         residual_baseline_lags: Optional[list[int]] = None,
+        residual_baseline_use_observed_mask: bool = False,
+        reset_decoder_state_each_step: bool = False,
         target_idx_in_numeric: int = 0,
         aux_event: Optional[dict] = None,
+        multi_target_aux: Optional[dict] = None,
+        aux_target_dim: int = 0,
+        aux_target_indices_in_numeric: Optional[list[int]] = None,
+        aux_target_names: Optional[list[str]] = None,
         **kwargs,
     ):
         super().__init__()
@@ -1030,6 +1320,8 @@ class Seq2SeqAttnScheduledLightningModule(BaseLightningModule):
                 gate_use_softmax=input_attention_use_softmax,
                 gate_temperature=input_attention_temperature,
                 gate_scale_features=input_attention_scale_features,
+                attention_mode=input_attention_mode,
+                sequence_length=encoder_seq_len,
                 num_station_features=num_station_features,
                 station_embedding_dim=station_embedding_dim,
                 station_embedding_mode=station_embedding_mode,
@@ -1070,12 +1362,16 @@ class Seq2SeqAttnScheduledLightningModule(BaseLightningModule):
             attention_seasonal_strength=attention_seasonal_strength,
             attention_seasonal_width=attention_seasonal_width,
             attention_num_heads=attention_num_heads,
+            attention_score_type=attention_score_type,
             attention_score_activation=attention_score_activation,
             attention_temperature=attention_temperature,
             attention_group_mode=attention_group_mode,
             attention_group_window=attention_group_window,
+            attention_local_window=attention_local_window,
+            attention_local_center=attention_local_center,
             attention_query_use_horizon=attention_query_use_horizon,
             attention_query_use_decoder_exog=attention_query_use_decoder_exog,
+            attention_projection_activation=attention_projection_activation,
             decoder_strategy=decoder_strategy,
             horizon_embedding_dim=horizon_embedding_dim,
             out_seq_len=out_seq_len,
@@ -1104,6 +1400,34 @@ class Seq2SeqAttnScheduledLightningModule(BaseLightningModule):
                 nn.Linear(event_hidden_dim, len(thresholds)),
             )
 
+        multi_target_aux_cfg = multi_target_aux or {}
+        aux_target_head = None
+        aux_target_dim = max(0, int(aux_target_dim or 0))
+        if bool(multi_target_aux_cfg.get("enabled", False)) and aux_target_dim > 0:
+            aux_hidden_dim = int(
+                multi_target_aux_cfg.get("head_hidden_dim", max(32, hidden_dim_decoder)) or max(32, hidden_dim_decoder)
+            )
+            aux_dropout = float(multi_target_aux_cfg.get("dropout", dropout) or dropout)
+            aux_activation = str(multi_target_aux_cfg.get("activation", "gelu") or "gelu").lower().strip()
+            if aux_activation not in {"relu", "gelu", "silu", "tanh"}:
+                aux_activation = "gelu"
+            activation_layer: nn.Module
+            if aux_activation == "relu":
+                activation_layer = nn.ReLU()
+            elif aux_activation == "silu":
+                activation_layer = nn.SiLU()
+            elif aux_activation == "tanh":
+                activation_layer = nn.Tanh()
+            else:
+                activation_layer = nn.GELU()
+            aux_target_head = nn.Sequential(
+                nn.LayerNorm(hidden_dim_decoder),
+                nn.Linear(hidden_dim_decoder, aux_hidden_dim),
+                activation_layer,
+                nn.Dropout(aux_dropout),
+                nn.Linear(aux_hidden_dim, aux_target_dim),
+            )
+
         self.model = Seq2SeqAttention(
             encoder=encoder,
             decoder=decoder,
@@ -1112,11 +1436,15 @@ class Seq2SeqAttnScheduledLightningModule(BaseLightningModule):
             out_seq_len=out_seq_len,
             decoder_input_dim_target_only=decoder_input_dim_target_only,
             event_head=event_head,
+            aux_target_head=aux_target_head,
+            aux_target_dim=aux_target_dim,
             residual_learning=residual_learning,
             decoder_strategy=decoder_strategy,
             residual_baseline_mode=residual_baseline_mode,
             residual_baseline_lag=residual_baseline_lag,
             residual_baseline_lags=residual_baseline_lags,
+            residual_baseline_use_observed_mask=residual_baseline_use_observed_mask,
+            reset_decoder_state_each_step=reset_decoder_state_each_step,
             target_idx_in_encoder=target_idx_in_numeric,
         )
 
@@ -1129,18 +1457,52 @@ class Seq2SeqAttnScheduledLightningModule(BaseLightningModule):
 
         self.val_attention_weights_last_batch = None
         self.test_attention_weights = []
+        self.latest_attention_weights: Optional[torch.Tensor] = None
         self._reset_attention_diagnostics_state()
         self.latest_aux_event_logits = None
+        self.latest_aux_target_predictions = None
+
+        self.attention_guidance_weight = max(0.0, float(attention_guidance_weight or 0.0))
+        self.attention_guidance_mode = str(attention_guidance_mode or "none").lower().strip()
+        self.attention_guidance_loss = str(attention_guidance_loss or "kl").lower().strip()
+        self.attention_guidance_recency_weight = max(0.0, float(attention_guidance_recency_weight or 0.0))
+        self.attention_guidance_lag24_weight = max(0.0, float(attention_guidance_lag24_weight or 0.0))
+        self.attention_guidance_lag48_weight = max(0.0, float(attention_guidance_lag48_weight or 0.0))
+        self.attention_guidance_recency_tau = max(float(attention_guidance_recency_tau or 6.0), 1e-3)
+        self.attention_guidance_lag_width = max(float(attention_guidance_lag_width or 2.0), 1e-3)
+        if self.attention_guidance_mode not in {
+            "none",
+            "recency",
+            "lag24",
+            "lag48",
+            "recency_lag_mixture",
+        }:
+            raise ValueError(
+                "attention_guidance_mode must be 'none', 'recency', 'lag24', 'lag48' "
+                f"or 'recency_lag_mixture', got {attention_guidance_mode!r}"
+            )
+        if self.attention_guidance_loss not in {"kl", "mse"}:
+            raise ValueError(
+                "attention_guidance_loss must be 'kl' or 'mse', "
+                f"got {attention_guidance_loss!r}"
+            )
 
     def forward(self, batch):
         encoder_input = batch["encoder_input"]
         decoder_input = batch["decoder_input"]
-        means_norm, _, _, _ = self.model(encoder_input, decoder_input, teacher_forcing_ratio=0.0)
+        encoder_target_observed_mask = batch.get("encoder_target_observed_mask")
+        means_norm, _, _, _, _ = self.model(
+            encoder_input,
+            decoder_input,
+            teacher_forcing_ratio=0.0,
+            encoder_target_observed_mask=encoder_target_observed_mask,
+        )
         return means_norm
 
     def predict_step(self, batch):
         encoder_input = batch["encoder_input"]
         decoder_input = batch["decoder_input"]
+        encoder_target_observed_mask = batch.get("encoder_target_observed_mask")
 
         teacher_forcing_ratio = 0.0
         target_normalized = None
@@ -1151,13 +1513,16 @@ class Seq2SeqAttnScheduledLightningModule(BaseLightningModule):
             else:
                 teacher_forcing_ratio = 1.0
 
-        means_norm, stds_norm, attention_weights, event_logits = self.model(
+        means_norm, stds_norm, attention_weights, event_logits, aux_target_predictions = self.model(
             encoder_input,
             decoder_input,
             target_normalized,
             teacher_forcing_ratio,
+            encoder_target_observed_mask=encoder_target_observed_mask,
         )
         self.latest_aux_event_logits = event_logits
+        self.latest_aux_target_predictions = aux_target_predictions
+        self.latest_attention_weights = attention_weights
 
         try:
             if self.trainer and self.trainer.testing:
@@ -1178,6 +1543,201 @@ class Seq2SeqAttnScheduledLightningModule(BaseLightningModule):
             pass
 
         return means_norm, stds_norm
+
+    def _compute_multi_target_aux_loss(
+        self,
+        batch: Dict,
+        step_name: str,
+        loss_mask: Optional[torch.Tensor],
+    ) -> tuple[Optional[torch.Tensor], Dict[str, torch.Tensor]]:
+        aux_cfg = self.hparams.get("multi_target_aux", {}) or {}
+        if not bool(aux_cfg.get("enabled", False)):
+            return None, {}
+        aux_weight = float(aux_cfg.get("loss_weight", 0.0) or 0.0)
+        if aux_weight <= 0.0:
+            return None, {}
+
+        pred = getattr(self, "latest_aux_target_predictions", None)
+        target = batch.get("target_full")
+        if pred is None or target is None:
+            return None, {}
+        if pred.shape != target.shape:
+            return None, {}
+
+        mask = batch.get("target_full_observed_mask")
+        if mask is None or mask.shape != target.shape:
+            mask = torch.ones_like(target, dtype=torch.bool)
+        else:
+            mask = mask.to(device=target.device) > 0.5
+        if not torch.any(mask):
+            return None, {}
+
+        loss_type = str(aux_cfg.get("loss_type", "huber") or "huber").lower().strip()
+        if loss_type == "mse":
+            loss_matrix = (pred - target).pow(2)
+        elif loss_type == "l1":
+            loss_matrix = torch.abs(pred - target)
+        else:
+            huber_delta = float(aux_cfg.get("huber_delta", 1.0) or 1.0)
+            diff = pred - target
+            abs_diff = torch.abs(diff)
+            quadratic = torch.clamp(abs_diff, max=huber_delta)
+            linear = abs_diff - quadratic
+            loss_matrix = 0.5 * quadratic.pow(2) + huber_delta * linear
+
+        aux_loss_raw = loss_matrix[mask].mean()
+        metrics: Dict[str, torch.Tensor] = {
+            "aux_target_loss": aux_loss_raw.detach(),
+            "aux_target_mae_norm": torch.abs(pred - target)[mask].mean().detach(),
+        }
+
+        mean_features = batch.get("mean_features")
+        std_features = batch.get("std_features")
+        aux_indices = [int(idx) for idx in self.hparams.get("aux_target_indices_in_numeric", []) or []]
+        if mean_features is not None and std_features is not None and len(aux_indices) == pred.size(-1):
+            idx_tensor = torch.tensor(aux_indices, device=pred.device, dtype=torch.long)
+            aux_mean = mean_features.to(pred.device).index_select(1, idx_tensor).unsqueeze(1)
+            aux_std = std_features.to(pred.device).index_select(1, idx_tensor).unsqueeze(1)
+            pred_real = pred * aux_std + aux_mean
+            target_real = target * aux_std + aux_mean
+            abs_real = torch.abs(pred_real - target_real)
+            metrics["aux_target_mae_real"] = abs_real[mask].mean().detach()
+
+            if bool(aux_cfg.get("log_per_target_metrics", True)) and step_name != "train":
+                target_names = list(self.hparams.get("aux_target_names", []) or [])
+                for target_idx, target_name in enumerate(target_names[: pred.size(-1)]):
+                    target_mask = mask[:, :, target_idx]
+                    if torch.any(target_mask):
+                        safe_name = _safe_metric_token(target_name)
+                        metrics[f"aux_target_{safe_name}_mae"] = abs_real[:, :, target_idx][target_mask].mean().detach()
+
+        return aux_weight * aux_loss_raw, metrics
+
+    def _attention_guidance_component_weights(self) -> tuple[float, float, float]:
+        if self.attention_guidance_mode == "recency":
+            return 1.0, 0.0, 0.0
+        if self.attention_guidance_mode == "lag24":
+            return 0.0, 1.0, 0.0
+        if self.attention_guidance_mode == "lag48":
+            return 0.0, 0.0, 1.0
+        if self.attention_guidance_mode == "recency_lag_mixture":
+            return (
+                self.attention_guidance_recency_weight,
+                self.attention_guidance_lag24_weight,
+                self.attention_guidance_lag48_weight,
+            )
+        return 0.0, 0.0, 0.0
+
+    @staticmethod
+    def _normalize_attention_target(values: torch.Tensor) -> torch.Tensor:
+        denom = values.sum(dim=-1, keepdim=True).clamp_min(1e-8)
+        return values / denom
+
+    def _build_attention_guidance_target(self, attention_weights: torch.Tensor) -> torch.Tensor:
+        """Cria distribuição alvo: recência + lags sazonais alinhados por horizonte."""
+        if attention_weights.dim() != 3:
+            raise ValueError(
+                "attention_weights must be [batch, horizon, encoder_len], "
+                f"got shape={tuple(attention_weights.shape)}."
+            )
+        batch_size, horizon, seq_len = attention_weights.shape
+        device = attention_weights.device
+        dtype = attention_weights.dtype
+        positions = torch.arange(seq_len, device=device, dtype=dtype).view(1, 1, seq_len)
+        steps = torch.arange(horizon, device=device, dtype=dtype).view(1, horizon, 1)
+        target = torch.zeros(1, horizon, seq_len, device=device, dtype=dtype)
+
+        recency_w, lag24_w, lag48_w = self._attention_guidance_component_weights()
+        if recency_w > 0.0:
+            recency = torch.exp((positions - float(seq_len - 1)) / self.attention_guidance_recency_tau)
+            target = target + recency_w * self._normalize_attention_target(recency)
+
+        for lag, weight in ((24, lag24_w), (48, lag48_w)):
+            if weight <= 0.0:
+                continue
+            center = float(seq_len - lag) + steps
+            valid = ((center >= 0.0) & (center <= float(seq_len - 1))).to(dtype=dtype)
+            distance = (positions - center) / self.attention_guidance_lag_width
+            lag_distribution = torch.exp(-0.5 * distance.pow(2)) * valid
+            target = target + weight * self._normalize_attention_target(lag_distribution)
+
+        target = self._normalize_attention_target(target)
+        if not torch.isfinite(target).all() or target.sum() <= 0.0:
+            target = torch.full((1, horizon, seq_len), 1.0 / max(1, seq_len), device=device, dtype=dtype)
+        return target.expand(batch_size, -1, -1)
+
+    def _compute_attention_guidance_loss(
+        self,
+        attention_weights: torch.Tensor,
+        loss_mask: Optional[torch.Tensor],
+    ) -> tuple[Optional[torch.Tensor], Dict[str, torch.Tensor]]:
+        if self.attention_guidance_weight <= 0.0 or self.attention_guidance_mode == "none":
+            return None, {}
+        if attention_weights is None or attention_weights.numel() == 0:
+            return None, {}
+
+        target = self._build_attention_guidance_target(attention_weights)
+        attn = attention_weights.clamp_min(1e-8)
+        if self.attention_guidance_loss == "mse":
+            per_step = (attn - target).pow(2).sum(dim=-1)
+        else:
+            per_step = torch.nn.functional.kl_div(
+                attn.log(),
+                target,
+                reduction="none",
+            ).sum(dim=-1)
+
+        valid_mask = None
+        if loss_mask is not None and loss_mask.shape == attention_weights.shape[:2]:
+            valid_mask = loss_mask.to(device=per_step.device, dtype=torch.bool)
+        if valid_mask is not None:
+            if not torch.any(valid_mask):
+                return None, {}
+            raw_loss = per_step[valid_mask].mean()
+        else:
+            raw_loss = per_step.mean()
+        weighted_loss = self.attention_guidance_weight * raw_loss
+
+        with torch.no_grad():
+            lag24_idx = (
+                torch.arange(attention_weights.size(1), device=attention_weights.device)
+                + attention_weights.size(2)
+                - 24
+            )
+            lag24_valid = (lag24_idx >= 0) & (lag24_idx < attention_weights.size(2))
+            if torch.any(lag24_valid):
+                lag24_mass = attention_weights[:, lag24_valid, lag24_idx[lag24_valid]].mean()
+            else:
+                lag24_mass = attention_weights.new_tensor(float("nan"))
+            recency_mass = attention_weights[:, :, -1].mean()
+
+        return weighted_loss, {
+            "attention_guidance_loss": raw_loss.detach(),
+            "attention_guidance_weighted_loss": weighted_loss.detach(),
+            "attention_guidance_lag24_mass": lag24_mass.detach(),
+            "attention_guidance_last_step_mass": recency_mass.detach(),
+        }
+
+    def _compute_extra_loss_terms(
+        self,
+        batch: dict,
+        step_name: str,
+        loss_mask: Optional[torch.Tensor],
+    ) -> tuple[Optional[torch.Tensor], Dict[str, torch.Tensor]]:
+        attention_weights = getattr(self, "latest_attention_weights", None)
+        attention_loss, attention_metrics = self._compute_attention_guidance_loss(attention_weights, loss_mask)
+        aux_loss, aux_metrics = self._compute_multi_target_aux_loss(batch, step_name, loss_mask)
+
+        total_loss = None
+        if attention_loss is not None:
+            total_loss = attention_loss
+        if aux_loss is not None:
+            total_loss = aux_loss if total_loss is None else total_loss + aux_loss
+
+        metrics = {}
+        metrics.update(attention_metrics)
+        metrics.update(aux_metrics)
+        return total_loss, metrics
 
     def on_test_start(self):
         super().on_test_start()

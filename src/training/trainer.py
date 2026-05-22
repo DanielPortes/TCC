@@ -249,6 +249,57 @@ def _resolve_decoder_exog_indices_for_cfg(
     )
 
 
+def _cfg_list(value: Any) -> List[Any]:
+    if value is None:
+        return []
+    if isinstance(value, (list, tuple, ListConfig)):
+        return list(value)
+    return [value]
+
+
+def _resolve_multi_target_aux_indices_for_cfg(
+    cfg: DictConfig,
+    numeric_cols: List[str],
+) -> tuple[List[int], List[str]]:
+    aux_cfg = cfg.model.get("multi_target_aux", {}) or {}
+    if not bool(aux_cfg.get("enabled", False)):
+        return [], []
+
+    target_col = cfg.data_source.target_col
+    include_exact = {str(col) for col in _cfg_list(aux_cfg.get("target_exact", aux_cfg.get("target_columns", [])))}
+    include_prefixes = [str(prefix) for prefix in _cfg_list(aux_cfg.get("target_prefixes", []))]
+    exclude_prefixes = [
+        str(prefix)
+        for prefix in _cfg_list(
+            aux_cfg.get(
+                "exclude_prefixes",
+                ["sin_", "cos_", "hour_", "day_", "month_", "weekday_", "minute_"],
+            )
+        )
+    ]
+    exclude_suffixes = [
+        str(suffix)
+        for suffix in _cfg_list(aux_cfg.get("exclude_suffixes", ["__miss", "_proxy_exante", "_trend_exante"]))
+    ]
+
+    selected: List[int] = []
+    for idx, col in enumerate(numeric_cols):
+        if datasets.is_target_derived_feature(col, target_col):
+            continue
+        if include_exact or include_prefixes:
+            if col not in include_exact and not any(col.startswith(prefix) for prefix in include_prefixes):
+                continue
+        else:
+            if any(col.startswith(prefix) for prefix in exclude_prefixes):
+                continue
+            if any(col.endswith(suffix) for suffix in exclude_suffixes):
+                continue
+        selected.append(idx)
+
+    names = [numeric_cols[idx] for idx in selected]
+    return selected, names
+
+
 def _resolve_dataset_auto_fraction(training_cfg: DictConfig, gpu_info: Dict[str, Any]) -> float:
     fraction_cfg = training_cfg.get("dataset_device_auto_max_mem_fraction", "auto")
     if isinstance(fraction_cfg, (int, float)):
@@ -787,6 +838,7 @@ def _prepare_hpo_fold_processed_dataframes(
         history_compaction_window=feature_cfg.get("history_compaction_window", 168),
         history_compaction_block=feature_cfg.get("history_compaction_block", 6),
         history_compaction_columns=feature_cfg.get("history_compaction_columns", None),
+        drop_constant_features=feature_cfg.get("drop_constant_features", False),
     )
     df_processed = _align_processed_columns(df_processed, reference_columns)
 
@@ -1108,6 +1160,9 @@ def run_optuna_study(cfg: DictConfig, dataset_path: str, parent_run_id: str) -> 
 
     decoder_exog_indices = _resolve_decoder_exog_indices_for_cfg(cfg, numeric_cols, num_stations)
     decoder_exog_dim = len(decoder_exog_indices)
+    aux_target_indices, aux_target_names = _resolve_multi_target_aux_indices_for_cfg(cfg, numeric_cols)
+    dataset_return_full_target = bool(cfg.model.get("return_full_target", False)) or bool(aux_target_indices)
+    dataset_full_target_indices = aux_target_indices if aux_target_indices else cfg.model.get("full_target_indices", None)
     data_dims = {
         "input_dim": feature_dim,
         "encoder_input_dim": feature_dim,
@@ -1119,6 +1174,9 @@ def run_optuna_study(cfg: DictConfig, dataset_path: str, parent_run_id: str) -> 
         "out_seq_len": cfg.experiment.out_seq_len,
         "target_idx_in_numeric": numeric_cols.index(cfg.data_source.target_col),
         "num_station_features": num_stations if include_station_features else 0,
+        "aux_target_dim": len(aux_target_indices),
+        "aux_target_indices_in_numeric": aux_target_indices,
+        "aux_target_names": aux_target_names,
     }
 
     # Prepara datasets por fold para reduzir overhead de CPU entre trials
@@ -1152,18 +1210,24 @@ def run_optuna_study(cfg: DictConfig, dataset_path: str, parent_run_id: str) -> 
             df_train_split = df_train_val[df_train_val["Data e Hora"].isin(train_dates)]
             df_val_split = df_train_val[df_train_val["Data e Hora"].isin(val_dates)]
 
-        station_stats = processing.compute_station_stats(df_train_split, numeric_cols)
+        station_stats = processing.compute_station_stats(
+            df_train_split,
+            numeric_cols,
+            ignore_imputed_values=bool(normalization_cfg.get("ignore_imputed_values", False)),
+        )
 
         decoder_exog_exclude = cfg.model.get("decoder_exog_exclude_prefixes", [])
         decoder_exog_allow_prefixes = cfg.model.get("decoder_exog_allowlist_prefixes", None)
         decoder_exog_allow_exact = cfg.model.get("decoder_exog_allowlist_exact", None)
         decoder_exog_mode = cfg.model.get("decoder_exog_mode", "default")
+        dataset_freq = cfg.get("dataset", {}).get("freq", "h")
         ds_train = dataset_class(
             df_train_split,
             cfg.experiment.in_seq_len,
             cfg.experiment.out_seq_len,
             cfg.data_source.target_col,
             station_stats,
+            freq=dataset_freq,
             device=cfg.training.get("dataset_device", "cpu"),
             fast_indexing=fast_indexing,
             return_station=False,
@@ -1172,8 +1236,8 @@ def run_optuna_study(cfg: DictConfig, dataset_path: str, parent_run_id: str) -> 
             decoder_exog_allowlist_exact=decoder_exog_allow_exact,
             decoder_exog_mode=decoder_exog_mode,
             include_station_features=include_station_features,
-            return_full_target=cfg.model.get("return_full_target", False),
-            full_target_indices=cfg.model.get("full_target_indices", None),
+            return_full_target=dataset_return_full_target,
+            full_target_indices=dataset_full_target_indices,
             return_time_features=cfg.get("dataset", {}).get("return_time_features", False),
             return_future_inputs=return_future_inputs,
             known_future_mode=known_future_mode,
@@ -1181,6 +1245,7 @@ def run_optuna_study(cfg: DictConfig, dataset_path: str, parent_run_id: str) -> 
             known_future_allowlist_exact=known_future_allow_exact,
             known_future_exclude_prefixes=known_future_exclude_prefixes,
             window_stride=cfg.get("dataset", {}).get("train_window_stride", 1),
+            return_encoder_target_observed_mask=bool(cfg.model.get("residual_baseline_use_observed_mask", False)),
         )
         ds_val = dataset_class(
             df_val_split,
@@ -1188,6 +1253,7 @@ def run_optuna_study(cfg: DictConfig, dataset_path: str, parent_run_id: str) -> 
             cfg.experiment.out_seq_len,
             cfg.data_source.target_col,
             station_stats,
+            freq=dataset_freq,
             device=cfg.training.get("dataset_device", "cpu"),
             fast_indexing=fast_indexing,
             return_station=True,
@@ -1196,8 +1262,8 @@ def run_optuna_study(cfg: DictConfig, dataset_path: str, parent_run_id: str) -> 
             decoder_exog_allowlist_exact=decoder_exog_allow_exact,
             decoder_exog_mode=decoder_exog_mode,
             include_station_features=include_station_features,
-            return_full_target=cfg.model.get("return_full_target", False),
-            full_target_indices=cfg.model.get("full_target_indices", None),
+            return_full_target=dataset_return_full_target,
+            full_target_indices=dataset_full_target_indices,
             return_time_features=cfg.get("dataset", {}).get("return_time_features", False),
             return_future_inputs=return_future_inputs,
             known_future_mode=known_future_mode,
@@ -1205,6 +1271,7 @@ def run_optuna_study(cfg: DictConfig, dataset_path: str, parent_run_id: str) -> 
             known_future_allowlist_exact=known_future_allow_exact,
             known_future_exclude_prefixes=known_future_exclude_prefixes,
             window_stride=cfg.get("dataset", {}).get("eval_window_stride", 1),
+            return_encoder_target_observed_mask=bool(cfg.model.get("residual_baseline_use_observed_mask", False)),
         )
         cv_datasets.append({"train": ds_train, "val": ds_val})
 
@@ -1388,7 +1455,13 @@ Dict[str, float]:
     df_test = df_full[df_full["Data e Hora"].isin(test_dates)]
 
     # Stats calculados APENAS no treino final
-    station_stats = processing.compute_station_stats(df_train, numeric_cols)
+    station_stats = processing.compute_station_stats(
+        df_train,
+        numeric_cols,
+        ignore_imputed_values=bool(
+            final_cfg.get("normalization", {}).get("ignore_imputed_values", False)
+        ),
+    )
 
     # Configuração do Modelo
     model_class, dataset_class = MODEL_CLASSES[final_cfg.model.name]
@@ -1405,6 +1478,11 @@ Dict[str, float]:
 
     decoder_exog_indices = _resolve_decoder_exog_indices_for_cfg(final_cfg, numeric_cols, num_stations)
     decoder_exog_dim = len(decoder_exog_indices)
+    aux_target_indices, aux_target_names = _resolve_multi_target_aux_indices_for_cfg(final_cfg, numeric_cols)
+    dataset_return_full_target = bool(final_cfg.model.get("return_full_target", False)) or bool(aux_target_indices)
+    dataset_full_target_indices = (
+        aux_target_indices if aux_target_indices else final_cfg.model.get("full_target_indices", None)
+    )
     model_hparams = {
         "input_dim": feature_dim,
         "encoder_input_dim": feature_dim,
@@ -1414,6 +1492,9 @@ Dict[str, float]:
         "out_seq_len": final_cfg.experiment.out_seq_len,
         "target_idx_in_numeric": numeric_cols.index(final_cfg.data_source.target_col),
         "num_station_features": num_stations if include_station_features else 0,
+        "aux_target_dim": len(aux_target_indices),
+        "aux_target_indices_in_numeric": aux_target_indices,
+        "aux_target_names": aux_target_names,
         "log_target": final_cfg.get("log_target", False),  # Explicitly pass log_target
         **final_cfg.model,
         "scheduler": final_cfg.training.scheduler,
@@ -1494,12 +1575,14 @@ Dict[str, float]:
     known_future_allow_prefixes = final_cfg.model.get("known_future_allowlist_prefixes", None)
     known_future_allow_exact = final_cfg.model.get("known_future_allowlist_exact", None)
     known_future_exclude_prefixes = final_cfg.model.get("known_future_exclude_prefixes", None)
+    dataset_freq = final_cfg.get("dataset", {}).get("freq", "h")
     ds_train = dataset_class(
         df_train,
         final_cfg.experiment.in_seq_len,
         final_cfg.experiment.out_seq_len,
         final_cfg.data_source.target_col,
         station_stats,
+        freq=dataset_freq,
         device=final_cfg.training.get("dataset_device", "cpu"),
         fast_indexing=fast_indexing,
         return_station=False,
@@ -1508,8 +1591,8 @@ Dict[str, float]:
         decoder_exog_allowlist_exact=decoder_exog_allow_exact,
         decoder_exog_mode=decoder_exog_mode,
         include_station_features=include_station_features,
-        return_full_target=final_cfg.model.get("return_full_target", False),
-        full_target_indices=final_cfg.model.get("full_target_indices", None),
+        return_full_target=dataset_return_full_target,
+        full_target_indices=dataset_full_target_indices,
         return_time_features=final_cfg.get("dataset", {}).get("return_time_features", False),
         return_future_inputs=return_future_inputs,
         known_future_mode=known_future_mode,
@@ -1517,6 +1600,7 @@ Dict[str, float]:
         known_future_allowlist_exact=known_future_allow_exact,
         known_future_exclude_prefixes=known_future_exclude_prefixes,
         window_stride=final_cfg.get("dataset", {}).get("train_window_stride", 1),
+        return_encoder_target_observed_mask=bool(final_cfg.model.get("residual_baseline_use_observed_mask", False)),
     )
     ds_val = dataset_class(
         df_val,
@@ -1524,6 +1608,7 @@ Dict[str, float]:
         final_cfg.experiment.out_seq_len,
         final_cfg.data_source.target_col,
         station_stats,
+        freq=dataset_freq,
         return_dates=True,
         device=final_cfg.training.get("dataset_device", "cpu"),
         fast_indexing=fast_indexing,
@@ -1533,8 +1618,8 @@ Dict[str, float]:
         decoder_exog_allowlist_exact=decoder_exog_allow_exact,
         decoder_exog_mode=decoder_exog_mode,
         include_station_features=include_station_features,
-        return_full_target=final_cfg.model.get("return_full_target", False),
-        full_target_indices=final_cfg.model.get("full_target_indices", None),
+        return_full_target=dataset_return_full_target,
+        full_target_indices=dataset_full_target_indices,
         return_time_features=final_cfg.get("dataset", {}).get("return_time_features", False),
         return_future_inputs=return_future_inputs,
         known_future_mode=known_future_mode,
@@ -1542,6 +1627,7 @@ Dict[str, float]:
         known_future_allowlist_exact=known_future_allow_exact,
         known_future_exclude_prefixes=known_future_exclude_prefixes,
         window_stride=final_cfg.get("dataset", {}).get("eval_window_stride", 1),
+        return_encoder_target_observed_mask=bool(final_cfg.model.get("residual_baseline_use_observed_mask", False)),
     )
     ds_test = dataset_class(
         df_test,
@@ -1549,6 +1635,7 @@ Dict[str, float]:
         final_cfg.experiment.out_seq_len,
         final_cfg.data_source.target_col,
         station_stats,
+        freq=dataset_freq,
         return_dates=True,
         device=final_cfg.training.get("dataset_device", "cpu"),
         fast_indexing=fast_indexing,
@@ -1558,8 +1645,8 @@ Dict[str, float]:
         decoder_exog_allowlist_exact=decoder_exog_allow_exact,
         decoder_exog_mode=decoder_exog_mode,
         include_station_features=include_station_features,
-        return_full_target=final_cfg.model.get("return_full_target", False),
-        full_target_indices=final_cfg.model.get("full_target_indices", None),
+        return_full_target=dataset_return_full_target,
+        full_target_indices=dataset_full_target_indices,
         return_time_features=final_cfg.get("dataset", {}).get("return_time_features", False),
         return_future_inputs=return_future_inputs,
         known_future_mode=known_future_mode,
@@ -1567,6 +1654,7 @@ Dict[str, float]:
         known_future_allowlist_exact=known_future_allow_exact,
         known_future_exclude_prefixes=known_future_exclude_prefixes,
         window_stride=final_cfg.get("dataset", {}).get("eval_window_stride", 1),
+        return_encoder_target_observed_mask=bool(final_cfg.model.get("residual_baseline_use_observed_mask", False)),
     )
 
     # Otimização de Workers para Dataset em Memória

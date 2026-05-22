@@ -33,96 +33,96 @@ from shared import (
 
 EDA_NAME = "dashboard_metricas_pm25"
 TARGET_COL = "PM2.5"
+PM10_COL = "PM10"
 SPLIT_ORDER = ["train", "val", "test"]
 DEFAULT_PEAK_THRESHOLD = 35.0
 DEFAULT_JUMP_THRESHOLD = 15.0
+DEFAULT_SIGNIFICANT_GAP_HOURS = 168
 MIN_KS_OBS = 30
+MIN_AUX_PAIRS = 30
+AUX_CORR_REFERENCE = 0.70
+
+POLLUTANT_CONTEXT_COLS = [
+    "PM10",
+    "PTS",
+    "Partículas Totais (µg/m3)",
+    "Ozônio",
+    "Dióxido de Enxofre",
+    "Dióxido de Nitrogênio",
+    "Monóxido de Nitrogênio",
+    "Óxidos de Nitrogênio",
+    "Monóxido de Carbono",
+    "HCT (ppm)",
+    "CH4 (ppm)",
+    "HCNM (ppm)",
+    "Benzeno (ppb)",
+    "Tolueno (ppb)",
+    "Etil Benzeno (ppb)",
+    "Para e Meta Xileno (ppb)",
+    "Orto Xileno (ppb)",
+]
+METEO_CONTEXT_COLS = [
+    "Temperatura",
+    "Umidade Relativa",
+    "Velocidade do Vento",
+    "Direção do Vento",
+    "Precipitação",
+    "Radiação Solar",
+    "Pressão Atmosférica",
+]
+AUXILIARY_CONTEXT_COLS = POLLUTANT_CONTEXT_COLS + METEO_CONTEXT_COLS
+VARIABLE_CATEGORY = {
+    **{col: "poluente_auxiliar" for col in POLLUTANT_CONTEXT_COLS},
+    **{col: "meteorologia" for col in METEO_CONTEXT_COLS},
+}
 
 
 @dataclass(frozen=True)
 class SplitConfig:
-    period_start: pd.Timestamp
-    period_end: pd.Timestamp
-    train_years: tuple[int, ...]
-    val_years: tuple[int, ...]
-    test_years: tuple[int, ...]
-    source: str
-
-
-def _as_years(value: object, default: tuple[int, ...]) -> tuple[int, ...]:
-    if value is None:
-        return default
-    try:
-        return tuple(int(item) for item in value)
-    except TypeError:
-        return default
+    train_fraction: float = 0.60
+    val_fraction: float = 0.20
+    test_fraction: float = 0.20
+    source: str = "dataset completo por estacao; secoes temporais relativas 60/20/20"
 
 
 def load_split_config() -> SplitConfig:
-    """Load the current calendar split used by the project config."""
-    default_train = (2016, 2017, 2018)
-    default_val = (2019,)
-    default_test = (2020,)
-    default_start = pd.Timestamp("2016-01-01 00:00:00")
-    default_end = pd.Timestamp("2020-12-31 23:00:00")
-
-    try:
-        from omegaconf import OmegaConf
-
-        project_root = Path(__file__).resolve().parents[3]
-        base = OmegaConf.load(project_root / "configs" / "base_config.yaml")
-        period = OmegaConf.load(project_root / "configs" / "period" / "consolidated.yaml")
-        training = base.get("training", {})
-        train_years = _as_years(training.get("train_years"), default_train)
-        val_years = _as_years(training.get("val_years"), default_val)
-        test_years = _as_years(training.get("test_years"), default_test)
-        start = pd.Timestamp(period.get("start_date", default_start))
-        end = pd.Timestamp(period.get("end_date", default_end))
-        return SplitConfig(start, end, train_years, val_years, test_years, "configs/base_config.yaml + configs/period/consolidated.yaml")
-    except Exception:
-        return SplitConfig(default_start, default_end, default_train, default_val, default_test, "fallback calendario 2016-2020")
-
-
-def _split_for_year(year: int, split_config: SplitConfig) -> str:
-    if year in split_config.train_years:
-        return "train"
-    if year in split_config.val_years:
-        return "val"
-    if year in split_config.test_years:
-        return "test"
-    return "fora_split"
+    """Use each station's complete available timeline for the EDA ranking."""
+    return SplitConfig()
 
 
 def _split_labels(index: pd.DatetimeIndex, split_config: SplitConfig) -> pd.Series:
-    labels = [_split_for_year(int(year), split_config) for year in index.year]
+    if index.empty:
+        return pd.Series(dtype="object", index=index)
+
+    n_hours = len(index)
+    train_end = int(round(n_hours * split_config.train_fraction))
+    val_end = int(round(n_hours * (split_config.train_fraction + split_config.val_fraction)))
+
+    if n_hours >= 3:
+        train_end = min(max(train_end, 1), n_hours - 2)
+        val_end = min(max(val_end, train_end + 1), n_hours - 1)
+    elif n_hours == 2:
+        train_end = 1
+        val_end = 2
+    else:
+        train_end = 1
+        val_end = 1
+
+    labels = np.empty(n_hours, dtype=object)
+    labels[:train_end] = "train"
+    labels[train_end:val_end] = "val"
+    labels[val_end:] = "test"
     return pd.Series(labels, index=index, dtype="object")
 
 
-def _modal_hour_offset(index: pd.DatetimeIndex) -> pd.Timedelta:
-    if index.empty:
-        return pd.Timedelta(0)
-    minutes = int(pd.Series(index.minute).mode().iloc[0])
-    seconds = int(pd.Series(index.second).mode().iloc[0])
-    microseconds = int(pd.Series(index.microsecond).mode().iloc[0])
-    return pd.Timedelta(minutes=minutes, seconds=seconds, microseconds=microseconds)
-
-
-def _period_index_for_station(index: pd.DatetimeIndex, split_config: SplitConfig) -> pd.DatetimeIndex:
-    offset = _modal_hour_offset(index)
-    start = split_config.period_start.floor("h") + offset
-    while start < split_config.period_start:
-        start += pd.Timedelta(hours=1)
-
-    upper = split_config.period_end + pd.Timedelta(minutes=59, seconds=59)
-    end = split_config.period_end.floor("h") + offset
-    while end > upper:
-        end -= pd.Timedelta(hours=1)
-    while end + pd.Timedelta(hours=1) <= upper:
-        end += pd.Timedelta(hours=1)
-
-    if end < start:
-        return pd.DatetimeIndex([], dtype="datetime64[ns]")
-    return pd.date_range(start, end, freq="h")
+def _dominant_split(values: pd.Series) -> str:
+    values = values.dropna()
+    if values.empty:
+        return ""
+    modes = values.mode()
+    if modes.empty:
+        return str(values.iloc[0])
+    return str(modes.iloc[0])
 
 
 def _true_runs(mask: pd.Series) -> list[tuple[pd.Timestamp, pd.Timestamp, int]]:
@@ -172,6 +172,148 @@ def _seasonality_strength(series: pd.Series) -> float:
         return float("nan")
     strength = float(hourly_means.var(ddof=0) / total_var)
     return finite_or_nan(min(1.0, max(0.0, strength)))
+
+
+def _clip_ratio(value: float, denominator: float) -> float:
+    if not np.isfinite(value) or denominator <= 0:
+        return 0.0
+    return float(min(1.0, max(0.0, value / denominator)))
+
+
+def _auxiliary_utility(pair_coverage_pct: float, abs_corr: float) -> float:
+    pair_factor = _clip_ratio(pair_coverage_pct, 70.0)
+    if not np.isfinite(abs_corr):
+        return finite_or_nan(100.0 * pair_factor * 0.20)
+    corr_factor = _clip_ratio(abs_corr, AUX_CORR_REFERENCE)
+    return finite_or_nan(100.0 * pair_factor * (0.35 + 0.65 * corr_factor))
+
+
+def _top_mean_score(values: pd.Series, top_n: int) -> float:
+    numeric = pd.to_numeric(values, errors="coerce").replace([np.inf, -np.inf], np.nan).fillna(0.0)
+    if numeric.empty:
+        return 0.0
+    top_values = numeric.sort_values(ascending=False).head(top_n).tolist()
+    if len(top_values) < top_n:
+        top_values.extend([0.0] * (top_n - len(top_values)))
+    return finite_or_nan(float(np.mean(top_values)))
+
+
+def _weighted_mean(values: pd.Series, weights: pd.Series) -> float:
+    numeric_values = pd.to_numeric(values, errors="coerce").replace([np.inf, -np.inf], np.nan)
+    numeric_weights = pd.to_numeric(weights, errors="coerce").replace([np.inf, -np.inf], np.nan)
+    mask = numeric_values.notna() & numeric_weights.notna() & (numeric_weights > 0)
+    if not mask.any():
+        return float("nan")
+    return finite_or_nan(float(np.average(numeric_values[mask], weights=numeric_weights[mask])))
+
+
+def _auxiliary_context_rows(identity: dict[str, str], hourly_period: pd.DataFrame) -> list[dict[str, object]]:
+    expected_hours = int(len(hourly_period))
+    target = hourly_period[TARGET_COL] if TARGET_COL in hourly_period.columns else pd.Series(index=hourly_period.index, dtype=float)
+    pm25_observed = int(target.notna().sum())
+
+    rows: list[dict[str, object]] = []
+    for variable in AUXILIARY_CONTEXT_COLS:
+        if variable in hourly_period.columns:
+            series = hourly_period[variable]
+        else:
+            series = pd.Series(np.nan, index=hourly_period.index, name=variable, dtype=float)
+        values = series.dropna()
+        observed = int(len(values))
+        coverage_pct = observed * 100.0 / expected_hours if expected_hours else np.nan
+
+        pair = pd.concat([target.rename(TARGET_COL), series.rename(variable)], axis=1).dropna()
+        n_pairs = int(len(pair))
+        pair_coverage_pct = n_pairs * 100.0 / expected_hours if expected_hours else np.nan
+        pair_pct_pm25_observed = n_pairs * 100.0 / pm25_observed if pm25_observed else np.nan
+        pearson = np.nan
+        spearman = np.nan
+        if n_pairs >= MIN_AUX_PAIRS and pair[TARGET_COL].nunique() > 1 and pair[variable].nunique() > 1:
+            pearson = float(pair[TARGET_COL].corr(pair[variable], method="pearson"))
+            spearman = float(pair[TARGET_COL].corr(pair[variable], method="spearman"))
+        abs_corr = abs(pearson) if pd.notna(pearson) else np.nan
+
+        rows.append(
+            {
+                **identity,
+                "variavel": variable,
+                "categoria_variavel": VARIABLE_CATEGORY.get(variable, "outra"),
+                "horas_esperadas": expected_hours,
+                "horas_observadas": observed,
+                "cobertura_pct": finite_or_nan(coverage_pct),
+                "pares_validos_pm25": n_pairs,
+                "cobertura_pares_pct": finite_or_nan(pair_coverage_pct),
+                "pares_pct_pm25_observado": finite_or_nan(pair_pct_pm25_observed),
+                "correlacao_pearson_pm25": finite_or_nan(pearson),
+                "correlacao_spearman_pm25": finite_or_nan(spearman),
+                "abs_correlacao_pearson_pm25": finite_or_nan(abs_corr),
+                "score_utilidade_variavel": _auxiliary_utility(pair_coverage_pct, abs_corr),
+            }
+        )
+    return rows
+
+
+def _auxiliary_context_summary(identity: dict[str, str], variable_rows: list[dict[str, object]]) -> dict[str, object]:
+    if not variable_rows:
+        return {
+            **identity,
+            "score_pm10_contexto": 0.0,
+            "score_poluentes_contexto": 0.0,
+            "score_meteo_contexto": 0.0,
+            "score_contexto_variaveis": 0.0,
+            "pm10_cobertura_pares_pct": np.nan,
+            "pm10_abs_correlacao_pm25": np.nan,
+            "variaveis_auxiliares_validas": 0,
+            "variaveis_auxiliares_cobertura_ge50": 0,
+            "media_abs_correlacao_auxiliar_ponderada": np.nan,
+            "top_variavel_correlacionada_pm25": "",
+            "top_abs_correlacao_auxiliar_pm25": np.nan,
+        }
+
+    frame = pd.DataFrame(variable_rows)
+    utility = pd.to_numeric(frame["score_utilidade_variavel"], errors="coerce").fillna(0.0)
+    frame = frame.assign(score_utilidade_variavel=utility)
+
+    pm10_rows = frame[frame["variavel"] == PM10_COL]
+    pm10_score = float(pm10_rows["score_utilidade_variavel"].iloc[0]) if not pm10_rows.empty else 0.0
+    pm10_pair_coverage = float(pm10_rows["cobertura_pares_pct"].iloc[0]) if not pm10_rows.empty else np.nan
+    pm10_abs_corr = float(pm10_rows["abs_correlacao_pearson_pm25"].iloc[0]) if not pm10_rows.empty else np.nan
+
+    pollutant_other = frame[(frame["categoria_variavel"] == "poluente_auxiliar") & (frame["variavel"] != PM10_COL)]
+    meteo = frame[frame["categoria_variavel"] == "meteorologia"]
+    pollutant_score = _top_mean_score(pollutant_other["score_utilidade_variavel"], top_n=3)
+    meteo_score = _top_mean_score(meteo["score_utilidade_variavel"], top_n=3)
+    context_score = finite_or_nan(0.50 * pm10_score + 0.30 * pollutant_score + 0.20 * meteo_score)
+
+    valid_corr = frame[pd.to_numeric(frame["pares_validos_pm25"], errors="coerce") >= MIN_AUX_PAIRS].copy()
+    valid_corr["abs_correlacao_pearson_pm25"] = pd.to_numeric(valid_corr["abs_correlacao_pearson_pm25"], errors="coerce")
+    valid_corr["pares_validos_pm25"] = pd.to_numeric(valid_corr["pares_validos_pm25"], errors="coerce")
+    valid_corr = valid_corr.dropna(subset=["abs_correlacao_pearson_pm25"])
+    if valid_corr.empty:
+        top_variable = ""
+        top_abs_corr = np.nan
+    else:
+        top_row = valid_corr.sort_values("abs_correlacao_pearson_pm25", ascending=False).iloc[0]
+        top_variable = str(top_row["variavel"])
+        top_abs_corr = float(top_row["abs_correlacao_pearson_pm25"])
+
+    return {
+        **identity,
+        "score_pm10_contexto": finite_or_nan(pm10_score),
+        "score_poluentes_contexto": finite_or_nan(pollutant_score),
+        "score_meteo_contexto": finite_or_nan(meteo_score),
+        "score_contexto_variaveis": context_score,
+        "pm10_cobertura_pares_pct": finite_or_nan(pm10_pair_coverage),
+        "pm10_abs_correlacao_pm25": finite_or_nan(pm10_abs_corr),
+        "variaveis_auxiliares_validas": int((pd.to_numeric(frame["pares_validos_pm25"], errors="coerce") >= MIN_AUX_PAIRS).sum()),
+        "variaveis_auxiliares_cobertura_ge50": int((pd.to_numeric(frame["cobertura_pares_pct"], errors="coerce") >= 50.0).sum()),
+        "media_abs_correlacao_auxiliar_ponderada": _weighted_mean(
+            valid_corr["abs_correlacao_pearson_pm25"],
+            valid_corr["pares_validos_pm25"],
+        ),
+        "top_variavel_correlacionada_pm25": top_variable,
+        "top_abs_correlacao_auxiliar_pm25": finite_or_nan(top_abs_corr),
+    }
 
 
 def _pm25_metric_row(
@@ -343,7 +485,7 @@ def _split_balance_row(
     }
 
 
-def _daily_rows(identity: dict[str, str], series: pd.Series, split_config: SplitConfig) -> list[dict[str, object]]:
+def _daily_rows(identity: dict[str, str], series: pd.Series, labels: pd.Series) -> list[dict[str, object]]:
     if series.empty:
         return []
     frame = pd.DataFrame({"pm25": series})
@@ -355,13 +497,14 @@ def _daily_rows(identity: dict[str, str], series: pd.Series, split_config: Split
         horas_observadas=("pm25", "count"),
     )
     daily["cobertura_pct"] = daily["horas_observadas"] * 100.0 / 24.0
+    daily_split = labels.reindex(series.index).resample("D").agg(_dominant_split) if not labels.empty else pd.Series(dtype="object")
     rows = []
     for timestamp, row in daily.iterrows():
         rows.append(
             {
                 **identity,
                 "data": timestamp.date().isoformat(),
-                "split": _split_for_year(int(timestamp.year), split_config),
+                "split": daily_split.get(timestamp, ""),
                 "pm25_mean": finite_or_nan(row["pm25_mean"]),
                 "pm25_median": finite_or_nan(row["pm25_median"]),
                 "pm25_p95": finite_or_nan(row["pm25_p95"]),
@@ -376,10 +519,11 @@ def _daily_rows(identity: dict[str, str], series: pd.Series, split_config: Split
 def _top_peak_rows(
     identity: dict[str, str],
     series: pd.Series,
-    split_config: SplitConfig,
+    labels: pd.Series,
     top_n: int = 20,
 ) -> list[dict[str, object]]:
     values = series.dropna().sort_values(ascending=False).head(top_n)
+    label_by_time = labels.reindex(series.index) if not labels.empty else pd.Series(dtype="object")
     rows = []
     for rank, (timestamp, value) in enumerate(values.items(), start=1):
         rows.append(
@@ -387,10 +531,79 @@ def _top_peak_rows(
                 **identity,
                 "rank_pm25": rank,
                 "timestamp": timestamp,
-                "split": _split_for_year(int(timestamp.year), split_config),
+                "split": label_by_time.get(timestamp, ""),
                 "pm25": finite_or_nan(float(value)),
             }
         )
+    return rows
+
+
+def _continuity_rows(
+    identity: dict[str, str],
+    series: pd.Series,
+    significant_gap_hours: int,
+) -> list[dict[str, object]]:
+    """Build coarse continuity intervals split only at large PM2.5 gaps."""
+    if series.empty:
+        return []
+
+    series = series.sort_index()
+    significant_gaps = [
+        (start, end, hours)
+        for start, end, hours in split_nan_runs(series.isna())
+        if hours >= significant_gap_hours
+    ]
+    rows: list[dict[str, object]] = []
+
+    def append_observed_block(start: pd.Timestamp, end: pd.Timestamp) -> None:
+        if end < start:
+            return
+        block = series.loc[start:end]
+        observed = int(block.notna().sum())
+        if observed <= 0:
+            return
+        expected = int(len(block))
+        small_gaps = [hours for _, _, hours in split_nan_runs(block.isna()) if hours < significant_gap_hours]
+        rows.append(
+            {
+                **identity,
+                "tipo_intervalo": "dados_pm25",
+                "inicio": start,
+                "fim": end,
+                "fim_exclusivo": end + pd.Timedelta(hours=1),
+                "duracao_h": expected,
+                "duracao_dias": finite_or_nan(expected / 24.0),
+                "horas_observadas": observed,
+                "cobertura_pct_intervalo": finite_or_nan(observed * 100.0 / expected if expected else np.nan),
+                "maior_gap_interno_h": int(max(small_gaps, default=0)),
+                "gap_threshold_h": int(significant_gap_hours),
+            }
+        )
+
+    block_start = pd.Timestamp(series.index.min())
+    period_end = pd.Timestamp(series.index.max())
+    for gap_start, gap_end, gap_hours in significant_gaps:
+        gap_start = pd.Timestamp(gap_start)
+        gap_end = pd.Timestamp(gap_end)
+        append_observed_block(block_start, gap_start - pd.Timedelta(hours=1))
+        rows.append(
+            {
+                **identity,
+                "tipo_intervalo": "gap_relevante",
+                "inicio": gap_start,
+                "fim": gap_end,
+                "fim_exclusivo": gap_end + pd.Timedelta(hours=1),
+                "duracao_h": int(gap_hours),
+                "duracao_dias": finite_or_nan(gap_hours / 24.0),
+                "horas_observadas": 0,
+                "cobertura_pct_intervalo": 0.0,
+                "maior_gap_interno_h": int(gap_hours),
+                "gap_threshold_h": int(significant_gap_hours),
+            }
+        )
+        block_start = gap_end + pd.Timedelta(hours=1)
+
+    append_observed_block(block_start, period_end)
     return rows
 
 
@@ -399,18 +612,37 @@ def analyze_station(
     split_config: SplitConfig,
     peak_threshold: float,
     jump_threshold: float,
-) -> tuple[dict[str, object], list[dict[str, object]], dict[str, object], list[dict[str, object]], list[dict[str, object]]]:
-    df, load_metadata = read_station_csv(station_file.path, columns=[DATE_COL, TARGET_COL])
+    significant_gap_hours: int,
+) -> tuple[
+    dict[str, object],
+    list[dict[str, object]],
+    dict[str, object],
+    list[dict[str, object]],
+    list[dict[str, object]],
+    list[dict[str, object]],
+    dict[str, object],
+    list[dict[str, object]],
+]:
+    df, load_metadata = read_station_csv(station_file.path, columns=[DATE_COL, TARGET_COL, *AUXILIARY_CONTEXT_COLS])
     identity = station_identity(df, station_file)
-    hourly = hourly_numeric_frame(df, [TARGET_COL])
-    period_index = _period_index_for_station(hourly.index, split_config)
+    hourly = hourly_numeric_frame(df, [TARGET_COL, *AUXILIARY_CONTEXT_COLS])
+    period_index = hourly.index
     if TARGET_COL not in hourly.columns:
-        hourly_period = pd.DataFrame({TARGET_COL: np.nan}, index=period_index)
+        hourly_period = hourly.reindex(period_index).copy()
+        hourly_period[TARGET_COL] = np.nan
     else:
         hourly_period = hourly.reindex(period_index)
 
     labels = _split_labels(hourly_period.index, split_config)
     series_all = hourly_period[TARGET_COL]
+    dataset_series = series_all
+    dataset_values = dataset_series.dropna()
+    dataset_expected_hours = int(len(dataset_series))
+    dataset_observed_hours = int(len(dataset_values))
+    dataset_coverage_pct = dataset_observed_hours * 100.0 / dataset_expected_hours if dataset_expected_hours else np.nan
+    score_period_start = series_all.index.min() if len(series_all) else pd.NaT
+    score_period_end = series_all.index.max() if len(series_all) else pd.NaT
+
     overall_row = _pm25_metric_row(identity, "all", series_all, peak_threshold, jump_threshold)
     overall_row.update(
         {
@@ -418,14 +650,22 @@ def analyze_station(
             "linhas_csv": int(load_metadata["raw_rows"]),
             "datas_invalidas": int(load_metadata["invalid_datetime_rows"]),
             "timestamps_duplicados": int(load_metadata["duplicate_timestamps"]),
-            "config_split_source": split_config.source,
-            "config_period_start": split_config.period_start,
-            "config_period_end": split_config.period_end,
-            "train_years": ",".join(str(year) for year in split_config.train_years),
-            "val_years": ",".join(str(year) for year in split_config.val_years),
-            "test_years": ",".join(str(year) for year in split_config.test_years),
+            "analysis_scope": "dataset_completo",
+            "split_strategy": split_config.source,
+            "split_train_fraction": split_config.train_fraction,
+            "split_val_fraction": split_config.val_fraction,
+            "split_test_fraction": split_config.test_fraction,
+            "periodo_score_inicio": score_period_start,
+            "periodo_score_fim": score_period_end,
             "primeiro_pm25_valido": series_all.dropna().index.min() if series_all.notna().any() else pd.NaT,
             "ultimo_pm25_valido": series_all.dropna().index.max() if series_all.notna().any() else pd.NaT,
+            "dataset_inicio": score_period_start,
+            "dataset_fim": score_period_end,
+            "horas_esperadas_dataset": dataset_expected_hours,
+            "horas_pm25_validas_dataset": dataset_observed_hours,
+            "cobertura_pm25_dataset_pct": finite_or_nan(dataset_coverage_pct),
+            "primeiro_pm25_valido_dataset": dataset_values.index.min() if dataset_observed_hours else pd.NaT,
+            "ultimo_pm25_valido_dataset": dataset_values.index.max() if dataset_observed_hours else pd.NaT,
         }
     )
 
@@ -436,9 +676,12 @@ def analyze_station(
         split_rows.append(_pm25_metric_row(identity, split_name, split_series[split_name], peak_threshold, jump_threshold))
 
     balance_row = _split_balance_row(identity, split_rows, split_series)
-    daily_rows = _daily_rows(identity, series_all, split_config)
-    top_peaks = _top_peak_rows(identity, series_all, split_config)
-    return overall_row, split_rows, balance_row, daily_rows, top_peaks
+    daily_rows = _daily_rows(identity, series_all, labels)
+    top_peaks = _top_peak_rows(identity, series_all, labels)
+    continuity_rows = _continuity_rows(identity, series_all, significant_gap_hours)
+    context_variable_rows = _auxiliary_context_rows(identity, hourly_period)
+    context_row = _auxiliary_context_summary(identity, context_variable_rows)
+    return overall_row, split_rows, balance_row, daily_rows, top_peaks, continuity_rows, context_row, context_variable_rows
 
 
 def _percentile_score(values: pd.Series, higher_better: bool) -> pd.Series:
@@ -461,7 +704,12 @@ def _percentile_score(values: pd.Series, higher_better: bool) -> pd.Series:
 
 
 def _classify_station(row: pd.Series) -> str:
-    if row["cobertura_pct"] < 40 or row["split_missing_count"] > 0:
+    observed = pd.to_numeric(pd.Series([row.get("horas_observadas", 0)]), errors="coerce").iloc[0]
+    coverage = pd.to_numeric(pd.Series([row.get("cobertura_pct", np.nan)]), errors="coerce").iloc[0]
+    missing_splits = pd.to_numeric(pd.Series([row.get("split_missing_count", 0)]), errors="coerce").iloc[0]
+    if not np.isfinite(observed) or observed <= 0:
+        return "sem pm25 valido"
+    if not np.isfinite(coverage) or coverage < 40 or missing_splits > 0:
         return "baixa cobertura para treino"
     if row["score_previsibilidade_pm25"] >= 75:
         return "candidata forte"
@@ -470,13 +718,39 @@ def _classify_station(row: pd.Series) -> str:
     return "instavel ou com picos"
 
 
-def compute_scores(station_metrics: pd.DataFrame, split_balance: pd.DataFrame) -> pd.DataFrame:
+def compute_scores(
+    station_metrics: pd.DataFrame,
+    split_balance: pd.DataFrame,
+    station_context: pd.DataFrame | None = None,
+) -> pd.DataFrame:
     df = station_metrics.merge(
         split_balance.drop(columns=["arquivo", "municipio", "estacao", "rotulo"], errors="ignore"),
         on="usina_slug",
         how="left",
         suffixes=("", "_split"),
     )
+    if station_context is not None and not station_context.empty:
+        df = df.merge(
+            station_context.drop(columns=["arquivo", "municipio", "estacao", "rotulo"], errors="ignore"),
+            on="usina_slug",
+            how="left",
+        )
+    else:
+        for col in [
+            "score_pm10_contexto",
+            "score_poluentes_contexto",
+            "score_meteo_contexto",
+            "score_contexto_variaveis",
+            "pm10_cobertura_pares_pct",
+            "pm10_abs_correlacao_pm25",
+            "media_abs_correlacao_auxiliar_ponderada",
+            "top_abs_correlacao_auxiliar_pm25",
+        ]:
+            df[col] = np.nan
+        df["variaveis_auxiliares_validas"] = 0
+        df["variaveis_auxiliares_cobertura_ge50"] = 0
+        df["top_variavel_correlacionada_pm25"] = ""
+
     df["peak_pressure"] = (
         pd.to_numeric(df["picos_ge_threshold_pct"], errors="coerce").fillna(100.0)
         + pd.to_numeric(df["saltos_ge_threshold_pct"], errors="coerce").fillna(100.0)
@@ -520,16 +794,51 @@ def compute_scores(station_metrics: pd.DataFrame, split_balance: pd.DataFrame) -
         df["score_base_previsibilidade_pm25"] * (0.35 + 0.65 * df["availability_factor"]) * df["missing_split_factor"]
     )
     df["rank_previsibilidade_pm25"] = df["score_previsibilidade_pm25"].rank(method="min", ascending=False).astype(int)
+    df["score_pm10_contexto"] = pd.to_numeric(df["score_pm10_contexto"], errors="coerce").fillna(0.0).clip(lower=0.0, upper=100.0)
+    df["score_contexto_variaveis"] = (
+        pd.to_numeric(df["score_contexto_variaveis"], errors="coerce").fillna(0.0).clip(lower=0.0, upper=100.0)
+    )
+    df["score_previsibilidade_pm25_pm10"] = 0.90 * df["score_previsibilidade_pm25"] + 0.10 * df["score_pm10_contexto"]
+    df["score_previsibilidade_multivariavel"] = (
+        0.85 * df["score_previsibilidade_pm25"] + 0.15 * df["score_contexto_variaveis"]
+    )
+    df["rank_previsibilidade_pm25_pm10"] = df["score_previsibilidade_pm25_pm10"].rank(method="min", ascending=False).astype(int)
+    df["rank_previsibilidade_multivariavel"] = (
+        df["score_previsibilidade_multivariavel"].rank(method="min", ascending=False).astype(int)
+    )
     df["classe_analise"] = df.apply(_classify_station, axis=1)
 
     order_cols = [
         "rank_previsibilidade_pm25",
+        "rank_previsibilidade_pm25_pm10",
+        "rank_previsibilidade_multivariavel",
         "score_previsibilidade_pm25",
+        "score_previsibilidade_pm25_pm10",
+        "score_previsibilidade_multivariavel",
         "classe_analise",
         "usina_slug",
         "municipio",
         "estacao",
         "rotulo",
+        "analysis_scope",
+        "split_strategy",
+        "periodo_score_inicio",
+        "periodo_score_fim",
+        "horas_pm25_validas_dataset",
+        "cobertura_pm25_dataset_pct",
+        "primeiro_pm25_valido_dataset",
+        "ultimo_pm25_valido_dataset",
+        "score_contexto_variaveis",
+        "score_pm10_contexto",
+        "score_poluentes_contexto",
+        "score_meteo_contexto",
+        "pm10_cobertura_pares_pct",
+        "pm10_abs_correlacao_pm25",
+        "variaveis_auxiliares_validas",
+        "variaveis_auxiliares_cobertura_ge50",
+        "media_abs_correlacao_auxiliar_ponderada",
+        "top_variavel_correlacionada_pm25",
+        "top_abs_correlacao_auxiliar_pm25",
         "cobertura_pct",
         "min_cobertura_pct_split",
         "picos_ge_threshold_pct",
@@ -571,15 +880,22 @@ def _markdown_table(df: pd.DataFrame, columns: list[str], max_rows: int = 10) ->
 
 
 def write_text_summary(scored: pd.DataFrame, output_path: Path, split_config: SplitConfig) -> None:
+    period_start = pd.to_datetime(scored.get("periodo_score_inicio"), errors="coerce").min() if not scored.empty else pd.NaT
+    period_end = pd.to_datetime(scored.get("periodo_score_fim"), errors="coerce").max() if not scored.empty else pd.NaT
+    period_label = "NA"
+    if pd.notna(period_start) and pd.notna(period_end):
+        period_label = f"{period_start} ate {period_end}"
     lines = [
         "# Ranking PM2.5 - OUTRAS_USINAS",
         "",
-        f"- Periodo analisado: `{split_config.period_start}` ate `{split_config.period_end}`",
-        f"- Treino: `{','.join(str(year) for year in split_config.train_years)}`",
-        f"- Validacao: `{','.join(str(year) for year in split_config.val_years)}`",
-        f"- Teste: `{','.join(str(year) for year in split_config.test_years)}`",
+        "- Escopo analisado: dataset completo de cada arquivo consolidado.",
+        f"- Janela global coberta pelos datasets: `{period_label}`",
+        f"- Split temporal relativo: train `{split_config.train_fraction:.0%}`, val `{split_config.val_fraction:.0%}`, test `{split_config.test_fraction:.0%}` de cada dataset.",
+        "- Score PM2.5+PM10: `0.90*score_pm25 + 0.10*score_pm10_contexto`.",
+        "- Score multivariavel: `0.85*score_pm25 + 0.15*score_contexto_variaveis`.",
+        "- O contexto de variaveis combina PM10 (50%), outros poluentes (30%) e meteorologia (20%); cada variavel ganha utilidade por cobertura pareada com PM2.5 e correlacao absoluta.",
         "",
-        "## Top candidatas por score composto",
+        "## Top candidatas por score PM2.5 puro",
         "",
     ]
     lines.extend(
@@ -597,10 +913,45 @@ def write_text_summary(scored: pd.DataFrame, output_path: Path, split_config: Sp
             15,
         )
     )
+    lines.extend(["", "## Top por score PM2.5 + PM10", ""])
+    pm10_top = scored.sort_values("rank_previsibilidade_pm25_pm10")
+    lines.extend(
+        _markdown_table(
+            pm10_top,
+            [
+                "rank_previsibilidade_pm25_pm10",
+                "usina_slug",
+                "score_previsibilidade_pm25_pm10",
+                "score_previsibilidade_pm25",
+                "score_pm10_contexto",
+                "pm10_cobertura_pares_pct",
+                "pm10_abs_correlacao_pm25",
+            ],
+            12,
+        )
+    )
+    lines.extend(["", "## Top por score multivariavel compacto", ""])
+    multi_top = scored.sort_values("rank_previsibilidade_multivariavel")
+    lines.extend(
+        _markdown_table(
+            multi_top,
+            [
+                "rank_previsibilidade_multivariavel",
+                "usina_slug",
+                "score_previsibilidade_multivariavel",
+                "score_previsibilidade_pm25",
+                "score_contexto_variaveis",
+                "variaveis_auxiliares_cobertura_ge50",
+                "media_abs_correlacao_auxiliar_ponderada",
+                "top_variavel_correlacionada_pm25",
+            ],
+            12,
+        )
+    )
     lines.extend(["", "## Menos picos PM2.5 >= limiar", ""])
     low_peak = scored.sort_values(["picos_ge_threshold_pct", "cobertura_pct"], ascending=[True, False])
     lines.extend(_markdown_table(low_peak, ["usina_slug", "cobertura_pct", "picos_ge_threshold_pct", "score_menos_picos"], 15))
-    lines.extend(["", "## Splits mais equilibrados", ""])
+    lines.extend(["", "## Secoes temporais mais equilibradas", ""])
     balanced = scored.sort_values(["split_balance_penalty", "min_cobertura_pct_split"], ascending=[True, False])
     lines.extend(_markdown_table(balanced, ["usina_slug", "min_cobertura_pct_split", "split_balance_penalty", "score_equilibrio_splits"], 15))
     output_path.write_text("\n".join(lines) + "\n", encoding="utf-8")
@@ -617,17 +968,31 @@ def _plot_html(fig: go.Figure, include_plotlyjs: bool) -> str:
 
 METRIC_LABELS = {
     "rank_previsibilidade_pm25": "Rank",
+    "rank_previsibilidade_pm25_pm10": "Rank PM2.5+PM10",
+    "rank_previsibilidade_multivariavel": "Rank multivariável",
     "label": "Usina",
     "usina_slug": "ID técnico",
     "score_previsibilidade_pm25": "Score PM2.5 (0-100)",
+    "score_previsibilidade_pm25_pm10": "Score PM2.5+PM10 (0-100)",
+    "score_previsibilidade_multivariavel": "Score multivariável (0-100)",
+    "score_contexto_variaveis": "Contexto variáveis (0-100)",
+    "score_pm10_contexto": "Contexto PM10 (0-100)",
     "classe_analise": "Classe de análise",
-    "cobertura_pct": "Cobertura PM2.5 (%)",
-    "min_cobertura_pct_split": "Menor cobertura nos splits (%)",
+    "cobertura_pct": "Cobertura PM2.5 no dataset (%)",
+    "min_cobertura_pct_split": "Menor cobertura nas seções (%)",
+    "cobertura_pm25_dataset_pct": "Cobertura PM2.5 no dataset (%)",
+    "horas_pm25_validas_dataset": "Horas PM2.5 no dataset",
+    "primeiro_pm25_valido_dataset": "Primeiro PM2.5 no dataset",
+    "ultimo_pm25_valido_dataset": "Último PM2.5 no dataset",
+    "pm10_cobertura_pares_pct": "Cobertura pareada PM10/PM2.5 (%)",
+    "pm10_abs_correlacao_pm25": "|corr| PM10 x PM2.5",
+    "variaveis_auxiliares_cobertura_ge50": "Variáveis aux. com cobertura >=50%",
+    "media_abs_correlacao_auxiliar_ponderada": "|corr| média ponderada",
     "picos_ge_threshold_pct": "Picos >= limiar (%)",
     "saltos_ge_threshold_pct": "Saltos >= limiar (%)",
-    "split_balance_penalty": "Penalidade de splits",
+    "split_balance_penalty": "Penalidade de seções temporais",
     "persistencia_mae_24h_norm_iqr": "Persistência 24h / IQR",
-    "horas_observadas": "Horas observadas",
+    "horas_observadas": "Horas observadas no dataset",
     "maior_lacuna_h": "Maior lacuna (h)",
     "p95": "P95 PM2.5",
     "pm25_mean": "Média diária PM2.5",
@@ -641,8 +1006,96 @@ COMPONENT_LABELS = {
     "score_menos_picos": "Menos picos",
     "score_persistencia": "Persistência",
     "score_sinal_temporal": "Sinal temporal",
-    "score_equilibrio_splits": "Equilíbrio splits",
+    "score_equilibrio_splits": "Equilíbrio seções",
 }
+
+
+def _build_continuity_figure(
+    score_df: pd.DataFrame,
+    continuity: pd.DataFrame,
+    dashboard_labels: dict[str, str],
+    significant_gap_hours: int,
+    score_period_label: str,
+) -> go.Figure:
+    if continuity.empty or score_df.empty:
+        fig = go.Figure()
+        fig.update_layout(
+            height=360,
+            title="Continuidade PM2.5 no dataset completo",
+            annotations=[
+                {
+                    "text": "Sem dados de continuidade para exibir.",
+                    "xref": "paper",
+                    "yref": "paper",
+                    "x": 0.5,
+                    "y": 0.5,
+                    "showarrow": False,
+                }
+            ],
+        )
+        return fig
+
+    labels = score_df[["usina_slug", "label", "rank_previsibilidade_pm25", "score_previsibilidade_pm25"]].copy()
+    labels["label_ranked"] = labels.apply(
+        lambda row: f"{int(row['rank_previsibilidade_pm25']):02d}. {row['label']}",
+        axis=1,
+    )
+    plot_df = continuity.merge(labels, on="usina_slug", how="inner")
+    plot_df = plot_df[plot_df["tipo_intervalo"].isin(["dados_pm25", "gap_relevante"])].copy()
+    if plot_df.empty:
+        return _build_continuity_figure(score_df, pd.DataFrame(), dashboard_labels, significant_gap_hours, score_period_label)
+
+    plot_df["inicio"] = pd.to_datetime(plot_df["inicio"])
+    plot_df["fim_exclusivo"] = pd.to_datetime(plot_df["fim_exclusivo"])
+    plot_df["tipo_display"] = plot_df["tipo_intervalo"].map(
+        {
+            "dados_pm25": "Trecho com PM2.5",
+            "gap_relevante": f"Gap >= {significant_gap_hours / 24:g} dias",
+        }
+    )
+    label_order = labels.sort_values("rank_previsibilidade_pm25")["label_ranked"].tolist()
+    fig = px.timeline(
+        plot_df,
+        x_start="inicio",
+        x_end="fim_exclusivo",
+        y="label_ranked",
+        color="tipo_display",
+        color_discrete_map={
+            "Trecho com PM2.5": "#0f766e",
+            f"Gap >= {significant_gap_hours / 24:g} dias": "#dc2626",
+        },
+        category_orders={"label_ranked": label_order},
+        hover_data={
+            "usina_slug": True,
+            "score_previsibilidade_pm25": ":.1f",
+            "duracao_dias": ":.1f",
+            "horas_observadas": ":.0f",
+            "cobertura_pct_intervalo": ":.1f",
+            "maior_gap_interno_h": ":.0f",
+            "label_ranked": False,
+            "tipo_intervalo": False,
+            "tipo_display": False,
+        },
+        labels={
+            **dashboard_labels,
+            "label_ranked": "Usina",
+            "tipo_display": "Intervalo",
+            "inicio": "Início",
+            "fim_exclusivo": "Fim",
+            "duracao_dias": "Duração (dias)",
+            "horas_observadas": "Horas PM2.5 no intervalo",
+            "cobertura_pct_intervalo": "Cobertura do intervalo (%)",
+            "maior_gap_interno_h": "Maior gap interno menor que o limiar (h)",
+        },
+        title="Continuidade PM2.5 no dataset completo",
+    )
+    fig.update_yaxes(autorange="reversed")
+    fig.update_layout(
+        height=max(760, 24 * len(label_order) + 180),
+        margin=dict(l=230, r=30, t=70, b=55),
+        legend=dict(orientation="h", yanchor="bottom", y=1.02, xanchor="right", x=1),
+    )
+    return fig
 
 
 def _dashboard_help_html(peak_threshold: float, jump_threshold: float) -> str:
@@ -652,14 +1105,16 @@ def _dashboard_help_html(peak_threshold: float, jump_threshold: float) -> str:
     <section class="guide-section">
       <div class="section-head">
         <h2>Como ler este ranking</h2>
-        <p>O objetivo é separar estações com sinal de PM2.5 mais útil para modelagem: boa cobertura, poucos picos extremos, menor ruído e splits de treino, validação e teste parecidos entre si.</p>
+        <p>O objetivo é separar estações com sinal de PM2.5 mais útil para modelagem usando todo o período disponível de cada dataset: boa cobertura, poucos picos extremos, menor ruído e seções temporais parecidas entre si.</p>
       </div>
       <div class="formula-box">
         <strong>Score final de previsibilidade PM2.5</strong>
-        <code>score_base = 0.15*cobertura + 0.10*continuidade + 0.15*baixa_variabilidade + 0.20*menos_picos + 0.20*persistência + 0.10*sinal_temporal + 0.10*equilíbrio_splits</code>
-        <code>score_final = score_base * (0.35 + 0.65 * fator_disponibilidade) * fator_splits_ausentes</code>
-        <code>fator_disponibilidade = 0.55*clip(cobertura/70) + 0.45*clip(menor_cobertura_split/40)</code>
-        <span>O score fica entre 0 e 100. Maior é melhor. As notas internas são percentis entre as usinas analisadas, já invertidas quando a métrica é uma penalidade.</span>
+        <code>score_base = 0.15*cobertura + 0.10*continuidade + 0.15*baixa_variabilidade + 0.20*menos_picos + 0.20*persistência + 0.10*sinal_temporal + 0.10*equilíbrio_seções</code>
+        <code>score_final = score_base * (0.35 + 0.65 * fator_disponibilidade) * fator_seções_ausentes</code>
+        <code>score_pm25_pm10 = 0.90*score_final + 0.10*score_pm10_contexto</code>
+        <code>score_multivariavel = 0.85*score_final + 0.15*score_contexto_variaveis</code>
+        <code>fator_disponibilidade = 0.55*clip(cobertura/70) + 0.45*clip(menor_cobertura_secao/40)</code>
+        <span>O score PM2.5 puro fica como eixo principal. Cada estação é avaliada no próprio dataset completo, sem limitar a análise a um calendário fixo. Para medir estabilidade temporal, o dataset de cada estação é dividido em blocos relativos 60/20/20.</span>
       </div>
       <div class="weight-grid">
         <div><strong>15%</strong><span>Cobertura total de PM2.5</span></div>
@@ -668,12 +1123,12 @@ def _dashboard_help_html(peak_threshold: float, jump_threshold: float) -> str:
         <div><strong>20%</strong><span>Menos picos e saltos bruscos</span></div>
         <div><strong>20%</strong><span>Persistência 24h mais previsível</span></div>
         <div><strong>10%</strong><span>Sinal temporal diário/sazonal</span></div>
-        <div><strong>10%</strong><span>Equilíbrio entre treino, validação e teste</span></div>
+        <div><strong>10%</strong><span>Equilíbrio entre início, meio e fim</span></div>
       </div>
       <div class="note-row">
         <span><strong>Limiar de pico:</strong> PM2.5 >= {peak_label}</span>
         <span><strong>Limiar de salto:</strong> variação horária absoluta >= {jump_label}</span>
-        <span><strong>Splits:</strong> train, val e test conforme a configuração do projeto</span>
+        <span><strong>Seções temporais:</strong> train 60%, val 20% e test 20% dentro de cada dataset</span>
       </div>
     </section>
     <section class="guide-section">
@@ -683,12 +1138,13 @@ def _dashboard_help_html(peak_threshold: float, jump_threshold: float) -> str:
       </div>
       <dl class="glossary">
         <div><dt>Score PM2.5 (0-100)</dt><dd>Nota composta do ranking. Maior indica uma série mais promissora para previsão.</dd></div>
-        <div><dt>Cobertura PM2.5 (%)</dt><dd>Percentual de horas esperadas que possuem PM2.5 válido no período analisado.</dd></div>
-        <div><dt>Menor cobertura nos splits (%)</dt><dd>Pior cobertura entre treino, validação e teste. Evita escolher usinas boas só em um recorte.</dd></div>
+        <div><dt>Cobertura PM2.5 no dataset (%)</dt><dd>Percentual de horas esperadas que possuem PM2.5 válido em todo o arquivo consolidado da estação.</dd></div>
+        <div><dt>Menor cobertura nas seções (%)</dt><dd>Pior cobertura entre início, meio e fim do dataset. Evita escolher usinas boas só em um trecho curto.</dd></div>
         <div><dt>Picos >= limiar (%)</dt><dd>Percentual de observações de PM2.5 acima do limiar de pico. Menor costuma ser mais estável.</dd></div>
         <div><dt>Saltos >= limiar (%)</dt><dd>Percentual de mudanças horárias absolutas acima do limiar de salto. Mede descontinuidades bruscas.</dd></div>
         <div><dt>Persistência 24h / IQR</dt><dd>Erro MAE de usar o mesmo horário do dia anterior como previsão, normalizado pelo IQR. Menor é mais previsível.</dd></div>
-        <div><dt>Penalidade de splits</dt><dd>Quanto menor, mais parecidos são treino, validação e teste em cobertura, distribuição, média, P95 e taxa de picos.</dd></div>
+        <div><dt>Penalidade de seções temporais</dt><dd>Quanto menor, mais parecidos são início, meio e fim do dataset em cobertura, distribuição, média, P95 e taxa de picos.</dd></div>
+        <div><dt>Contexto variáveis</dt><dd>Nota de 0 a 100 calculada com cobertura pareada e correlação absoluta contra PM2.5. PM10 pesa 50%, outros poluentes 30% e meteorologia 20%.</dd></div>
         <div><dt>Componentes do score</dt><dd>Notas percentílicas de 0 a 100. Verde alto no mapa de calor significa melhor naquele critério.</dd></div>
       </dl>
     </section>
@@ -699,9 +1155,11 @@ def build_dashboard(
     scored: pd.DataFrame,
     split_metrics: pd.DataFrame,
     daily: pd.DataFrame,
+    continuity: pd.DataFrame,
     output_path: Path,
     peak_threshold: float = DEFAULT_PEAK_THRESHOLD,
     jump_threshold: float = DEFAULT_JUMP_THRESHOLD,
+    significant_gap_hours: int = DEFAULT_SIGNIFICANT_GAP_HOURS,
 ) -> Path:
     ensure_dir(output_path.parent)
     dashboard_df = scored.copy()
@@ -710,9 +1168,18 @@ def build_dashboard(
         {
             "candidata intermediaria": "candidata intermediária",
             "instavel ou com picos": "instável ou com picos",
+            "sem pm25 valido": "sem PM2.5 válido",
         }
     )
     dashboard_df = dashboard_df.sort_values("rank_previsibilidade_pm25").reset_index(drop=True)
+    score_df = dashboard_df.copy()
+    period_start = pd.to_datetime(dashboard_df.get("periodo_score_inicio"), errors="coerce").min() if not dashboard_df.empty else pd.NaT
+    period_end = pd.to_datetime(dashboard_df.get("periodo_score_fim"), errors="coerce").max() if not dashboard_df.empty else pd.NaT
+    if pd.notna(period_start) and pd.notna(period_end):
+        global_period_label = f"{period_start:%Y-%m-%d} a {period_end:%Y-%m-%d}"
+    else:
+        global_period_label = "NA"
+    score_period_label = f"dataset completo de cada estação; janela global {global_period_label}"
     dashboard_labels = {
         **METRIC_LABELS,
         "classe_display": "Classe de análise",
@@ -720,7 +1187,15 @@ def build_dashboard(
         "saltos_ge_threshold_pct": f"Saltos >= {jump_threshold:g} (%)",
     }
 
-    rank_plot = dashboard_df.sort_values("score_previsibilidade_pm25", ascending=True)
+    fig_continuity = _build_continuity_figure(
+        score_df,
+        continuity,
+        dashboard_labels,
+        significant_gap_hours,
+        score_period_label,
+    )
+
+    rank_plot = score_df.sort_values("score_previsibilidade_pm25", ascending=True)
     fig_rank = px.bar(
         rank_plot,
         x="score_previsibilidade_pm25",
@@ -731,19 +1206,21 @@ def build_dashboard(
         range_color=[0, 100],
         hover_data={
             "usina_slug": True,
+            "score_previsibilidade_multivariavel": ":.1f",
+            "score_contexto_variaveis": ":.1f",
             "cobertura_pct": ":.1f",
             "min_cobertura_pct_split": ":.1f",
             "picos_ge_threshold_pct": ":.2f",
             "split_balance_penalty": ":.1f",
         },
         labels=dashboard_labels,
-        title="Ranking composto de previsibilidade PM2.5",
+        title="Ranking composto de previsibilidade PM2.5 no dataset completo",
     )
     fig_rank.update_coloraxes(colorbar_title="Score PM2.5")
     fig_rank.update_layout(height=max(620, 22 * len(rank_plot) + 160), margin=dict(l=210, r=30, t=70, b=45))
 
     fig_scatter = px.scatter(
-        dashboard_df,
+        score_df,
         x="cobertura_pct",
         y="picos_ge_threshold_pct",
         color="score_previsibilidade_pm25",
@@ -754,12 +1231,14 @@ def build_dashboard(
         hover_data={
             "usina_slug": True,
             "persistencia_mae_24h_norm_iqr": ":.3f",
+            "score_contexto_variaveis": ":.1f",
+            "pm10_abs_correlacao_pm25": ":.3f",
             "split_balance_penalty": ":.1f",
             "min_cobertura_pct_split": ":.1f",
             "score_previsibilidade_pm25": ":.1f",
         },
         labels=dashboard_labels,
-        title="Cobertura versus pressão de picos",
+        title="Cobertura versus pressão de picos no dataset completo",
     )
     fig_scatter.update_coloraxes(colorbar_title="Score PM2.5")
     fig_scatter.update_layout(height=520)
@@ -773,7 +1252,7 @@ def build_dashboard(
         "score_sinal_temporal",
         "score_equilibrio_splits",
     ]
-    component_matrix = dashboard_df.sort_values("score_previsibilidade_pm25", ascending=False).set_index("label")[component_cols]
+    component_matrix = score_df.sort_values("score_previsibilidade_pm25", ascending=False).set_index("label")[component_cols]
     component_matrix = component_matrix.rename(columns=COMPONENT_LABELS)
     fig_components = px.imshow(
         component_matrix,
@@ -786,7 +1265,7 @@ def build_dashboard(
     )
     fig_components.update_layout(height=max(620, 18 * len(component_matrix) + 160), margin=dict(l=220, r=30, t=70, b=80))
 
-    split_plot = split_metrics.merge(dashboard_df[["usina_slug", "label", "score_previsibilidade_pm25"]], on="usina_slug", how="left")
+    split_plot = split_metrics.merge(score_df[["usina_slug", "label", "score_previsibilidade_pm25"]], on="usina_slug", how="inner")
     fig_split = px.scatter(
         split_plot,
         x="cobertura_pct",
@@ -801,16 +1280,16 @@ def build_dashboard(
             "score_previsibilidade_pm25": ":.1f",
         },
         category_orders={"split": SPLIT_ORDER},
-        labels={**dashboard_labels, "split": "Split"},
-        title="Cobertura e p95 por split",
+        labels={**dashboard_labels, "split": "Seção temporal"},
+        title="Cobertura e p95 por seção temporal",
     )
     fig_split.update_layout(height=520)
 
     fig_ts = go.Figure()
     daily_plot = daily.copy()
     daily_plot["data"] = pd.to_datetime(daily_plot["data"])
-    ordered_slugs = dashboard_df.sort_values("score_previsibilidade_pm25", ascending=False)["usina_slug"].tolist()
-    labels_by_slug = dict(zip(dashboard_df["usina_slug"], dashboard_df["label"]))
+    ordered_slugs = score_df.sort_values("score_previsibilidade_pm25", ascending=False)["usina_slug"].tolist()
+    labels_by_slug = dict(zip(score_df["usina_slug"], score_df["label"]))
     for idx, slug in enumerate(ordered_slugs):
         station_daily = daily_plot[daily_plot["usina_slug"] == slug].sort_values("data")
         visible = idx == 0
@@ -860,23 +1339,38 @@ def build_dashboard(
         hovermode="x unified",
         legend=dict(orientation="h", yanchor="bottom", y=1.02, xanchor="right", x=1),
     )
-    for boundary in ("2019-01-01", "2020-01-01"):
-        fig_ts.add_vline(x=boundary, line_dash="dash", line_color="#111827", opacity=0.55)
-
     top_cols = [
         "rank_previsibilidade_pm25",
         "label",
         "score_previsibilidade_pm25",
+        "score_previsibilidade_multivariavel",
         "classe_display",
         "cobertura_pct",
         "min_cobertura_pct_split",
         "picos_ge_threshold_pct",
         "split_balance_penalty",
     ]
-    table_df = dashboard_df[top_cols].head(15).rename(columns=dashboard_labels)
+    table_df = score_df[top_cols].head(15).rename(columns=dashboard_labels)
     table_html = table_df.to_html(index=False, classes="data-table", border=0, float_format=lambda value: f"{value:.2f}")
 
-    best = dashboard_df.iloc[0] if not dashboard_df.empty else None
+    multi_cols = [
+        "rank_previsibilidade_multivariavel",
+        "label",
+        "score_previsibilidade_multivariavel",
+        "score_previsibilidade_pm25",
+        "score_contexto_variaveis",
+        "pm10_cobertura_pares_pct",
+        "pm10_abs_correlacao_pm25",
+        "variaveis_auxiliares_cobertura_ge50",
+    ]
+    multi_table_df = (
+        score_df.sort_values("rank_previsibilidade_multivariavel")[multi_cols]
+        .head(12)
+        .rename(columns=dashboard_labels)
+    )
+    multi_table_html = multi_table_df.to_html(index=False, classes="data-table", border=0, float_format=lambda value: f"{value:.2f}")
+
+    best = score_df.iloc[0] if not score_df.empty else None
     best_text = f"{best['label']} ({best['score_previsibilidade_pm25']:.1f})" if best is not None else "NA"
     html = f"""<!doctype html>
 <html lang="pt-br">
@@ -1005,6 +1499,14 @@ def build_dashboard(
       color: #475569;
       font-size: 13px;
     }}
+    .empty-note {{
+      padding: 10px 12px;
+      border: 1px solid #e2e8f0;
+      border-radius: 8px;
+      background: #fbfcfe;
+      color: #475569;
+      font-size: 13px;
+    }}
     @media (max-width: 720px) {{
       header, main {{ padding-left: 16px; padding-right: 16px; }}
       h1 {{ font-size: 23px; }}
@@ -1015,9 +1517,11 @@ def build_dashboard(
 <body>
   <header>
     <h1>EDA PM2.5 - OUTRAS_USINAS</h1>
-    <p>Dashboard interativo para comparar cobertura, picos, estabilidade temporal e equilíbrio entre treino, validação e teste.</p>
+    <p>Dashboard interativo para comparar cobertura, picos, estabilidade temporal e equilíbrio entre seções temporais usando o dataset completo de cada estação.</p>
     <div class="cards">
-      <div class="metric"><span>Usinas com PM2.5</span><strong>{len(dashboard_df)}</strong></div>
+      <div class="metric"><span>Usinas analisadas</span><strong>{len(score_df)}</strong></div>
+      <div class="metric"><span>Escopo</span><strong>dataset completo</strong></div>
+      <div class="metric"><span>Janela global</span><strong>{global_period_label}</strong></div>
       <div class="metric"><span>Melhor candidata</span><strong>{best_text}</strong></div>
       <div class="metric"><span>Arquivos textuais</span><strong>docs/generated/eda_outras_usinas/metricas</strong></div>
     </div>
@@ -1027,21 +1531,35 @@ def build_dashboard(
     <section>
       <div class="section-head">
         <h2>Top 15 para modelagem</h2>
-        <p>Tabela ordenada pelo score final. A penalidade de splits é uma métrica de risco: menor é melhor.</p>
+        <p>Tabela ordenada pelo score PM2.5 puro no dataset completo de cada estação. A penalidade de seções temporais é uma métrica de risco: menor é melhor.</p>
       </div>
       <div class="table-wrap">{table_html}</div>
     </section>
     <section>
       <div class="section-head">
-        <h2>Ranking composto</h2>
-        <p class="plot-note">Barras maiores indicam candidatas mais fortes. Passe o mouse para ver cobertura, pior split, picos e penalidade de splits.</p>
+        <h2>Continuidade PM2.5</h2>
+        <p class="plot-note">Barras verdes mostram trechos com PM2.5 e barras vermelhas destacam apenas gaps relevantes, definidos aqui como lacunas de pelo menos {significant_gap_hours / 24:g} dias. A ordem segue o ranking PM2.5.</p>
       </div>
-      {_plot_html(fig_rank, True)}
+      {_plot_html(fig_continuity, True)}
+    </section>
+    <section>
+      <div class="section-head">
+        <h2>Top com contexto multivariável</h2>
+        <p>Reordenação compacta que usa PM10, outros poluentes e meteorologia como ajuste proporcional por cobertura pareada e correlação com PM2.5.</p>
+      </div>
+      <div class="table-wrap">{multi_table_html}</div>
+    </section>
+    <section>
+      <div class="section-head">
+        <h2>Ranking composto</h2>
+        <p class="plot-note">Barras maiores indicam candidatas mais fortes quando todo o período disponível de cada dataset é considerado.</p>
+      </div>
+      {_plot_html(fig_rank, False)}
     </section>
     <section>
       <div class="section-head">
         <h2>Cobertura versus picos</h2>
-        <p class="plot-note">O canto inferior direito é o melhor caso: muita cobertura e baixa taxa de picos. O tamanho do ponto representa horas observadas.</p>
+        <p class="plot-note">O canto inferior direito é o melhor caso: muita cobertura e baixa taxa de picos. O tamanho do ponto representa horas observadas no dataset completo.</p>
       </div>
       {_plot_html(fig_scatter, False)}
     </section>
@@ -1054,15 +1572,15 @@ def build_dashboard(
     </section>
     <section>
       <div class="section-head">
-        <h2>Equilíbrio entre splits</h2>
-        <p class="plot-note">Compare se treino, validação e teste mantêm cobertura e P95 semelhantes. Grandes deslocamentos sugerem avaliação menos estável.</p>
+        <h2>Equilíbrio entre seções temporais</h2>
+        <p class="plot-note">Compare se início, meio e fim do dataset mantêm cobertura e P95 semelhantes. Grandes deslocamentos sugerem avaliação menos estável.</p>
       </div>
       {_plot_html(fig_split, False)}
     </section>
     <section>
       <div class="section-head">
         <h2>Série diária por usina</h2>
-        <p class="plot-note">Use o seletor para trocar a usina. As linhas verticais marcam as fronteiras anuais usadas nos splits de calendário.</p>
+        <p class="plot-note">Use o seletor para trocar a usina e inspecionar todo o período disponível no dataset consolidado.</p>
       </div>
       {_plot_html(fig_ts, False)}
     </section>
@@ -1082,6 +1600,7 @@ def run(
     make_plots: bool = False,
     peak_threshold: float = DEFAULT_PEAK_THRESHOLD,
     jump_threshold: float = DEFAULT_JUMP_THRESHOLD,
+    significant_gap_hours: int = DEFAULT_SIGNIFICANT_GAP_HOURS,
 ) -> dict[str, Path]:
     del make_plots
     metrics_dir = ensure_dir(output_root / "metricas")
@@ -1096,34 +1615,56 @@ def run(
     balance_rows: list[dict[str, object]] = []
     daily_rows: list[dict[str, object]] = []
     peak_rows: list[dict[str, object]] = []
+    continuity_rows: list[dict[str, object]] = []
+    context_rows: list[dict[str, object]] = []
+    context_variable_rows: list[dict[str, object]] = []
 
     for index, station_file in enumerate(files, start=1):
         print_progress(EDA_NAME, index, len(files), station_file.path.name)
-        station_row, station_split_rows, balance_row, station_daily_rows, station_peak_rows = analyze_station(
+        (
+            station_row,
+            station_split_rows,
+            balance_row,
+            station_daily_rows,
+            station_peak_rows,
+            station_continuity_rows,
+            context_row,
+            station_context_variable_rows,
+        ) = analyze_station(
             station_file,
             split_config,
             peak_threshold,
             jump_threshold,
+            significant_gap_hours,
         )
         station_rows.append(station_row)
         split_rows.extend(station_split_rows)
         balance_rows.append(balance_row)
         daily_rows.extend(station_daily_rows)
         peak_rows.extend(station_peak_rows)
+        continuity_rows.extend(station_continuity_rows)
+        context_rows.append(context_row)
+        context_variable_rows.extend(station_context_variable_rows)
 
     station_metrics = pd.DataFrame(station_rows)
     split_metrics = pd.DataFrame(split_rows)
     split_balance = pd.DataFrame(balance_rows)
     daily = pd.DataFrame(daily_rows)
     top_peaks = pd.DataFrame(peak_rows)
-    scored = compute_scores(station_metrics, split_balance)
+    continuity = pd.DataFrame(continuity_rows)
+    station_context = pd.DataFrame(context_rows)
+    variable_context = pd.DataFrame(context_variable_rows)
+    scored = compute_scores(station_metrics, split_balance, station_context)
 
     paths = {
         "metricas_gerais": metrics_dir / "usina_pm25_metricas_gerais.csv",
         "metricas_por_split": metrics_dir / "usina_pm25_metricas_por_split.csv",
         "equilibrio_splits": metrics_dir / "usina_pm25_equilibrio_splits.csv",
+        "contexto_variaveis": metrics_dir / "usina_contexto_variaveis.csv",
+        "contexto_variaveis_detalhado": metrics_dir / "usina_contexto_variaveis_detalhado.csv",
         "ranking": metrics_dir / "usina_pm25_resumo_ranking.csv",
         "top_picos": metrics_dir / "usina_pm25_top_picos.csv",
+        "continuidade_pm25": metrics_dir / "usina_pm25_continuidade_dataset.csv",
         "serie_diaria_dashboard": metrics_dir / "usina_pm25_diario_dashboard.csv",
         "resumo_markdown": metrics_dir / "USINAS_PM25_RANKING_SUMMARY.md",
         "dashboard": dashboard_dir / "eda_pm25_outras_usinas.html",
@@ -1131,11 +1672,14 @@ def run(
     write_csv(station_metrics, paths["metricas_gerais"])
     write_csv(split_metrics, paths["metricas_por_split"])
     write_csv(split_balance, paths["equilibrio_splits"])
+    write_csv(station_context, paths["contexto_variaveis"])
+    write_csv(variable_context, paths["contexto_variaveis_detalhado"])
     write_csv(scored, paths["ranking"])
     write_csv(top_peaks, paths["top_picos"])
+    write_csv(continuity, paths["continuidade_pm25"])
     write_csv(daily, paths["serie_diaria_dashboard"])
     write_text_summary(scored, paths["resumo_markdown"], split_config)
-    build_dashboard(scored, split_metrics, daily, paths["dashboard"])
+    build_dashboard(scored, split_metrics, daily, continuity, paths["dashboard"], peak_threshold, jump_threshold, significant_gap_hours)
     return paths
 
 
@@ -1143,6 +1687,12 @@ def main() -> None:
     parser = common_arg_parser("Gera metricas comparativas e dashboard Plotly para PM2.5 em OUTRAS_USINAS.")
     parser.add_argument("--peak-threshold", type=float, default=DEFAULT_PEAK_THRESHOLD)
     parser.add_argument("--jump-threshold", type=float, default=DEFAULT_JUMP_THRESHOLD)
+    parser.add_argument(
+        "--significant-gap-hours",
+        type=int,
+        default=DEFAULT_SIGNIFICANT_GAP_HOURS,
+        help="Limiar minimo, em horas, para destacar lacunas no grafico de continuidade.",
+    )
     args = parser.parse_args()
     outputs = run(
         args.input_dir,
@@ -1152,6 +1702,7 @@ def main() -> None:
         args.make_static_plots,
         args.peak_threshold,
         args.jump_threshold,
+        args.significant_gap_hours,
     )
     print(f"Dashboard: {outputs['dashboard']}")
     print(f"Ranking: {outputs['ranking']}")

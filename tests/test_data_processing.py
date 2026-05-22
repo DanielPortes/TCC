@@ -1,6 +1,7 @@
 import pandas as pd
 import numpy as np
-from src.data.processing import add_time_features, prepare_features
+import pytest
+from src.data.processing import add_time_features, compute_station_stats, prepare_features
 
 def test_add_time_features():
     data = {'Data e Hora': pd.to_datetime(['2023-01-01 00:00:00', '2023-01-01 01:00:00'])}
@@ -79,5 +80,52 @@ def test_prepare_features_drops_nans():
     
     expected_len = 50 - 2
     assert len(df_processed_small) == expected_len
+
+
+def test_compute_station_stats_can_ignore_imputed_values():
+    df = pd.DataFrame(
+        {
+            "Data e Hora": pd.date_range("2023-01-01", periods=4, freq="h"),
+            "Estacao": ["A"] * 4,
+            "PM2.5": [10.0, 20.0, 1000.0, 2000.0],
+            "PM2.5__miss": [0.0, 0.0, 1.0, 1.0],
+        }
+    )
+
+    stats_all = compute_station_stats(df, ["PM2.5", "PM2.5__miss"])
+    stats_observed = compute_station_stats(
+        df,
+        ["PM2.5", "PM2.5__miss"],
+        ignore_imputed_values=True,
+    )
+
+    assert stats_all["A"][0][0] > 700.0
+    assert stats_observed["A"][0][0] == pytest.approx(15.0)
+
+
+def test_prepare_features_can_drop_constant_nonessential_columns():
+    dates = pd.date_range("2023-01-01", periods=30, freq="h")
+    df = pd.DataFrame(
+        {
+            "Data e Hora": dates,
+            "Estacao": ["A"] * len(dates),
+            "PM2.5": np.linspace(1.0, 30.0, len(dates)),
+            "Temperatura": np.full(len(dates), 25.0),
+            "Temperatura__miss": np.ones(len(dates)),
+            "PM2.5__miss": np.zeros(len(dates)),
+        }
+    )
+
+    processed = prepare_features(
+        df,
+        target_col="PM2.5",
+        feature_cols=["Temperatura"],
+        use_missingness_features=True,
+        drop_constant_features=True,
+    )
+
+    assert "Temperatura" not in processed.columns
+    assert "Temperatura__miss" not in processed.columns
+    assert "PM2.5" in processed.columns
     
     
