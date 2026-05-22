@@ -11,7 +11,7 @@ limpa artefatos antigos dessa EDA e grava CSVs + um dashboard Plotly em
 - `descrever_distribuicao_poluentes.py`: estatisticas descritivas e histogramas de PM2.5/PM10.
 - `analisar_padroes_temporais_pm25.py`: perfis horario, semanal e mensal de PM2.5.
 - `rastrear_correlacoes_pm25.py`: correlacoes de PM2.5 com as demais variaveis numericas disponiveis.
-- `gerar_dashboard_metricas_pm25.py`: ranking por previsibilidade, picos e equilibrio dos splits, com dashboard Plotly.
+- `gerar_dashboard_metricas_pm25.py`: ranking por previsibilidade no dataset completo, picos, equilibrio das secoes temporais e contexto multivariavel, com dashboard Plotly.
 - `run_all.py`: executa todos os scripts acima para todos os arquivos de `data/OUTRAS_USINAS`.
 
 ## Execucao
@@ -45,9 +45,19 @@ Para testar em poucos arquivos:
 - `docs/generated/eda_outras_usinas/metricas/usina_pm25_metricas_gerais.csv`
 - `docs/generated/eda_outras_usinas/metricas/usina_pm25_metricas_por_split.csv`
 - `docs/generated/eda_outras_usinas/metricas/usina_pm25_equilibrio_splits.csv`
+- `docs/generated/eda_outras_usinas/metricas/usina_contexto_variaveis.csv`
+- `docs/generated/eda_outras_usinas/metricas/usina_contexto_variaveis_detalhado.csv`
 - `docs/generated/eda_outras_usinas/metricas/usina_pm25_top_picos.csv`
+- `docs/generated/eda_outras_usinas/metricas/usina_pm25_continuidade_dataset.csv`
 - `docs/generated/eda_outras_usinas/dashboard/eda_pm25_outras_usinas.html`
 
 O ranking composto combina cobertura, continuidade, variabilidade, pressao de
-picos, erro de persistencia, sinal temporal e equilibrio entre treino,
-validacao e teste. As colunas brutas permanecem nos CSVs para inspecao textual.
+picos, erro de persistencia, sinal temporal e equilibrio entre secoes temporais
+do proprio dataset. Tambem sao gerados scores auxiliares PM2.5+PM10 e
+multivariavel, com pesos limitados por cobertura pareada e correlacao com
+PM2.5. O ranking usa todo o periodo disponivel de cada arquivo consolidado; os
+splits `train`, `val` e `test` nos CSVs representam blocos temporais relativos
+60/20/20 dentro de cada dataset. As colunas brutas permanecem nos CSVs para
+inspecao textual.
+O dashboard tambem inclui uma linha temporal de continuidade por usina,
+destacando apenas lacunas relevantes por padrao de 7 dias ou mais.

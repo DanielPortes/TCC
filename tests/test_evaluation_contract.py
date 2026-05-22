@@ -3,6 +3,7 @@ import pandas as pd
 import pytest
 import torch
 import pipelines.tasks.data_tasks as data_tasks_module
+import mlflow
 from hydra import compose, initialize_config_dir
 from hydra.core.global_hydra import GlobalHydra
 import mlflow.tracking
@@ -14,10 +15,13 @@ from pipelines.tasks.model_tasks import (
     _build_window_level_prediction_frame,
     _build_station_metrics,
     _complete_horizon_selector,
+    _evaluate_xgboost_split_predictions,
     _generate_baseline_visualizations,
     _masked_horizon_mae,
     _resolve_holdout_dates,
     _resolve_xgb_multi_strategy,
+    _save_prediction_artifact,
+    _save_xgboost_split_artifacts,
     create_xgboost_features,
 )
 from pipelines.tasks.data_tasks import (
@@ -377,6 +381,99 @@ def test_save_predictions_csv_separates_validation_outputs():
     assert {artifact_dir for artifact_dir, _ in saved_map.values()} == {"validation_outputs"}
     pd.testing.assert_frame_equal(saved_map["val_predictions.csv"][1], window_df)
     pd.testing.assert_frame_equal(saved_map["val_predictions_timeline.csv"][1], timeline_df)
+
+
+def test_xgboost_split_evaluation_logs_validation_contract_with_observed_mask():
+    dates = np.array(
+        [
+            [
+                np.datetime64("2020-01-01T01:00:00"),
+                np.datetime64("2020-01-01T02:00:00"),
+                np.datetime64("2020-01-01T03:00:00"),
+            ],
+            [
+                np.datetime64("2020-01-01T04:00:00"),
+                np.datetime64("2020-01-01T05:00:00"),
+                np.datetime64("2020-01-01T06:00:00"),
+            ],
+        ],
+        dtype="datetime64[ns]",
+    )
+    metadata = {
+        "dates": dates,
+        "stations": np.array(["A", "A"], dtype=object),
+    }
+    y = np.array([[10.0, 20.0, 30.0], [11.0, 21.0, 31.0]], dtype=float)
+    y_pred = np.array([[12.0, 29.0], [9.0, 32.0]], dtype=float)
+    target_mask = np.array([[True, False, True], [False, True, True]], dtype=bool)
+
+    result = _evaluate_xgboost_split_predictions(
+        split_name="val",
+        y=y,
+        y_pred=y_pred,
+        metadata=metadata,
+        target_mask=target_mask,
+        horizon_indices=[0, 2],
+        horizon_labels=[1, 3],
+    )
+
+    assert result["valid"] is True
+    metrics = result["metrics"]
+    assert metrics["val/overall_mae"] == pytest.approx((2.0 + 1.0 + 1.0) / 3.0)
+    assert metrics["val/horizon_1_mae"] == pytest.approx(2.0)
+    assert metrics["val/horizon_3_mae"] == pytest.approx(1.0)
+    assert metrics["val/horizon_3_rmse"] == pytest.approx(1.0)
+    assert metrics["val/observed_point_count"] == pytest.approx(3.0)
+    assert result["window_df"]["horizon_step"].tolist() == [1, 3, 3]
+    assert np.isnan(result["y_true_for_artifacts"][1, 0])
+
+
+def test_save_prediction_artifact_accepts_validation_output_dir(tmp_path, monkeypatch):
+    logged = []
+
+    def fake_log_artifact(filename, artifact_dir):
+        logged.append((Path(filename).name, artifact_dir))
+
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setattr(mlflow, "log_artifact", fake_log_artifact)
+
+    _save_prediction_artifact(
+        pd.DataFrame({"y_true": [1.0], "y_pred": [1.5]}),
+        "val_predictions.csv",
+        "validation_outputs",
+    )
+
+    assert logged == [("val_predictions.csv", "validation_outputs")]
+    assert not (tmp_path / "val_predictions.csv").exists()
+
+
+def test_xgboost_split_artifacts_preserve_legacy_test_horizon_filename(tmp_path, monkeypatch):
+    logged = []
+
+    def fake_log_artifact(filename, artifact_dir):
+        logged.append((Path(filename).name, artifact_dir))
+
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setattr(mlflow, "log_artifact", fake_log_artifact)
+    eval_result = {
+        "valid": True,
+        "horizon_metrics": [{"horizon": 1, "mae": 1.0, "rmse": 1.2, "mape": 10.0}],
+        "window_df": pd.DataFrame({"y_true": [1.0], "y_pred": [1.5]}),
+        "timeline_df": pd.DataFrame({"y_true": [1.0], "y_pred": [1.5]}),
+    }
+
+    _save_xgboost_split_artifacts(
+        eval_result,
+        metric_prefix="test",
+        log_legacy_baseline_horizon=True,
+    )
+
+    assert ("xgboost_test_horizon_metrics.csv", "test_outputs") in logged
+    assert ("xgboost_horizon_metrics.csv", "baseline_outputs") in logged
+    assert ("test_predictions.csv", "test_outputs") in logged
+    assert ("test_predictions_window_level.csv", "test_outputs") in logged
+    assert ("test_predictions_timeline.csv", "test_outputs") in logged
+    assert not any(tmp_path.iterdir())
 
 
 def test_baseline_holdout_split_applies_embargo_like_final_model():

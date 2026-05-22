@@ -1242,6 +1242,9 @@ class EvaluationArtifactGenerator:
         self.experiment.log_artifact(self.run_id, html_path, os.path.dirname(artifact_path) or None)
         os.remove(html_path)
 
+        if os.environ.get("TCC_SKIP_PLOT_PNG_EXPORT", "0") == "1":
+            return
+
         # Também salvar como PNG estático para slides
         png_path = artifact_path.replace(".html", ".png")
         png_dir = os.path.dirname(png_path)

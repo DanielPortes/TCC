@@ -127,17 +127,36 @@ def filter_dataframe_by_period(
 
 
 def compute_station_stats(
-        df_train: pd.DataFrame, numeric_cols: List[str]
+        df_train: pd.DataFrame,
+        numeric_cols: List[str],
+        ignore_imputed_values: bool = False,
 ) -> Dict[str, Tuple[np.ndarray, np.ndarray]]:
-    df_numeric = df_train[numeric_cols].astype(np.float32)
-    grouped = df_numeric.groupby(df_train["Estacao"], sort=False).agg(["mean", "std"])
-    mean_df = grouped.xs("mean", level=1, axis=1)
-    std_df = grouped.xs("std", level=1, axis=1)
     stats = {}
-    for station_name in mean_df.index:
+    for station_name, group in df_train.groupby("Estacao", sort=False):
+        means = []
+        stds = []
+        for col in numeric_cols:
+            series = pd.to_numeric(group[col], errors="coerce")
+            if ignore_imputed_values and not col.endswith("__miss"):
+                miss_col = f"{col}__miss"
+                if miss_col in group.columns:
+                    observed = pd.to_numeric(group[miss_col], errors="coerce").fillna(1.0) < 0.5
+                    if observed.any():
+                        series = series[observed]
+
+            mean_value = float(series.mean())
+            std_value = float(series.std())
+            if not np.isfinite(mean_value):
+                fallback = pd.to_numeric(group[col], errors="coerce")
+                mean_value = float(fallback.mean()) if fallback.notna().any() else 0.0
+            if not np.isfinite(std_value):
+                fallback = pd.to_numeric(group[col], errors="coerce")
+                std_value = float(fallback.std()) if fallback.notna().sum() > 1 else 0.0
+            means.append(mean_value)
+            stds.append(std_value)
         stats[station_name] = (
-            mean_df.loc[station_name].values.astype(np.float32),
-            std_df.loc[station_name].values.astype(np.float32),
+            np.asarray(means, dtype=np.float32),
+            np.asarray(stds, dtype=np.float32),
         )
     return stats
 
@@ -786,7 +805,8 @@ def prepare_features(
         use_history_compaction: bool = False,
         history_compaction_window: int = 168,
         history_compaction_block: int = 6,
-        history_compaction_columns: Optional[List[str]] = None
+        history_compaction_columns: Optional[List[str]] = None,
+        drop_constant_features: bool = False,
 ) -> pd.DataFrame:
     """
     Applies feature engineering (time features, lags) and ensures no NaNs remain.
@@ -917,6 +937,29 @@ def prepare_features(
             RuntimeWarning
         )
         df_processed = df_processed.drop(columns=cols_to_drop)
+
+    if drop_constant_features:
+        essential_set = set(essential_cols)
+        target_missing_col = f"{target_col}__miss"
+        if target_missing_col in df_processed.columns:
+            essential_set.add(target_missing_col)
+        constant_cols = []
+        for col in [c for c in df_processed.columns if c not in essential_set]:
+            try:
+                if "Estacao" in df_processed.columns:
+                    nunique_by_station = df_processed.groupby("Estacao")[col].nunique(dropna=True)
+                    if (nunique_by_station <= 1).all():
+                        constant_cols.append(col)
+                elif df_processed[col].nunique(dropna=True) <= 1:
+                    constant_cols.append(col)
+            except Exception:
+                continue
+        if constant_cols:
+            warnings.warn(
+                f"Colunas constantes removidas: {sorted(constant_cols)}",
+                RuntimeWarning
+            )
+            df_processed = df_processed.drop(columns=constant_cols)
 
     unsupported_flags = []
     if use_traffic_features:

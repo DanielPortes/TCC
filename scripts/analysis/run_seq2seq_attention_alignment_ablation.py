@@ -74,11 +74,15 @@ PERSISTENCE_BASE = [
     "model.attention_recency_strength=0.0",
     "model.attention_seasonal_strength=0.0",
     "model.attention_num_heads=1",
+    "model.attention_score_type=additive",
     "model.attention_score_activation=softmax",
     "model.attention_temperature=1.0",
     "model.attention_group_mode=none",
+    "model.attention_local_window=0",
+    "model.attention_local_center=none",
     "model.attention_query_use_horizon=false",
     "model.attention_query_use_decoder_exog=false",
+    "model.input_attention_mode=contextual",
 ]
 
 PERSISTENCE_INPUT_ATTENTION_SIGMOID = [
@@ -178,6 +182,44 @@ VARIANTS: list[dict[str, Any]] = [
         ],
     },
     {
+        "name": "persistence_input_attention_sigmoid_luong_dot",
+        "description": "Troca a atencao aditiva por Luong dot attention.",
+        "overrides": [
+            *PERSISTENCE_INPUT_ATTENTION_SIGMOID,
+            "model.attention_score_type=dot",
+        ],
+    },
+    {
+        "name": "persistence_input_attention_sigmoid_luong_general",
+        "description": "Troca a atencao aditiva por Luong general attention.",
+        "overrides": [
+            *PERSISTENCE_INPUT_ATTENTION_SIGMOID,
+            "model.attention_score_type=general",
+        ],
+    },
+    {
+        "name": "persistence_input_attention_sigmoid_luong_local_lag24",
+        "description": "Usa Luong general attention com janela local formal centrada no lag24 alinhado ao horizonte.",
+        "overrides": [
+            *PERSISTENCE_INPUT_ATTENTION_SIGMOID,
+            "model.attention_score_type=general",
+            "model.attention_local_center=seasonal_lag",
+            "model.attention_local_window=3",
+            "model.attention_seasonal_lag=24",
+        ],
+    },
+    {
+        "name": "persistence_input_attention_sigmoid_luong_dot_local_lag24",
+        "description": "Usa Luong dot attention com janela local formal centrada no lag24 alinhado ao horizonte.",
+        "overrides": [
+            *PERSISTENCE_INPUT_ATTENTION_SIGMOID,
+            "model.attention_score_type=dot",
+            "model.attention_local_center=seasonal_lag",
+            "model.attention_local_window=3",
+            "model.attention_seasonal_lag=24",
+        ],
+    },
+    {
         "name": "persistence_input_attention_sigmoid_lag_groups",
         "description": "Troca atencao timestep-a-timestep por atencao em grupos de lags.",
         "overrides": [
@@ -222,6 +264,19 @@ VARIANTS: list[dict[str, Any]] = [
             *PERSISTENCE_INPUT_ATTENTION_SIGMOID,
             "model.residual_baseline_mode=lag_ensemble",
             "model.residual_baseline_lags=[24,48]",
+        ],
+    },
+    {
+        "name": "persistence_darnn_faithful_dual_stage",
+        "description": "Usa input attention fiel ao DA-RNN e a atencao temporal aditiva do seq2seq.",
+        "overrides": [
+            *PERSISTENCE_BASE,
+            "model.use_input_attention_encoder=true",
+            "model.input_attention_mode=darnn",
+            "model.input_attention_hidden_dim=96",
+            "model.input_attention_use_softmax=true",
+            "model.encoder_seq_len=48",
+            "model.attention_score_type=additive",
         ],
     },
     {
@@ -348,6 +403,7 @@ def main() -> None:
                 "residual_baseline_lags": list(cfg.model.get("residual_baseline_lags", [])),
                 "horizon_embedding_dim": int(cfg.model.horizon_embedding_dim),
                 "use_input_attention_encoder": bool(cfg.model.use_input_attention_encoder),
+                "input_attention_mode": str(cfg.model.input_attention_mode),
                 "input_attention_use_softmax": bool(cfg.model.input_attention_use_softmax),
                 "use_input_feeding": bool(cfg.model.use_input_feeding),
                 "use_decoder_exog_gate": bool(cfg.model.use_decoder_exog_gate),
@@ -359,9 +415,12 @@ def main() -> None:
                 "attention_seasonal_strength": float(cfg.model.attention_seasonal_strength),
                 "attention_seasonal_width": float(cfg.model.attention_seasonal_width),
                 "attention_num_heads": int(cfg.model.attention_num_heads),
+                "attention_score_type": str(cfg.model.attention_score_type),
                 "attention_score_activation": str(cfg.model.attention_score_activation),
                 "attention_temperature": float(cfg.model.attention_temperature),
                 "attention_group_mode": str(cfg.model.attention_group_mode),
+                "attention_local_window": int(cfg.model.attention_local_window),
+                "attention_local_center": str(cfg.model.attention_local_center),
                 "attention_query_use_horizon": bool(cfg.model.attention_query_use_horizon),
                 "attention_query_use_decoder_exog": bool(cfg.model.attention_query_use_decoder_exog),
                 "best_checkpoint_epoch": _best_checkpoint_epoch(run_id, experiment_name=EXPERIMENT_NAME),

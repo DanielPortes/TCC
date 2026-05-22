@@ -417,16 +417,17 @@ def _masked_horizon_metrics(
 ) -> Dict[str, float]:
     selector_arr = np.asarray(selector, dtype=bool)
     if not np.any(selector_arr):
-        return {"mae": float("nan"), "mape": float("nan")}
+        return {"mae": float("nan"), "rmse": float("nan"), "mape": float("nan")}
     y_true_sel = np.asarray(y_true, dtype=float)[selector_arr]
     y_pred_sel = np.asarray(y_pred, dtype=float)[selector_arr]
     finite_mask = np.isfinite(y_true_sel) & np.isfinite(y_pred_sel)
     if not np.any(finite_mask):
-        return {"mae": float("nan"), "mape": float("nan")}
+        return {"mae": float("nan"), "rmse": float("nan"), "mape": float("nan")}
     y_true_clean = y_true_sel[finite_mask]
     y_pred_clean = y_pred_sel[finite_mask]
     return {
         "mae": float(mean_absolute_error(y_true_clean, y_pred_clean)),
+        "rmse": float(np.sqrt(mean_squared_error(y_true_clean, y_pred_clean))),
         "mape": _compute_mape(y_true_clean, y_pred_clean),
     }
 
@@ -460,11 +461,15 @@ def _aggregate_prediction_frame(df: pd.DataFrame) -> pd.DataFrame:
     return grouped[np.isfinite(grouped["y_true"]) & np.isfinite(grouped["y_pred"])].copy()
 
 
-def _save_prediction_artifact(df: pd.DataFrame, filename: str) -> None:
+def _save_prediction_artifact(
+    df: pd.DataFrame,
+    filename: str,
+    artifact_dir: str = "test_outputs",
+) -> None:
     if df.empty:
         return
     df.to_csv(filename, index=False)
-    mlflow.log_artifact(filename, "test_outputs")
+    mlflow.log_artifact(filename, artifact_dir)
     os.remove(filename)
 
 
@@ -488,6 +493,230 @@ def _compute_frame_metrics(y_true: np.ndarray, y_pred: np.ndarray) -> Dict[str, 
         "r2": float(r2_score(y_true_clean, y_pred_clean)),
         "mbe": float(np.mean(y_pred_clean - y_true_clean)),
     }
+
+
+def _xgboost_split_names(metric_prefix: str) -> tuple[str, str]:
+    split_name = "val" if metric_prefix in {"val", "validation"} else metric_prefix
+    artifact_dir = "validation_outputs" if split_name == "val" else f"{split_name}_outputs"
+    return split_name, artifact_dir
+
+
+def _predict_xgboost_split(
+    booster: xgb.Booster,
+    X: np.ndarray,
+    *,
+    horizon_count: int,
+    use_gpu: bool,
+    max_bin: int,
+    ref: xgb.DMatrix | None,
+    split_name: str,
+) -> np.ndarray:
+    dmatrix = _xgb_matrix(
+        X,
+        use_gpu=use_gpu,
+        max_bin=max_bin,
+        ref=ref if use_gpu else None,
+    )
+    y_pred = np.asarray(booster.predict(dmatrix), dtype=np.float32)
+    if y_pred.ndim == 1:
+        y_pred = y_pred.reshape(-1, horizon_count)
+    expected_shape = (X.shape[0], horizon_count)
+    if y_pred.shape != expected_shape:
+        raise ValueError(
+            f"Predição XGBoost multi-output com shape inesperado em {split_name}: "
+            f"recebido={y_pred.shape}, esperado={expected_shape}."
+        )
+    return np.clip(y_pred, a_min=0.0, a_max=None)
+
+
+def _evaluate_xgboost_split_predictions(
+    *,
+    split_name: str,
+    y: np.ndarray,
+    y_pred: np.ndarray,
+    metadata: Dict[str, np.ndarray],
+    target_mask: np.ndarray,
+    horizon_indices: Sequence[int],
+    horizon_labels: List[int],
+    logger: Any | None = None,
+) -> Dict[str, Any]:
+    metric_prefix, _ = _xgboost_split_names(split_name)
+    y_subset = y[:, horizon_indices]
+    dates_subset = metadata["dates"][:, horizon_indices]
+    mask_subset = np.asarray(target_mask, dtype=bool)[:, horizon_indices]
+    finite_eval_mask = mask_subset & np.isfinite(y_pred) & np.isfinite(y_subset)
+
+    if not np.any(finite_eval_mask):
+        return {
+            "valid": False,
+            "metrics": {},
+            "horizon_metrics": [],
+            "window_df": pd.DataFrame(),
+            "timeline_df": pd.DataFrame(),
+            "y_true_for_artifacts": y_subset.astype(float),
+            "y_pred": y_pred,
+            "observed_point_count": 0,
+        }
+
+    y_true_eval = y_subset[finite_eval_mask]
+    y_pred_eval = y_pred[finite_eval_mask]
+    overall_metrics = _compute_frame_metrics(y_true_eval, y_pred_eval)
+
+    horizon_metrics = []
+    for i, h_idx in enumerate(horizon_indices):
+        selector = np.asarray(target_mask, dtype=bool)[:, h_idx]
+        horizon_scores = _masked_horizon_metrics(y[:, h_idx], y_pred[:, i], selector)
+        hm = {
+            "horizon": h_idx + 1,
+            "mae": horizon_scores["mae"],
+            "rmse": horizon_scores["rmse"],
+            "mape": horizon_scores["mape"],
+        }
+        horizon_metrics.append(hm)
+        if logger is not None:
+            if np.isnan(hm["mae"]):
+                logger.warning(
+                    f"   ⚠️ Horizonte t+{h_idx + 1} sem alvos observados em {metric_prefix}; "
+                    "registrando métricas como NaN."
+                )
+            else:
+                logger.info(
+                    f"   ✓ {metric_prefix} t+{h_idx + 1}: MAE = {hm['mae']:.4f} "
+                    f"RMSE = {hm['rmse']:.4f} MAPE = {hm['mape']:.2f}%"
+                )
+
+    window_df = _build_window_level_prediction_frame(
+        y_true=y_subset,
+        y_pred=y_pred,
+        dates=dates_subset,
+        stations=metadata["stations"],
+        horizon_steps=horizon_labels,
+        observed_mask=finite_eval_mask,
+    )
+    timeline_df = _aggregate_prediction_frame(window_df)
+    timeline_metrics = _compute_frame_metrics(
+        timeline_df["y_true"].to_numpy(dtype=float) if not timeline_df.empty else np.array([], dtype=float),
+        timeline_df["y_pred"].to_numpy(dtype=float) if not timeline_df.empty else np.array([], dtype=float),
+    )
+
+    metrics = {
+        f"{metric_prefix}/input_contract_version": XGB_BASELINE_INPUT_CONTRACT_VERSION,
+        f"{metric_prefix}/overall_mae": overall_metrics["mae"],
+        f"{metric_prefix}/overall_rmse": overall_metrics["rmse"],
+        f"{metric_prefix}/overall_mape": overall_metrics["mape"],
+        f"{metric_prefix}/overall_r2": overall_metrics["r2"],
+        f"{metric_prefix}/overall_mbe": overall_metrics["mbe"],
+        f"{metric_prefix}/timeline_overall_mae": timeline_metrics["mae"],
+        f"{metric_prefix}/timeline_overall_rmse": timeline_metrics["rmse"],
+        f"{metric_prefix}/timeline_overall_mape": timeline_metrics["mape"],
+        f"{metric_prefix}/timeline_overall_r2": timeline_metrics["r2"],
+        f"{metric_prefix}/timeline_overall_mbe": timeline_metrics["mbe"],
+        f"{metric_prefix}/observed_point_count": float(finite_eval_mask.sum()),
+        f"{metric_prefix}/window_count": float(y_subset.shape[0]),
+    }
+    for hm in horizon_metrics:
+        metrics[f"{metric_prefix}/horizon_{hm['horizon']}_mae"] = hm["mae"]
+        metrics[f"{metric_prefix}/horizon_{hm['horizon']}_rmse"] = hm["rmse"]
+        metrics[f"{metric_prefix}/horizon_{hm['horizon']}_mape"] = hm["mape"]
+
+    y_true_for_artifacts = y_subset.astype(float).copy()
+    y_true_for_artifacts[~finite_eval_mask] = np.nan
+
+    return {
+        "valid": True,
+        "metrics": metrics,
+        "overall_metrics": overall_metrics,
+        "timeline_metrics": timeline_metrics,
+        "horizon_metrics": horizon_metrics,
+        "window_df": window_df,
+        "timeline_df": timeline_df,
+        "y_true_for_artifacts": y_true_for_artifacts,
+        "y_pred": y_pred,
+        "observed_point_count": int(finite_eval_mask.sum()),
+        "sample_stations": metadata["stations"],
+    }
+
+
+def _log_xgboost_split_metrics(
+    eval_result: Dict[str, Any],
+    *,
+    metric_prefix: str,
+    log_legacy_test_aliases: bool = False,
+) -> None:
+    if not eval_result.get("valid", False):
+        return
+
+    metric_prefix, _ = _xgboost_split_names(metric_prefix)
+    metrics = eval_result["metrics"]
+    non_horizon_metrics = {k: v for k, v in metrics.items() if "/horizon_" not in k}
+    mlflow.log_metrics(non_horizon_metrics)
+
+    for hm in eval_result["horizon_metrics"]:
+        step = int(hm["horizon"])
+        mlflow.log_metric(f"{metric_prefix}/horizon_{step}_mae", hm["mae"], step=step)
+        mlflow.log_metric(f"{metric_prefix}/horizon_{step}_rmse", hm["rmse"], step=step)
+        mlflow.log_metric(f"{metric_prefix}/horizon_{step}_mape", hm["mape"], step=step)
+
+    if not log_legacy_test_aliases:
+        return
+
+    overall = eval_result["overall_metrics"]
+    timeline = eval_result["timeline_metrics"]
+    mlflow.log_metrics({
+        "overall_mae": overall["mae"],
+        "overall_rmse": overall["rmse"],
+        "overall_mape": overall["mape"],
+        "overall_r2": overall["r2"],
+        "overall_mbe": overall["mbe"],
+        "timeline_overall_mae": timeline["mae"],
+        "timeline_overall_rmse": timeline["rmse"],
+        "timeline_overall_mape": timeline["mape"],
+        "timeline_overall_r2": timeline["r2"],
+        "timeline_overall_mbe": timeline["mbe"],
+    })
+    for hm in eval_result["horizon_metrics"]:
+        step = int(hm["horizon"])
+        mlflow.log_metric(f"horizon_{step}_mae", hm["mae"], step=step)
+        mlflow.log_metric(f"horizon_{step}_rmse", hm["rmse"], step=step)
+        mlflow.log_metric(f"horizon_{step}_mape", hm["mape"], step=step)
+
+
+def _save_xgboost_split_artifacts(
+    eval_result: Dict[str, Any],
+    *,
+    metric_prefix: str,
+    log_legacy_baseline_horizon: bool = False,
+) -> None:
+    if not eval_result.get("valid", False):
+        return
+
+    split_name, artifact_dir = _xgboost_split_names(metric_prefix)
+    horizon_df = pd.DataFrame(eval_result["horizon_metrics"])
+    horizon_path = f"xgboost_{split_name}_horizon_metrics.csv"
+    horizon_df.to_csv(horizon_path, index=False)
+    mlflow.log_artifact(horizon_path, artifact_dir)
+    os.remove(horizon_path)
+    if log_legacy_baseline_horizon:
+        legacy_horizon_path = "xgboost_horizon_metrics.csv"
+        horizon_df.to_csv(legacy_horizon_path, index=False)
+        mlflow.log_artifact(legacy_horizon_path, "baseline_outputs")
+        os.remove(legacy_horizon_path)
+
+    _save_prediction_artifact(
+        eval_result["window_df"],
+        f"{split_name}_predictions.csv",
+        artifact_dir,
+    )
+    _save_prediction_artifact(
+        eval_result["window_df"],
+        f"{split_name}_predictions_window_level.csv",
+        artifact_dir,
+    )
+    _save_prediction_artifact(
+        eval_result["timeline_df"],
+        f"{split_name}_predictions_timeline.csv",
+        artifact_dir,
+    )
 
 
 def _build_station_metrics(df: pd.DataFrame) -> Dict[str, Dict[str, float]]:
@@ -514,6 +743,7 @@ def _generate_baseline_visualizations(
     y_pred: np.ndarray,
     timeline_df: pd.DataFrame,
     sample_stations: np.ndarray | None,
+    artifact_context: str = "test",
 ) -> None:
     if y_true.size == 0 or y_pred.size == 0 or timeline_df.empty:
         return
@@ -535,7 +765,7 @@ def _generate_baseline_visualizations(
         sample_stations=sample_stations if sample_stations is not None and len(sample_stations) == y_true.shape[0] else None,
         station_metrics=station_metrics if len(station_metrics) > 1 else None,
         datetimes=datetimes,
-        artifact_context="test",
+        artifact_context=artifact_context,
     )
 
 
@@ -897,120 +1127,66 @@ def train_evaluate_xgboost_baseline_task(
                 "QuantileDMatrix" if actual_xgb_device == "cuda" and hasattr(xgb, "QuantileDMatrix") else "DMatrix",
             )
 
-            logger.info("🚀 Criando matriz de teste para predição...")
-            dtest = _xgb_matrix(
-                X_test,
-                use_gpu=actual_xgb_device == "cuda",
-                max_bin=int(xgb_params["max_bin"]),
-                ref=dtrain if actual_xgb_device == "cuda" else None,
-            )
-            logger.info(f"   ✓ Matriz de teste criada: test={dtest.num_row()}")
-            y_pred = np.asarray(bst.predict(dtest), dtype=np.float32)
-            if y_pred.ndim == 1:
-                y_pred = y_pred.reshape(-1, len(horizon_indices))
-            expected_shape = (X_test.shape[0], len(horizon_indices))
-            if y_pred.shape != expected_shape:
-                raise ValueError(
-                    "Predição XGBoost multi-output com shape inesperado: "
-                    f"recebido={y_pred.shape}, esperado={expected_shape}."
-                )
-            y_pred = np.clip(y_pred, a_min=0.0, a_max=None)
-
-            horizon_metrics = []
-            for i, h_idx in enumerate(horizon_indices):
-                test_selector = test_mask[:, h_idx]
-                y_pred_h = y_pred[:, i]
-                horizon_scores = _masked_horizon_metrics(y_test[:, h_idx], y_pred_h, test_selector)
-                mae_h = horizon_scores["mae"]
-                mape_h = horizon_scores["mape"]
-                horizon_metrics.append({"horizon": h_idx + 1, "mae": mae_h, "mape": mape_h})
-                if np.isnan(mae_h):
-                    logger.warning(
-                        f"   ⚠️ Horizonte t+{h_idx + 1} sem alvos observados no teste; "
-                        "registrando MAE como NaN."
-                    )
-                else:
-                    logger.info(
-                        f"   ✓ Horizonte t+{h_idx + 1}: MAE = {mae_h:.4f} "
-                        f"MAPE = {mape_h:.2f}%"
-                    )
-
             logger.info("-" * 50)
             logger.info(f"✅ Modelo XGBoost multi-output treinado! (rounds: {bst.best_iteration})")
 
-            y_test_subset = y_test[:, horizon_indices]
-            test_dates_subset = test_metadata["dates"][:, horizon_indices]
-            test_mask_subset = test_mask[:, horizon_indices]
-            finite_eval_mask = test_mask_subset & np.isfinite(y_pred) & np.isfinite(y_test_subset)
+            eval_use_gpu = actual_xgb_device == "cuda"
+            logger.info("🚀 Gerando predições de validação para rastreabilidade...")
+            y_pred_val = _predict_xgboost_split(
+                bst,
+                X_val,
+                horizon_count=len(horizon_indices),
+                use_gpu=eval_use_gpu,
+                max_bin=int(xgb_params["max_bin"]),
+                ref=dtrain,
+                split_name="val",
+            )
+            val_eval = _evaluate_xgboost_split_predictions(
+                split_name="val",
+                y=y_val,
+                y_pred=y_pred_val,
+                metadata=val_metadata,
+                target_mask=val_mask,
+                horizon_indices=horizon_indices,
+                horizon_labels=horizon_labels,
+                logger=logger,
+            )
 
-            if not np.any(finite_eval_mask):
+            logger.info("🚀 Gerando predições de teste...")
+            y_pred_test = _predict_xgboost_split(
+                bst,
+                X_test,
+                horizon_count=len(horizon_indices),
+                use_gpu=eval_use_gpu,
+                max_bin=int(xgb_params["max_bin"]),
+                ref=dtrain,
+                split_name="test",
+            )
+            test_eval = _evaluate_xgboost_split_predictions(
+                split_name="test",
+                y=y_test,
+                y_pred=y_pred_test,
+                metadata=test_metadata,
+                target_mask=test_mask,
+                horizon_indices=horizon_indices,
+                horizon_labels=horizon_labels,
+                logger=logger,
+            )
+
+            if not test_eval.get("valid", False):
                 logger.error("❌ Nenhuma observação válida restou para avaliar o baseline XGBoost.")
                 return {}
 
-            y_true_eval = y_test_subset[finite_eval_mask]
-            y_pred_eval = y_pred[finite_eval_mask]
-            mae_overall = mean_absolute_error(y_true_eval, y_pred_eval)
-            rmse_overall = np.sqrt(mean_squared_error(y_true_eval, y_pred_eval))
-            mape_overall = _compute_mape(y_true_eval, y_pred_eval)
-            r2_overall = r2_score(y_true_eval, y_pred_eval)
-            mbe_overall = np.mean(y_pred_eval - y_true_eval)
-
-            window_df = _build_window_level_prediction_frame(
-                y_true=y_test_subset,
-                y_pred=y_pred,
-                dates=test_dates_subset,
-                stations=test_metadata["stations"],
-                horizon_steps=horizon_labels,
-                observed_mask=finite_eval_mask,
-            )
-            timeline_df = _aggregate_prediction_frame(window_df)
-            timeline_mae = mean_absolute_error(timeline_df["y_true"], timeline_df["y_pred"])
-            timeline_rmse = np.sqrt(mean_squared_error(timeline_df["y_true"], timeline_df["y_pred"]))
-            timeline_mape = _compute_mape(timeline_df["y_true"], timeline_df["y_pred"])
-            timeline_r2 = r2_score(timeline_df["y_true"], timeline_df["y_pred"])
-            timeline_mbe = float(np.mean(timeline_df["y_pred"] - timeline_df["y_true"]))
-
-            metrics = {
-                "test/input_contract_version": XGB_BASELINE_INPUT_CONTRACT_VERSION,
-                "test/overall_mae": mae_overall,
-                "test/overall_rmse": rmse_overall,
-                "test/overall_mape": mape_overall,
-                "test/overall_r2": r2_overall,
-                "test/overall_mbe": mbe_overall,
-                "test/timeline_overall_mae": timeline_mae,
-                "test/timeline_overall_rmse": timeline_rmse,
-                "test/timeline_overall_mape": timeline_mape,
-                "test/timeline_overall_r2": timeline_r2,
-                "test/timeline_overall_mbe": timeline_mbe,
-                "test/observed_point_count": float(finite_eval_mask.sum()),
-            }
-
-            # Log métricas no MLflow
-            mlflow.log_metrics({
-                "overall_mae": mae_overall,
-                "overall_rmse": rmse_overall,
-                "overall_mape": mape_overall,
-                "overall_r2": r2_overall,
-                "overall_mbe": mbe_overall,
-                "timeline_overall_mae": timeline_mae,
-                "timeline_overall_rmse": timeline_rmse,
-                "timeline_overall_mape": timeline_mape,
-                "timeline_overall_r2": timeline_r2,
-                "timeline_overall_mbe": timeline_mbe,
-            })
-
-            # Log métricas por horizonte com step dedicado para evitar colisão de timestamp
-            for hm in horizon_metrics:
-                mlflow.log_metric(
-                    f"horizon_{hm['horizon']}_mae",
-                    hm["mae"],
-                    step=int(hm["horizon"]),
+            metrics = {}
+            if val_eval.get("valid", False):
+                metrics.update(val_eval["metrics"])
+                _log_xgboost_split_metrics(val_eval, metric_prefix="val")
+            else:
+                logger.warning(
+                    "⚠️ Nenhuma observação válida restou para logar métricas de validação do XGBoost."
                 )
-                mlflow.log_metric(
-                    f"horizon_{hm['horizon']}_mape",
-                    hm["mape"],
-                    step=int(hm["horizon"]),
-                )
+            metrics.update(test_eval["metrics"])
+            _log_xgboost_split_metrics(test_eval, metric_prefix="test", log_legacy_test_aliases=True)
 
             if log_models:
                 logger.info("💾 Salvando modelo multi-output no MLflow...")
@@ -1033,22 +1209,40 @@ def train_evaluate_xgboost_baseline_task(
             else:
                 logger.info("⏭️ Pulando log do modelo XGBoost no MLflow para reduzir overhead de file-store.")
 
-            # Salvar métricas por horizonte como artefato CSV
-            horizon_df = pd.DataFrame(horizon_metrics)
-            horizon_path = "xgboost_horizon_metrics.csv"
-            horizon_df.to_csv(horizon_path, index=False)
-            mlflow.log_artifact(horizon_path, "baseline_outputs")
-            os.remove(horizon_path)
-            _save_prediction_artifact(window_df, "test_predictions.csv")
-            _save_prediction_artifact(window_df, "test_predictions_window_level.csv")
-            _save_prediction_artifact(timeline_df, "test_predictions_timeline.csv")
+            if val_eval.get("valid", False):
+                _save_xgboost_split_artifacts(val_eval, metric_prefix="val")
+                _generate_baseline_visualizations(
+                    run_id=run.info.run_id,
+                    y_true=val_eval["y_true_for_artifacts"],
+                    y_pred=val_eval["y_pred"],
+                    timeline_df=val_eval["timeline_df"],
+                    sample_stations=val_eval["sample_stations"],
+                    artifact_context="validation",
+                )
+            _save_xgboost_split_artifacts(
+                test_eval,
+                metric_prefix="test",
+                log_legacy_baseline_horizon=True,
+            )
             _generate_baseline_visualizations(
                 run_id=run.info.run_id,
-                y_true=y_test_subset,
-                y_pred=y_pred,
-                timeline_df=timeline_df,
-                sample_stations=test_metadata["stations"],
+                y_true=test_eval["y_true_for_artifacts"],
+                y_pred=test_eval["y_pred"],
+                timeline_df=test_eval["timeline_df"],
+                sample_stations=test_eval["sample_stations"],
+                artifact_context="test",
             )
+
+            horizon_metrics = test_eval["horizon_metrics"]
+            overall = test_eval["overall_metrics"]
+            timeline = test_eval["timeline_metrics"]
+            mae_overall = overall["mae"]
+            rmse_overall = overall["rmse"]
+            mape_overall = overall["mape"]
+            r2_overall = overall["r2"]
+            mbe_overall = overall["mbe"]
+            timeline_mae = timeline["mae"]
+            timeline_mape = timeline["mape"]
 
             logger.info("=" * 50)
             logger.info("✅ BASELINE XGBOOST CONCLUÍDO")
@@ -1098,6 +1292,20 @@ def train_evaluate_xgboost_baseline_task(
 | MBE | `{mbe_overall:.4f}` |
 | Timeline MAE | `{timeline_mae:.4f}` |
 | Timeline MAPE | `{timeline_mape:.2f}%` |
+"""
+            if val_eval.get("valid", False):
+                val_overall = val_eval["overall_metrics"]
+                val_timeline = val_eval["timeline_metrics"]
+                baseline_md += f"""
+### Métricas de Validação
+| Métrica | Valor |
+|---------|-------|
+| MAE | `{val_overall['mae']:.4f}` |
+| RMSE | `{val_overall['rmse']:.4f}` |
+| MAPE | `{val_overall['mape']:.2f}%` |
+| R² | `{val_overall['r2']:.4f}` |
+| MBE | `{val_overall['mbe']:.4f}` |
+| Timeline MAE | `{val_timeline['mae']:.4f}` |
 """
 
             create_markdown_artifact_on_root_flow(

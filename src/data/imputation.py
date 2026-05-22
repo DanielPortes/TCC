@@ -86,6 +86,11 @@ def impute_wide_fit_train_transform_all(
     df_future = df[df.index > train_end].copy()
 
     original_cols = df.columns.tolist()
+    numeric_cols = [
+        col for col in original_cols
+        if pd.api.types.is_numeric_dtype(df[col])
+    ]
+    non_numeric_cols = [col for col in original_cols if col not in numeric_cols]
     missing_mask = df[original_cols].isna().astype(float)
 
     # 3. Métodos Simples (Baseline)
@@ -118,8 +123,13 @@ def impute_wide_fit_train_transform_all(
         dframe_aug['_hour_cos'] = np.cos(2 * np.pi * dframe_aug.index.hour / 24)
         return dframe_aug
 
-    df_train_aug = add_temp_time_features(df_train)
-    df_future_aug = add_temp_time_features(df_future)
+    if not numeric_cols:
+        raise ValueError(f"Método de imputação {method_name!r} requer ao menos uma coluna numérica.")
+
+    df_train_numeric = df_train[numeric_cols].copy()
+    df_future_numeric = df_future[numeric_cols].copy()
+    df_train_aug = add_temp_time_features(df_train_numeric)
+    df_future_aug = add_temp_time_features(df_future_numeric)
     aug_cols = df_train_aug.columns
 
     # 5. Métodos Avançados (KNN e Iterative RF)
@@ -223,19 +233,30 @@ def impute_wide_fit_train_transform_all(
 
     # 6. Pós-processamento e Limpeza
     # Remove colunas auxiliares
-    frames = [train_imputed_aug[original_cols]]
+    train_imputed = train_imputed_aug[numeric_cols].copy()
+    if non_numeric_cols:
+        train_imputed = pd.concat([train_imputed, df_train[non_numeric_cols].ffill().bfill()], axis=1)
+
+    frames = [train_imputed[original_cols]]
     if not future_imputed_aug.empty:
-        frames.append(future_imputed_aug[original_cols])
+        future_imputed = future_imputed_aug[numeric_cols].copy()
+        if non_numeric_cols:
+            future_non_numeric = _forward_fill_future(
+                df_train[non_numeric_cols].ffill().bfill(),
+                df_future[non_numeric_cols],
+            )
+            future_imputed = pd.concat([future_imputed, future_non_numeric], axis=1)
+        frames.append(future_imputed[original_cols])
     df_imputed = pd.concat(frames).sort_index()
 
     # Adiciona máscaras de missingness pós-imputação (não participa do imputador)
-    for col in original_cols:
+    for col in numeric_cols:
         df_imputed[f"{col}__miss"] = missing_mask[col]
 
     # Clip de valores negativos (fisicamente impossíveis para concentração/vento)
     # Temperatura pode ser negativa, então filtramos as colunas
     cols_non_negative = [
-        c for c in original_cols
+        c for c in numeric_cols
         if "Temp" not in c and "temp" not in c.lower()
     ]
     df_imputed[cols_non_negative] = df_imputed[cols_non_negative].clip(lower=0.0)

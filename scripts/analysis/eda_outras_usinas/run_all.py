@@ -51,7 +51,7 @@ EDA_STEPS = [
     ),
     (
         "dashboard_metricas_pm25",
-        "Gera CSVs de ranking/previsibilidade por split e dashboard Plotly consolidado.",
+        "Gera CSVs de ranking/previsibilidade no dataset completo, contexto multivariavel e dashboard Plotly consolidado.",
         gerar_dashboard_metricas_pm25.run,
     ),
 ]
@@ -105,12 +105,16 @@ def build_summary(
     dist_path = output_root / "distribuicao_poluentes" / "estacao_poluente_estatisticas.csv"
     corr_path = output_root / "correlacoes_pm25" / "estacao_pm25_correlacoes.csv"
     ranking_path = output_root / "metricas" / "usina_pm25_resumo_ranking.csv"
+    context_path = output_root / "metricas" / "usina_contexto_variaveis.csv"
+    context_detail_path = output_root / "metricas" / "usina_contexto_variaveis_detalhado.csv"
 
     coverage = pd.read_csv(coverage_path) if coverage_path.exists() else pd.DataFrame()
     gaps = pd.read_csv(gaps_path) if gaps_path.exists() else pd.DataFrame()
     dist = pd.read_csv(dist_path) if dist_path.exists() else pd.DataFrame()
     corr = pd.read_csv(corr_path) if corr_path.exists() else pd.DataFrame()
     ranking = pd.read_csv(ranking_path) if ranking_path.exists() else pd.DataFrame()
+    context = pd.read_csv(context_path) if context_path.exists() else pd.DataFrame()
+    context_detail = pd.read_csv(context_detail_path) if context_detail_path.exists() else pd.DataFrame()
 
     lines: list[str] = [
         "# EDA OUTRAS_USINAS",
@@ -192,10 +196,112 @@ def build_summary(
             )
         )
 
+    if not context.empty and not context_detail.empty:
+        for col in [
+            "pares_validos_pm25",
+            "cobertura_pares_pct",
+            "abs_correlacao_pearson_pm25",
+            "score_utilidade_variavel",
+        ]:
+            context_detail[col] = pd.to_numeric(context_detail[col], errors="coerce")
+        valid_context_detail = context_detail[context_detail["pares_validos_pm25"] >= 30].copy()
+        variable_summary = (
+            valid_context_detail.groupby(["categoria_variavel", "variavel"], dropna=False)
+            .agg(
+                usinas_com_pares=("usina_slug", "nunique"),
+                cobertura_pares_mediana_pct=("cobertura_pares_pct", "median"),
+                abs_correlacao_mediana=("abs_correlacao_pearson_pm25", "median"),
+                score_utilidade_mediano=("score_utilidade_variavel", "median"),
+            )
+            .reset_index()
+        )
+        variable_summary = variable_summary.sort_values(
+            ["score_utilidade_mediano", "usinas_com_pares"],
+            ascending=False,
+        )
+        lines.extend(
+            [
+                "",
+                "## Analise compacta com outras variaveis",
+                "",
+                "- O score PM2.5 puro continua sendo a referencia principal.",
+                "- `score_previsibilidade_pm25_pm10` aplica 10% de ajuste pelo contexto PM10.",
+                "- `score_previsibilidade_multivariavel` aplica 15% de ajuste por PM10, outros poluentes e meteorologia.",
+                "- A utilidade de cada variavel combina cobertura pareada com PM2.5 e correlacao absoluta com PM2.5 no dataset completo de cada usina.",
+                "",
+                "### Variaveis auxiliares com maior utilidade mediana",
+                "",
+            ]
+        )
+        lines.extend(
+            _markdown_table(
+                variable_summary,
+                [
+                    "categoria_variavel",
+                    "variavel",
+                    "usinas_com_pares",
+                    "cobertura_pares_mediana_pct",
+                    "abs_correlacao_mediana",
+                    "score_utilidade_mediano",
+                ],
+                max_rows=12,
+            )
+        )
+
     if not ranking.empty:
         ranking["score_previsibilidade_pm25"] = pd.to_numeric(ranking["score_previsibilidade_pm25"], errors="coerce")
+        for col in [
+            "score_previsibilidade_pm25_pm10",
+            "score_previsibilidade_multivariavel",
+            "score_contexto_variaveis",
+            "score_pm10_contexto",
+            "pm10_cobertura_pares_pct",
+            "pm10_abs_correlacao_pm25",
+            "media_abs_correlacao_auxiliar_ponderada",
+            "horas_pm25_validas_dataset",
+            "cobertura_pm25_dataset_pct",
+            "horas_observadas",
+        ]:
+            if col in ranking.columns:
+                ranking[col] = pd.to_numeric(ranking[col], errors="coerce")
         ranking["picos_ge_threshold_pct"] = pd.to_numeric(ranking["picos_ge_threshold_pct"], errors="coerce")
         ranking["split_balance_penalty"] = pd.to_numeric(ranking["split_balance_penalty"], errors="coerce")
+        pm10_table_cols = [
+            "rank_previsibilidade_pm25_pm10",
+            "usina_slug",
+            "score_previsibilidade_pm25_pm10",
+            "score_previsibilidade_pm25",
+            "score_pm10_contexto",
+            "pm10_cobertura_pares_pct",
+            "pm10_abs_correlacao_pm25",
+        ]
+        if set(pm10_table_cols).issubset(ranking.columns):
+            lines.extend(["", "### Top por PM2.5 + PM10", ""])
+            lines.extend(
+                _markdown_table(
+                    ranking.sort_values("rank_previsibilidade_pm25_pm10"),
+                    pm10_table_cols,
+                    max_rows=12,
+                )
+            )
+        multi_table_cols = [
+            "rank_previsibilidade_multivariavel",
+            "usina_slug",
+            "score_previsibilidade_multivariavel",
+            "score_previsibilidade_pm25",
+            "score_contexto_variaveis",
+            "variaveis_auxiliares_cobertura_ge50",
+            "media_abs_correlacao_auxiliar_ponderada",
+        ]
+        if set(multi_table_cols).issubset(ranking.columns):
+            lines.extend(["", "### Top por score multivariavel", ""])
+            lines.extend(
+                _markdown_table(
+                    ranking.sort_values("rank_previsibilidade_multivariavel"),
+                    multi_table_cols,
+                    max_rows=12,
+                )
+            )
         lines.extend(["", "## Ranking consolidado para escolha de usina", ""])
         lines.extend(
             _markdown_table(
@@ -229,7 +335,10 @@ def build_summary(
             "- `metricas/usina_pm25_resumo_ranking.csv`",
             "- `metricas/usina_pm25_metricas_por_split.csv`",
             "- `metricas/usina_pm25_equilibrio_splits.csv`",
+            "- `metricas/usina_contexto_variaveis.csv`",
+            "- `metricas/usina_contexto_variaveis_detalhado.csv`",
             "- `metricas/usina_pm25_top_picos.csv`",
+            "- `metricas/usina_pm25_continuidade_dataset.csv`",
             "- `dashboard/eda_pm25_outras_usinas.html`",
             "",
         ]
