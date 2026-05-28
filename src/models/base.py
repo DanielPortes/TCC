@@ -1345,11 +1345,12 @@ class BaseLightningModule(pl.LightningModule, ABC):
                 "r2": float("nan"),
                 "mbe": float("nan"),
             }
+        r2 = float(r2_score(y_true, y_pred)) if y_true.size >= 2 else float("nan")
         return {
             "mae": float(mean_absolute_error(y_true, y_pred)),
             "rmse": float(np.sqrt(mean_squared_error(y_true, y_pred))),
             "mape": _compute_mape(y_true, y_pred),
-            "r2": float(r2_score(y_true, y_pred)),
+            "r2": r2,
             "mbe": float(np.mean(y_pred - y_true)),
         }
 

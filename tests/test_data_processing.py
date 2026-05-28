@@ -116,13 +116,14 @@ def test_prepare_features_can_drop_constant_nonessential_columns():
         }
     )
 
-    processed = prepare_features(
-        df,
-        target_col="PM2.5",
-        feature_cols=["Temperatura"],
-        use_missingness_features=True,
-        drop_constant_features=True,
-    )
+    with pytest.warns(RuntimeWarning, match="Colunas constantes removidas"):
+        processed = prepare_features(
+            df,
+            target_col="PM2.5",
+            feature_cols=["Temperatura"],
+            use_missingness_features=True,
+            drop_constant_features=True,
+        )
 
     assert "Temperatura" not in processed.columns
     assert "Temperatura__miss" not in processed.columns

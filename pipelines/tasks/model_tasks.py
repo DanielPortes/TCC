@@ -486,11 +486,12 @@ def _compute_frame_metrics(y_true: np.ndarray, y_pred: np.ndarray) -> Dict[str, 
 
     y_true_clean = y_true[finite_mask]
     y_pred_clean = y_pred[finite_mask]
+    r2 = float(r2_score(y_true_clean, y_pred_clean)) if y_true_clean.size >= 2 else float("nan")
     return {
         "mae": float(mean_absolute_error(y_true_clean, y_pred_clean)),
         "rmse": float(np.sqrt(mean_squared_error(y_true_clean, y_pred_clean))),
         "mape": _compute_mape(y_true_clean, y_pred_clean),
-        "r2": float(r2_score(y_true_clean, y_pred_clean)),
+        "r2": r2,
         "mbe": float(np.mean(y_pred_clean - y_true_clean)),
     }
 
