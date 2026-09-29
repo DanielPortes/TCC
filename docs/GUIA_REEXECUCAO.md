@@ -16,6 +16,13 @@ repositório `TCC-wsl`, com o ambiente virtual ativo (`source .venv/bin/activate
 
 ## 1. Execução (retomável: se cair, rode o mesmo comando de novo)
 
+**Atalho:** `bash scripts/thesis/run_all.sh` executa todas as etapas abaixo, na ordem, e pausa depois da
+sensibilidade da janela para você ler `tables/janela_validacao.csv`. Opções: `--from N` (retoma na etapa N),
+`--no-pause`, `--with-hpo-check`; `LATEX_DIR=../TCC-RELATORIO/tex/tabelas` copia as tabelas ao final;
+`RUN_FLAGS=--allow-dirty` só para testes. Ensaio completo com orçamento mínimo (não mistura com o oficial):
+`THESIS_OUTPUT_DIR=/tmp/thesis_smoke bash scripts/thesis/run_all.sh --smoke --no-pause --with-hpo-check`.
+Os comandos individuais seguem abaixo.
+
 ```bash
 # 0) ANTES DE TUDO (define se a janela de 48 h fica): HPO só de LSTM direta e XGBoost, treino final
 #    desses dois casos e das janelas alternativas. Leia `tables/janela_validacao` (MAE de validação).
