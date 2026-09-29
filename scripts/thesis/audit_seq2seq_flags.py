@@ -4,8 +4,9 @@ Compara, para cada caso do protocolo que usa ``seq2seq_attention``, o valor efet
 opcao de ``configs/model/seq2seq_attention.yaml`` com o valor padrao e lista:
 
 * opcoes definidas (nao padrao) em pelo menos um caso: as pecas realmente exercitadas;
-* opcoes sempre no valor padrao: candidatas a codigo nao exercitado (o padrao pode ser um
-  valor ativo, por exemplo ``use_input_attention_encoder``; a decisao de remover exige ler o codigo).
+* opcoes sempre no valor padrao: NAO sao "desligadas" por isso (o padrao pode ser um valor ativo, por
+  exemplo ``use_wide_connection=true``); a tabela de configuracao efetiva mostra o valor de cada uma;
+* opcoes removidas do codigo (``REMOVED_OPTIONS``): configura-las levanta erro.
 
 Uso: ``python -m scripts.thesis.audit_seq2seq_flags [--out docs/AUDITORIA_SEQ2SEQ.md]``
 """
@@ -50,6 +51,21 @@ def audit() -> tuple[dict[str, dict[str, object]], list[str], list[str]]:
     return per_case, touched, untouched
 
 
+def effective_configuration() -> dict[str, dict[str, object]]:
+    """Valor efetivo de cada opcao do yaml por caso (so os casos com pelo menos uma diferenca sao repetidos)."""
+    defaults = _flat(OmegaConf.to_container(OmegaConf.load(DEFAULTS_PATH), resolve=True))
+    out: dict[str, dict[str, object]] = {}
+    for case in P.CASES.values():
+        if case.family != "dl" or not case.arch.startswith("seq2seq_attention"):
+            continue
+        cfg = P.compose_cfg(case, phase="final")
+        flat = _flat(OmegaConf.to_container(cfg.model, resolve=True))
+        out[case.name] = {k: v for k, v in flat.items()
+                          if k in defaults and k not in IGNORED and not k.startswith(("decoder_exog_allowlist", "loss_config", "aux_event"))
+                          and not k.startswith(("known_future", "decoder_exog_mode", "return_full", "full_target"))}
+    return out
+
+
 def render() -> str:
     per_case, touched, untouched = audit()
     lines = ["# Auditoria das opcoes do Seq2Seq com atencao", "",
@@ -62,8 +78,19 @@ def render() -> str:
         for key in touched:
             row = [str(per_case[c].get(key, "padrao")) for c in per_case]
             lines.append(f"| `{key}` | " + " | ".join(row) + " |")
-    lines += ["", "## Opcoes sempre no valor padrao (nao exercitadas alem do padrao)", "",
-              ", ".join(f"`{key}`" for key in untouched), ""]
+    effective = effective_configuration()
+    lines += ["", "## Configuracao efetiva (valor usado em cada caso)", "",
+              "Inclui as opcoes que ficam no valor padrao do yaml, algumas delas ATIVAS "
+              "(por exemplo `use_wide_connection`).", ""]
+    names = list(effective)
+    lines += ["| opcao | " + " | ".join(names) + " |", "|" + "---|" * (len(names) + 1)]
+    for key in sorted({k for values in effective.values() for k in values}):
+        lines.append(f"| `{key}` | " + " | ".join(str(effective[c].get(key, "-")) for c in names) + " |")
+    from src.models.seq2seq_attention import REMOVED_OPTIONS
+
+    lines += ["", "## Opcoes removidas do codigo (erro se configuradas)", "",
+              ", ".join(f"`{key}`" for key in sorted(REMOVED_OPTIONS)) + ", `multi_target_aux.enabled`",
+              "", "Codigo antigo na tag Git `legacy-exploratory-campaigns`.", ""]
     return "\n".join(lines)
 
 

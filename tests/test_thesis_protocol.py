@@ -18,7 +18,10 @@ def test_training_protocol_is_identical_across_all_cases(final_cfgs):
     reference = final_cfgs["lstm_direct__huber"]
     for name, cfg in final_cfgs.items():
         for section in ("training", "dataset", "normalization", "experiment", "period", "protocol"):
-            assert _plain(cfg[section]) == _plain(reference[section]), f"{name}: secao {section} difere"
+            expected = _plain(reference[section])
+            if section == "experiment" and P.CASES[name].group == "window":
+                expected = {**expected, "in_seq_len": int(name.rsplit("__in", 1)[1])}  # unico fator do grupo
+            assert _plain(cfg[section]) == expected, f"{name}: secao {section} difere"
         assert cfg.ignore_imputed_target_for_loss is True
         assert cfg.ignore_imputed_target_for_metrics is True
         assert cfg.training.split_strategy == "dates"
@@ -145,10 +148,12 @@ def test_seq2seq_protocol_only_touches_audited_options():
     per_case, touched, untouched = audit()
     assert per_case, "nenhum caso Seq2Seq encontrado"
     assert set(touched) <= ALLOWED_SEQ2SEQ_OPTIONS, sorted(set(touched) - ALLOWED_SEQ2SEQ_OPTIONS)
-    # opcoes historicas nunca ativadas pelo protocolo
+    # opcoes historicas removidas do codigo: nao existem mais no yaml e configura-las levanta erro
+    from src.models.seq2seq_attention import REMOVED_OPTIONS
+
     for dead in ("use_moe", "attention_num_heads", "attention_guidance_weight", "attention_bias_mode",
                  "attention_local_window", "attention_score_type", "bidirectional_encoder"):
-        assert dead in untouched
+        assert dead in REMOVED_OPTIONS and dead not in untouched
 
 
 def test_manifest_records_commit_environment_and_cases(tmp_path, monkeypatch):
@@ -175,3 +180,33 @@ def test_run_protocol_refuses_overrides_without_isolated_output(monkeypatch):
         R._guard_smoke(args)
     ok = R._parser().parse_args(["plan"])
     R._guard_smoke(ok)  # sem sobrescritas: permitido
+
+
+def test_window_group_changes_only_the_lookback():
+    ref = P.compose_cfg(P.CASES["lstm_direct__huber"], phase="final")
+    for lookback in P.WINDOW_LOOKBACKS:
+        for family in ("lstm_direct__huber", "xgboost__absolute"):
+            case = P.CASES[f"{family}__in{lookback}"]
+            assert case.group == "window" and case.hpo_from == family
+            cfg = P.compose_cfg(case, phase="final")
+            assert cfg.experiment.in_seq_len == lookback and cfg.experiment.out_seq_len == ref.experiment.out_seq_len
+            assert cfg.training == ref.training and cfg.dataset == ref.dataset
+
+
+def test_seed_counts_per_group():
+    from scripts.thesis import run_protocol as R
+
+    args = R._parser().parse_args(["plan"])
+    cfg = R._reference_cfg(args)
+    seeds = R._seeds_by_case(list(P.CASES.values()), args, cfg)
+    assert len(seeds["lstm_direct__huber"]) == 4 and len(seeds["xgboost__absolute"]) == 4
+    assert all(len(v) == 3 for name, v in seeds.items() if P.CASES[name].group != "primary")
+    assert seeds["lstm_direct__huber__in24"] == [42, 7, 21]
+
+
+def test_xgboost_is_direct_per_horizon_and_never_falls_back_to_cpu():
+    from scripts.thesis import xgb_runner
+
+    native = xgb_runner.native_params({"max_bin": 128, "max_depth": 5, "learning_rate": 0.05,
+                                       "subsample": 0.8, "colsample_bytree": 0.8}, seed=1)
+    assert "multi_strategy" not in native and native["objective"] == "reg:absoluteerror"

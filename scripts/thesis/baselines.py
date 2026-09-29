@@ -20,7 +20,7 @@ from sklearn.preprocessing import StandardScaler
 
 from pipelines.tasks import model_tasks
 from scripts.thesis.common import predictions_path, run_dir, summary_path, write_json
-from scripts.thesis.xgb_runner import _complete_rows, _windows
+from scripts.thesis.xgb_runner import _windows
 from src.data import processing
 from src.evaluation import metrics as M
 
@@ -107,23 +107,31 @@ def run_ridge(cfg: DictConfig, dataset_path: str, case_name: str = "ridge") -> d
     Xtr, ytr, mtr = _windows(df, train_dates, cfg, stride=int(cfg.dataset.train_window_stride))
     Xva, yva, mva = _windows(df, val_dates, cfg, stride=int(cfg.dataset.eval_window_stride))
     Xte, yte, mte = _windows(df, test_dates, cfg, stride=int(cfg.dataset.eval_window_stride))
-    sel_tr, sel_va = _complete_rows(mtr, hi), _complete_rows(mva, hi)
-    scaler = StandardScaler().fit(Xtr[sel_tr])
+    obs_tr = np.asarray(mtr["target_observed_mask"], dtype=bool)[:, hi]
+    obs_va = np.asarray(mva["target_observed_mask"], dtype=bool)[:, hi]
+    scaler = StandardScaler().fit(Xtr)
+    Ztr, Zva, Zte = scaler.transform(Xtr), scaler.transform(Xva), scaler.transform(Xte)
+
+    def fit_predict(alpha: float, features: np.ndarray) -> np.ndarray:
+        """Um Ridge por horizonte, cada um com todas as janelas de treino cujo alvo foi observado (mesma regra das redes)."""
+        columns = []
+        for h in range(len(hi)):
+            rows = obs_tr[:, h]
+            columns.append(Ridge(alpha=alpha).fit(Ztr[rows], ytr[rows, hi[h]]).predict(features))
+        return np.stack(columns, axis=1).astype(np.float32)
+
     best_alpha, best_mae = None, np.inf
     for alpha in RIDGE_ALPHAS:
-        model = Ridge(alpha=alpha).fit(scaler.transform(Xtr[sel_tr]), ytr[:, hi][sel_tr])
-        pred = model.predict(scaler.transform(Xva[sel_va]))
-        score = M.mae(yva[:, hi][sel_va], pred)
+        score = M.mae(yva[:, hi][obs_va], fit_predict(alpha, Zva)[obs_va])
         if score < best_mae:
             best_alpha, best_mae = alpha, score
-    model = Ridge(alpha=best_alpha).fit(scaler.transform(Xtr[sel_tr]), ytr[:, hi][sel_tr])
-    pred = model.predict(scaler.transform(Xte)).astype(np.float32)
+    pred = fit_predict(best_alpha, Zte)
     evaluation = model_tasks._evaluate_xgboost_split_predictions(
         split_name="test", y=yte, y_pred=pred, metadata=mte,
         target_mask=np.asarray(mte["target_observed_mask"], dtype=bool),
         horizon_indices=hi, horizon_labels=[i + 1 for i in hi], logger=None,
     )
     return _persist(case_name, evaluation["window_df"], {
-        "description": "Ridge multi-saida sobre os atributos do XGBoost",
-        "alpha": best_alpha, "val_mae": float(best_mae), "train_windows": int(sel_tr.sum()),
+        "description": "Ridge por horizonte sobre os atributos do XGBoost (alvos observados)",
+        "alpha": best_alpha, "val_mae": float(best_mae), "train_targets": int(obs_tr.sum()),
     })

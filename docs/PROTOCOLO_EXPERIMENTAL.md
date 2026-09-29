@@ -35,7 +35,7 @@ Igual (ver `IDENTICAL_FOR_ALL` em `scripts/thesis/protocol.py`):
 | HPO | 24 tentativas × 3 dobras walk-forward × até 18 épocas (redes) / 24 tentativas × 3 dobras (XGBoost) |
 | Passo das janelas | 4 na HPO, 2 no treino final, 1 na avaliação |
 | Treino final | AdamW, 3 épocas de aquecimento + cosseno, até 40 épocas, paciência 8, seleção por MAE de validação |
-| Sementes | 42, 7, 21, 123 |
+| Sementes | 42, 7, 21, 123 na comparação principal; 42, 7, 21 nas ablações e fatores |
 
 Muda por caso (`differences_table()`):
 
@@ -52,7 +52,9 @@ Diferenças que **não** podem ser igualadas (e por quê):
 
 * **XGBoost** não tem épocas, agenda de LR nem paciência por época; usa parada antecipada
   nativa. Sua perda é `reg:absoluteerror` (consistente com o MAE). Não aceita a perda
-  ponderada por regime (peso por horizonte).
+  ponderada por regime. É treinado como 24 modelos (um por horizonte, estratégia direta de Taieb et al.,
+  2012), cada um com todas as janelas cujo alvo naquele horizonte foi observado (mesma regra de máscara
+  das redes; o multi-saída anterior descartava ~70% das janelas e estourava a GPU). Ridge idem.
 * **LSTM recursiva** realimenta a própria previsão; por isso não tem a versão com resíduo.
 * Os hiperparâmetros dos casos `__wl1`, `__huber_res` e demais fatores **reaproveitam** os da HPO
   do caso Huber da mesma arquitetura (mudam só o fator estudado); isso isola o efeito do fator,

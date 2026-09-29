@@ -1176,6 +1176,7 @@ class BaseLightningModule(pl.LightningModule, ABC):
         batch_stations = batch.get("estacao", [])
         batch_size = y_norm.size(0)
         metrics_mask = self._get_target_observed_mask(batch, y_denorm, for_metrics=True)
+        y_true_all, y_pred_all = y_denorm.detach().clone(), means_denorm.detach().clone()  # antes da mascara (sensibilidade a imputados)
         if metrics_mask is not None:
             nan_value = torch.tensor(float("nan"), device=y_denorm.device, dtype=y_denorm.dtype)
             y_denorm = torch.where(metrics_mask, y_denorm, nan_value)
@@ -1190,6 +1191,10 @@ class BaseLightningModule(pl.LightningModule, ABC):
             "dates": dates_arr,
             "y_pred": means_denorm.detach().cpu().numpy(),
             "y_true": y_denorm.detach().cpu().numpy(),
+            "y_true_all": y_true_all.cpu().numpy(),
+            "y_pred_all": y_pred_all.cpu().numpy(),
+            "observed": (metrics_mask.cpu().numpy() if metrics_mask is not None
+                         else np.ones(y_true_all.shape, dtype=bool)),
         }
 
         if self.hparams.get("log_test_artifacts", True):
@@ -1278,6 +1283,12 @@ class BaseLightningModule(pl.LightningModule, ABC):
         # 5. Salvar CSV de predições
         if should_log_artifacts:
             self._save_predictions_csv(window_df, aggregated_df, metric_prefix=metric_prefix)
+            split_name = "val" if metric_prefix in {"val", "validation"} else metric_prefix
+            self._save_prediction_artifact(
+                self._build_imputed_target_predictions(horizon),
+                f"{split_name}_predictions_imputed_targets.csv",
+                "validation_outputs" if split_name == "val" else f"{split_name}_outputs",
+            )
 
         # 6. Gerar visualizações (delegado ao módulo de visualização)
         # Executado apenas no final do teste (~6-10s), não impacta treino
@@ -1320,6 +1331,29 @@ class BaseLightningModule(pl.LightningModule, ABC):
         if self.hparams.get("ignore_imputed_target_for_metrics", True):
             df = df[np.isfinite(df["y_true"]) & np.isfinite(df["y_pred"])].copy()
         return df
+
+    def _build_imputed_target_predictions(self, horizon: int) -> pd.DataFrame:
+        """Pares cujo alvo foi imputado (fora das metricas oficiais); so para a analise de sensibilidade."""
+        entries = [e for e in self._test_outputs if "observed" in e]
+        empty = pd.DataFrame(columns=["sample_idx", "horizon_step", "datetime", "station", "y_pred", "y_true_filled"])
+        if not entries:
+            return empty
+        y_true = np.concatenate([e["y_true_all"] for e in entries], axis=0)
+        y_pred = np.concatenate([e["y_pred_all"] for e in entries], axis=0)
+        observed = np.concatenate([e["observed"] for e in entries], axis=0).astype(bool)
+        dates = np.concatenate([e["dates"] for e in entries], axis=0)
+        stations = np.concatenate([e["station"] for e in entries], axis=0)
+        num_samples = y_true.shape[0]
+        frame = pd.DataFrame({
+            "sample_idx": np.repeat(np.arange(num_samples), horizon),
+            "horizon_step": np.tile(np.arange(1, horizon + 1), num_samples),
+            "datetime": dates.reshape(-1),
+            "station": np.repeat(stations, horizon),
+            "y_pred": np.clip(y_pred.reshape(-1).astype(float), 0.0, None),
+            "y_true_filled": y_true.reshape(-1).astype(float),
+        })
+        keep = (~observed.reshape(-1)) & np.isfinite(frame["y_true_filled"]) & np.isfinite(frame["y_pred"])
+        return frame[keep].reset_index(drop=True)
 
     def _aggregate_predictions(self, df: pd.DataFrame) -> pd.DataFrame:
         """Agrega predições sobrepostas por datetime+estação para análise temporal auxiliar."""

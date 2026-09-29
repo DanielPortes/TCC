@@ -1,21 +1,21 @@
 # TCC — Previsão horária de PM2,5 (estação Sapo, Conceição do Mato Dentro)
 
 Estudo experimental comparativo de modelos (LSTM direta e recursiva, Seq2Seq com e sem atenção,
-XGBoost) para prever 24 h de PM2,5 a partir de 48 h de histórico, com dados da FEAM/MG.
+XGBoost por horizonte) para prever 24 h de PM2,5 a partir de 48 h de histórico, com dados da FEAM/MG.
 
 ## Mapa do repositório
 
 | Pasta | Conteúdo |
 | --- | --- |
 | `src/data/` | Construção do dataset (`thesis_dataset.py`), imputação causal, janelas |
-| `src/models/` | LSTM direta/recursiva, Seq2Seq (básico e com atenção), linha de base sazonal |
+| `src/models/` | LSTM direta/recursiva, Seq2Seq (básico e com atenção, versão enxuta), linha de base sazonal |
 | `src/training/` | Treino final e HPO walk-forward (Optuna) |
 | `src/evaluation/` | Métricas (WAPE, sMAPE, cauda) e inferência estatística (bootstrap em blocos, Diebold-Mariano, eventos) |
 | `configs/thesis_protocol.yaml` | **Protocolo único de treino** (igual para todos os modelos) |
 | `scripts/thesis/` | Orquestração do protocolo, baselines, análise, contraprova de atenção |
 | (removido) | Campanhas exploratórias antigas: recuperáveis pela tag `legacy-exploratory-campaigns` |
 | `docs/PROTOCOLO_EXPERIMENTAL.md` | Descrição do protocolo, do que é igual e do que muda |
-| `tests/` | Testes de vazamento, imputação, protocolo, métricas e estatística |
+| `tests/` | Vazamento, imputação, protocolo, alinhamento de janelas, paridade de entradas, métricas/estatística, comparação com implementações de referência e saídas de referência (golden) do Seq2Seq |
 
 ## Reprodução resumida
 

@@ -34,7 +34,8 @@ from src.evaluation import metrics as M
 from src.models.base import invert_log1p_pm25_safe
 from src.training.trainer import MODEL_CLASSES
 
-MODES = ("learned", "uniform", "last", "lag24", "lag48", "zero_context")
+MODES = ("learned", "uniform", "bucket_uniform", "last", "lag24", "lag48", "zero_context")
+DIAGNOSTIC_MODES = ("learned", "uniform", "bucket_uniform")
 
 
 def build_test_loader(cfg, dataset_path: str, batch_size: int = 4096) -> DataLoader:
@@ -74,11 +75,15 @@ def load_model(ckpt_path: Path, device: torch.device):
 @torch.no_grad()
 def predict_mode(model, loader: DataLoader, device: torch.device, mode: str) -> pd.DataFrame:
     model.model.decoder.attention.set_override_mode(mode)
+    model._reset_attention_diagnostics_state()
     frames = []
     for batch in loader:
         batch = {k: (v.to(device) if torch.is_tensor(v) else v) for k, v in batch.items()}
-        means_norm, *_ = model.model(batch["encoder_input"], batch["decoder_input"],
-                                     target_normalized=None, teacher_forcing_ratio=0.0)
+        means_norm, _stds, attention, _event = model.model(
+            batch["encoder_input"], batch["decoder_input"],
+            encoder_target_observed_mask=batch.get("encoder_target_observed_mask"))
+        if attention is not None:
+            model._update_attention_diagnostics(attention.detach())
         scale, shift = batch["std_target"].unsqueeze(1), batch["mean_target"].unsqueeze(1)
         pred = means_norm * scale + shift
         true = batch["target_normalized"] * scale + shift
@@ -107,6 +112,7 @@ def run(case: str, seeds: list[int], modes: tuple[str, ...], out_dir: Path) -> p
     loader = build_test_loader(cfg, dataset_path)
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
     rows: list[dict[str, Any]] = []
+    diag_rows: list[dict[str, Any]] = []
     for seed in seeds:
         ckpt = CHECKPOINTS_DIR / case / f"seed_{seed}.ckpt"
         if not ckpt.exists():
@@ -114,8 +120,14 @@ def run(case: str, seeds: list[int], modes: tuple[str, ...], out_dir: Path) -> p
             continue
         model = load_model(ckpt, device)
         learned = predict_mode(model, loader, device, "learned").set_index(["datetime", "horizon_step"])
+        diag_rows.append({"case": case, "seed": seed, "modo": "learned", **model._attention_diagnostics()})
+        grouped = model.model.decoder.attention.group_mode == "lag_buckets"
         for mode in modes:
+            if mode == "bucket_uniform" and not grouped:
+                continue
             frame = learned.reset_index() if mode == "learned" else predict_mode(model, loader, device, mode)
+            if mode in DIAGNOSTIC_MODES and mode != "learned":
+                diag_rows.append({"case": case, "seed": seed, "modo": mode, **model._attention_diagnostics()})
             joined = frame.set_index(["datetime", "horizon_step"]).join(
                 learned[["y_pred"]].rename(columns={"y_pred": "y_learned"}), how="inner").reset_index()
             for pname, period in periods.items():
@@ -131,6 +143,14 @@ def run(case: str, seeds: list[int], modes: tuple[str, ...], out_dir: Path) -> p
                 })
     result = pd.DataFrame(rows)
     out_dir.mkdir(parents=True, exist_ok=True)
+    if diag_rows:  # uniforme = entropia normalizada 1,0 e massa 1/48 (0,0208) em cada defasagem
+        diag = pd.DataFrame(diag_rows)
+        diag.to_csv(out_dir / f"atencao_diagnostico_{case}.csv", index=False)
+        mean = diag.drop(columns=["case", "seed"]).groupby("modo").mean().T.reset_index(names="métrica")
+        mean = mean.rename(columns={"learned": "aprendida", "uniform": "uniforme por posição", "bucket_uniform": "uniforme por faixa"})
+        (out_dir / f"atencao_diagnostico_{case}.tex").write_text(
+            analyze.to_latex(mean, f"Diagnóstico da atenção aprendida frente a pesos uniformes ({analyze.pretty(case)})",
+                             f"tab:atencao_diag_{case}"), encoding="utf-8")
     result.to_csv(out_dir / f"atencao_contrafactual_{case}.csv", index=False)
     if not result.empty:
         agg = result.groupby(["periodo", "modo"], as_index=False)[

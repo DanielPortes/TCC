@@ -80,6 +80,8 @@ optimization:
   max_epochs: 18
   timeout_seconds: null
   min_completed_trials: 8
+  pruner_min_resource: 4                 # Hyperband so poda apos o aquecimento de LR (3 epocas) (Li et al., 2018)
+  prune_first_fold_only: true            # o "passo" do Hyperband e a epoca; so a 1a dobra reporta
 
 ignore_imputed_target_for_loss: true
 ignore_imputed_target_for_metrics: true
@@ -90,7 +92,8 @@ mlflow:
   experiment_name: "TCC_Thesis_Protocol"
 
 protocol:
-  seeds: [42, 7, 21, 123]
+  seeds: [42, 7, 21, 123]            # comparacao principal (grupo primary)
+  seeds_secondary: [42, 7, 21]       # ablacoes e fatores (perguntas direcionais)
   holdout_start: "2021-01-01 00:00:00"    # inicio do holdout confirmatorio
   peak_thresholds: [25.0, 35.0, 50.0]
   bootstrap_block_hours: 168

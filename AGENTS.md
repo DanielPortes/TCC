@@ -25,6 +25,9 @@ All final results must come from `scripts/thesis/` under `configs/thesis_protoco
 - HPO is walk-forward with fold-specific imputation and causal PM10 proxies (`src/data/thesis_dataset.py`); never impute the whole series before forming folds.
 - Report WAPE/sMAPE next to MAE/RMSE/R2; compare models with paired block bootstrap and Diebold-Mariano (`src/evaluation/`), never with raw point differences alone.
 - Do not select variants by looking at the test period; the historical test block was already consulted in earlier campaigns.
+- XGBoost and Ridge are direct per-horizon models (one model per hour, all windows whose target at that hour was observed); the old multi_output_tree needed 24 observed targets per window (~70% of windows dropped) and exhausted the 8 GB GPU. XGBoost never falls back to CPU (a GPU out-of-memory trial is pruned and counted).
+- `src/models/seq2seq_attention.py` is the lean version (semi-direct decoder, single-head additive attention). Removed options raise `ValueError` (see `REMOVED_OPTIONS`); `tests/test_seq2seq_golden.py` pins outputs of every protocol case and `tests/test_reference_implementations.py` compares attention, losses, DM test and bootstrap with independent reference implementations. Regenerate golden files only when behaviour is meant to change (`python -m scripts.thesis.seq2seq_golden --write`).
+- Seeds: 4 in `primary`, 3 elsewhere. Window sensitivity (`window` group) is judged on validation MAE only.
 - Run `THESIS_OUTPUT_DIR=/tmp/x python -m scripts.thesis.run_protocol all --group primary --smoke` to validate code changes without touching official outputs.
 
 ## Historical Sapo PM2.5 findings (earlier campaign, pre-protocol; exploratory)

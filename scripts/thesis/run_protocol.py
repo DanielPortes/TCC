@@ -31,7 +31,7 @@ from omegaconf import DictConfig, OmegaConf
 
 from scripts.thesis import protocol as P
 from scripts.thesis.common import (CHECKPOINTS_DIR, DATASETS_DIR, dataset_path, git_state, hpo_path,
-                                   predictions_path, read_json, run_dir, sha256_file, summary_path,
+                                   imputed_predictions_path, predictions_path, read_json, run_dir, sha256_file, summary_path,
                                    write_json, write_manifest)
 from src.data import thesis_dataset
 from src.evaluation import metrics as M
@@ -145,6 +145,24 @@ def _dataset_info(contract: str) -> dict[str, Any]:
 # --------------------------------------------------------------------------- #
 # HPO
 # --------------------------------------------------------------------------- #
+def _study_stats(cfg: DictConfig) -> dict[str, Any]:
+    """Estados das tentativas da HPO e epoca em que cada poda ocorreu (para auditar o pruner)."""
+    import optuna
+
+    from src.training import trainer as trainer_mod
+
+    study = optuna.load_study(study_name=trainer_mod._build_optuna_study_name(cfg),
+                              storage=trainer_mod._resolve_optuna_storage_uri())
+    states: dict[str, int] = {}
+    prune_steps: list[int] = []
+    for trial in study.trials:
+        states[trial.state.name] = states.get(trial.state.name, 0) + 1
+        if trial.state.name == "PRUNED" and trial.intermediate_values:
+            prune_steps.append(int(max(trial.intermediate_values)))
+    return {"trial_states": states, "prune_steps": sorted(prune_steps),
+            "best_value": float(study.best_value) if states.get("COMPLETE") else None}
+
+
 def run_hpo(case: P.Case, args: argparse.Namespace, ds_path: str) -> dict[str, Any]:
     import mlflow
 
@@ -170,6 +188,7 @@ def run_hpo(case: P.Case, args: argparse.Namespace, ds_path: str) -> dict[str, A
             "n_trials_requested": int(cfg.optimization.n_trials), "best_params": dict(best),
             "fold_specific_imputation": bool(cfg.training.hpo_fold_specific_imputation),
             "search_space": dict(P.SEARCH_SPACES[case.arch]),
+            "study": _study_stats(cfg),
         }
     payload.update({"seconds": round(time.time() - started, 1), "git": git_state(), "smoke": bool(args.smoke),
                     "protocol_override": _overridden(args)})
@@ -198,6 +217,22 @@ def _best_epoch(experiment: str, run_id: str) -> int | None:
     import torch
 
     return int(torch.load(ckpt, map_location="cpu", weights_only=False).get("epoch", -1))
+
+
+def _best_val_mae(experiment: str, run_id: str) -> float | None:
+    """MAE de validacao (unidade real) do melhor checkpoint; criterio de selecao e da sensibilidade de janela."""
+    from src.training import trainer as trainer_mod
+
+    ckpt = trainer_mod._resolve_checkpoint_dir(experiment, run_id) / "best_model.ckpt"
+    if not ckpt.exists():
+        return None
+    import torch
+
+    state = torch.load(ckpt, map_location="cpu", weights_only=False).get("callbacks", {})
+    for key, value in state.items():
+        if key.startswith("ModelCheckpoint") and value.get("best_model_score") is not None:
+            return float(value["best_model_score"])
+    return None
 
 
 def _prune_run_artifacts(client: Any, run_id: str) -> None:
@@ -233,6 +268,9 @@ def run_final_dl(case: P.Case, seed: int, args: argparse.Namespace, ds_path: str
     tmp = out / "_mlflow"
     downloaded = Path(client.download_artifacts(run_id, "test_outputs", str(tmp)))
     pd.read_csv(downloaded / "test_predictions_window_level.csv").to_csv(predictions_path(case.name, seed), index=False)
+    imputed = downloaded / "test_predictions_imputed_targets.csv"
+    if imputed.exists():  # pares com alvo imputado: so para a analise de sensibilidade (fora das metricas oficiais)
+        pd.read_csv(imputed).to_csv(imputed_predictions_path(case.name, seed), index=False)
     shutil.rmtree(tmp, ignore_errors=True)
     _prune_run_artifacts(client, run_id)
 
@@ -247,6 +285,7 @@ def run_final_dl(case: P.Case, seed: int, args: argparse.Namespace, ds_path: str
         "residual": case.residual, "aux_event": case.aux_event, "contract": case.contract,
         "params": params, "params_from": case.hpo_from or case.name, "run_id": run_id,
         "best_epoch": _best_epoch(cfg.mlflow.experiment_name, run_id),
+        "val_mae": _best_val_mae(cfg.mlflow.experiment_name, run_id),
         "max_epochs": int(cfg.training.max_epochs_final), "test_pairs": int(len(frame)),
         "metrics": M.summarize(frame["y_true"], frame["y_pred"]),
         "seconds": round(time.time() - started, 1), "dataset": _dataset_info(case.contract),
@@ -304,17 +343,32 @@ def _parser() -> argparse.ArgumentParser:
     return parser
 
 
-def _plan(cases: list[P.Case], seeds: list[int], args: argparse.Namespace) -> None:
+def _seeds_by_case(cases: list[P.Case], args: argparse.Namespace, cfg: DictConfig) -> dict[str, list[int]]:
+    """Comparacao principal usa 4 sementes; ablacoes e fatores usam 3 (``--seeds`` sobrescreve tudo)."""
+    out: dict[str, list[int]] = {}
+    for case in cases:
+        if args.seeds:
+            chosen = list(args.seeds)
+        else:
+            chosen = list(cfg.protocol.seeds if case.group == "primary" else cfg.protocol.seeds_secondary)
+            if args.smoke:
+                chosen = chosen[:1]
+        out[case.name] = chosen
+    return out
+
+
+def _plan(cases: list[P.Case], seeds: dict[str, list[int]], args: argparse.Namespace) -> None:
     cfg = _budget(P.compose_cfg(P.CASES["lstm_direct__huber"], phase="hpo"), args)
     final_cfg = _budget(_reference_cfg(args), args)
     print(f"Saida: {P.OUTPUT_DIR}")
-    print(f"Sementes: {seeds} | HPO: {cfg.optimization.n_trials} tentativas x {cfg.training.n_splits_validation} dobras "
+    print(f"Sementes: primary={sorted({tuple(v) for c, v in seeds.items() if P.CASES[c].group == 'primary'})} "
+          f"demais={sorted({tuple(v) for c, v in seeds.items() if P.CASES[c].group != 'primary'})} | HPO: {cfg.optimization.n_trials} tentativas x {cfg.training.n_splits_validation} dobras "
           f"x ate {cfg.optimization.max_epochs} epocas | treino final: {final_cfg.training.max_epochs_final} epocas")
     print(f"{'caso':58s} {'grupo':13s} {'HPO proprio':11s} {'params de'}")
     for case in cases:
         print(f"{case.name:58s} {case.group:13s} {str(case.own_hpo):11s} {case.hpo_from or '-'}")
     n_hpo = sum(1 for c in cases if c.own_hpo)
-    n_final = len(cases) * len(seeds)
+    n_final = sum(len(v) for v in seeds.values())
     print(f"Total: {n_hpo} HPOs, {n_final} treinos finais.")
 
 
@@ -322,10 +376,8 @@ def main(argv: list[str] | None = None) -> None:
     args = _parser().parse_args(argv)
     _guard_smoke(args)
     cfg = _reference_cfg(args)
-    seeds = args.seeds or list(cfg.protocol.seeds)
-    if args.smoke and not args.seeds:
-        seeds = seeds[:1]
     cases = P.select_cases(groups=args.group, names=args.case)
+    seeds = _seeds_by_case(cases, args, cfg)
     if args.stage == "plan":
         _plan(cases, seeds, args)
         return
@@ -348,7 +400,7 @@ def main(argv: list[str] | None = None) -> None:
             run_hpo(case, args, ds_paths[case.contract])
     if args.stage in {"final", "all"}:
         for case in cases:
-            for seed in seeds:
+            for seed in seeds[case.name]:
                 if case.family == "xgboost":
                     run_final_xgb(case, seed, args, ds_paths[case.contract])
                 else:

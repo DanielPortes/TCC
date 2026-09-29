@@ -75,24 +75,11 @@ SEQ2SEQ_CANONICAL_STACK = [
     "model.decoder_strategy=semi_direct",
     "model.horizon_embedding_dim=16",
     "model.use_input_attention_encoder=true",
-    "model.input_attention_mode=contextual",
     "model.input_attention_hidden_dim=96",
     "model.input_attention_use_softmax=false",
-    "model.use_decoder_exog_gate=false",
-    "model.attention_conditioning=current_state",
-    "model.attention_bias_mode=none",
-    "model.attention_recency_strength=0.0",
-    "model.attention_seasonal_strength=0.0",
-    "model.attention_num_heads=1",
-    "model.attention_score_type=additive",
-    "model.attention_score_activation=softmax",
-    "model.attention_temperature=1.0",
     "model.attention_group_mode=none",
-    "model.attention_local_window=0",
-    "model.attention_local_center=none",
     "model.attention_query_use_horizon=false",
     "model.attention_query_use_decoder_exog=false",
-    "model.attention_guidance_weight=0.0",
     "model.aux_event.loss_weight=0.0",
 ]
 SEQ2SEQ_NEW_DESIGN = [
@@ -145,6 +132,7 @@ XGB_SEARCH_SPACE = {
     "gamma": (1e-8, 0.5, "log"),
     "early_stopping_rounds": [10, 15, 25],
 }
+WINDOW_LOOKBACKS = (24, 72, 96)  # 48 h e o caso principal; a horizonte fixo de 24 h
 XGB_OBJECTIVE = "reg:absoluteerror"  # consistente com o MAE (Gneiting, 2011)
 
 
@@ -255,6 +243,22 @@ def build_cases() -> dict[str, Case]:
             group="pm10_ablation", loss="absolute", contract=contract,
             description=f"XGBoost, contrato {contract}",
         ))
+    # 6) Verificacao do vies de reaproveitar os hiperparametros do caso Huber: HPO PROPRIA para a L1 ponderada
+    #    nas duas arquiteturas que decidem a conclusao (compara-se com a versao que reaproveita).
+    for arch in ("lstm_direct", "seq2seq_attention_new"):
+        cases.append(_dl(f"{arch}__wl1__ownhpo", arch, "hpo_check", loss="weighted_l1",
+                         description=f"{labels[arch]}, L1 ponderada com HPO propria (verifica o vies do reaproveitamento)"))
+    # 7) Sensibilidade da janela de entrada (selecao pela VALIDACAO; hiperparametros do caso de 48 h)
+    for lookback in WINDOW_LOOKBACKS:
+        cases.append(_dl(f"lstm_direct__huber__in{lookback}", "lstm_direct", "window",
+                         hpo_from="lstm_direct__huber", extra=[f"experiment.in_seq_len={lookback}"],
+                         description=f"LSTM direta, janela de entrada de {lookback} h"))
+        cases.append(Case(
+            name=f"xgboost__absolute__in{lookback}", family="xgboost", model="seq2seq_attention", arch="xgboost",
+            group="window", loss="absolute", hpo_from="xgboost__absolute",
+            overrides=(f"experiment.in_seq_len={lookback}",),
+            description=f"XGBoost, janela de entrada de {lookback} h",
+        ))
     names = [c.name for c in cases]
     if len(names) != len(set(names)):
         raise AssertionError("Nomes de caso duplicados.")
@@ -262,7 +266,7 @@ def build_cases() -> dict[str, Case]:
 
 
 CASES = build_cases()
-GROUPS = ("primary", "loss", "extras", "design_ablation", "pm10_ablation")
+GROUPS = ("window", "primary", "loss", "extras", "design_ablation", "pm10_ablation", "hpo_check")
 
 
 def select_cases(groups: Iterable[str] | None = None, names: Iterable[str] | None = None) -> list[Case]:
@@ -296,7 +300,7 @@ def compose_cfg(case: Case, *, seed: int = 42, phase: str = "final",
     if case.family == "dl":
         overrides += ["baseline.enabled=false", "model.compile_model=false", *case.overrides]
     else:
-        overrides += ["baseline.enabled=true"]
+        overrides += ["baseline.enabled=true", *case.overrides]
     overrides += list(extra_overrides)
     GlobalHydra.instance().clear()
     with initialize_config_dir(config_dir=str(CONFIGS_DIR), version_base=None):

@@ -43,7 +43,7 @@ LABELS = {
     "naive_seasonal_24": "Sazonal y(t-24)", "naive_seasonal_48": "Sazonal y(t-48)",
     "naive_ma_6h": "Média móvel 6 h", "naive_ma_24h": "Média móvel 24 h",
 }
-SUFFIX_LABELS = {"huber": "Huber", "wl1": "L1 pond.", "absolute": "erro abs.", "huber_res": "Huber + resíduo",
+SUFFIX_LABELS = {"huber": "Huber", "wl1": "L1 pond.", "wl1__ownhpo": "L1 pond., HPO própria", "absolute": "erro abs.", "huber_res": "Huber + resíduo",
                  "wl1_aux": "L1 pond. + evento", "wl1_aux_res": "L1 pond. + evento + resíduo",
                  "huber__no_reset": "sem reinício por horizonte", "huber__input_feeding": "com input feeding",
                  "huber__no_lag_buckets": "sem faixas de defasagem",
@@ -178,7 +178,11 @@ def ensemble_table(store: RunStore, cases: Iterable[str], period: tuple[str, str
 
 
 def add_skill(table: pd.DataFrame, reference: str = NAIVE_REFERENCE) -> pd.DataFrame:
-    if table.empty or reference not in set(table["case"]):
+    if table.empty:
+        return table
+    if reference not in set(table["case"]):  # sem o ingenuo de referencia a habilidade nao existe (coluna vazia)
+        table = table.copy()
+        table["skill_vs_" + reference] = float("nan")
         return table
     ref = float(table.loc[table["case"] == reference, "mae"].iloc[0])
     table = table.copy()
@@ -567,9 +571,65 @@ def hpo_table(hpo_dir: Path) -> pd.DataFrame:
         payload = json.loads(path.read_text(encoding="utf-8"))
         params = payload.get("best_params", {})
         text = "; ".join(f"{k}={v:.4g}" if isinstance(v, float) else f"{k}={v}" for k, v in params.items())
+        states = (payload.get("study") or {}).get("trial_states", {})
+        pruned_at = (payload.get("study") or {}).get("prune_steps", [])
         rows.append({"modelo": pretty(payload.get("case", path.stem)), "tentativas": payload.get("n_trials_completed",
-                     payload.get("n_trials_requested")), "hiperparametros": text})
+                     payload.get("n_trials_requested")), "podadas": states.get("PRUNED", payload.get("n_trials_gpu_oom", 0)),
+                     "epoca_mediana_poda": float(np.median(pruned_at)) if pruned_at else None,
+                     "hiperparametros": text})
     return pd.DataFrame(rows)
+
+
+def _read_summaries(runs_dir: Path, case: str) -> list[dict]:
+    import json
+
+    return [json.loads(p.read_text(encoding="utf-8")) for p in sorted((Path(runs_dir) / case).glob("seed_*/summary.json"))]
+
+
+def window_sensitivity_table(runs_dir: Path) -> pd.DataFrame:
+    """MAE de VALIDACAO por janela de entrada (criterio de escolha; o teste nao entra na decisao)."""
+    from scripts.thesis import protocol as P
+
+    rows = []
+    for family, base in (("LSTM direta", "lstm_direct__huber"), ("XGBoost", "xgboost__absolute")):
+        for lookback in sorted({48, *P.WINDOW_LOOKBACKS}):
+            case = base if lookback == 48 else f"{base}__in{lookback}"
+            values = [s["val_mae"] for s in _read_summaries(runs_dir, case) if s.get("val_mae") is not None]
+            if values:
+                rows.append({"modelo": family, "janela_h": lookback, "val_mae": float(np.mean(values)),
+                             "dp": float(np.std(values, ddof=1)) if len(values) > 1 else float("nan"),
+                             "sementes": len(values)})
+    return pd.DataFrame(rows)
+
+
+def imputation_sensitivity_table(store: RunStore, cases: Iterable[str], period: tuple[str, str | None]) -> pd.DataFrame:
+    """MAE so em alvos observados (oficial) x incluindo os alvos imputados (sensibilidade)."""
+    rows = []
+    for case in cases:
+        obs_mae, imp_mae, all_mae, n_obs, n_imp = [], [], [], [], []
+        for seed in store.seeds(case):
+            path = store.runs_dir / case / f"seed_{seed}" / "test_predictions_imputed_targets.csv.gz"
+            if not path.exists():
+                continue
+            obs = store.period_frame(case, seed, period)
+            imp = pd.read_csv(path, parse_dates=["datetime"])
+            imp = S.restrict_period(imp, period[0], period[1])
+            if obs.empty or imp.empty:
+                continue
+            e_obs = np.abs(obs["y_true"].to_numpy(float) - obs["y_pred"].to_numpy(float))
+            e_imp = np.abs(imp["y_true_filled"].to_numpy(float) - imp["y_pred"].to_numpy(float))
+            obs_mae.append(e_obs.mean()); imp_mae.append(e_imp.mean())
+            all_mae.append((e_obs.sum() + e_imp.sum()) / (len(e_obs) + len(e_imp)))
+            n_obs.append(len(e_obs)); n_imp.append(len(e_imp))
+        if obs_mae:
+            rows.append({"case": case, "model": pretty(case), "n_obs": int(np.mean(n_obs)), "n_imputed": int(np.mean(n_imp)),
+                         "mae_observed": float(np.mean(obs_mae)), "mae_imputed_only": float(np.mean(imp_mae)),
+                         "mae_all": float(np.mean(all_mae))})
+    table = pd.DataFrame(rows)
+    if not table.empty:
+        table["rank_observed"] = table["mae_observed"].rank(method="min").astype(int)
+        table["rank_all"] = table["mae_all"].rank(method="min").astype(int)
+    return table
 
 
 # --------------------------------------------------------------------------- #
@@ -720,7 +780,12 @@ def run_all(runs_dir: Path, out_dir: Path, *, periods: Periods, n_boot: int = 20
 
     hpo_dir = Path(runs_dir).parent / "hpo"
     writer.table("hpo_melhores", hpo_table(hpo_dir), "Hiperparâmetros selecionados pela busca walk-forward",
-                 headers={"hiperparametros": "Hiperparâmetros", "tentativas": "Tentativas"}, decimals=4)
+                 headers={"hiperparametros": "Hiperparâmetros", "tentativas": "Tentativas", "podadas": "Podadas",
+                          "epoca_mediana_poda": "Época mediana da poda"}, decimals=4)
+    writer.table("janela_validacao", window_sensitivity_table(runs_dir),
+                 "Sensibilidade à janela de entrada (MAE de validação, horizonte fixo de 24 h)",
+                 headers={"modelo": "Modelo", "janela_h": "Janela (h)", "val_mae": "MAE validação", "dp": "DP", "sementes": "Sementes"},
+                 decimals=4)
 
     for pname, period in periods.items():
         tag = pname
@@ -784,6 +849,14 @@ def run_all(runs_dir: Path, out_dir: Path, *, periods: Periods, n_boot: int = 20
                           period, writer.out / f"janela_evento_{tag}.pdf")
         writer.table(f"ablacao_desenho_{tag}", extras_table(store, period, design),
                      f"Ablação de cada elemento do desenho do Seq2Seq novo: {lab}")
+        writer.table(f"sensibilidade_imputados_{tag}", imputation_sensitivity_table(store, primary, period),
+                     f"Sensibilidade às métricas com alvos imputados: {lab}",
+                     columns=["model", "n_obs", "n_imputed", "mae_observed", "mae_imputed_only", "mae_all",
+                              "rank_observed", "rank_all"])
+        writer.table(f"verificacao_hpo_{tag}", extras_table(store, period, {
+            "lstm_direct__wl1__ownhpo": "lstm_direct__wl1",
+            "seq2seq_attention_new__wl1__ownhpo": "seq2seq_attention_new__wl1",
+        }), f"Efeito de otimizar os hiperparâmetros da perda ponderada (HPO própria − hiperparâmetros do Huber): {lab}")
         writer.table(f"ablacao_pm10_{tag}", pm10_ablation_table(store, period), f"Ablação do contrato de PM10: {lab}")
 
     return writer.finish("Resultados do protocolo experimental")

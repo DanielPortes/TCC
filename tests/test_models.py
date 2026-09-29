@@ -311,53 +311,7 @@ def test_seq2seq_attention_smoke():
     assert stds.shape == (BATCH_SIZE, OUT_SEQ_LEN)
 
 
-def test_seq2seq_attention_multitarget_auxiliary_loss():
-    aux_dim = 2
-    model = Seq2SeqAttnScheduledLightningModule(
-        encoder_input_dim=ENCODER_INPUT_DIM,
-        decoder_input_dim_target_only=DECODER_INPUT_DIM_TARGET_ONLY,
-        decoder_exog_dim=DECODER_EXOG_DIM,
-        hidden_dim_encoder=32,
-        hidden_dim_decoder=32,
-        num_layers=1,
-        dropout=0.0,
-        lr=LR,
-        out_seq_len=OUT_SEQ_LEN,
-        scheduled_sampling_params={"enabled": False},
-        use_input_attention_encoder=False,
-        use_decoder_exog_gate=False,
-        use_wide_connection=False,
-        multi_target_aux={
-            "enabled": True,
-            "loss_weight": 0.2,
-            "loss_type": "huber",
-            "huber_delta": 1.0,
-            "head_hidden_dim": 16,
-            "dropout": 0.0,
-        },
-        aux_target_dim=aux_dim,
-        aux_target_indices_in_numeric=[1, 2],
-        aux_target_names=["PM10", "PTS"],
-    )
-    batch = {
-        "encoder_input": torch.randn(BATCH_SIZE, IN_SEQ_LEN, ENCODER_INPUT_DIM),
-        "decoder_input": torch.randn(BATCH_SIZE, OUT_SEQ_LEN, DECODER_INPUT_DIM_FULL),
-        "target_normalized": torch.randn(BATCH_SIZE, OUT_SEQ_LEN),
-        "target_full": torch.randn(BATCH_SIZE, OUT_SEQ_LEN, aux_dim),
-        "target_full_observed_mask": torch.ones(BATCH_SIZE, OUT_SEQ_LEN, aux_dim),
-        "mean_target": torch.zeros(BATCH_SIZE),
-        "std_target": torch.ones(BATCH_SIZE),
-        "mean_features": torch.zeros(BATCH_SIZE, NUM_NUMERIC_FEATURES),
-        "std_features": torch.ones(BATCH_SIZE, NUM_NUMERIC_FEATURES),
-    }
-
-    loss = model.training_step(batch, 0)
-
-    assert loss.requires_grad
-    assert model.latest_aux_target_predictions.shape == (BATCH_SIZE, OUT_SEQ_LEN, aux_dim)
-
-
-def test_seq2seq_attention_current_state_attention_and_wide_shortcut():
+def test_seq2seq_attention_wide_shortcut():
     model = Seq2SeqAttnScheduledLightningModule(
         encoder_input_dim=ENCODER_INPUT_DIM,
         decoder_input_dim_target_only=DECODER_INPUT_DIM_TARGET_ONLY,
@@ -368,15 +322,12 @@ def test_seq2seq_attention_current_state_attention_and_wide_shortcut():
         dropout=DROPOUT,
         lr=LR,
         out_seq_len=OUT_SEQ_LEN,
-        scheduled_sampling_params={'enabled': False},
         use_wide_connection=True,
-        attention_conditioning="current_state",
     )
 
-    assert model.model.decoder.attention_conditioning == "current_state"
     assert model.model.decoder.wide_linear.in_features == DECODER_INPUT_DIM_FULL
 
-def test_seq2seq_attention_teacher_forcing_shapes():
+def test_seq2seq_attention_semi_direct_output_shapes():
     model = Seq2SeqAttnScheduledLightningModule(
         encoder_input_dim=ENCODER_INPUT_DIM,
         decoder_input_dim_target_only=DECODER_INPUT_DIM_TARGET_ONLY,
@@ -392,17 +343,11 @@ def test_seq2seq_attention_teacher_forcing_shapes():
     encoder_input = torch.randn(BATCH_SIZE, IN_SEQ_LEN, ENCODER_INPUT_DIM)
     decoder_input = torch.randn(BATCH_SIZE, OUT_SEQ_LEN, DECODER_INPUT_DIM_FULL)
     target_normalized = torch.randn(BATCH_SIZE, OUT_SEQ_LEN)
-    means, stds, attention, event_logits, aux_predictions = model.model(
-        encoder_input,
-        decoder_input,
-        target_normalized=target_normalized,
-        teacher_forcing_ratio=1.0
-    )
+    means, stds, attention, event_logits = model.model(encoder_input, decoder_input)
     assert means.shape == (BATCH_SIZE, OUT_SEQ_LEN)
     assert stds.shape == (BATCH_SIZE, OUT_SEQ_LEN)
     assert attention.shape == (BATCH_SIZE, OUT_SEQ_LEN, IN_SEQ_LEN)
     assert event_logits is None or event_logits.shape[0] == BATCH_SIZE
-    assert aux_predictions is None
 
 def test_asymmetric_loss_can_regularize_variance_head():
     class DummyVarianceModel(BaseLightningModule):

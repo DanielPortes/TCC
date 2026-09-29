@@ -10,7 +10,7 @@ repositório `TCC-wsl`, com o ambiente virtual ativo (`source .venv/bin/activate
    `runtime/reports/thesis_protocol/manifest.json`.
 2. Confirme que os dados brutos existem em `data/OUTRAS_USINAS/consolidado-conceicao-do-mato-dentro-sapo.csv`.
 3. Rode os testes: `.venv/bin/pytest -q` (tudo deve passar).
-4. Valide o plano: `python -m scripts.thesis.run_protocol plan --group primary loss extras design_ablation pm10_ablation`.
+4. Valide o plano: `python -m scripts.thesis.run_protocol plan`.
 5. (Opcional, ~30 min) teste de fumaça sem tocar nos resultados oficiais:
    `THESIS_OUTPUT_DIR=/tmp/thesis_smoke python -m scripts.thesis.run_protocol all --group primary --smoke`.
 
@@ -20,26 +20,37 @@ repositório `TCC-wsl`, com o ambiente virtual ativo (`source .venv/bin/activate
 # 1) comparação principal: HPO de cada arquitetura + 4 sementes de cada modelo
 python -m scripts.thesis.run_protocol all --group primary
 
-# 2) referências: previsores ingênuos e Ridge
+# 2) sensibilidade da janela de entrada (reaproveita a HPO do item 1; lida só na VALIDAÇÃO)
+python -m scripts.thesis.run_protocol final --group window
+
+# 3) referências: previsores ingênuos e Ridge
 python -m scripts.thesis.run_protocol baselines
 
-# 3) fatores: perda ponderada em todas as arquiteturas, resíduo, perda de evento, ablação do desenho
+# 4) fatores: perda ponderada em todas as arquiteturas, resíduo, perda de evento, ablação do desenho
 python -m scripts.thesis.run_protocol final --group loss extras design_ablation
 
-# 4) ablação do contrato de PM10 (HPO próprio por contrato)
+# 5) ablação do contrato de PM10 (HPO próprio por contrato)
 python -m scripts.thesis.run_protocol all --group pm10_ablation
+
+# 6) (opcional, por último) HPO própria para a L1 ponderada em duas arquiteturas: mede o viés de
+#    reaproveitar os hiperparâmetros do Huber nos casos de fator (tabela `verificacao_hpo_*`)
+python -m scripts.thesis.run_protocol all --group hpo_check
 ```
 
 Cada etapa é idempotente (`--no-skip-existing` força refazer). Use `nohup ... &` para deixar rodando.
-A GPU é usada pelas redes e pelo XGBoost; rode uma etapa por vez.
+A GPU é usada pelas redes e pelo XGBoost; rode uma etapa por vez. Sementes: 4 no grupo `primary`,
+3 nos demais (`protocol.seeds_secondary`).
 
-Medição de referência (GPU local, 1 semente, 3 épocas, passo 2, incluindo carga de dados e avaliação):
-LSTM direta 68 s, Seq2Seq novo 81 s, XGBoost 31 s. Um treino final de até 40 épocas fica, portanto, na
-ordem de minutos por semente; o custo dominante é a HPO (24 tentativas × 3 dobras por arquitetura).
-Estime o total com `plan` e não trate estes números como garantia.
+Custo (estimativa; GPU RTX 3070 de 8 GB): a HPO de cada rede leva de 3 a 4 h com poda; o XGBoost por
+horizonte (24 modelos por tentativa) leva de 1,5 a 2,5 h; cada treino final de rede leva de 10 a 15 min
+por semente. `python -m scripts.thesis.run_protocol plan` lista 10 HPOs e 93 treinos finais, da ordem de
+um dia e meio de GPU. Medição de referência (1 semente, 3 épocas, passo 2, com carga e avaliação): LSTM
+direta 68 s, Seq2Seq novo 81 s. Não trate estes números como garantia.
 
-Observações de custo: o XGBoost multi-saída é o modelo mais lento (roda em GPU com retorno automático
-para CPU); `python -m scripts.thesis.run_protocol plan` mostra quantas HPOs e treinos finais existem.
+XGBoost: nunca cai para a CPU. Uma tentativa que esgote a memória da GPU é podada e contada em
+`hpo/xgboost__*.json` (`n_trials_gpu_oom`); no pior caso do espaço de busca o pico medido foi ~1,4 GB
+(de 8 GB). Nas redes, `hpo/*.json` registra as tentativas podadas e a época mediana da poda (o Hyperband
+só poda depois do aquecimento de 3 épocas: `optimization.pruner_min_resource=4`).
 
 ## 2. Análise e texto
 

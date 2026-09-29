@@ -1,7 +1,6 @@
 name: "seq2seq_attention"
 compile_model: true
 compile_mode: "default"
-bidirectional_encoder: false
 hidden_dim_encoder: 128
 hidden_dim_decoder: 128
 num_layers: 2
@@ -9,81 +8,25 @@ dropout: 0.15
 lr: 0.0008
 weight_decay: 0.0001
 residual_learning: false
-residual_baseline_mode: "decoder"
-residual_baseline_lag: 24
+residual_baseline_mode: "lag_ensemble"
 residual_baseline_lags: [24, 48]
 residual_baseline_use_observed_mask: false
-use_input_attention_encoder: false
-input_attention_mode: "contextual"
+use_input_attention_encoder: true
 input_attention_hidden_dim: 96
 input_attention_use_softmax: true
 input_attention_temperature: 1.0
 input_attention_scale_features: true
-encoder_seq_len: 48
-attention_conditioning: "current_state"
-attention_bias_mode: "none"
-attention_recency_strength: 0.0
-attention_seasonal_lag: 24
-attention_seasonal_strength: 0.0
-attention_seasonal_width: 2.0
-attention_num_heads: 1
-attention_score_type: "additive"
-attention_score_activation: "softmax"
-attention_temperature: 1.0
 attention_group_mode: "none"
 attention_group_window: 2
-attention_local_window: 0
-attention_local_center: "none"
 attention_query_use_horizon: false
 attention_query_use_decoder_exog: false
-attention_projection_activation: "tanh"
-attention_guidance_weight: 0.0
-attention_guidance_mode: "none"
-attention_guidance_loss: "kl"
-attention_guidance_recency_weight: 1.0
-attention_guidance_lag24_weight: 1.0
-attention_guidance_lag48_weight: 1.0
-attention_guidance_recency_tau: 6.0
-attention_guidance_lag_width: 2.0
-station_embedding_dim: 0
-station_embedding_mode: "replace"
 use_input_feeding: true
-use_decoder_exog_gate: false
-decoder_exog_gate_hidden_dim: 64
-decoder_exog_gate_use_softmax: true
-decoder_exog_gate_temperature: 1.0
-decoder_strategy: "autoregressive"
+decoder_strategy: "semi_direct"
 reset_decoder_state_each_step: false
 horizon_embedding_dim: 0
 use_wide_connection: true
-use_moe: false
-num_experts: 4
 return_full_target: false
 full_target_indices: null
-multi_target_aux:
-  enabled: false
-  target_mode: "observed_non_target"
-  target_exact: []
-  target_prefixes: []
-  exclude_prefixes:
-    - "sin_"
-    - "cos_"
-    - "hour_"
-    - "day_"
-    - "month_"
-    - "weekday_"
-    - "minute_"
-  exclude_suffixes:
-    - "__miss"
-    - "_proxy_exante"
-    - "_trend_exante"
-  loss_weight: 0.0
-  loss_type: "huber"
-  huber_delta: 1.0
-  head_hidden_dim: 96
-  dropout: 0.10
-  activation: "gelu"
-  log_per_target_metrics: true
 known_future_mode: "strict_causal"
 decoder_exog_mode: "known_future"
 decoder_exog_allowlist_prefixes:
@@ -125,12 +68,3 @@ aux_event:
   hidden_dim: 64
   dropout: 0.10
 
-scheduled_sampling_params:
-  enabled: true
-  initial_ratio: 1.0
-  min_ratio: 0.2
-  max_ratio: 1.0
-  direction: "decrease"
-  decay_type: "linear"
-  decay_rate: 0.05
-  start_decay_epoch: 0

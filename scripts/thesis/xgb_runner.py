@@ -1,4 +1,10 @@
-"""HPO walk-forward e treino final do XGBoost multi-saida sob o protocolo do TCC.
+"""HPO walk-forward e treino final do XGBoost sob o protocolo do TCC.
+
+Estrategia multi-passo *direta* (Taieb et al., 2012): um modelo por horizonte h = 1..24, todos com os
+mesmos hiperparametros. Cada horizonte treina com TODAS as janelas cujo alvo naquele horizonte foi
+observado, a mesma regra de mascara das redes (perda somente em alvos observados). A versao
+``multi_output_tree`` anterior exigia as 24 saidas observadas na mesma janela, o que descartava ~70% das
+janelas de treino, e estourava os 8 GB da GPU nas configuracoes maiores da HPO.
 
 Diferencas em relacao ao pipeline antigo:
 * atributos e imputacao sao recalculados dentro de cada dobra da HPO
@@ -19,7 +25,7 @@ from omegaconf import DictConfig
 
 from pipelines.tasks import model_tasks
 from scripts.thesis import protocol as P
-from scripts.thesis.common import (HPO_DIR, hpo_path, predictions_path, run_dir, summary_path,
+from scripts.thesis.common import (HPO_DIR, hpo_path, imputed_predictions_path, predictions_path, run_dir, summary_path,
                                    write_json)
 from src.data import processing, thesis_dataset
 from src.evaluation import metrics as M
@@ -38,16 +44,39 @@ def _default_device() -> str:
         return "cpu"
 
 
-def train_booster(native: dict[str, Any], dtrain: "xgb.DMatrix", dval: "xgb.DMatrix", rounds: int, early: int):
-    """Treina com parada antecipada; se a GPU falhar (ex.: memoria), refaz em CPU."""
-    kwargs = dict(num_boost_round=int(rounds), evals=[(dtrain, "train"), (dval, "eval")],
-                  early_stopping_rounds=int(early), verbose_eval=False)
-    try:
-        return xgb.train(native, dtrain, **kwargs)
-    except xgb.core.XGBoostError:
-        if native.get("device") != "cuda":
+class XGBGpuMemoryError(RuntimeError):
+    """A GPU nao comportou a configuracao. Nao ha retorno silencioso a CPU (seria inviavel em tempo)."""
+
+
+def train_horizon_boosters(native: dict[str, Any], X_train: np.ndarray, y_train: np.ndarray,
+                           observed_train: np.ndarray, X_val: np.ndarray, y_val: np.ndarray,
+                           observed_val: np.ndarray, rounds: int, early: int) -> list["xgb.Booster"]:
+    """Um booster por horizonte; linhas sem alvo observado entram com peso zero (mascara das redes)."""
+    dtrain = xgb.DMatrix(X_train)
+    dval = xgb.DMatrix(X_val)
+    boosters = []
+    for h in range(y_train.shape[1]):
+        w_tr = observed_train[:, h].astype(np.float32)
+        w_va = observed_val[:, h].astype(np.float32)
+        if w_tr.sum() == 0 or w_va.sum() == 0:
+            raise ValueError(f"Horizonte {h + 1} sem alvos observados no treino ou na validacao.")
+        dtrain.set_info(label=np.nan_to_num(y_train[:, h]), weight=w_tr)
+        dval.set_info(label=np.nan_to_num(y_val[:, h]), weight=w_va)
+        try:
+            boosters.append(xgb.train(native, dtrain, num_boost_round=int(rounds),
+                                      evals=[(dval, "eval")], early_stopping_rounds=int(early),
+                                      verbose_eval=False))
+        except xgb.core.XGBoostError as exc:
+            if "memory" in str(exc).lower() or "cudaMalloc" in str(exc) or "device_vector" in str(exc):
+                raise XGBGpuMemoryError(str(exc)[:200]) from exc
             raise
-        return xgb.train({**native, "device": "cpu"}, dtrain, **kwargs)
+    return boosters
+
+
+def predict_horizons(boosters: list["xgb.Booster"], X: np.ndarray) -> np.ndarray:
+    dmat = xgb.DMatrix(X)
+    return np.stack([np.asarray(b.predict(dmat, iteration_range=(0, b.best_iteration + 1)), dtype=np.float32)
+                     for b in boosters], axis=1)
 
 
 def native_params(params: dict[str, Any], seed: int, objective: str = P.XGB_OBJECTIVE) -> dict[str, Any]:
@@ -55,7 +84,6 @@ def native_params(params: dict[str, Any], seed: int, objective: str = P.XGB_OBJE
         "objective": objective,
         "tree_method": "hist",
         "device": _default_device(),
-        "multi_strategy": "multi_output_tree",
         "max_bin": int(params["max_bin"]),
         "max_depth": int(params["max_depth"]),
         "learning_rate": float(params["learning_rate"]),
@@ -63,7 +91,6 @@ def native_params(params: dict[str, Any], seed: int, objective: str = P.XGB_OBJE
         "colsample_bytree": float(params["colsample_bytree"]),
         "verbosity": 0,
         "seed": int(seed),
-        # XGBoost multi-saida so roda em CPU e domina o custo do protocolo: usa quase todos os nucleos.
         "nthread": max(1, (os.cpu_count() or 2) - 2),
     }
     for key in ("min_child_weight", "reg_lambda", "reg_alpha", "gamma"):
@@ -106,8 +133,18 @@ def _windows(df: pd.DataFrame, dates, cfg: DictConfig, *, stride: int):
     )
 
 
-def _complete_rows(meta: dict, horizon_indices) -> np.ndarray:
-    return model_tasks._complete_horizon_selector(np.asarray(meta["target_observed_mask"], dtype=bool), horizon_indices)
+def _imputed_pairs(y: np.ndarray, pred: np.ndarray, meta: dict, hi, labels) -> pd.DataFrame:
+    """Pares com alvo imputado (fora das metricas oficiais), para a analise de sensibilidade."""
+    observed = np.asarray(meta["target_observed_mask"], dtype=bool)[:, hi]
+    dates = np.asarray(meta["dates"])[:, hi]
+    n, h = y.shape
+    frame = pd.DataFrame({
+        "sample_idx": np.repeat(np.arange(n), h), "horizon_step": np.tile(np.asarray(labels), n),
+        "datetime": dates.reshape(-1), "station": np.repeat(np.asarray(meta["stations"]), h),
+        "y_pred": np.clip(pred.reshape(-1).astype(float), 0.0, None), "y_true_filled": y.reshape(-1).astype(float),
+    })
+    keep = (~observed.reshape(-1)) & np.isfinite(frame["y_true_filled"]) & np.isfinite(frame["y_pred"])
+    return frame[keep].reset_index(drop=True)
 
 
 def build_cv_folds(cfg: DictConfig, dataset_path: str, raw_wide: pd.DataFrame) -> list[dict[str, Any]]:
@@ -146,16 +183,14 @@ def build_cv_folds(cfg: DictConfig, dataset_path: str, raw_wide: pd.DataFrame) -
 
 def _fit_predict_val(params: dict[str, Any], fold: dict[str, Any], seed: int, objective: str):
     hi = fold["horizon_indices"]
-    sel_tr = _complete_rows(fold["train_meta"], hi)
-    sel_va = _complete_rows(fold["val_meta"], hi)
-    if not sel_tr.any() or not sel_va.any():
+    obs_tr = np.asarray(fold["train_meta"]["target_observed_mask"], dtype=bool)[:, hi]
+    obs_va = np.asarray(fold["val_meta"]["target_observed_mask"], dtype=bool)[:, hi]
+    if not obs_tr.any() or not obs_va.any():
         return None
-    dtrain = xgb.DMatrix(fold["X_train"][sel_tr], label=fold["y_train"][:, hi][sel_tr])
-    dval = xgb.DMatrix(fold["X_val"][sel_va], label=fold["y_val"][:, hi][sel_va])
-    booster = train_booster(native_params(params, seed, objective), dtrain, dval,
-                            params["n_estimators"], params["early_stopping_rounds"])
-    pred = booster.predict(xgb.DMatrix(fold["X_val"]))
-    return pred.reshape(-1, len(hi))
+    boosters = train_horizon_boosters(
+        native_params(params, seed, objective), fold["X_train"], fold["y_train"][:, hi], obs_tr,
+        fold["X_val"], fold["y_val"][:, hi], obs_va, params["n_estimators"], params["early_stopping_rounds"])
+    return predict_horizons(boosters, fold["X_val"])
 
 
 def cv_score(params: dict[str, Any], folds: list[dict[str, Any]], seed: int, objective: str) -> float:
@@ -190,10 +225,15 @@ def run_xgb_hpo(cfg: DictConfig, dataset_path: str, raw_wide: pd.DataFrame, case
                                                     optuna.trial.TrialState.FAIL}]
     remaining = max(0, n_trials - len(done))
     if remaining:
-        study.optimize(
-            lambda trial: cv_score(suggest_params(trial), folds, int(cfg.seed) + trial.number, P.XGB_OBJECTIVE),
-            n_trials=remaining, gc_after_trial=True, n_jobs=1,
-        )
+        def objective(trial: optuna.Trial) -> float:
+            params = suggest_params(trial)
+            try:
+                return cv_score(params, folds, int(cfg.seed) + trial.number, P.XGB_OBJECTIVE)
+            except XGBGpuMemoryError as exc:
+                trial.set_user_attr("gpu_oom", str(exc))
+                raise optuna.TrialPruned("GPU sem memoria para esta configuracao") from exc
+
+        study.optimize(objective, n_trials=remaining, gc_after_trial=True, n_jobs=1)
     completed = [t for t in study.trials if t.state == optuna.trial.TrialState.COMPLETE]
     if not completed:
         raise RuntimeError("HPO do XGBoost sem tentativas completas.")
@@ -201,6 +241,8 @@ def run_xgb_hpo(cfg: DictConfig, dataset_path: str, raw_wide: pd.DataFrame, case
         "case": case_name, "family": "xgboost", "objective": P.XGB_OBJECTIVE,
         "n_trials_requested": n_trials, "n_trials_completed": len(completed),
         "best_value_cv_mae": float(study.best_value), "best_params": dict(study.best_trial.params),
+        "n_trials_gpu_oom": sum(1 for t in study.trials if "gpu_oom" in t.user_attrs),
+        "strategy": "direct_per_horizon",
         "folds": [{k: f[k] for k in ("fold", "train_end", "val_end")} for f in folds],
         "fold_specific_imputation": True,
     }
@@ -221,25 +263,28 @@ def run_xgb_final(cfg: DictConfig, dataset_path: str, case_name: str, seed: int,
     Xtr, ytr, mtr = _windows(df_full, train_dates, cfg, stride=tr_stride)
     Xva, yva, mva = _windows(df_full, val_dates, cfg, stride=ev_stride)
     Xte, yte, mte = _windows(df_full, test_dates, cfg, stride=ev_stride)
-    sel_tr, sel_va = _complete_rows(mtr, hi), _complete_rows(mva, hi)
-    dtrain = xgb.DMatrix(Xtr[sel_tr], label=ytr[:, hi][sel_tr])
-    dval = xgb.DMatrix(Xva[sel_va], label=yva[:, hi][sel_va])
-    booster = train_booster(native_params(params, seed), dtrain, dval,
-                            params["n_estimators"], params["early_stopping_rounds"])
-    pred = np.asarray(booster.predict(xgb.DMatrix(Xte)), dtype=np.float32).reshape(-1, len(hi))
+    obs_tr = np.asarray(mtr["target_observed_mask"], dtype=bool)[:, hi]
+    obs_va = np.asarray(mva["target_observed_mask"], dtype=bool)[:, hi]
+    boosters = train_horizon_boosters(native_params(params, seed), Xtr, ytr[:, hi], obs_tr,
+                                      Xva, yva[:, hi], obs_va, params["n_estimators"], params["early_stopping_rounds"])
+    pred = predict_horizons(boosters, Xte)
     evaluation = model_tasks._evaluate_xgboost_split_predictions(
         split_name="test", y=yte, y_pred=pred, metadata=mte,
         target_mask=np.asarray(mte["target_observed_mask"], dtype=bool),
         horizon_indices=hi, horizon_labels=labels, logger=None,
     )
+    val_pred = predict_horizons(boosters, Xva)
+    val_mae = float(M.mae(yva[:, hi][obs_va], val_pred[obs_va]))
     out = run_dir(case_name, seed)
     out.mkdir(parents=True, exist_ok=True)
     window_df = evaluation["window_df"]
     window_df.to_csv(predictions_path(case_name, seed), index=False)
+    _imputed_pairs(yte[:, hi], pred, mte, hi, labels).to_csv(imputed_predictions_path(case_name, seed), index=False)
     summary = {
         "case": case_name, "family": "xgboost", "seed": int(seed), "objective": P.XGB_OBJECTIVE,
-        "params": params, "best_iteration": int(getattr(booster, "best_iteration", -1)),
-        "train_windows": int(sel_tr.sum()), "test_pairs": int(len(window_df)),
+        "params": params, "strategy": "direct_per_horizon", "best_iterations": [int(b.best_iteration) for b in boosters],
+        "val_mae": val_mae, "device": str(native_params(params, seed).get("device")),
+        "train_windows": int(obs_tr.any(axis=1).sum()), "train_targets": int(obs_tr.sum()), "test_pairs": int(len(window_df)),
         "metrics": M.summarize(window_df["y_true"], window_df["y_pred"]),
     }
     write_json(summary_path(case_name, seed), summary)

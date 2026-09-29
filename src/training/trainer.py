@@ -1095,15 +1095,17 @@ def _objective(trial: optuna.Trial, cfg: DictConfig, cv_datasets, data_dims, par
             metric_key="monitor_metric_hpo",
             mode_key="monitor_mode_hpo",
         )
-        pruning_step_offset = i * int(temp_cfg.optimization.get("max_epochs", 1))
-        callbacks = [
-            EarlyStopping(monitor=monitor_metric_hpo, patience=patience_hpo, mode=monitor_mode_hpo),
-            OptunaFoldPruningCallback(
+        callbacks = [EarlyStopping(monitor=monitor_metric_hpo, patience=patience_hpo, mode=monitor_mode_hpo)]
+        if i == 0 or not bool(temp_cfg.optimization.get("prune_first_fold_only", True)):
+            # O Hyperband trata o "passo" como recurso (epocas, ate max_epochs). Por isso so a primeira dobra
+            # reporta: com deslocamento por dobra os degraus (4, 12, 36...) cairiam na epoca 0 da dobra 3,
+            # comparando modelos recem-inicializados. A metrica da tentativa continua sendo a media das dobras.
+            callbacks.append(OptunaFoldPruningCallback(
                 trial,
                 monitor=monitor_metric_hpo,
-                step_offset=pruning_step_offset,
-            ),
-        ]
+                step_offset=0 if bool(temp_cfg.optimization.get("prune_first_fold_only", True))
+                else i * int(temp_cfg.optimization.get("max_epochs", 1)),
+            ))
 
         deterministic = temp_cfg.training.get("deterministic", False)
         accelerator, devices, precision = _resolve_trainer_runtime(temp_cfg.training, _get_gpu_info())
@@ -1351,7 +1353,7 @@ def run_optuna_study(cfg: DictConfig, dataset_path: str, parent_run_id: str) -> 
         load_if_exists=True,
         sampler=optuna.samplers.TPESampler(seed=int(cfg.get("seed", 42))),
         pruner=optuna.pruners.HyperbandPruner(
-            min_resource=1,
+            min_resource=int(cfg.optimization.get("pruner_min_resource", 1)),
             max_resource=cfg.optimization.max_epochs,
             reduction_factor=3
         )

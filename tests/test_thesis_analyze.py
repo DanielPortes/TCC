@@ -169,3 +169,40 @@ def test_latex_escape_handles_greek_and_dashes():
     text = A._latex_escape("Δ MAE — 2017–2020 ≥35 R²")
     assert r"$\Delta$" in text and "---" in text and "2017--2020" in text and r"$\geq$35" in text
     assert all(ord(ch) < 128 or ch in "çãàêóíáôéâ" for ch in text)
+
+
+def test_window_sensitivity_reads_validation_mae_only(tmp_path):
+    import json
+
+    runs = tmp_path / "runs"
+    for case, seed, val in [("lstm_direct__huber", 42, 2.9), ("lstm_direct__huber", 7, 3.1),
+                            ("lstm_direct__huber__in24", 42, 3.2), ("lstm_direct__huber__in96", 42, 3.0),
+                            ("xgboost__absolute", 42, 2.8), ("xgboost__absolute__in72", 42, 2.85)]:
+        d = runs / case / f"seed_{seed}"
+        d.mkdir(parents=True)
+        (d / "summary.json").write_text(json.dumps({"val_mae": val, "metrics": {"mae": 99.0}}), encoding="utf-8")
+    table = A.window_sensitivity_table(runs)
+    lstm = table[table.modelo == "LSTM direta"].set_index("janela_h")
+    assert lstm.loc[48, "val_mae"] == pytest.approx(3.0) and lstm.loc[48, "sementes"] == 2
+    assert lstm.loc[24, "val_mae"] == pytest.approx(3.2) and 72 not in lstm.index
+    assert table.val_mae.max() < 10  # o MAE de teste (99) nunca entra
+
+
+def test_imputation_sensitivity_adds_imputed_pairs_without_touching_official_metrics(fake_runs):
+    rng = np.random.default_rng(3)
+    store = A.RunStore(fake_runs)
+    for case, seed in (("lstm_direct__huber", 42), ("lstm_direct__huber", 7), ("naive_ma_24h", 0)):
+        obs = store.frame(case, seed)
+        pairs = pd.DataFrame({
+            "sample_idx": 0, "horizon_step": 1, "station": "Sapo",
+            "datetime": obs["datetime"].iloc[:400].to_numpy(),
+            "y_true_filled": 10.0, "y_pred": 10.0 + (8.0 if case.startswith("naive") else 1.0) + rng.normal(0, .1, 400),
+        })
+        pairs.to_csv(fake_runs / case / f"seed_{seed}" / "test_predictions_imputed_targets.csv.gz", index=False)
+    table = A.imputation_sensitivity_table(store, ["lstm_direct__huber", "naive_ma_24h"], PERIODS.dev_test)
+    row = table.set_index("case")
+    assert (row["n_imputed"] > 0).all()
+    official = A.metrics_table(store, ["lstm_direct__huber"], PERIODS.dev_test).iloc[0]["mae"]
+    assert row.loc["lstm_direct__huber", "mae_observed"] == pytest.approx(official, rel=1e-3)
+    assert row.loc["naive_ma_24h", "mae_imputed_only"] > row.loc["lstm_direct__huber", "mae_imputed_only"]
+    assert set(row["rank_all"]) == {1, 2}

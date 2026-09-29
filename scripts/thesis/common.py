@@ -82,6 +82,11 @@ def predictions_path(case_name: str, seed: int) -> Path:
     return run_dir(case_name, seed) / "test_predictions_window_level.csv.gz"
 
 
+def imputed_predictions_path(case_name: str, seed: int) -> Path:
+    """Pares com alvo imputado (sensibilidade); nunca entram nas metricas oficiais."""
+    return run_dir(case_name, seed) / "test_predictions_imputed_targets.csv.gz"
+
+
 def summary_path(case_name: str, seed: int) -> Path:
     return run_dir(case_name, seed) / "summary.json"
 
