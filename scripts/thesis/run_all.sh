@@ -1,71 +1,138 @@
 #!/usr/bin/env bash
 # Executa o protocolo experimental inteiro, na ordem certa e com retomada (cada etapa e idempotente).
 #
-#   bash scripts/thesis/run_all.sh                       # execucao oficial (exige arvore git limpa)
+#   bash scripts/thesis/run_all.sh                       # execucao oficial (exige arvore git limpa), 1 processo
+#   bash scripts/thesis/run_all.sh --lanes 2             # ate 2 treinos em paralelo (recomendado nesta GPU de 8 GB)
 #   bash scripts/thesis/run_all.sh --from 3              # retoma a partir da etapa 3
 #   bash scripts/thesis/run_all.sh --no-pause            # nao para depois da sensibilidade da janela
 #   bash scripts/thesis/run_all.sh --with-hpo-check      # inclui a verificacao opcional de HPO propria
-#   THESIS_OUTPUT_DIR=/tmp/x bash scripts/thesis/run_all.sh --smoke --no-pause   # teste com orcamento minimo
+#   THESIS_OUTPUT_DIR=/tmp/x bash scripts/thesis/run_all.sh --smoke --no-pause   # ensaio com orcamento minimo
 #
 # Etapas (ver docs/GUIA_REEXECUCAO.md):
 #   1  HPO + treino final de lstm_direct__huber e xgboost__absolute (bases da janela)
 #   2  sensibilidade da janela de entrada + tabela (PAUSA para voce ler `janela_validacao`)
-#   3  comparacao principal (HPO das 6 arquiteturas + 4 sementes)
+#   3  comparacao principal (HPO das arquiteturas restantes + 4 sementes)
 #   4  baselines (ingenuos e Ridge)
 #   5  fatores: perda, residuo/evento e ablacao do desenho
 #   6  ablacao do contrato de PM10 (HPO por contrato)
 #   7  (opcional) HPO propria da L1 ponderada
 #   8  contraprova da atencao + tabelas finais (LaTeX se LATEX_DIR estiver definido)
 #
+# Paralelismo (--lanes N, 1 a 3). Medido nesta maquina (RTX 3070 8 GB, 16 CPUs, Seq2Seq, 4 epocas):
+#   1 processo 83 s | 2 processos ~90 s cada (1,85x) | 3 processos ~103 s cada (2,4x, 7,2 GB de GPU, sem folga)
+#   | 4 processos: memoria da GPU esgotada, >10 min (inutilizavel). Por isso o teto e 3 e o recomendado e 2.
+#   As faixas usam diretorios de trabalho proprios (o codigo grava arquivos temporarios relativos ao cwd) e
+#   compartilham o mesmo THESIS_OUTPUT_DIR. So casos independentes rodam juntos; HPO e treino final de um
+#   mesmo caso ficam na mesma faixa. Se as redes tiverem camadas maiores que as do ensaio, prefira --lanes 2.
+#
 # Variaveis: PY (interpretador, padrao python), LATEX_DIR (destino das tabelas .tex), RUN_FLAGS (ex.: --allow-dirty).
 set -euo pipefail
 
+REPO="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 PY="${PY:-python}"
 FROM=1
 PAUSE=1
 SMOKE=0
 HPO_CHECK=0
+LANES=1
 while [[ $# -gt 0 ]]; do
   case "$1" in
     --from) FROM="$2"; shift 2 ;;
+    --lanes) LANES="$2"; shift 2 ;;
     --no-pause) PAUSE=0; shift ;;
     --smoke) SMOKE=1; shift ;;
     --with-hpo-check) HPO_CHECK=1; shift ;;
-    -h|--help) sed -n '2,22p' "$0"; exit 0 ;;
+    -h|--help) sed -n '2,31p' "$0"; exit 0 ;;
     *) echo "argumento desconhecido: $1" >&2; exit 2 ;;
   esac
 done
+[[ "$LANES" =~ ^[123]$ ]] || { echo "--lanes deve ser 1, 2 ou 3 (4 ou mais esgota a GPU de 8 GB)" >&2; exit 2; }
 
 FLAGS="${RUN_FLAGS:-}"
 if [[ $SMOKE -eq 1 ]]; then
   FLAGS="$FLAGS --smoke"
   [[ -n "${THESIS_OUTPUT_DIR:-}" ]] || { echo "--smoke exige THESIS_OUTPUT_DIR (nao misture com os resultados oficiais)" >&2; exit 2; }
 fi
-OUT="${THESIS_OUTPUT_DIR:-runtime/reports/thesis_protocol}"
+# caminhos absolutos: as faixas mudam de diretorio de trabalho
+if [[ -n "${THESIS_OUTPUT_DIR:-}" ]]; then export THESIS_OUTPUT_DIR="$(realpath -m "$THESIS_OUTPUT_DIR")"; fi
+export THESIS_DATA_ROOT="$(realpath -m "${THESIS_DATA_ROOT:-$REPO/data}")"
+export PYTHONPATH="$REPO${PYTHONPATH:+:$PYTHONPATH}"
+cd "$REPO"
+OUT="${THESIS_OUTPUT_DIR:-$REPO/runtime/reports/thesis_protocol}"
 LOGS="$OUT/logs"
 mkdir -p "$LOGS"
-
-run() {  # run <etapa> <nome> <comando...>
-  local stage="$1" name="$2"; shift 2
-  if (( stage < FROM )); then echo "[pulada] etapa $stage: $name"; return 0; fi
-  local log="$LOGS/etapa${stage}_${name}.log"
-  echo "[$(date +%H:%M:%S)] etapa $stage: $name  (log: $log)"
-  local start=$SECONDS
-  set +e
-  "$@" 2>&1 | tee "$log" | grep -E "^\[(hpo|final|baseline)\]|Traceback|Error"
-  local status=${PIPESTATUS[0]}
-  set -e
-  if [[ $status -ne 0 ]]; then echo "FALHOU na etapa $stage ($name); veja $log. Rode de novo com --from $stage." >&2; exit 1; fi
-  echo "[ok] etapa $stage em $(( (SECONDS - start) / 60 )) min"
-}
 
 P="$PY -m scripts.thesis.run_protocol"
 ANALYZE="$PY -m scripts.thesis.analyze"
 [[ $SMOKE -eq 1 ]] && ANALYZE="$ANALYZE --quick"
 [[ -n "${LATEX_DIR:-}" ]] && ANALYZE="$ANALYZE --latex-dir $LATEX_DIR"
 
-run 1 bases_janela   $P all --case lstm_direct__huber xgboost__absolute $FLAGS
-run 2 janela         $P final --group window $FLAGS
+FILTER='^\[(hpo|final|baseline)\]|Traceback|Error'
+
+run() {  # run <etapa> <nome> <comando...>   (um processo)
+  local stage="$1" name="$2"; shift 2
+  if (( stage < FROM )); then echo "[pulada] etapa $stage: $name"; return 0; fi
+  local log="$LOGS/etapa${stage}_${name}.log"
+  echo "[$(date +%H:%M:%S)] etapa $stage: $name  (log: $log)"
+  local start=$SECONDS
+  set +e
+  "$@" 2>&1 | tee "$log" | grep -E "$FILTER"
+  local status=${PIPESTATUS[0]}
+  set -e
+  if [[ $status -ne 0 ]]; then echo "FALHOU na etapa $stage ($name); veja $log. Rode de novo com --from $stage." >&2; exit 1; fi
+  echo "[ok] etapa $stage em $(( (SECONDS - start) / 60 )) min"
+}
+
+cases_of() {  # nomes dos casos de grupos do protocolo, sem os ja executados em outra etapa
+  $PY -c "
+import sys
+from scripts.thesis import protocol as P
+skip = set(sys.argv[2].split(',')) if len(sys.argv) > 2 and sys.argv[2] else set()
+print(' '.join(c.name for c in P.select_cases(groups=sys.argv[1].split(',')) if c.name not in skip))" "$1" "${2:-}"
+}
+
+lanes_run() {  # lanes_run <etapa> <nome> <so_final:0|1> <casos...>: distribui os casos entre as faixas
+  local stage="$1" name="$2" only_final="$3"; shift 3
+  local cases=("$@")
+  if (( stage < FROM )); then echo "[pulada] etapa $stage: $name"; return 0; fi
+  local n=$LANES; (( n > ${#cases[@]} )) && n=${#cases[@]}
+  if (( n <= 1 )); then
+    if [[ $only_final -eq 1 ]]; then run "$stage" "$name" $P final --case "${cases[@]}" $FLAGS
+    else run "$stage" "$name" bash -c "$P hpo --case ${cases[*]} $FLAGS && $P final --case ${cases[*]} $FLAGS"; fi
+    return 0
+  fi
+  echo "[$(date +%H:%M:%S)] etapa $stage: $name em $n faixas (${#cases[@]} casos)"
+  local start=$SECONDS pids=() k
+  for ((k = 0; k < n; k++)); do
+    local subset=() i
+    for ((i = k; i < ${#cases[@]}; i += n)); do subset+=("${cases[$i]}"); done
+    local lane_dir="$OUT/lanes/lane$k" log="$LOGS/etapa${stage}_${name}_faixa$k.log"
+    mkdir -p "$lane_dir"
+    echo "  faixa $k: ${subset[*]}  (log: $log)"
+    (
+      cd "$lane_dir"
+      export THESIS_LANE=$k PYTHONPATH="$REPO${PYTHONPATH:+:$PYTHONPATH}"
+      if [[ $only_final -eq 0 ]]; then $P hpo --case "${subset[@]}" $FLAGS; fi
+      $P final --case "${subset[@]}" $FLAGS
+    ) > "$log" 2>&1 &
+    pids+=($!)
+  done
+  local failed=0
+  for k in "${!pids[@]}"; do
+    wait "${pids[$k]}" || { failed=1; echo "FALHOU a faixa $k da etapa $stage ($name); veja $LOGS/etapa${stage}_${name}_faixa$k.log" >&2; }
+  done
+  grep -hE "$FILTER" "$LOGS"/etapa${stage}_${name}_faixa*.log || true
+  [[ $failed -eq 0 ]] || { echo "Rode de novo com --from $stage (as etapas retomam de onde pararam)." >&2; exit 1; }
+  echo "[ok] etapa $stage em $(( (SECONDS - start) / 60 )) min"
+}
+
+# conjuntos de dados de todos os contratos, construidos uma vez (as faixas so leem)
+if (( FROM <= 6 )); then $P datasets $FLAGS > "$LOGS/datasets.log" 2>&1 || { echo "falha ao construir os datasets; veja $LOGS/datasets.log" >&2; exit 1; }; fi
+
+BASES="lstm_direct__huber xgboost__absolute"
+run 1 bases_janela   $P all --case $BASES $FLAGS
+WINDOW_CASES=($(cases_of window))
+lanes_run 2 janela 1 "${WINDOW_CASES[@]}"
 run 2 tabela_janela  $ANALYZE
 if (( FROM <= 2 && PAUSE == 1 )) && [[ -t 0 ]]; then
   echo
@@ -75,11 +142,16 @@ if (( FROM <= 2 && PAUSE == 1 )) && [[ -t 0 ]]; then
   read -r -p "Continuar com a janela de 48 h? [s/N] " answer
   [[ "$answer" =~ ^[sSyY]$ ]] || { echo "Interrompido por voce."; exit 0; }
 fi
-run 3 principal      $P all --group primary $FLAGS
+# ordem por custo decrescente para que os casos pesados caiam em faixas diferentes
+PRIMARY_CASES=(seq2seq_attention_new__huber seq2seq_attention__huber lstm_recursive__huber seq2seq_basic__huber)
+lanes_run 3 principal 0 "${PRIMARY_CASES[@]}"
 run 4 baselines      $P baselines $FLAGS
-run 5 fatores        $P final --group loss extras design_ablation $FLAGS
-run 6 pm10           $P all --group pm10_ablation $FLAGS
-if [[ $HPO_CHECK -eq 1 ]]; then run 7 hpo_check $P all --group hpo_check $FLAGS; fi
+FACTOR_CASES=($(cases_of loss,extras,design_ablation))
+lanes_run 5 fatores 1 "${FACTOR_CASES[@]}"
+PM10_CASES=(xgboost__absolute__pm10_history_no_decoder_proxy lstm_direct__huber__pm10_history_no_decoder_proxy \
+            xgboost__absolute__pm25_time_only lstm_direct__huber__pm25_time_only)
+lanes_run 6 pm10 0 "${PM10_CASES[@]}"
+if [[ $HPO_CHECK -eq 1 ]]; then lanes_run 7 hpo_check 0 $(cases_of hpo_check); fi
 run 8 atencao        $PY -m scripts.thesis.attention_counterfactual --case seq2seq_attention_new__huber
 run 8 analise        $ANALYZE
 echo

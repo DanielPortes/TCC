@@ -16,7 +16,7 @@ repositório `TCC-wsl`, com o ambiente virtual ativo (`source .venv/bin/activate
 
 ## 1. Execução (retomável: se cair, rode o mesmo comando de novo)
 
-**Atalho:** `bash scripts/thesis/run_all.sh` executa todas as etapas abaixo, na ordem, e pausa depois da
+**Atalho:** `bash scripts/thesis/run_all.sh [--lanes 2]` executa todas as etapas abaixo, na ordem, e pausa depois da
 sensibilidade da janela para você ler `tables/janela_validacao.csv`. Opções: `--from N` (retoma na etapa N),
 `--no-pause`, `--with-hpo-check`; `LATEX_DIR=../TCC-RELATORIO/tex/tabelas` copia as tabelas ao final;
 `RUN_FLAGS=--allow-dirty` só para testes. Ensaio completo com orçamento mínimo (não mistura com o oficial):
@@ -63,6 +63,31 @@ XGBoost: nunca cai para a CPU. Uma tentativa que esgote a memória da GPU é pod
 `hpo/xgboost__*.json` (`n_trials_gpu_oom`); no pior caso do espaço de busca o pico medido foi ~1,4 GB
 (de 8 GB). Nas redes, `hpo/*.json` registra as tentativas podadas e a época mediana da poda (o Hyperband
 só poda depois do aquecimento de 3 épocas: `optimization.pruner_min_resource=4`).
+
+### Paralelismo (medido nesta máquina: RTX 3070 8 GB, 16 CPUs, 19 GB de RAM)
+
+Ensaio com o Seq2Seq (o mais pesado), 4 épocas por treino:
+
+| Processos simultâneos | Tempo de cada um | Ganho de vazão | Pico de GPU |
+| --- | --- | --- | --- |
+| 1 | 83 s | 1,0× | ~1,5 GB |
+| 2 | 89–91 s | 1,85× | 4,5 GB |
+| 3 | ~103 s | 2,4× | 7,2 GB de 8 GB (sem folga) |
+| 4 | > 10 min (abortado) | — | 7,5 GB, GPU a 100%: memória esgotada |
+
+* Use `--lanes 2` (recomendado) ou, no máximo, `--lanes 3`. Nunca 4 ou mais. Se aparecer `CUDA out of memory`
+  ou a velocidade cair muito, reduza as faixas e rode de novo (as etapas retomam).
+* O XGBoost usa 14 threads de CPU; junto com uma rede, a rede quase não muda (+3%), mas o XGBoost fica
+  ~2,7× mais lento. A soma ainda compensa (1,3×).
+* As faixas usam diretórios de trabalho próprios em `<saída>/lanes/` (o código grava temporários relativos
+  ao diretório atual; dois processos no mesmo diretório se sobrescrevem) e o mesmo `THESIS_OUTPUT_DIR`. A
+  inicialização do MLflow tolera processos simultâneos. O manifesto é gravado só pelo processo principal.
+* Só casos independentes rodam juntos; a HPO e o treino final de um caso ficam na mesma faixa. As etapas
+  1, 4 e 8 e a construção dos conjuntos de dados rodam em um processo só.
+* Ensaio completo com orçamento mínimo (todas as etapas, `--with-hpo-check`): 63 min em 1 processo e 39 min
+  com `--lanes 3`, com resultados idênticos caso a caso (37 de 37 MAE iguais até 1e-6).
+* O ensaio usou o tamanho de rede do orçamento mínimo; com redes maiores (LSTM de 320 unidades, por
+  exemplo) o pico de memória sobe, e `--lanes 2` é o valor seguro.
 
 ## 2. Análise e texto
 

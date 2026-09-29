@@ -71,17 +71,28 @@ def _overridden(args: argparse.Namespace) -> bool:
 
 
 def _setup_mlflow() -> Any:
+    """Configura o MLflow em SQLite. Tolera varios processos iniciando ao mesmo tempo (execucao em faixas)."""
+    import random
+
     import mlflow
     from mlflow.tracking import MlflowClient
 
     db = P.OUTPUT_DIR / "mlflow" / "mlflow.db"
     db.parent.mkdir(parents=True, exist_ok=True)
     mlflow.set_tracking_uri(f"sqlite:///{db.as_posix()}")
-    if mlflow.get_experiment_by_name(EXPERIMENT_NAME) is None:
-        artifacts = P.OUTPUT_DIR / "mlartifacts"
-        artifacts.mkdir(parents=True, exist_ok=True)
-        mlflow.create_experiment(EXPERIMENT_NAME, artifact_location=artifacts.as_uri())
-    mlflow.set_experiment(EXPERIMENT_NAME)
+    for attempt in range(8):
+        try:
+            if mlflow.get_experiment_by_name(EXPERIMENT_NAME) is None:
+                artifacts = P.OUTPUT_DIR / "mlartifacts"
+                artifacts.mkdir(parents=True, exist_ok=True)
+                mlflow.create_experiment(EXPERIMENT_NAME, artifact_location=artifacts.as_uri())
+            mlflow.set_experiment(EXPERIMENT_NAME)
+            break
+        except Exception as exc:  # criacao concorrente das tabelas/experimento por outro processo
+            if attempt == 7:
+                raise
+            print(f"[mlflow] inicializacao concorrente ({type(exc).__name__}); nova tentativa", flush=True)
+            time.sleep(1.0 + random.random() * 3)
     return MlflowClient(tracking_uri=mlflow.get_tracking_uri())
 
 
@@ -387,7 +398,8 @@ def main(argv: list[str] | None = None) -> None:
         sys.exit("Arvore git modificada: faca commit (congele o codigo) antes da execucao oficial, "
                  "ou use --allow-dirty (o manifesto registrara dirty=true). Arquivos: "
                  + ", ".join(state["dirty_files"][:8]))
-    write_manifest({"stage": args.stage, "seeds": seeds, "cases": [c.name for c in cases], "smoke": bool(args.smoke)})
+    if not os.environ.get("THESIS_LANE"):  # faixas paralelas (run_all.sh --lanes) nao sobrescrevem o manifesto
+        write_manifest({"stage": args.stage, "seeds": seeds, "cases": [c.name for c in cases], "smoke": bool(args.smoke)})
     contracts = sorted({c.contract for c in cases} | {"clean_pm10_decoder_proxy"})
     ds_paths = build_datasets(args, contracts)
     if args.stage == "datasets":
