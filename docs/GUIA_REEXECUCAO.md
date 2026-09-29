@@ -17,11 +17,16 @@ repositório `TCC-wsl`, com o ambiente virtual ativo (`source .venv/bin/activate
 ## 1. Execução (retomável: se cair, rode o mesmo comando de novo)
 
 ```bash
+# 0) ANTES DE TUDO (define se a janela de 48 h fica): HPO só de LSTM direta e XGBoost, treino final
+#    desses dois casos e das janelas alternativas. Leia `tables/janela_validacao` (MAE de validação).
+python -m scripts.thesis.run_protocol all --case lstm_direct__huber xgboost__absolute
+python -m scripts.thesis.run_protocol final --group window
+python -m scripts.thesis.analyze          # gera janela_validacao.csv/.tex
+#    Se outra janela vencer com folga na validação, mude experiment.in_seq_len em
+#    configs/thesis_protocol.yaml, incremente PROTOCOL_VERSION em protocol.py e recomece.
+
 # 1) comparação principal: HPO de cada arquitetura + 4 sementes de cada modelo
 python -m scripts.thesis.run_protocol all --group primary
-
-# 2) sensibilidade da janela de entrada (reaproveita a HPO do item 1; lida só na VALIDAÇÃO)
-python -m scripts.thesis.run_protocol final --group window
 
 # 3) referências: previsores ingênuos e Ridge
 python -m scripts.thesis.run_protocol baselines
