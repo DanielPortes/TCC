@@ -343,18 +343,33 @@ def win_table(metrics: pd.DataFrame, events: pd.DataFrame | None, candidates: li
     return pd.DataFrame(rows)
 
 
+def common_seeds(store: RunStore, *cases: str) -> list[int]:
+    """Sementes disponiveis em TODOS os casos: comparacoes pareadas nunca misturam medias de conjuntos de sementes diferentes."""
+    seeds = set(store.seeds(cases[0]))
+    for case in cases[1:]:
+        seeds &= set(store.seeds(case))
+    return sorted(seeds)
+
+
+def mean_seed_metrics(store: RunStore, case: str, period, seeds: list[int], thresholds=(35.0,)) -> dict[str, float]:
+    per_seed = pd.DataFrame([_model_seed_metrics(store.period_frame(case, s, period), thresholds) for s in seeds])
+    return per_seed.mean(numeric_only=True).to_dict()
+
+
 def factorial_table(store: RunStore, period, archs: list[str], n_boot: int = 1000) -> pd.DataFrame:
-    """Efeito da perda (L1 ponderada - Huber) em cada arquitetura, com IC pareado."""
+    """Efeito da perda (L1 ponderada - Huber) em cada arquitetura, com IC pareado, nas sementes comuns."""
     rows = []
     for arch in archs:
         hub, wl1 = f"{arch}__huber", f"{arch}__wl1"
-        if not (store.seeds(hub) and store.seeds(wl1)):
+        seeds = common_seeds(store, hub, wl1)
+        if not seeds:
             continue
-        t_h, t_w = seed_mean_origin_table(store, hub, period), seed_mean_origin_table(store, wl1, period)
+        t_h = seed_mean_origin_table(store, hub, period, keep_seeds=seeds)
+        t_w = seed_mean_origin_table(store, wl1, period, keep_seeds=seeds)
         res = S.paired_block_bootstrap(t_w, t_h, n_boot=n_boot)
-        m_h = _model_seed_metrics(store.period_frame(hub, store.seeds(hub)[0], period), (35.0,))
-        m_w = _model_seed_metrics(store.period_frame(wl1, store.seeds(wl1)[0], period), (35.0,))
-        rows.append({"arquitetura": pretty(arch), "mae_huber": float(m_h["mae"]), "mae_wl1": float(m_w["mae"]),
+        m_h, m_w = mean_seed_metrics(store, hub, period, seeds), mean_seed_metrics(store, wl1, period, seeds)
+        rows.append({"arquitetura": pretty(arch), "n_sementes": len(seeds), "mae_huber": float(m_h["mae"]),
+                     "mae_wl1": float(m_w["mae"]),
                      "delta_mae": res.estimate, "ic_low": res.ci_low, "ic_high": res.ci_high,
                      "veredito": verdict(res.ci_low, res.ci_high),
                      "peak35_huber": m_h["peak35_mae"], "peak35_wl1": m_w["peak35_mae"],
@@ -363,15 +378,19 @@ def factorial_table(store: RunStore, period, archs: list[str], n_boot: int = 100
 
 
 def extras_table(store: RunStore, period, reference_map: Mapping[str, str], n_boot: int = 1000) -> pd.DataFrame:
-    """Cada caso extra contra o seu caso-base (ex.: efeito do residuo)."""
+    """Cada caso extra contra o seu caso-base (ex.: efeito do residuo), nas sementes comuns."""
     rows = []
     for extra, base in reference_map.items():
-        if not (store.seeds(extra) and store.seeds(base)):
+        seeds = common_seeds(store, extra, base)
+        if not seeds:
             continue
-        res = S.paired_block_bootstrap(seed_mean_origin_table(store, extra, period),
-                                       seed_mean_origin_table(store, base, period), n_boot=n_boot)
-        m_e = _model_seed_metrics(store.period_frame(extra, store.seeds(extra)[0], period), (35.0,))
-        rows.append({"caso": pretty(extra), "base": pretty(base), "delta_mae": res.estimate, "ic_low": res.ci_low,
+        res = S.paired_block_bootstrap(seed_mean_origin_table(store, extra, period, keep_seeds=seeds),
+                                       seed_mean_origin_table(store, base, period, keep_seeds=seeds), n_boot=n_boot)
+        m_e = mean_seed_metrics(store, extra, period, seeds)
+        m_b = mean_seed_metrics(store, base, period, seeds)
+        rows.append({"caso": pretty(extra), "base": pretty(base), "n_sementes": len(seeds),
+                     "mae_caso": float(m_e["mae"]), "mae_base": float(m_b["mae"]),
+                     "delta_mae": res.estimate, "ic_low": res.ci_low,
                      "ic_high": res.ci_high, "veredito": verdict(res.ci_low, res.ci_high),
                      "peak35_mae": m_e["peak35_mae"], "std_ratio": m_e["std_ratio"]})
     return pd.DataFrame(rows)
@@ -382,11 +401,12 @@ def pm10_ablation_table(store: RunStore, period, n_boot: int = 1000) -> pd.DataF
     for model, full in (("lstm_direct", "lstm_direct__huber"), ("xgboost", "xgboost__absolute")):
         for contract in ("pm10_history_no_decoder_proxy", "pm25_time_only"):
             abl = f"{full}__{contract}"
-            if not (store.seeds(full) and store.seeds(abl)):
+            seeds = common_seeds(store, full, abl)
+            if not seeds:
                 continue
-            res = S.paired_block_bootstrap(seed_mean_origin_table(store, abl, period),
-                                           seed_mean_origin_table(store, full, period), n_boot=n_boot)
-            rows.append({"modelo": pretty(model), "contrato": contract, "n_sementes": len(store.seeds(abl)),
+            res = S.paired_block_bootstrap(seed_mean_origin_table(store, abl, period, keep_seeds=seeds),
+                                           seed_mean_origin_table(store, full, period, keep_seeds=seeds), n_boot=n_boot)
+            rows.append({"modelo": pretty(model), "contrato": contract, "n_sementes": len(seeds),
                          "delta_mae_vs_completo": res.estimate, "ic_low": res.ci_low, "ic_high": res.ci_high,
                          "veredito": verdict(res.ci_low, res.ci_high)})
     return pd.DataFrame(rows)
@@ -503,7 +523,7 @@ DEFAULT_HEADERS = {
     "wins_a": "Vitórias", "level_corr": "Corr. nível", "diff_corr": "Corr. diferenças",
     "direction_accuracy": "Acerto de direção", "diff_std_true": "DP dif. obs.", "diff_std_pred": "DP dif. prev.",
     "criterio": "Critério", "melhor": "Melhor", "valor": "Valor", "empatados": "Empate estatístico com",
-    "arquitetura": "Arquitetura", "mae_huber": "MAE Huber", "mae_wl1": "MAE L1 pond.", "delta_mae": "Δ MAE",
+    "arquitetura": "Arquitetura", "mae_caso": "MAE caso", "mae_base": "MAE base", "mae_huber": "MAE Huber", "mae_wl1": "MAE L1 pond.", "delta_mae": "Δ MAE",
     "ic_low": "IC inf.", "ic_high": "IC sup.", "veredito": "Veredito", "peak35_huber": "MAE ≥35 Huber",
     "peak35_wl1": "MAE ≥35 L1 pond.", "std_ratio_huber": "Razão DP Huber", "std_ratio_wl1": "Razão DP L1 pond.",
     "caso": "Caso", "base": "Base", "peak35_mae": "MAE ≥35", "std_ratio": "Razão DP", "modelo": "Modelo",

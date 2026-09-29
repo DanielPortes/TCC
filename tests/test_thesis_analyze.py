@@ -206,3 +206,18 @@ def test_imputation_sensitivity_adds_imputed_pairs_without_touching_official_met
     assert row.loc["lstm_direct__huber", "mae_observed"] == pytest.approx(official, rel=1e-3)
     assert row.loc["naive_ma_24h", "mae_imputed_only"] > row.loc["lstm_direct__huber", "mae_imputed_only"]
     assert set(row["rank_all"]) == {1, 2}
+
+
+def test_paired_factor_tables_use_only_common_seeds(fake_runs):
+    """Base com 2 sementes e variante com 1: a comparacao usa so a semente comum (nunca medias de conjuntos diferentes)."""
+    store = A.RunStore(fake_runs)
+    import shutil
+
+    shutil.rmtree(fake_runs / "lstm_direct__wl1" / "seed_7")
+    assert A.common_seeds(store, "lstm_direct__huber", "lstm_direct__wl1") == [42]
+    table = A.factorial_table(A.RunStore(fake_runs), PERIODS.dev_test, ["lstm_direct"], n_boot=200)
+    assert table.iloc[0]["n_sementes"] == 1
+    same = A.metrics_table(A.RunStore(fake_runs), ["lstm_direct__huber"], PERIODS.dev_test)
+    single = A._model_seed_metrics(A.RunStore(fake_runs).period_frame("lstm_direct__huber", 42, PERIODS.dev_test), (35.0,))
+    assert table.iloc[0]["mae_huber"] == pytest.approx(single["mae"])
+    assert abs(table.iloc[0]["mae_wl1"] - table.iloc[0]["mae_huber"] - table.iloc[0]["delta_mae"]) < 0.02
