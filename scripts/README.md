@@ -10,4 +10,4 @@
 - `utils/`: manutenção e suporte.
 
 Na raiz de `scripts/` permanecem `run_quick_experiment.py`, `run_config_flow.py`,
-`run_locked_scope_baseline.py`, `train_seq2seq_attention_full.py` e `run_smoke_test.sh`.
+`train_seq2seq_attention_full.py` e `run_smoke_test.sh`.

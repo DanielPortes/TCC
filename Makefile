@@ -39,12 +39,6 @@ RUN_CONFIGS := \
 	quick_run_seq2seq_attention \
 	thesis_pm25_cmd_sapo_48x24_seq2seq \
 	thesis_pm25_cmd_sapo_48x24_seq2seq_70_15_15 \
-	ablation_new/step0_min_lookback \
-	ablation_new/step1_delta_impact \
-	ablation_new/step2_imputation_impact \
-	ablation_new/step3_architectures \
-	ablation_new/step4_temporal_dynamics \
-	ablation_new/step5_champion \
 	campaigns/campaign_lstm_direct \
 	campaigns/campaign_lstm_recursive \
 	campaigns/campaign_seq2seq_basic \
@@ -259,34 +253,6 @@ run-quick-seq2seq-basic:
 .PHONY: run-quick-seq2seq-attention
 run-quick-seq2seq-attention:
 	@$(MAKE) run-config CONFIG=quick_run_seq2seq_attention
-
-.PHONY: run-ablation-step1-delta
-run-ablation-step1-delta:
-	@bash scripts/ablation/run_step1_delta_impact.sh
-
-.PHONY: run-ablation-step0-min-lookback
-run-ablation-step0-min-lookback:
-	@$(MAKE) run-config CONFIG=ablation_new/step0_min_lookback
-
-.PHONY: run-ablation-step2-imputation
-run-ablation-step2-imputation:
-	@bash scripts/ablation/run_step2_imputation_impact.sh
-
-.PHONY: run-ablation-step2-physics
-run-ablation-step2-physics:
-	@bash scripts/ablation/run_step2_physics_impact.sh
-
-.PHONY: run-ablation-step3-architectures
-run-ablation-step3-architectures:
-	@bash scripts/ablation/run_step3_architectures.sh
-
-.PHONY: run-ablation-step4-temporal
-run-ablation-step4-temporal:
-	@$(MAKE) run-config CONFIG=ablation_new/step4_temporal_dynamics
-
-.PHONY: run-ablation-step5-champion
-run-ablation-step5-champion:
-	@bash scripts/ablation/run_step5_champion.sh
 
 .PHONY: run-campaign-lstm-direct
 run-campaign-lstm-direct:
