@@ -1,3 +1,16 @@
+"""Seq2Seq com atencao (codificador LSTM com atencao de entrada e decodificador com atencao temporal).
+
+Escopo no TCC: o protocolo oficial (``scripts/thesis/protocol.py``) exercita apenas um subconjunto de opcoes
+deste modulo: decodificador ``semi_direct`` com embedding de horizonte, atencao aditiva de cabeca unica,
+opcionalmente por faixas de defasagem (``attention_group_mode=lag_buckets``) com consulta condicionada ao
+horizonte e as exogenas, reinicio do estado por horizonte, ausencia de *input feeding*, aprendizado residual
+sobre linha de base sazonal e cabeca auxiliar de evento. A lista exata e verificada por
+``tests/test_thesis_protocol.py`` e descrita em ``docs/AUDITORIA_SEQ2SEQ.md``.
+
+As demais opcoes (vies de recencia/sazonal, multi-cabeca, atencao dot/general/local, atencao guiada, MoE,
+DA-RNN, portao de exogenas, modo autorregressivo com *scheduled sampling*, multialvo) foram mantidas apenas
+para reproduzir campanhas exploratorias anteriores e diagnosticos; nao entram em nenhuma conclusao do texto.
+"""
 import json
 import tempfile
 import warnings

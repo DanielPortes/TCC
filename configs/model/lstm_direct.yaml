@@ -8,6 +8,9 @@ lr: 0.001226305667435972
 weight_decay: 2.6330639900411054e-05
 hidden_dim: 256
 use_known_future_inputs: true
+# Aprendizado residual sobre a media (persistencia + sazonais 24 h/48 h); desligado por padrao.
+residual_learning: false
+residual_baseline_lags: [24, 48]
 known_future_mode: "strict_causal"
 known_future_allowlist_prefixes:
   - "sin_"

@@ -307,6 +307,31 @@ run-campaign-seq2seq-basic:
 run-campaign-seq2seq-attention:
 	@$(MAKE) run-config CONFIG=campaigns/campaign_seq2seq_attention
 
+# ==== PROTOCOLO EXPERIMENTAL DO TCC (scripts/thesis) ==========================
+# Documentacao: docs/PROTOCOLO_EXPERIMENTAL.md. Use GROUP="primary loss extras design_ablation pm10_ablation".
+GROUP ?= primary
+.PHONY: thesis-plan thesis-datasets thesis-hpo thesis-final thesis-baselines thesis-analyze thesis-smoke
+thesis-plan:
+	@$(PY) -m scripts.thesis.run_protocol plan --group $(GROUP)
+
+thesis-datasets:
+	@$(PY) -m scripts.thesis.run_protocol datasets --group $(GROUP)
+
+thesis-hpo:
+	@$(PY) -m scripts.thesis.run_protocol hpo --group $(GROUP)
+
+thesis-final:
+	@$(PY) -m scripts.thesis.run_protocol final --group $(GROUP)
+
+thesis-baselines:
+	@$(PY) -m scripts.thesis.run_protocol baselines
+
+thesis-analyze:
+	@$(PY) -m scripts.thesis.analyze
+
+thesis-smoke:
+	@THESIS_OUTPUT_DIR=/tmp/thesis_smoke $(PY) -m scripts.thesis.run_protocol all --group primary --smoke
+
 # ==== DISPARADORES ===========================================================
 .PHONY: dry-run
 dry-run:

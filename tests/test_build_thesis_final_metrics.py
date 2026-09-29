@@ -9,6 +9,7 @@ def _load_build_module():
     script_path = (
         Path(__file__).resolve().parents[1]
         / "scripts"
+        / "legacy"
         / "analysis"
         / "build_thesis_final_metrics.py"
     )

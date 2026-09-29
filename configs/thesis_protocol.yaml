@@ -1,0 +1,97 @@
+# Protocolo unico de treino e avaliacao do TCC (Sapo/CMD, PM2,5 horario, 48 h -> 24 h).
+#
+# Todos os modelos sao treinados com EXATAMENTE estas configuracoes de treino
+# (lote, epocas, paciencia, agenda de LR, passo das janelas, criterio de selecao,
+# split e orcamento de HPO). O que muda entre os casos esta enumerado em
+# scripts/thesis/protocol.py e e verificado por tests/test_thesis_protocol.py.
+defaults:
+  - base_config
+  - override data_source: cmd_sapo
+  - _self_
+  - override model: seq2seq_attention
+
+data_source:
+  disable_cache: true
+  start_date: "2017-01-01 00:00:00"
+  end_date: "2023-12-31 23:00:00"
+
+period:
+  name: "thesis_2017_2023"
+  start_date: "2017-01-01 00:00:00"
+  end_date: "2023-12-31 23:00:00"
+  exclude_covid_period: false
+
+feature_set:
+  name: "thesis_clean_pm10_decoder_proxy"
+  builder: "thesis"                      # dataset reconstruido do CSV bruto a cada dobra da HPO
+  thesis_contract: "clean_pm10_decoder_proxy"
+  thesis_trim_rows: 72
+  fourier_order: 2
+
+experiment:
+  name: "thesis_48x24"
+  in_seq_len: 48
+  out_seq_len: 24
+
+training:
+  # Split cronologico por datas: treino e validacao identicos aos das campanhas
+  # anteriores; o bloco de teste passa a incluir o holdout 2021-2023.
+  split_strategy: "dates"
+  train_end: "2019-10-21 14:30:00"
+  val_end: "2020-05-27 06:30:00"
+  train_years: null
+  val_years: null
+  test_years: null
+
+  batch_size_train: 2048
+  batch_size_val: 4096
+  batch_size_test: 4096
+  max_epochs_final: 40
+  patience_final: 8
+  patience_hpo: 5
+  n_splits_validation: 3
+  cv_split_strategy: "ratio"
+  cv_val_size_ratio: 0.15
+  cv_min_train_size_ratio: 0.5
+  hpo_fold_specific_imputation: true      # imputacao e proxies refeitos dentro de cada dobra
+  compile_for_hpo: false
+  scheduler:
+    enabled: true
+    warmup_epochs: 3
+  monitor_metric_hpo: "val/mae"
+  monitor_mode_hpo: "min"
+  monitor_metric_final: "val/mae"
+  monitor_mode_final: "min"
+  log_test_artifacts: true
+  log_test_artifacts_max_rows: 5000000
+  log_learning_curves: true
+  log_train_metrics: false
+  enable_rich_progress: false
+  enable_lr_monitor: false
+  log_attention: false
+
+dataset:
+  train_window_stride: 2                 # treino final
+  hpo_train_window_stride: 4             # apenas durante a HPO (custo)
+  eval_window_stride: 1
+
+optimization:
+  n_trials: 24
+  max_epochs: 18
+  timeout_seconds: null
+  min_completed_trials: 8
+
+ignore_imputed_target_for_loss: true
+ignore_imputed_target_for_metrics: true
+log_target: false
+seed: 42
+
+mlflow:
+  experiment_name: "TCC_Thesis_Protocol"
+
+protocol:
+  seeds: [42, 7, 21, 123]
+  holdout_start: "2021-01-01 00:00:00"    # inicio do holdout confirmatorio
+  peak_thresholds: [25.0, 35.0, 50.0]
+  bootstrap_block_hours: 168
+  bootstrap_reps: 2000

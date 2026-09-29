@@ -15,6 +15,7 @@ from omegaconf import DictConfig, OmegaConf
 from sklearn.metrics import mean_absolute_error, mean_squared_error, r2_score
 from src.training.trainer import run_optuna_study, run_final_model_training
 from src.data import processing
+from src.evaluation import metrics as eval_metrics
 from src.data import datasets as dataset_utils
 
 # NOTA: Tasks de modelo (HPO, treinamento) NÃO usam cache do Prefect porque:
@@ -480,6 +481,8 @@ def _compute_frame_metrics(y_true: np.ndarray, y_pred: np.ndarray) -> Dict[str, 
             "mae": float("nan"),
             "rmse": float("nan"),
             "mape": float("nan"),
+            "wape": float("nan"),
+            "smape": float("nan"),
             "r2": float("nan"),
             "mbe": float("nan"),
         }
@@ -491,6 +494,8 @@ def _compute_frame_metrics(y_true: np.ndarray, y_pred: np.ndarray) -> Dict[str, 
         "mae": float(mean_absolute_error(y_true_clean, y_pred_clean)),
         "rmse": float(np.sqrt(mean_squared_error(y_true_clean, y_pred_clean))),
         "mape": _compute_mape(y_true_clean, y_pred_clean),
+        "wape": eval_metrics.wape(y_true_clean, y_pred_clean),
+        "smape": eval_metrics.smape(y_true_clean, y_pred_clean),
         "r2": r2,
         "mbe": float(np.mean(y_pred_clean - y_true_clean)),
     }
@@ -605,6 +610,8 @@ def _evaluate_xgboost_split_predictions(
         f"{metric_prefix}/overall_mae": overall_metrics["mae"],
         f"{metric_prefix}/overall_rmse": overall_metrics["rmse"],
         f"{metric_prefix}/overall_mape": overall_metrics["mape"],
+        f"{metric_prefix}/overall_wape": overall_metrics["wape"],
+        f"{metric_prefix}/overall_smape": overall_metrics["smape"],
         f"{metric_prefix}/overall_r2": overall_metrics["r2"],
         f"{metric_prefix}/overall_mbe": overall_metrics["mbe"],
         f"{metric_prefix}/timeline_overall_mae": timeline_metrics["mae"],

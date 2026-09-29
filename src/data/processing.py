@@ -219,6 +219,33 @@ def resolve_holdout_split_dates(
             raise ValueError("Split calendar_year invalido: anos de treino/validacao/teste devem ser cronologicos.")
         return train_dates, val_dates, test_dates
 
+    if strategy in {"dates", "date", "explicit_dates"}:
+        train_end = _cfg_get(split_cfg, "train_end", None)
+        val_end = _cfg_get(split_cfg, "val_end", None)
+        test_end = _cfg_get(split_cfg, "test_end", None)
+        if train_end is None or val_end is None:
+            raise ValueError("Split por datas requer training.train_end e training.val_end.")
+        train_end_ts = pd.Timestamp(train_end)
+        val_end_ts = pd.Timestamp(val_end)
+        if train_end_ts >= val_end_ts:
+            raise ValueError("Split por datas invalido: train_end deve ser anterior a val_end.")
+        test_end_ts = pd.Timestamp(test_end) if test_end is not None else None
+        if test_end_ts is not None and test_end_ts <= val_end_ts:
+            raise ValueError("Split por datas invalido: test_end deve ser posterior a val_end.")
+
+        train_dates = [date for date in dates if date <= train_end_ts]
+        val_dates = [date for date in dates if train_end_ts < date <= val_end_ts]
+        test_dates = [
+            date for date in dates
+            if date > val_end_ts and (test_end_ts is None or date <= test_end_ts)
+        ]
+        if not train_dates or not val_dates or not test_dates:
+            raise ValueError(
+                "Split por datas gerou algum conjunto vazio. "
+                f"train_end={train_end_ts}, val_end={val_end_ts}, test_end={test_end_ts}"
+            )
+        return train_dates, val_dates, test_dates
+
     test_ratio = float(_cfg_get(split_cfg, "test_ratio", default_test_ratio) or default_test_ratio)
     val_ratio = float(_cfg_get(split_cfg, "val_ratio", default_val_ratio) or default_val_ratio)
     n_test = int(len(dates) * test_ratio)

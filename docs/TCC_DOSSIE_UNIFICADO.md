@@ -1,8 +1,47 @@
-# Dossie Unificado do TCC PM2.5
+# Dossiê do TCC PM2,5
 
-Data de consolidacao: 2026-04-12
+Atualizado em 2026-09-28. Este arquivo resume o estado **atual** do projeto e preserva, ao final,
+o histórico das auditorias anteriores. O protocolo oficial está em `docs/PROTOCOLO_EXPERIMENTAL.md`.
 
-Este arquivo substitui o excesso de markdowns antigos e tambem reincorpora a auditoria tecnica feita sobre dados, pipeline, reproducao e conservadorismo dos modelos. Ele deve ser lido como memoria unica do projeto.
+## A. Escopo oficial atual
+
+- problema: previsão pontual horária de `PM2.5` na estação **Sapo** (Conceição do Mato Dentro, MG), dados FEAM
+- tarefa: 48 h de histórico → 24 h de horizonte
+- dados brutos: 2017-01-01 a 2023-12-31 (o pipeline antigo cortava em 2020-12-31 por configuração)
+- split por datas: treino até 2019-10-21 14:30, validação até 2020-05-27 06:30, teste depois
+  (teste histórico jun–dez/2020 + **holdout 2021–2023**)
+- modelos: LSTM direta, LSTM recursiva, Seq2Seq básico, Seq2Seq com atenção (canônico e novo), XGBoost;
+  referências: previsores ingênuos e Ridge
+- execução: `scripts/thesis/` (ver README e `docs/PROTOCOLO_EXPERIMENTAL.md`)
+
+## B. O que mudou em relação às campanhas anteriores (auditoria de 2026-09-28)
+
+| Problema encontrado | Correção |
+| --- | --- |
+| Modelos treinados com protocolos diferentes (passo 4 × 2, 36 × 48 épocas, Huber × L1 ponderada, resíduo sazonal só no Seq2Seq, XGBoost com 4 tentativas de HPO) | Protocolo único (`configs/thesis_protocol.yaml`) + casos que mudam um fator por vez + fatorial perda × arquitetura |
+| Variante do Seq2Seq escolhida olhando o teste | Holdout 2021–2023 e relato por período; ablação de cada peça do desenho |
+| HPO imputava a série inteira antes das dobras | Dataset reconstruído do CSV bruto dentro de cada dobra (`src/data/thesis_dataset.py`) |
+| Sem testes de significância no código | Bootstrap circular pareado em blocos, Diebold-Mariano, bootstrap por evento (`src/evaluation/stats.py`) |
+| Resultados citados sem script reprodutível | `scripts/thesis/analyze.py` gera todas as tabelas (CSV e LaTeX) |
+| Somente MAPE percentual | WAPE e sMAPE adicionados (`src/evaluation/metrics.py`, treino DL e XGBoost) |
+| Amostrador TPE sem semente | `TPESampler(seed=...)` |
+| Cabeça de desvio-padrão nunca treinada (`gaussian_nll_weight=0`) | Documentada como não usada; não entra nas conclusões |
+| Ridge fora da tabela principal | Ridge e ingênuos avaliados nos mesmos pares e testados estatisticamente |
+| Documentação desatualizada (`AGENTS.md`, este dossiê) | Atualizados |
+
+## C. Fatos de dados úteis
+
+- PM2,5 do Sapo: média ~11 µg/m³, valores inteiros (mínimo 1), ~19% ausentes no recorte 2017–2020.
+- A média anual varia muito (6,9 em 2018; 16,5 em 2019; 6,0 em 2023) — cautela ao falar em "regime" estável.
+- 2023 quase não tem eventos ≥ 35: a análise de cauda no holdout tem poucos eventos.
+- A validação tem ~32% de PM2,5 ausente e uma lacuna de 48 dias preenchida por propagação.
+
+---
+
+# Histórico (escopo anterior: Ibirité — Piratininga e Cascata)
+
+As seções abaixo documentam a auditoria de abril/2026 sobre o escopo antigo. Não descrevem o
+trabalho atual e são mantidas apenas por rastreabilidade.
 
 ## 1. Como ler este documento
 

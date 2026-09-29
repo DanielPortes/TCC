@@ -20,6 +20,8 @@ import lightning.pytorch as pl
 from lightning.pytorch.loggers import MLFlowLogger
 from sklearn.metrics import mean_absolute_error, mean_squared_error, r2_score
 
+from src.evaluation import metrics as eval_metrics
+
 
 MAX_PM25_LOG1P = 8.0
 MIN_PM25_LOG1P = -20.0
@@ -1342,6 +1344,8 @@ class BaseLightningModule(pl.LightningModule, ABC):
                 "mae": float("nan"),
                 "rmse": float("nan"),
                 "mape": float("nan"),
+                "wape": float("nan"),
+                "smape": float("nan"),
                 "r2": float("nan"),
                 "mbe": float("nan"),
             }
@@ -1350,6 +1354,8 @@ class BaseLightningModule(pl.LightningModule, ABC):
             "mae": float(mean_absolute_error(y_true, y_pred)),
             "rmse": float(np.sqrt(mean_squared_error(y_true, y_pred))),
             "mape": _compute_mape(y_true, y_pred),
+            "wape": eval_metrics.wape(y_true, y_pred),
+            "smape": eval_metrics.smape(y_true, y_pred),
             "r2": r2,
             "mbe": float(np.mean(y_pred - y_true)),
         }
@@ -1362,6 +1368,8 @@ class BaseLightningModule(pl.LightningModule, ABC):
         self.log(f"{metric_prefix}/overall_mae", metrics["mae"], sync_dist=True)
         self.log(f"{metric_prefix}/overall_rmse", metrics["rmse"], sync_dist=True)
         self.log(f"{metric_prefix}/overall_mape", metrics["mape"], sync_dist=True)
+        self.log(f"{metric_prefix}/overall_wape", metrics.get("wape", float("nan")), sync_dist=True)
+        self.log(f"{metric_prefix}/overall_smape", metrics.get("smape", float("nan")), sync_dist=True)
         self.log(f"{metric_prefix}/overall_r2", metrics["r2"], sync_dist=True)
         self.log(f"{metric_prefix}/overall_mbe", metrics["mbe"], sync_dist=True)
 

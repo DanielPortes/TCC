@@ -1,6 +1,7 @@
 import torch
 import torch.nn as nn
 from .base import BaseLightningModule
+from .residual import lag_ensemble_baseline
 from .station_embedding import StationEmbeddingAdapter
 
 class AttentionPool(nn.Module):
@@ -27,10 +28,16 @@ class DirectLSTM(nn.Module):
         station_embedding_dim: int = 0,
         station_embedding_mode: str = "replace",
         use_known_future_inputs: bool = False,
+        residual_learning: bool = False,
+        residual_baseline_lags=(24, 48),
+        target_idx_in_numeric: int = 0,
     ):
         super().__init__()
         assert pooling in {"last", "mean", "attention"}
         self.output_seq_len = output_seq_len
+        self.residual_learning = bool(residual_learning)
+        self.residual_baseline_lags = tuple(int(lag) for lag in residual_baseline_lags)
+        self.target_idx_in_numeric = int(target_idx_in_numeric)
         self.pooling = pooling
         self.use_known_future_inputs = bool(use_known_future_inputs)
         self.station_adapter = StationEmbeddingAdapter(
@@ -64,6 +71,7 @@ class DirectLSTM(nn.Module):
     def forward(self, x, future_inputs=None):
         if x.dtype == torch.float64:
             x = x.float()  # Garantir float32 para LayerNorm
+        raw_x = x
         if self.use_known_future_inputs and future_inputs is None:
             raise ValueError(
                 "future_inputs must be provided when use_known_future_inputs=True"
@@ -89,6 +97,11 @@ class DirectLSTM(nn.Module):
             output = self.output_layer(pooled_output)
             output = output.view(-1, self.output_seq_len, 2)
         means = output[:, :, 0]
+        if self.residual_learning:
+            # Aprendizado residual: a rede corrige a media de persistencia + sazonais (24 h, 48 h).
+            means = means + lag_ensemble_baseline(
+                raw_x, self.target_idx_in_numeric, self.output_seq_len, self.residual_baseline_lags
+            ).to(means.dtype)
         stds = torch.sqrt(torch.exp(output[:, :, 1]))
         return means, stds
 
@@ -108,6 +121,9 @@ class DirectLSTMLightningModule(BaseLightningModule):
             station_embedding_dim=int(self.hparams.get("station_embedding_dim", 0) or 0),
             station_embedding_mode=str(self.hparams.get("station_embedding_mode", "replace")),
             use_known_future_inputs=bool(self.hparams.get("use_known_future_inputs", False)),
+            residual_learning=bool(self.hparams.get("residual_learning", False)),
+            residual_baseline_lags=tuple(self.hparams.get("residual_baseline_lags", (24, 48)) or (24, 48)),
+            target_idx_in_numeric=int(self.hparams.get("target_idx_in_numeric", 0) or 0),
         )
         
         if compile_model and hasattr(torch, "compile"):

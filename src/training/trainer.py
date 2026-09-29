@@ -17,7 +17,7 @@ from lightning.pytorch.callbacks import (EarlyStopping, ModelCheckpoint,
 from lightning.pytorch.loggers import MLFlowLogger
 from omegaconf import DictConfig, OmegaConf, ListConfig
 from torch.utils.data import DataLoader, WeightedRandomSampler
-from src.data import datasets, processing
+from src.data import datasets, processing, thesis_dataset
 from src.data.imputation import filter_wide_by_period, impute_wide_fit_train_transform_all
 from src.models import (
     lstm_direct,
@@ -104,6 +104,9 @@ def _build_optuna_cv_contract_signature(cfg: DictConfig) -> str:
         "train_years": training_cfg.get("train_years"),
         "val_years": training_cfg.get("val_years"),
         "test_years": training_cfg.get("test_years"),
+        "train_end": training_cfg.get("train_end"),
+        "val_end": training_cfg.get("val_end"),
+        "test_end": training_cfg.get("test_end"),
         "val_ratio": training_cfg.get("val_ratio"),
         "test_ratio": training_cfg.get("test_ratio"),
         "cv_split_strategy": training_cfg.get("cv_split_strategy"),
@@ -710,6 +713,7 @@ def _log_final_training_state(trainer: pl.Trainer, monitor_metric: str) -> None:
 
 def _resolve_effective_data_source_cfg(cfg: DictConfig) -> DictConfig:
     data_source_cfg = cfg.data_source.copy()
+    OmegaConf.set_struct(data_source_cfg, False)  # aceita chaves de split/periodo ausentes no YAML da fonte
     if cfg.get("period") is not None:
         period_overrides: Dict[str, Any] = {}
         for key in ("start_date", "end_date", "end_training_date", "exclude_covid_period"):
@@ -722,7 +726,10 @@ def _resolve_effective_data_source_cfg(cfg: DictConfig) -> DictConfig:
             data_source_cfg = OmegaConf.merge(data_source_cfg, OmegaConf.create(period_overrides))
 
     split_overrides: Dict[str, Any] = {}
-    for key in ("val_ratio", "test_ratio", "split_strategy", "train_years", "val_years", "test_years"):
+    for key in (
+        "val_ratio", "test_ratio", "split_strategy", "train_years", "val_years", "test_years",
+        "train_end", "val_end", "test_end",
+    ):
         if cfg.training.get(key, None) is not None:
             split_overrides[key] = cfg.training.get(key)
     if split_overrides:
@@ -740,7 +747,41 @@ def _resolve_hpo_raw_wide_path(cfg: DictConfig) -> Path:
     return data_root / consolidated_name
 
 
+def _uses_thesis_builder(cfg: DictConfig) -> bool:
+    return str(cfg.get("feature_set", {}).get("builder", "") or "").lower() == "thesis"
+
+
+def _thesis_spec_from_cfg(cfg: DictConfig) -> thesis_dataset.ThesisDatasetSpec:
+    feature_cfg = cfg.get("feature_set", {})
+    data_source_cfg = _resolve_effective_data_source_cfg(cfg)
+    stations = list(data_source_cfg.get("estacoes") or [])
+    return thesis_dataset.ThesisDatasetSpec(
+        station=str(stations[0]) if stations else "Sapo",
+        contract=str(feature_cfg.get("thesis_contract", "clean_pm10_decoder_proxy")),
+        imputation=str(cfg.imputation.name),
+        fourier_order=int(feature_cfg.get("fourier_order", 2)),
+        trim_rows=int(feature_cfg.get("thesis_trim_rows", thesis_dataset.DEFAULT_TRIM_ROWS)),
+        start_date=str(data_source_cfg.get("start_date")) if data_source_cfg.get("start_date") else None,
+        end_date=str(data_source_cfg.get("end_date")) if data_source_cfg.get("end_date") else None,
+    )
+
+
+def _load_thesis_raw_wide(cfg: DictConfig) -> pd.DataFrame:
+    data_source_cfg = _resolve_effective_data_source_cfg(cfg)
+    spec = _thesis_spec_from_cfg(cfg)
+    raw_files = data_source_cfg.get("raw_files") or {}
+    filename = raw_files.get(spec.station)
+    if filename is None:
+        raise ValueError(f"data_source.raw_files nao define a estacao {spec.station!r}.")
+    path = Path(str(data_source_cfg.get("data_root", "data"))) / str(filename)
+    if not path.exists():
+        raise FileNotFoundError(f"CSV bruto para a HPO por dobra nao encontrado: {path}")
+    return thesis_dataset.load_raw_station_wide(path, station=spec.station)
+
+
 def _load_hpo_raw_wide(cfg: DictConfig) -> pd.DataFrame:
+    if _uses_thesis_builder(cfg):
+        return _load_thesis_raw_wide(cfg)
     data_source_cfg = _resolve_effective_data_source_cfg(cfg)
     raw_wide_path = _resolve_hpo_raw_wide_path(cfg)
     if not raw_wide_path.exists():
@@ -794,6 +835,28 @@ def _prepare_hpo_fold_processed_dataframes(
     raw_fold = raw_wide[raw_wide.index <= fold_end].copy()
     if raw_fold.empty:
         raise ValueError(f"Fold HPO sem dados brutos ate {fold_end}.")
+
+    if _uses_thesis_builder(cfg):
+        # Imputacao, defasagens causais de PM10 e demais atributos sao recalculados
+        # apenas com dados ate o corte da dobra (sem ancoras posteriores).
+        df_processed = thesis_dataset.build_thesis_dataset(
+            raw_fold,
+            end_training_date=train_end,
+            spec=_thesis_spec_from_cfg(cfg),
+        )
+        absent = [col for col in reference_columns if col not in df_processed.columns]
+        if absent:
+            # Nunca preencher com zeros: atributos causais ausentes invalidariam a HPO.
+            raise ValueError(f"Dataset por dobra (thesis) sem colunas do contrato: {absent}")
+        df_processed = df_processed[reference_columns].copy()
+        df_train_split = df_processed[df_processed["Data e Hora"].isin(train_idx)]
+        df_val_split = df_processed[df_processed["Data e Hora"].isin(val_idx)]
+        if df_train_split.empty or df_val_split.empty:
+            raise ValueError(
+                "Preparacao fold-specific (thesis) gerou split vazio. "
+                f"train_rows={len(df_train_split)}, val_rows={len(df_val_split)}"
+            )
+        return df_train_split, df_val_split
 
     imputation_result = impute_wide_fit_train_transform_all(
         df_wide=raw_fold,
@@ -1286,6 +1349,7 @@ def run_optuna_study(cfg: DictConfig, dataset_path: str, parent_run_id: str) -> 
         study_name=study_name,
         storage=storage_name,
         load_if_exists=True,
+        sampler=optuna.samplers.TPESampler(seed=int(cfg.get("seed", 42))),
         pruner=optuna.pruners.HyperbandPruner(
             min_resource=1,
             max_resource=cfg.optimization.max_epochs,

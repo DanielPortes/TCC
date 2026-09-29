@@ -1,7 +1,7 @@
 # Repository Guidelines
 
 ## Project Structure & Module Organization
-`src/` holds reusable domain code: `data/`, `models/`, `training/`, and `visualization/`. `pipelines/flows/` contains Prefect entrypoints, while `pipelines/tasks/` and `pipelines/utils/` hold orchestration helpers. Hydra config composition lives in `configs/` with grouped settings such as `model/`, `experiment/`, `imputation/`, `feature_set/`, and `period/`. Use `scripts/analysis/`, `scripts/ablation/`, and `scripts/data/` for one-off utilities, not shared library logic. Tests live in `tests/`. Treat `mlruns/`, `mlartifacts/`, `runtime/`, `plots/`, and `results/` as generated outputs.
+`src/` holds reusable domain code: `data/`, `models/`, `training/`, and `visualization/`. `pipelines/flows/` contains Prefect entrypoints, while `pipelines/tasks/` and `pipelines/utils/` hold orchestration helpers. Hydra config composition lives in `configs/` with grouped settings such as `model/`, `experiment/`, `imputation/`, `feature_set/`, and `period/`. Use `scripts/thesis/` for the official experimental protocol and analysis; `scripts/legacy/` holds old exploratory campaigns (do not treat their numbers as truth); `scripts/ablation/`, `scripts/data/` and `scripts/analysis/` (EDA only) are one-off utilities, not shared library logic. Tests live in `tests/`. Treat `mlruns/`, `mlartifacts/`, `runtime/`, `plots/`, and `results/` as generated outputs.
 
 ## Build, Test, and Development Commands
 Create the local environment with `python -m venv .venv` and install dependencies via `.venv/bin/pip install -r requirements.txt`. Start local orchestration services with `make start-stack`; stop them with `make stop-stack`. List runnable Hydra configs with `make list-run-configs`. Run a specific experiment with `make run-config CONFIG=smoke_test_config`. For a fast end-to-end check, use `bash scripts/run_smoke_test.sh` or `make run-smoke-test`. Run tests with `.venv/bin/pytest -q` or narrow the scope, for example `.venv/bin/pytest -q tests/test_models.py`.
@@ -18,25 +18,20 @@ Recent history mostly uses short imperative commits with conventional prefixes, 
 ## Local State & Data
 Do not commit `.env` files, raw data extracts, or local service state. `make nuke-db` is destructive: it removes local Prefect, MLflow, Optuna, and artifact state.
 
-## Experiment Knowledge: Sapo PM2.5
-For the CMD Sapo hourly 48x24 forecasting task, the best current feature contract is `clean_pm10_decoder_proxy`. It means:
-- Use the clean hourly Sapo dataset, 70/15/15 split, linear imputation, and keep imputed target values out of loss and metrics.
-- Keep only `PM2.5`, `PM10`, their `__miss` flags, time/Fourier columns, and two causal decoder features derived from PM10.
-- `PM10_proxy_exante` is PM10 at the same hour one day earlier (`t-24`).
-- `PM10_trend_exante` is the causal trend `PM10(t-24) - PM10(t-27)`.
-- For DL decoder/future inputs, allow known-future features only through `sin_*`, `cos_*`, `PM10_proxy_exante`, and `PM10_trend_exante`.
-- Do not re-add sparse meteorological/gas variables for Sapo unless explicitly testing a new hypothesis; they were mostly absent and added noise.
+## Official Experimental Protocol (current source of truth)
+All final results must come from `scripts/thesis/` under `configs/thesis_protocol.yaml` (see `docs/PROTOCOLO_EXPERIMENTAL.md`). Key rules:
+- Every model shares the same training protocol; each case in `scripts/thesis/protocol.py` changes one factor (architecture, loss, residual baseline, event loss, feature contract) and `tests/test_thesis_protocol.py` enforces it.
+- Split is by dates: train until 2019-10-21 14:30, validation until 2020-05-27 06:30, test afterwards (historical test jun-dec/2020 + holdout 2021-2023, reported separately).
+- HPO is walk-forward with fold-specific imputation and causal PM10 proxies (`src/data/thesis_dataset.py`); never impute the whole series before forming folds.
+- Report WAPE/sMAPE next to MAE/RMSE/R2; compare models with paired block bootstrap and Diebold-Mariano (`src/evaluation/`), never with raw point differences alone.
+- Do not select variants by looking at the test period; the historical test block was already consulted in earlier campaigns.
+- Run `THESIS_OUTPUT_DIR=/tmp/x python -m scripts.thesis.run_protocol all --group primary --smoke` to validate code changes without touching official outputs.
 
-Best current Sapo model is still `lstm_direct_clean_pm10_hpo`, not seq2seq. Configuration:
-- Model: `lstm_direct`, `use_known_future_inputs=true`, `known_future_mode=strict_causal`.
-- HPO params: `lr=0.0025`, `weight_decay=1e-5`, `dropout=0.2`, `hidden_dim=256`, `num_layers=1`, `pooling=attention`, `loss_config.type=huber`, `loss_config.huber_delta=1.0`.
-- Final seed-42 test metrics: `MAE=2.7713`, `RMSE=3.8346`, `R2=0.5154`, `h1 MAE=2.6725`, `h24 MAE=2.8670`, `Peak35 MAE=13.6112`.
-- Four-seed mean: `MAE=2.8055`.
-- Artifacts: `runtime/reports/sapo_final_new_seq2seq_suite_20260522/`.
+## Historical Sapo PM2.5 findings (earlier campaign, pre-protocol; exploratory)
+These numbers came from campaigns whose training protocols differed across models (window stride, epochs, loss, HPO budget) and whose Seq2Seq variant was selected by looking at the test block. Use them as context only.
+- Feature contract `clean_pm10_decoder_proxy`: clean hourly Sapo dataset, linear imputation, imputed target values excluded from loss/metrics, `PM2.5`, `PM10`, their `__miss` flags, time/Fourier columns and two causal PM10 decoder features (`PM10_proxy_exante` = PM10(t-24); `PM10_trend_exante` = PM10(t-24) - PM10(t-27)). Do not re-add sparse meteorological/gas variables unless explicitly testing a new hypothesis.
+- Previous best by MAE (seed 42, old test block): `lstm_direct` with the HPO-selected parameters `lr=0.007`, `weight_decay=5e-5`, `dropout=0.2`, `hidden_dim=256`, `num_layers=3`, `pooling=mean`, `huber_delta=2.0` (source: `sapo_final_pre_delivery_suite_20260510/cv_hpo_summary.csv`; an older note listed the script's fallback defaults `lr=0.0025, num_layers=1, pooling=attention`, which were NOT the values used). MAE 2.7713, RMSE 3.8346, R2 0.5154; four-seed mean MAE 2.8055.
+- Previous new Seq2Seq (weighted L1 + event auxiliary loss + lag buckets, stride 2): MAE 2.8132, best peak/event behaviour (Peak35 MAE 11.08). Paired block bootstrap showed a statistical tie with LSTM direct in MAE (CI of the difference contains zero) and a consistent advantage on the 21 high-concentration events.
+- Best naive reference: 24 h moving average (MAE 3.0377). Ridge on lags reached MAE 2.7635 on a slightly different coverage.
+- Artifacts: `runtime/reports/sapo_final_new_seq2seq_suite_20260522/` (historical).
 
-Other Sapo results on the same `clean_pm10_decoder_proxy` contract:
-- New seq2seq reference `reset_weighted_l1_lag_buckets_stride2_event_aux035_lr005_d025_posw24_mw105`: second by seed-42 MAE and best for peak/event behavior. Seed-42 metrics: `MAE=2.8132`, `RMSE=3.8799`, `R2=0.5039`, `h1 MAE=2.6222`, `h24 MAE=2.9138`, `Peak35 MAE=11.0815`, `Peak50 MAE=20.0331`, event MAE `12.4138`, p99 prediction `32.50`. Four-seed mean: `MAE=2.8218`, `Peak35 MAE=11.5855`.
-- `xgboost_clean_pm10_hpo`: still competitive but below LSTM direct and the new seq2seq on the final seed-42 suite. `MAE=2.8786`, `h1 MAE=2.5618`.
-- Canonical `seq2seq_attention_clean_pm10_hpo`: `MAE=2.8811` on seed 42, behind the new seq2seq variant.
-- `lstm_recursive_clean_pm10_hpo`: four-seed best `RMSE=3.8006` and `R2=0.5239`, but not best by MAE and has bias issues.
-- `seq2seq_basic_clean_pm10_hpo`: worse than attention variants. Seed-42 `MAE=2.9553`.

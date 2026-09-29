@@ -1,0 +1,827 @@
+"""Tabelas e inferencia estatistica do TCC a partir das predicoes salvas.
+
+Le ``<saida>/runs/<caso>/seed_<n>/test_predictions_window_level.csv[.gz]`` (sem retreinar)
+e produz, em CSV, LaTeX (booktabs, virgula decimal) e ``summary.md``:
+
+1.  metricas por periodo: teste historico (2020-05-27..2020-12-31, consultado durante
+    o desenvolvimento) e holdout confirmatorio (2021-2023), com MAE, RMSE, WAPE,
+    sMAPE, MAPE, R2, MBE, H1/H24 e cauda em 25/35/50 (media e desvio entre sementes);
+2.  referencias: previsores ingenuos e Ridge no mesmo conjunto de pares;
+3.  comparacoes pareadas (bootstrap circular em blocos de 168 h + Diebold-Mariano);
+4.  eventos de pico (limiar 35 e 25), dinamica horaria e ensemble de sementes;
+5.  quadro de vitorias por criterio, fatorial perda x arquitetura, fatores extras,
+    ablacao de PM10 e sensibilidade do limiar;
+6.  descricao dos splits (cobertura, eventos) e tabela "igual x diferente".
+
+Uso::
+
+    python -m scripts.thesis.analyze                 # usa runtime/reports/thesis_protocol
+    THESIS_OUTPUT_DIR=/caminho python -m scripts.thesis.analyze --quick
+"""
+from __future__ import annotations
+
+import argparse
+import re
+from dataclasses import dataclass
+from pathlib import Path
+from typing import Callable, Iterable, Mapping
+
+import numpy as np
+import pandas as pd
+
+from src.evaluation import metrics as M
+from src.evaluation import stats as S
+
+PRIMARY_REFERENCE = "lstm_direct__huber"     # vencedor da campanha anterior (pre-especificado)
+NAIVE_REFERENCE = "naive_ma_24h"             # melhor previsor ingenuo da campanha anterior
+BASELINE_CASES = ("naive_persistence", "naive_seasonal_24", "naive_seasonal_48", "naive_ma_6h", "naive_ma_24h", "ridge")
+
+LABELS = {
+    "lstm_direct": "LSTM direta", "lstm_recursive": "LSTM recursiva", "seq2seq_basic": "Seq2Seq básico",
+    "seq2seq_attention": "Seq2Seq atenção canônico", "seq2seq_attention_new": "Seq2Seq atenção novo",
+    "xgboost": "XGBoost", "ridge": "Ridge", "naive_persistence": "Persistência y(t)",
+    "naive_seasonal_24": "Sazonal y(t-24)", "naive_seasonal_48": "Sazonal y(t-48)",
+    "naive_ma_6h": "Média móvel 6 h", "naive_ma_24h": "Média móvel 24 h",
+}
+SUFFIX_LABELS = {"huber": "Huber", "wl1": "L1 pond.", "absolute": "erro abs.", "huber_res": "Huber + resíduo",
+                 "wl1_aux": "L1 pond. + evento", "wl1_aux_res": "L1 pond. + evento + resíduo",
+                 "huber__no_reset": "sem reinício por horizonte", "huber__input_feeding": "com input feeding",
+                 "huber__no_lag_buckets": "sem faixas de defasagem",
+                 "huber__no_horizon_query": "consulta sem horizonte/exógenas"}
+
+
+def pretty(case: str) -> str:
+    if case in LABELS:
+        return LABELS[case]
+    base, _, rest = case.partition("__")
+    contract = ""
+    for tag in ("pm10_history_no_decoder_proxy", "pm25_time_only"):
+        if rest.endswith(tag):
+            contract = f" [{tag}]"
+            rest = rest[: -len(tag)].rstrip("_")
+    label = LABELS.get(base, base)
+    return f"{label} ({SUFFIX_LABELS.get(rest, rest)}){contract}" if rest else label + contract
+
+
+@dataclass(frozen=True)
+class Periods:
+    dev_test: tuple[str, str | None]
+    holdout: tuple[str, str | None]
+
+    def items(self) -> list[tuple[str, tuple[str, str | None]]]:
+        return [("teste_historico", self.dev_test), ("holdout", self.holdout)]
+
+
+PERIOD_LABELS = {"teste_historico": "teste histórico (jun.–dez./2020)", "holdout": "holdout (2021–2023)"}
+
+
+def default_periods(holdout_start: str = "2021-01-01 00:00:00", dev_start: str = "2020-05-27 07:00:00") -> Periods:
+    end_dev = (pd.Timestamp(holdout_start) - pd.Timedelta(seconds=1)).strftime("%Y-%m-%d %H:%M:%S")
+    return Periods(dev_test=(dev_start, end_dev), holdout=(holdout_start, None))
+
+
+# --------------------------------------------------------------------------- #
+# Acesso aos resultados
+# --------------------------------------------------------------------------- #
+class RunStore:
+    """Carrega predicoes por (caso, semente) com cache e ordenacao canonica."""
+
+    def __init__(self, runs_dir: Path):
+        self.runs_dir = Path(runs_dir)
+        self._cache: dict[tuple[str, int], pd.DataFrame] = {}
+
+    def cases(self) -> list[str]:
+        return sorted(p.name for p in self.runs_dir.iterdir() if p.is_dir()) if self.runs_dir.exists() else []
+
+    def seeds(self, case: str) -> list[int]:
+        found = []
+        for p in (self.runs_dir / case).glob("seed_*"):
+            if self._prediction_file(p) is not None:
+                found.append(int(p.name.split("_")[1]))
+        return sorted(found)
+
+    @staticmethod
+    def _prediction_file(seed_dir: Path) -> Path | None:
+        for name in ("test_predictions_window_level.csv.gz", "test_predictions_window_level.csv"):
+            if (seed_dir / name).exists():
+                return seed_dir / name
+        return None
+
+    def frame(self, case: str, seed: int) -> pd.DataFrame:
+        key = (case, seed)
+        if key not in self._cache:
+            path = self._prediction_file(self.runs_dir / case / f"seed_{seed}")
+            df = S.load_window_predictions(path)[["datetime", "horizon_step", "y_true", "y_pred", "origin"]]
+            df = df.sort_values(["datetime", "horizon_step"]).reset_index(drop=True)
+            df["y_true"] = df["y_true"].astype("float32")
+            df["y_pred"] = df["y_pred"].astype("float32")
+            df["horizon_step"] = df["horizon_step"].astype("int16")
+            self._cache[key] = df
+        return self._cache[key]
+
+    def period_frame(self, case: str, seed: int, period: tuple[str, str | None]) -> pd.DataFrame:
+        return S.restrict_period(self.frame(case, seed), period[0], period[1])
+
+
+def _same_keys(a: pd.DataFrame, b: pd.DataFrame) -> bool:
+    return len(a) == len(b) and np.array_equal(a["datetime"].to_numpy(), b["datetime"].to_numpy()) and \
+        np.array_equal(a["horizon_step"].to_numpy(), b["horizon_step"].to_numpy())
+
+
+def common_keys(frames: Mapping[str, pd.DataFrame]) -> dict[str, pd.DataFrame]:
+    """Garante mesmo conjunto/ordem de pares; se divergirem, restringe a intersecao."""
+    names = list(frames)
+    if all(_same_keys(frames[names[0]], frames[n]) for n in names[1:]):
+        return dict(frames)
+    return S.align_predictions(frames)
+
+
+# --------------------------------------------------------------------------- #
+# Metricas por caso
+# --------------------------------------------------------------------------- #
+def _model_seed_metrics(frame: pd.DataFrame, thresholds: Iterable[float]) -> dict[str, float]:
+    out = M.summarize(frame["y_true"], frame["y_pred"], thresholds=tuple(thresholds))
+    out.update(M.by_horizon(frame["y_true"], frame["y_pred"], frame["horizon_step"]))
+    return out
+
+
+def metrics_table(store: RunStore, cases: Iterable[str], period: tuple[str, str | None],
+                  thresholds: Iterable[float] = (25.0, 35.0, 50.0)) -> pd.DataFrame:
+    rows = []
+    for case in cases:
+        seeds = store.seeds(case)
+        if not seeds:
+            continue
+        per_seed = pd.DataFrame([_model_seed_metrics(store.period_frame(case, s, period), thresholds) for s in seeds])
+        row: dict[str, object] = {"case": case, "model": pretty(case), "n_seeds": len(seeds)}
+        for col in per_seed.columns:
+            row[col] = float(per_seed[col].mean())
+            if col in {"mae", "rmse", "wape", "r2", "peak35_mae"} and len(seeds) > 1:
+                row[f"{col}_sd"] = float(per_seed[col].std(ddof=1))
+        rows.append(row)
+    return pd.DataFrame(rows)
+
+
+def ensemble_table(store: RunStore, cases: Iterable[str], period: tuple[str, str | None],
+                   thresholds: Iterable[float] = (25.0, 35.0, 50.0)) -> pd.DataFrame:
+    rows = []
+    for case in cases:
+        seeds = store.seeds(case)
+        if len(seeds) < 2:
+            continue
+        frames = [store.period_frame(case, s, period) for s in seeds]
+        ens = S.ensemble_predictions(frames)
+        row = {"case": case, "model": pretty(case), "n_seeds": len(seeds)}
+        row.update(_model_seed_metrics(ens, thresholds))
+        rows.append(row)
+    return pd.DataFrame(rows)
+
+
+def add_skill(table: pd.DataFrame, reference: str = NAIVE_REFERENCE) -> pd.DataFrame:
+    if table.empty or reference not in set(table["case"]):
+        return table
+    ref = float(table.loc[table["case"] == reference, "mae"].iloc[0])
+    table = table.copy()
+    table["skill_vs_" + reference] = [M.skill_score(m, ref) for m in table["mae"]]
+    return table
+
+
+# --------------------------------------------------------------------------- #
+# Comparacoes pareadas
+# --------------------------------------------------------------------------- #
+def seed_mean_origin_table(store: RunStore, case: str, period: tuple[str, str | None],
+                           keep_seeds: list[int] | None = None) -> pd.DataFrame:
+    tables = [S.origin_table(store.period_frame(case, s, period)) for s in (keep_seeds or store.seeds(case))]
+    common = tables[0].index
+    for t in tables[1:]:
+        common = common.intersection(t.index)
+    stacked = [t.loc[common] for t in tables]
+    return sum(stacked) / len(stacked)
+
+
+def pairwise_table(store: RunStore, cases: list[str], reference: str, period: tuple[str, str | None], *,
+                   metric: str = "mae", n_boot: int = 2000, block_len: int = 168, seed: int = 0) -> pd.DataFrame:
+    """Cada caso contra ``reference``: diferenca media do erro (caso - referencia) com IC e DM."""
+    if reference not in store.cases() or not store.seeds(reference):
+        return pd.DataFrame()
+    ref_tab = seed_mean_origin_table(store, reference, period)
+    rows = []
+    for case in cases:
+        if case == reference or not store.seeds(case):
+            continue
+        tab = seed_mean_origin_table(store, case, period)
+        res = S.paired_block_bootstrap(tab, ref_tab, metric=metric, n_boot=n_boot, block_len=block_len, seed=seed)
+        dm = S.diebold_mariano(tab, ref_tab, loss="abs" if metric == "mae" else "sq")
+        rows.append({"case": case, "model": pretty(case), "reference": reference, "metric": metric,
+                     "diff": res.estimate, "ci_low": res.ci_low, "ci_high": res.ci_high,
+                     "p_bootstrap": res.p_value, "p_dm": dm.p_value, "n_origins": res.n_units,
+                     "verdict": verdict(res.ci_low, res.ci_high)})
+    return pd.DataFrame(rows)
+
+
+def verdict(ci_low: float, ci_high: float) -> str:
+    if ci_high < 0:
+        return "melhor"
+    if ci_low > 0:
+        return "pior"
+    return "empate estatístico"
+
+
+def matrix_table(store: RunStore, cases: list[str], period: tuple[str, str | None], *, metric: str = "mae",
+                 n_boot: int = 1000, block_len: int = 168, seed: int = 0) -> pd.DataFrame:
+    """Diferenca (linha - coluna) e veredito para todos os pares."""
+    tabs = {c: seed_mean_origin_table(store, c, period) for c in cases if store.seeds(c)}
+    rows = []
+    names = list(tabs)
+    for i, a in enumerate(names):
+        for b in names[i + 1:]:
+            res = S.paired_block_bootstrap(tabs[a], tabs[b], metric=metric, n_boot=n_boot, block_len=block_len, seed=seed)
+            rows.append({"a": a, "b": b, "diff_a_minus_b": res.estimate, "ci_low": res.ci_low, "ci_high": res.ci_high,
+                         "p_bootstrap": res.p_value, "verdict_a_vs_b": verdict(res.ci_low, res.ci_high)})
+    return pd.DataFrame(rows)
+
+
+# --------------------------------------------------------------------------- #
+# Eventos e dinamica
+# --------------------------------------------------------------------------- #
+def _seed_timelines(store: RunStore, case: str, period, seeds: list[int] | None = None) -> list[pd.DataFrame]:
+    return [S.timeline(store.period_frame(case, s, period)) for s in (seeds or store.seeds(case))]
+
+
+def event_summary(store: RunStore, cases: list[str], period, threshold: float = 35.0,
+                  reference: str = PRIMARY_REFERENCE) -> tuple[pd.DataFrame, pd.DataFrame]:
+    """Metricas por evento (media entre sementes) e comparacao pareada com ``reference``."""
+    if not cases:
+        return pd.DataFrame(), pd.DataFrame()
+    truth_case = cases[0]
+    base_tl = _seed_timelines(store, truth_case, period)[0]
+    events = S.extract_events(base_tl, threshold)
+    per_case: dict[str, pd.DataFrame] = {}
+    for case in cases:
+        timelines = _seed_timelines(store, case, period)
+        for tl in timelines:  # os eventos sao posicoes da serie de referencia: exige mesmos horarios-alvo
+            if len(tl) != len(base_tl) or not np.array_equal(tl["datetime"].to_numpy(), base_tl["datetime"].to_numpy()):
+                raise ValueError(f"{case}: horarios-alvo diferem da serie de referencia; eventos nao comparaveis.")
+        tables = [S.event_table(tl, events) for tl in timelines]
+        if not tables or not len(events):
+            continue
+        per_case[case] = sum(t[["mae", "mbe", "under_rate", "peak_error"]] for t in tables) / len(tables)
+    rows = [{"case": c, "model": pretty(c), "threshold": threshold, "n_events": len(events),
+             "event_mae": float(t["mae"].mean()), "event_mbe": float(t["mbe"].mean()),
+             "event_under_rate": float(t["under_rate"].mean()), "peak_error": float(t["peak_error"].mean())}
+            for c, t in per_case.items()]
+    summary = pd.DataFrame(rows)
+    comparisons = []
+    if reference in per_case:
+        for case, tab in per_case.items():
+            if case == reference:
+                continue
+            res = S.paired_event_bootstrap(tab, per_case[reference], column="mae")
+            comparisons.append({"case": case, "model": pretty(case), "reference": reference, "threshold": threshold, **res,
+                                "verdict": verdict(res["ci_low"], res["ci_high"])})
+    return summary, pd.DataFrame(comparisons)
+
+
+def dynamics_summary(store: RunStore, cases: list[str], period) -> pd.DataFrame:
+    rows = []
+    for case in cases:
+        dyn = pd.DataFrame([S.dynamics_metrics(tl) for tl in _seed_timelines(store, case, period)])
+        if dyn.empty:
+            continue
+        rows.append({"case": case, "model": pretty(case), **{c: float(dyn[c].mean()) for c in dyn.columns}})
+    return pd.DataFrame(rows)
+
+
+# --------------------------------------------------------------------------- #
+# Quadro de vitorias, fatorial, fatores extras, PM10
+# --------------------------------------------------------------------------- #
+WIN_CRITERIA: list[tuple[str, str, str]] = [
+    ("mae", "MAE", "min"), ("rmse", "RMSE", "min"), ("r2", "R²", "max"), ("wape", "WAPE", "min"),
+    ("h1_mae", "MAE H1", "min"), ("h24_mae", "MAE H24", "min"), ("peak35_mae", "MAE pico ≥35", "min"),
+    ("event_mae", "MAE por evento", "min"), ("std_ratio_gap", "|1 − razão de desvios|", "min"),
+    ("abs_mbe", "|viés|", "min"),
+]
+
+
+def win_table(metrics: pd.DataFrame, events: pd.DataFrame | None, candidates: list[str],
+              matrix: pd.DataFrame | None = None) -> pd.DataFrame:
+    """Melhor modelo por criterio entre ``candidates`` (sem baselines).
+
+    Para MAE e RMSE, ``matrix`` (todos os pares, ver ``matrix_table``) indica com quais modelos o
+    melhor esta em empate estatistico.
+    """
+    df = metrics[metrics["case"].isin(candidates)].copy()
+    if df.empty:
+        return pd.DataFrame()
+    df["std_ratio_gap"] = (1.0 - df["std_ratio"]).abs()
+    df["abs_mbe"] = df["mbe"].abs()
+    if events is not None and not events.empty:
+        df = df.merge(events[["case", "event_mae"]].drop_duplicates("case"), on="case", how="left")
+    else:
+        df["event_mae"] = np.nan
+
+    def ties_with(best_case: str) -> str:
+        if matrix is None or matrix.empty:
+            return "—"
+        rows = matrix[((matrix["a"] == best_case) | (matrix["b"] == best_case))
+                      & (matrix["verdict_a_vs_b"] == "empate estatístico")]
+        others = [b if a == best_case else a for a, b in zip(rows["a"], rows["b"])]
+        return ", ".join(pretty(c) for c in others) if others else "nenhum"
+
+    rows = []
+    for col, label, direction in WIN_CRITERIA:
+        if col not in df or df[col].isna().all():
+            continue
+        best = df.loc[df[col].idxmin() if direction == "min" else df[col].idxmax()]
+        row = {"criterio": label, "melhor": pretty(best["case"]), "valor": float(best[col])}
+        row["empatados"] = ties_with(best["case"]) if col == "mae" else "—"
+        rows.append(row)
+    return pd.DataFrame(rows)
+
+
+def factorial_table(store: RunStore, period, archs: list[str], n_boot: int = 1000) -> pd.DataFrame:
+    """Efeito da perda (L1 ponderada - Huber) em cada arquitetura, com IC pareado."""
+    rows = []
+    for arch in archs:
+        hub, wl1 = f"{arch}__huber", f"{arch}__wl1"
+        if not (store.seeds(hub) and store.seeds(wl1)):
+            continue
+        t_h, t_w = seed_mean_origin_table(store, hub, period), seed_mean_origin_table(store, wl1, period)
+        res = S.paired_block_bootstrap(t_w, t_h, n_boot=n_boot)
+        m_h = _model_seed_metrics(store.period_frame(hub, store.seeds(hub)[0], period), (35.0,))
+        m_w = _model_seed_metrics(store.period_frame(wl1, store.seeds(wl1)[0], period), (35.0,))
+        rows.append({"arquitetura": pretty(arch), "mae_huber": float(m_h["mae"]), "mae_wl1": float(m_w["mae"]),
+                     "delta_mae": res.estimate, "ic_low": res.ci_low, "ic_high": res.ci_high,
+                     "veredito": verdict(res.ci_low, res.ci_high),
+                     "peak35_huber": m_h["peak35_mae"], "peak35_wl1": m_w["peak35_mae"],
+                     "std_ratio_huber": m_h["std_ratio"], "std_ratio_wl1": m_w["std_ratio"]})
+    return pd.DataFrame(rows)
+
+
+def extras_table(store: RunStore, period, reference_map: Mapping[str, str], n_boot: int = 1000) -> pd.DataFrame:
+    """Cada caso extra contra o seu caso-base (ex.: efeito do residuo)."""
+    rows = []
+    for extra, base in reference_map.items():
+        if not (store.seeds(extra) and store.seeds(base)):
+            continue
+        res = S.paired_block_bootstrap(seed_mean_origin_table(store, extra, period),
+                                       seed_mean_origin_table(store, base, period), n_boot=n_boot)
+        m_e = _model_seed_metrics(store.period_frame(extra, store.seeds(extra)[0], period), (35.0,))
+        rows.append({"caso": pretty(extra), "base": pretty(base), "delta_mae": res.estimate, "ic_low": res.ci_low,
+                     "ic_high": res.ci_high, "veredito": verdict(res.ci_low, res.ci_high),
+                     "peak35_mae": m_e["peak35_mae"], "std_ratio": m_e["std_ratio"]})
+    return pd.DataFrame(rows)
+
+
+def pm10_ablation_table(store: RunStore, period, n_boot: int = 1000) -> pd.DataFrame:
+    rows = []
+    for model, full in (("lstm_direct", "lstm_direct__huber"), ("xgboost", "xgboost__absolute")):
+        for contract in ("pm10_history_no_decoder_proxy", "pm25_time_only"):
+            abl = f"{full}__{contract}"
+            if not (store.seeds(full) and store.seeds(abl)):
+                continue
+            res = S.paired_block_bootstrap(seed_mean_origin_table(store, abl, period),
+                                           seed_mean_origin_table(store, full, period), n_boot=n_boot)
+            rows.append({"modelo": pretty(model), "contrato": contract, "n_sementes": len(store.seeds(abl)),
+                         "delta_mae_vs_completo": res.estimate, "ic_low": res.ci_low, "ic_high": res.ci_high,
+                         "veredito": verdict(res.ci_low, res.ci_high)})
+    return pd.DataFrame(rows)
+
+
+# --------------------------------------------------------------------------- #
+# Descricao dos splits
+# --------------------------------------------------------------------------- #
+def describe_splits(dataset_path: Path, train_end: str, val_end: str, holdout_start: str) -> pd.DataFrame:
+    df = pd.read_parquet(dataset_path)
+    t = df["Data e Hora"]
+    blocks = {
+        "treino": t <= pd.Timestamp(train_end),
+        "validação": (t > pd.Timestamp(train_end)) & (t <= pd.Timestamp(val_end)),
+        "teste histórico": (t > pd.Timestamp(val_end)) & (t < pd.Timestamp(holdout_start)),
+        "holdout": t >= pd.Timestamp(holdout_start),
+    }
+    rows = []
+    for name, mask in blocks.items():
+        part = df[mask]
+        obs = part.loc[part["PM2.5__miss"] == 0, "PM2.5"]
+        # entradas "velhas": horas consecutivas com PM2.5 imputado por propagacao (>24 h)
+        miss = part["PM2.5__miss"].to_numpy() > 0.5
+        run, longest = 0, 0
+        for flag in miss:
+            run = run + 1 if flag else 0
+            longest = max(longest, run)
+        stale = float(np.mean(_stale_mask(miss, 24))) if len(miss) else float("nan")
+        rows.append({"bloco": name, "inicio": str(part["Data e Hora"].min()), "fim": str(part["Data e Hora"].max()),
+                     "horas": int(len(part)), "pm25_ausente_pct": float(miss.mean() * 100) if len(miss) else float("nan"),
+                     "media_observada": float(obs.mean()) if len(obs) else float("nan"),
+                     "dp_observado": float(obs.std()) if len(obs) else float("nan"),
+                     "horas_ge35": int((obs >= 35).sum()),
+                     "maior_lacuna_h": int(longest), "horas_com_entrada_velha_pct": stale * 100})
+    return pd.DataFrame(rows)
+
+
+def _stale_mask(miss: np.ndarray, min_len: int) -> np.ndarray:
+    """Marca horas dentro de lacunas com pelo menos ``min_len`` horas seguidas."""
+    out = np.zeros(len(miss), dtype=bool)
+    i = 0
+    while i < len(miss):
+        if miss[i]:
+            j = i
+            while j < len(miss) and miss[j]:
+                j += 1
+            if j - i >= min_len:
+                out[i:j] = True
+            i = j
+        else:
+            i += 1
+    return out
+
+
+# --------------------------------------------------------------------------- #
+# Saidas (CSV, LaTeX, Markdown)
+# --------------------------------------------------------------------------- #
+def _latex_escape(text: str) -> str:
+    return (str(text).replace("\\", r"\textbackslash{}").replace("_", r"\_").replace("%", r"\%")
+            .replace("&", r"\&").replace("#", r"\#").replace("≥", r"$\geq$").replace("−", "-")
+            .replace("²", r"$^2$").replace("Δ", r"$\Delta$").replace("—", "---").replace("–", "--"))
+
+
+def to_latex(df: pd.DataFrame, caption: str, label: str, decimals: int = 4,
+             columns: list[str] | None = None, headers: dict[str, str] | None = None) -> str:
+    """Tabela booktabs com virgula decimal (padrao ABNT).
+
+    Colunas numericas ficam alinhadas a direita; colunas de texto a esquerda, e textos longos
+    (> 45 caracteres) usam ``p{}`` com quebra de linha, dispensando o ``resizebox``.
+    """
+    if df.empty:
+        return f"% tabela vazia: {label}\n"
+    cols = columns or list(df.columns)
+    head = headers or {}
+
+    def fmt(v):
+        if isinstance(v, (float, np.floating)):
+            if np.isnan(v):
+                return "--"
+            return f"{v:.{decimals}f}".replace(".", ",")
+        return _latex_escape(v)
+
+    long_text = [c for c in cols if df[c].dtype == object and df[c].astype(str).str.len().max() > 45]
+    spec = []
+    for c in cols:
+        if c in long_text:
+            spec.append(r">{\raggedright\arraybackslash}p{0.42\textwidth}")
+        elif df[c].dtype == object:
+            spec.append("l")
+        else:
+            spec.append("r")
+    lines = [r"\begin{table}[htb]", r"    \centering", f"    \\caption{{{_latex_escape(caption)}}}",
+             f"    \\label{{{label}}}"]
+    if long_text:
+        lines += [r"    \small"]
+    else:
+        lines += [r"    \resizebox{\textwidth}{!}{%"]
+    lines += [f"    \\begin{{tabular}}{{{''.join(spec)}}}", r"        \toprule",
+              "        " + " & ".join(_latex_escape(head.get(c, c)) for c in cols) + r" \\", r"        \midrule"]
+    for _, row in df[cols].iterrows():
+        lines.append("        " + " & ".join(fmt(row[c]) for c in cols) + r" \\")
+    lines += [r"        \bottomrule", r"    \end{tabular}" + ("" if long_text else "%")]
+    if not long_text:
+        lines.append("    }")
+    lines += [r"\end{table}", ""]
+    return "\n".join(lines)
+
+
+DEFAULT_HEADERS = {
+    "model": "Modelo", "reference": "Referência", "diff": "Δ MAE", "ci_low": "IC inf.", "ci_high": "IC sup.",
+    "p_bootstrap": "p (bootstrap)", "p_dm": "p (DM)", "verdict": "Veredito", "threshold": "Limiar",
+    "n_events": "Eventos", "event_mae": "MAE por evento", "event_mbe": "Viés no evento",
+    "event_under_rate": "Subestimação", "peak_error": "Erro no pico", "estimate": "Δ MAE por evento",
+    "wins_a": "Vitórias", "level_corr": "Corr. nível", "diff_corr": "Corr. diferenças",
+    "direction_accuracy": "Acerto de direção", "diff_std_true": "DP dif. obs.", "diff_std_pred": "DP dif. prev.",
+    "criterio": "Critério", "melhor": "Melhor", "valor": "Valor", "empatados": "Empate estatístico com",
+    "arquitetura": "Arquitetura", "mae_huber": "MAE Huber", "mae_wl1": "MAE L1 pond.", "delta_mae": "Δ MAE",
+    "ic_low": "IC inf.", "ic_high": "IC sup.", "veredito": "Veredito", "peak35_huber": "MAE ≥35 Huber",
+    "peak35_wl1": "MAE ≥35 L1 pond.", "std_ratio_huber": "Razão DP Huber", "std_ratio_wl1": "Razão DP L1 pond.",
+    "caso": "Caso", "base": "Base", "peak35_mae": "MAE ≥35", "std_ratio": "Razão DP", "modelo": "Modelo",
+    "contrato": "Contrato", "n_sementes": "Sementes", "delta_mae_vs_completo": "Δ MAE vs. completo",
+    "bloco": "Bloco", "inicio": "Início", "fim": "Fim", "horas": "Horas", "pm25_ausente_pct": "PM2,5 ausente (%)",
+    "media_observada": "Média obs.", "dp_observado": "DP obs.", "horas_ge35": "Horas ≥35",
+    "maior_lacuna_h": "Maior lacuna (h)", "horas_com_entrada_velha_pct": "Entrada velha (%)",
+    "case": "Caso", "group": "Grupo", "architecture": "Arquitetura", "loss": "Perda",
+    "residual_baseline": "Resíduo", "aux_event_loss": "Perda de evento", "contract": "Contrato",
+    "hyperparameters_from": "Hiperparâmetros de", "a": "Modelo A", "b": "Modelo B",
+    "diff_a_minus_b": "Δ MAE (A − B)", "verdict_a_vs_b": "Veredito (A vs. B)",
+}
+_CASE_COLUMNS = ("reference", "case", "a", "b", "hyperparameters_from")
+
+
+class Writer:
+    def __init__(self, out_dir: Path):
+        self.out = Path(out_dir)
+        self.out.mkdir(parents=True, exist_ok=True)
+        self.md: list[str] = []
+
+    @staticmethod
+    def _display(df: pd.DataFrame) -> pd.DataFrame:
+        shown = df.copy()
+        for col in _CASE_COLUMNS:
+            if col in shown.columns and shown[col].dtype == object:
+                shown[col] = shown[col].map(lambda v: pretty(v) if isinstance(v, str) else v)
+        return shown
+
+    def table(self, name: str, df: pd.DataFrame, caption: str, *, columns: list[str] | None = None,
+              headers: dict[str, str] | None = None, decimals: int = 4) -> None:
+        if df is None or df.empty:
+            self.md.append(f"## {caption}\n\n_(sem dados)_\n")
+            return
+        df.to_csv(self.out / f"{name}.csv", index=False)
+        shown = self._display(df)
+        merged = {**DEFAULT_HEADERS, **(headers or {})}
+        (self.out / f"{name}.tex").write_text(
+            to_latex(shown, caption, f"tab:{name}", decimals=decimals, columns=columns, headers=merged), encoding="utf-8")
+        view = shown[columns] if columns else shown
+        self.md.append(f"## {caption}\n\n{view.rename(columns=merged).round(decimals).to_markdown(index=False)}\n")
+
+    def finish(self, title: str) -> Path:
+        path = self.out / "summary.md"
+        path.write_text(f"# {title}\n\n" + "\n".join(self.md), encoding="utf-8")
+        return path
+
+
+ERR_COLS = ["model", "mae", "rmse", "wape", "smape", "mape", "r2", "mbe", "h1_mae", "h24_mae", "skill_vs_naive_ma_24h"]
+TAIL_COLS = ["model", "peak25_mae", "peak35_mae", "peak50_mae", "peak35_under_rate", "std_ratio", "pred_p99", "true_p99"]
+MAIN_COLS = ERR_COLS
+MAIN_HEADERS = {"model": "Modelo", "mae": "MAE", "rmse": "RMSE", "wape": "WAPE (%)", "smape": "sMAPE (%)",
+                "mape": "MAPE (%)", "r2": "R²", "mbe": "MBE", "h1_mae": "MAE H1", "h24_mae": "MAE H24",
+                "peak25_mae": "MAE ≥25", "peak35_mae": "MAE ≥35", "peak50_mae": "MAE ≥50",
+                "std_ratio": "Razão DP", "pred_p99": "p99 prev.", "true_p99": "p99 obs.",
+                "peak35_under_rate": "Subest. ≥35", "skill_vs_naive_ma_24h": "Habilidade vs. MM 24 h"}
+
+
+def hpo_table(hpo_dir: Path) -> pd.DataFrame:
+    """Hiperparametros selecionados (uma linha por HPO propria)."""
+    import json
+
+    rows = []
+    for path in sorted(Path(hpo_dir).glob("*.json")):
+        payload = json.loads(path.read_text(encoding="utf-8"))
+        params = payload.get("best_params", {})
+        text = "; ".join(f"{k}={v:.4g}" if isinstance(v, float) else f"{k}={v}" for k, v in params.items())
+        rows.append({"modelo": pretty(payload.get("case", path.stem)), "tentativas": payload.get("n_trials_completed",
+                     payload.get("n_trials_requested")), "hiperparametros": text})
+    return pd.DataFrame(rows)
+
+
+# --------------------------------------------------------------------------- #
+# Figuras
+# --------------------------------------------------------------------------- #
+OKABE_ITO = ["#000000", "#0072B2", "#D55E00", "#009E73", "#CC79A7", "#E69F00", "#56B4E9", "#F0E442"]
+
+
+def horizon_curves(store: RunStore, cases: Iterable[str], period) -> pd.DataFrame:
+    """MAE por horizonte (1..24), media entre sementes."""
+    rows = []
+    for case in cases:
+        seeds = store.seeds(case)
+        if not seeds:
+            continue
+        per_seed = []
+        for seed in seeds:
+            frame = store.period_frame(case, seed, period)
+            per_seed.append(frame.assign(err=(frame["y_pred"] - frame["y_true"]).abs()).groupby("horizon_step")["err"].mean())
+        curve = pd.concat(per_seed, axis=1).mean(axis=1)
+        rows += [{"case": case, "model": pretty(case), "horizon": int(h), "mae": float(v)} for h, v in curve.items()]
+    return pd.DataFrame(rows)
+
+
+def plot_horizon_curves(curves: pd.DataFrame, path: Path, title: str = "") -> None:
+    import matplotlib
+
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+
+    fig, ax = plt.subplots(figsize=(7.2, 4.0))
+    for i, (case, part) in enumerate(curves.groupby("case", sort=False)):
+        dashed = case.startswith("naive") or case == "ridge"
+        ax.plot(part["horizon"], part["mae"], color=OKABE_ITO[i % len(OKABE_ITO)], lw=1.8,
+                ls="--" if dashed else "-", label=pretty(case))
+    ax.set_xlabel("Horizonte de previsão (h)")
+    ax.set_ylabel("MAE (µg/m³)")
+    ax.set_xticks([1, 6, 12, 18, 24])
+    ax.grid(alpha=0.25)
+    if title:
+        ax.set_title(title, fontsize=10)
+    ax.legend(fontsize=7, ncol=2, frameon=False)
+    fig.tight_layout()
+    fig.savefig(path, bbox_inches="tight")
+    plt.close(fig)
+
+
+def plot_event_window(store: RunStore, cases: list[str], period, path: Path, *, threshold: float = 35.0,
+                      half_window_h: int = 60) -> bool:
+    """Painel por modelo em torno do maior evento observado do periodo (media das sementes)."""
+    import matplotlib
+
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+
+    cases = [c for c in cases if store.seeds(c)]
+    if not cases:
+        return False
+    truth = S.timeline(store.period_frame(cases[0], store.seeds(cases[0])[0], period))
+    if truth.empty or truth["y_true"].max() < threshold:
+        return False
+    peak_time = truth.loc[truth["y_true"].idxmax(), "datetime"]
+    lo, hi = peak_time - pd.Timedelta(hours=half_window_h), peak_time + pd.Timedelta(hours=half_window_h)
+    fig, axes = plt.subplots(len(cases), 1, figsize=(7.4, 1.9 * len(cases)), sharex=True, sharey=True)
+    axes = np.atleast_1d(axes)
+    for ax, case in zip(axes, cases):
+        tls = _seed_timelines(store, case, period)
+        merged = pd.concat([t.set_index("datetime")["y_pred"] for t in tls], axis=1).mean(axis=1).rename("y_pred")
+        joined = truth.set_index("datetime")[["y_true"]].join(merged, how="left")
+        window = joined[(joined.index >= lo) & (joined.index <= hi)]
+        full = pd.date_range(lo.floor("h"), hi.ceil("h"), freq="h")
+        window = window.reindex(full)  # buracos viram quebras na linha
+        ax.plot(window.index, window["y_true"], color="black", lw=1.4, label="Observado")
+        ax.plot(window.index, window["y_pred"], color=OKABE_ITO[1], lw=1.4, label=pretty(case))
+        ax.axhline(threshold, color="gray", lw=0.7, ls=":")
+        ax.set_ylabel("µg/m³", fontsize=8)
+        ax.set_title(pretty(case), fontsize=8, loc="left")
+        ax.grid(alpha=0.2)
+    axes[0].legend(fontsize=7, frameon=False, loc="upper right")
+    fig.autofmt_xdate()
+    fig.tight_layout()
+    fig.savefig(path, bbox_inches="tight")
+    plt.close(fig)
+    return True
+
+
+def protocol_latex_tables() -> dict[str, str]:
+    """Tabelas do Capitulo 4 geradas a partir do proprio protocolo (sem transcricao manual)."""
+    from scripts.thesis import protocol as P
+
+    same = pd.DataFrame(P.IDENTICAL_FOR_ALL, columns=["item", "definicao"])
+    cases = pd.DataFrame(P.differences_table())
+    cases["case"] = cases["case"].map(pretty)
+    cases["hyperparameters_from"] = cases["hyperparameters_from"].map(pretty)
+    cases["loss"] = cases["loss"].map({"huber": "Huber", "weighted_l1": "L1 ponderada", "absolute": "erro absoluto"})
+    for flag in ("residual_baseline", "aux_event_loss", "own_hpo"):
+        cases[flag] = cases[flag].map({True: "sim", False: "não"})
+    cases["contract"] = cases["contract"].map({"clean_pm10_decoder_proxy": "completo", "pm10_history_no_decoder_proxy": "PM10 só no histórico", "pm25_time_only": "PM2,5 e tempo"})
+    cases["group"] = cases["group"].map({"primary": "principal", "loss": "fator perda", "extras": "fatores extras",
+                                         "design_ablation": "ablação de desenho", "pm10_ablation": "ablação de PM10"})
+    return {
+        "protocolo_igual": to_latex(same, "Elementos do protocolo idênticos para todos os modelos", "tab:protocolo_igual",
+                                    headers={"item": "Elemento", "definicao": "Definição"}),
+        "protocolo_casos": to_latex(cases, "Casos experimentais e o que muda entre eles", "tab:protocolo_casos",
+                                    columns=["case", "group", "loss", "residual_baseline", "aux_event_loss", "contract", "own_hpo"],
+                                    headers={**DEFAULT_HEADERS, "own_hpo": "HPO própria", "case": "Caso", "group": "Grupo"}),
+    }
+
+
+def export_latex(tables_dir: Path, latex_dir: Path) -> list[Path]:
+    """Copia as tabelas .tex geradas para a pasta do relatorio (``\\input`` no Capitulo 5)."""
+    latex_dir.mkdir(parents=True, exist_ok=True)
+    copied = []
+    for name, tex in protocol_latex_tables().items():
+        (tables_dir / f"{name}.tex").write_text(tex, encoding="utf-8")
+    for path in sorted(Path(tables_dir).glob("*.tex")):
+        target = latex_dir / path.name
+        target.write_text(path.read_text(encoding="utf-8"), encoding="utf-8")
+        copied.append(target)
+    for path in sorted(Path(tables_dir).glob("*.pdf")):  # figuras geradas (erro por horizonte, janela de evento)
+        target = latex_dir / path.name
+        target.write_bytes(path.read_bytes())
+        copied.append(target)
+    return copied
+
+
+def run_all(runs_dir: Path, out_dir: Path, *, periods: Periods, n_boot: int = 2000, block_len: int = 168,
+            dataset_path: Path | None = None, split_info: Mapping[str, str] | None = None) -> Path:
+    from scripts.thesis import protocol as P
+
+    store = RunStore(runs_dir)
+    writer = Writer(out_dir)
+    available = set(store.cases())
+    primary = [c.name for c in P.select_cases(groups=["primary"]) if c.name in available]
+    loss_cases = [c.name for c in P.select_cases(groups=["loss"]) if c.name in available]
+    extras = [c.name for c in P.select_cases(groups=["extras"]) if c.name in available]
+    baselines = [c for c in BASELINE_CASES if c in available]
+    neural_primary = [c for c in primary if not c.startswith("xgboost")]
+    archs = [a for a in ("lstm_direct", "lstm_recursive", "seq2seq_basic", "seq2seq_attention", "seq2seq_attention_new")]
+
+    if dataset_path and split_info:
+        writer.table("splits", describe_splits(dataset_path, **split_info),
+                     "Blocos cronológicos do conjunto de dados", decimals=2)
+    writer.table("protocolo_diferencas", pd.DataFrame(P.differences_table()),
+                 "Casos experimentais e o que difere entre eles", decimals=2,
+                 columns=["case", "group", "architecture", "loss", "residual_baseline", "aux_event_loss",
+                          "contract", "hyperparameters_from"])
+
+    hpo_dir = Path(runs_dir).parent / "hpo"
+    writer.table("hpo_melhores", hpo_table(hpo_dir), "Hiperparâmetros selecionados pela busca walk-forward",
+                 headers={"hiperparametros": "Hiperparâmetros", "tentativas": "Tentativas"}, decimals=4)
+
+    for pname, period in periods.items():
+        tag = pname
+        lab = PERIOD_LABELS.get(tag, tag)
+        main_cases = primary + baselines
+        metrics = add_skill(metrics_table(store, main_cases, period))
+        writer.table(f"metricas_{tag}", metrics, f"Métricas de erro no {lab}", columns=ERR_COLS, headers=MAIN_HEADERS)
+        writer.table(f"cauda_{tag}", metrics, f"Métricas de cauda e amplitude no {lab}", columns=TAIL_COLS, headers=MAIN_HEADERS)
+        ens = add_skill(ensemble_table(store, primary + [], period))
+        writer.table(f"ensemble_{tag}", ens, f"Ensemble das sementes (média das previsões): {lab}",
+                     columns=[c for c in ERR_COLS if c != "skill_vs_naive_ma_24h"], headers=MAIN_HEADERS)
+        if loss_cases or extras:
+            factor_metrics = metrics_table(store, loss_cases + extras, period)
+            writer.table(f"metricas_fatores_{tag}", factor_metrics, f"Fatores (perda, resíduo e evento), métricas de erro: {lab}",
+                         columns=[c for c in ERR_COLS if c != "skill_vs_naive_ma_24h"], headers=MAIN_HEADERS)
+            writer.table(f"cauda_fatores_{tag}", factor_metrics, f"Fatores (perda, resíduo e evento), métricas de cauda: {lab}",
+                         columns=TAIL_COLS, headers=MAIN_HEADERS)
+
+        pair = pd.concat([
+            pairwise_table(store, primary + baselines, PRIMARY_REFERENCE, period, n_boot=n_boot, block_len=block_len),
+            pairwise_table(store, primary, NAIVE_REFERENCE, period, n_boot=n_boot, block_len=block_len),
+        ]) if primary else pd.DataFrame()
+        writer.table(f"pareado_{tag}", pair, f"Diferença de MAE em relação à referência, com IC de 95% (bootstrap em blocos): {lab}",
+                     columns=["model", "reference", "diff", "ci_low", "ci_high", "p_bootstrap", "p_dm", "verdict"])
+        matrix = matrix_table(store, primary, period, n_boot=max(500, n_boot // 2), block_len=block_len)
+        writer.table(f"matriz_{tag}", matrix, f"Diferença de MAE entre todos os pares de modelos: {lab}",
+                     columns=["a", "b", "diff_a_minus_b", "ci_low", "ci_high", "p_bootstrap", "verdict_a_vs_b"])
+
+        event_frames, event_tests = [], []
+        for thr in (35.0, 25.0):
+            ev, ev_cmp = event_summary(store, [c for c in primary + baselines if store.seeds(c)], period, thr)
+            event_frames.append(ev)
+            event_tests.append(ev_cmp)
+        writer.table(f"eventos_{tag}", pd.concat(event_frames) if event_frames else pd.DataFrame(),
+                     f"Desempenho nos eventos de pico: {lab}",
+                     columns=["model", "threshold", "n_events", "event_mae", "event_mbe", "event_under_rate", "peak_error"])
+        writer.table(f"eventos_pareado_{tag}", pd.concat(event_tests) if event_tests else pd.DataFrame(),
+                     f"Diferença de MAE por evento em relação à referência: {lab}",
+                     columns=["model", "reference", "threshold", "estimate", "ci_low", "ci_high", "wins_a", "n_events", "verdict"])
+        writer.table(f"dinamica_{tag}", dynamics_summary(store, primary + baselines, period),
+                     f"Dinâmica horária: {lab}")
+
+        ev35 = event_frames[0] if event_frames else pd.DataFrame()
+        writer.table(f"vitorias_{tag}", win_table(metrics, ev35, neural_primary + [c for c in primary if c.startswith("xgboost")],
+                                                   matrix), f"Melhor modelo por critério: {lab}", decimals=4)
+        writer.table(f"fatorial_perda_{tag}", factorial_table(store, period, archs),
+                     f"Efeito da perda por arquitetura (L1 ponderada − Huber): {lab}")
+        writer.table(f"extras_{tag}", extras_table(store, period, {
+            "seq2seq_attention_new__wl1_aux": "seq2seq_attention_new__wl1",
+            "lstm_direct__huber_res": "lstm_direct__huber",
+            "seq2seq_attention_new__huber_res": "seq2seq_attention_new__huber",
+            "seq2seq_attention_new__wl1_aux_res": "seq2seq_attention_new__wl1_aux",
+        }), f"Efeito isolado de fatores adicionais: {lab}")
+        design = {f"seq2seq_attention_new__huber__{k}": "seq2seq_attention_new__huber"
+                  for k in ("no_reset", "input_feeding", "no_lag_buckets", "no_horizon_query")}
+        curves = horizon_curves(store, [c for c in primary if not c.startswith("xgboost")] + [c for c in primary if c.startswith("xgboost")] + baselines, period)
+        if not curves.empty:
+            curves.to_csv(writer.out / f"erro_por_horizonte_{tag}.csv", index=False)
+            plot_horizon_curves(curves, writer.out / f"erro_por_horizonte_{tag}.pdf")
+        plot_event_window(store, ["lstm_direct__huber", "seq2seq_attention_new__huber", "xgboost__absolute", "naive_ma_24h"],
+                          period, writer.out / f"janela_evento_{tag}.pdf")
+        writer.table(f"ablacao_desenho_{tag}", extras_table(store, period, design),
+                     f"Ablação de cada elemento do desenho do Seq2Seq novo: {lab}")
+        writer.table(f"ablacao_pm10_{tag}", pm10_ablation_table(store, period), f"Ablação do contrato de PM10: {lab}")
+
+    return writer.finish("Resultados do protocolo experimental")
+
+
+def main(argv: list[str] | None = None) -> None:
+    from scripts.thesis import protocol as P
+    from scripts.thesis.common import DATASETS_DIR, RUNS_DIR, TABLES_DIR
+
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("--runs", type=Path, default=RUNS_DIR)
+    parser.add_argument("--out", type=Path, default=TABLES_DIR)
+    parser.add_argument("--quick", action="store_true", help="menos repeticoes de bootstrap (revisao rapida)")
+    parser.add_argument("--latex-dir", type=Path, default=None,
+                        help="copia as tabelas .tex para esta pasta (ex.: ../TCC-RELATORIO/tex/tabelas)")
+    args = parser.parse_args(argv)
+
+    cfg = P.compose_cfg(P.CASES["lstm_direct__huber"], phase="final")
+    periods = default_periods(str(cfg.protocol.holdout_start), dev_start=str(cfg.training.val_end))
+    ds = DATASETS_DIR / "clean_pm10_decoder_proxy.parquet"
+    path = run_all(
+        args.runs, args.out,
+        periods=periods,
+        n_boot=200 if args.quick else int(cfg.protocol.bootstrap_reps),
+        block_len=int(cfg.protocol.bootstrap_block_hours),
+        dataset_path=ds if ds.exists() else None,
+        split_info={"train_end": str(cfg.training.train_end), "val_end": str(cfg.training.val_end),
+                    "holdout_start": str(cfg.protocol.holdout_start)},
+    )
+    if args.latex_dir:
+        copied = export_latex(args.out, args.latex_dir)
+        print(f"{len(copied)} tabelas LaTeX copiadas para {args.latex_dir}")
+    else:
+        protocol_tables = protocol_latex_tables()
+        for name, tex in protocol_tables.items():
+            (args.out / f"{name}.tex").write_text(tex, encoding="utf-8")
+    print(f"Resumo: {path}")
+
+
+if __name__ == "__main__":
+    main()

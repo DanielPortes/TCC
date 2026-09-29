@@ -1,16 +1,13 @@
-# Scripts Auxiliares
+# Scripts
 
-Organização dos scripts utilitários fora do pipeline principal:
-
-- `ablation/`: execução dos passos de ablação.
-- `analysis/`: análises exploratórias e diagnósticos.
-- `analysis/eda_outras_usinas/`: EDA organizada por objetivo para `data/OUTRAS_USINAS`.
+- `thesis/`: **protocolo experimental oficial** (orquestração, baselines, análise estatística, contraprova de
+  atenção). Ver `docs/PROTOCOLO_EXPERIMENTAL.md`.
+- `legacy/`: campanhas exploratórias antigas (realocadas de `analysis/`); não usar como fonte de resultados.
+- `analysis/`: apenas EDA ainda usada no texto (`eda_outras_usinas/`, `current_split_eda.py`,
+  `analyze_sapo_input_window.py`).
+- `ablation/`: orquestrador sequencial antigo (mantido por compatibilidade de testes e Makefile).
 - `data/`: utilitários de organização/inspeção de dados.
-- `utils/`: utilidades gerais de manutenção/suporte.
+- `utils/`: manutenção e suporte.
 
-Scripts mais usados para execução rápida continuam na raiz de `scripts/`:
-
-- `run_quick_experiment.py`
-- `run_smoke_test.sh`
-- `generate_residual_dataset.py`
-- `train_residual_booster.py`
+Na raiz de `scripts/` permanecem `run_quick_experiment.py`, `run_config_flow.py`,
+`run_locked_scope_baseline.py`, `train_seq2seq_attention_full.py` e `run_smoke_test.sh`.

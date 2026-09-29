@@ -2,8 +2,8 @@ from pathlib import Path
 
 import torch
 
-from scripts.analysis import run_seq2seq_improvement_suite as improvement_suite
-from scripts.analysis import run_seq2seq_open_hypotheses as open_hypotheses
+from scripts.legacy.analysis import run_seq2seq_improvement_suite as improvement_suite
+from scripts.legacy.analysis import run_seq2seq_open_hypotheses as open_hypotheses
 
 
 def test_artifact_cache_dir_uses_full_run_name():
