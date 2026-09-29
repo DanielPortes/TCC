@@ -1,7 +1,7 @@
 torch==2.12.0
 lightning==2.6.6
 optuna==4.8.0
-mlflow==3.12.0
+mlflow==3.15.0
 optuna-integration[pytorch_lightning]==4.8.0
 prefect==3.7.2
 prefect-docker==0.7.2
