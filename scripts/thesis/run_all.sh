@@ -26,6 +26,8 @@
 #   compartilham o mesmo THESIS_OUTPUT_DIR. So casos independentes rodam juntos; HPO e treino final de um
 #   mesmo caso ficam na mesma faixa. Se as redes tiverem camadas maiores que as do ensaio, prefira --lanes 2.
 #
+# Sem terminal interativo (execucao em segundo plano) nao ha pausa: uma parada automatica (codigo 3) ocorre se a
+# mesma janela alternativa reduzir o MAE de validacao em >= WINDOW_GATE_PCT (padrao 2) nos dois modelos.
 # Variaveis: PY (interpretador, padrao python), LATEX_DIR (destino das tabelas .tex), RUN_FLAGS (ex.: --allow-dirty).
 set -euo pipefail
 
@@ -43,7 +45,7 @@ while [[ $# -gt 0 ]]; do
     --no-pause) PAUSE=0; shift ;;
     --smoke) SMOKE=1; shift ;;
     --with-hpo-check) HPO_CHECK=1; shift ;;
-    -h|--help) sed -n '2,31p' "$0"; exit 0 ;;
+    -h|--help) sed -n '2,33p' "$0"; exit 0 ;;
     *) echo "argumento desconhecido: $1" >&2; exit 2 ;;
   esac
 done
@@ -133,6 +135,29 @@ lanes_run() {  # lanes_run <etapa> <nome> <so_final:0|1> <casos...>: distribui o
 # conjuntos de dados de todos os contratos, construidos uma vez (as faixas so leem)
 if (( FROM <= 6 )); then $P datasets $FLAGS > "$LOGS/datasets.log" 2>&1 || { echo "falha ao construir os datasets; veja $LOGS/datasets.log" >&2; exit 1; }; fi
 
+
+window_gate() {  # parada automatica (execucao sem supervisao): outra janela bem melhor na VALIDACAO nos dois modelos
+  $PY - "$OUT/tables/janela_validacao.csv" "${WINDOW_GATE_PCT:-2}" <<'PYEOF'
+import sys
+import pandas as pd
+
+table = pd.read_csv(sys.argv[1])
+limit = float(sys.argv[2])
+best = {}
+for model, group in table.groupby("modelo"):
+    base = group.loc[group.janela_h == 48, "val_mae"]
+    if base.empty:
+        continue
+    top = group.loc[group.val_mae.idxmin()]
+    gain = 100 * (float(base.iloc[0]) - float(top.val_mae)) / float(base.iloc[0])
+    best[model] = (int(top.janela_h), gain)
+print("melhor janela por modelo (janela, ganho % sobre 48 h):", best)
+windows = {w for w, _ in best.values()}
+if len(best) >= 2 and len(windows) == 1 and windows != {48} and all(g >= limit for _, g in best.values()):
+    sys.exit(3)
+PYEOF
+}
+
 BASES="lstm_direct__huber xgboost__absolute"
 run 1 bases_janela   $P all --case $BASES $FLAGS
 WINDOW_CASES=($(cases_of window))
@@ -145,6 +170,13 @@ if (( FROM <= 2 && PAUSE == 1 )) && [[ -t 0 ]]; then
   echo ">>> incremente PROTOCOL_VERSION em scripts/thesis/protocol.py, faca commit e recomece."
   read -r -p "Continuar com a janela de 48 h? [s/N] " answer
   [[ "$answer" =~ ^[sSyY]$ ]] || { echo "Interrompido por voce."; exit 0; }
+elif (( FROM <= 2 )); then
+  set +e; window_gate; gate_status=$?; set -e
+  if [[ $gate_status -eq 3 ]]; then
+    echo "PARADA AUTOMATICA: a mesma janela alternativa reduz o MAE de validacao em >= ${WINDOW_GATE_PCT:-2}% nos dois modelos." >&2
+    echo "Decida se troca experiment.in_seq_len (ver docs/GUIA_REEXECUCAO.md); para seguir com 48 h: bash scripts/thesis/run_all.sh --from 3 ..." >&2
+    exit 3
+  elif [[ $gate_status -ne 0 ]]; then echo "falha ao avaliar a janela" >&2; exit 1; fi
 fi
 # ordem por custo decrescente para que os casos pesados caiam em faixas diferentes
 PRIMARY_CASES=(seq2seq_attention_new__huber seq2seq_attention__huber lstm_recursive__huber seq2seq_basic__huber)
