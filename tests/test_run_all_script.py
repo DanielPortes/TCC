@@ -18,7 +18,7 @@ def test_script_is_valid_bash_with_lf_line_endings():
     assert b"\r" not in SCRIPT.read_bytes()
 
 
-@pytest.mark.parametrize("lanes", ["0", "4", "x"])
+@pytest.mark.parametrize("lanes", ["0", "3", "4", "x"])
 def test_lanes_above_gpu_limit_are_refused(lanes):
     result = _run("--lanes", lanes)
     assert result.returncode == 2 and "--lanes" in result.stderr

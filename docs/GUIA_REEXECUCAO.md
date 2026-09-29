@@ -75,8 +75,10 @@ Ensaio com o Seq2Seq (o mais pesado), 4 épocas por treino:
 | 3 | ~103 s | 2,4× | 7,2 GB de 8 GB (sem folga) |
 | 4 | > 10 min (abortado) | — | 7,5 GB, GPU a 100%: memória esgotada |
 
-* Use `--lanes 2` (recomendado) ou, no máximo, `--lanes 3`. Nunca 4 ou mais. Se aparecer `CUDA out of memory`
-  ou a velocidade cair muito, reduza as faixas e rode de novo (as etapas retomam).
+* Use `--lanes 2` (teto seguro). A maior rede do espaço de busca (Seq2Seq com 3 camadas, 160/192 unidades)
+  usa ~2,9 GB de GPU por processo: 2 faixas = ~5,9 GB cabem em 8 GB; 3 faixas = ~8,9 GB não cabem. Por isso
+  `--lanes 3` só funciona com `ALLOW_LANES3=1` (o ensaio de 3 faixas usou redes pequenas). Nunca 4 ou mais.
+  Se aparecer `CUDA out of memory` ou a velocidade cair muito, reduza as faixas e rode de novo (as etapas retomam).
 * O XGBoost usa 14 threads de CPU; junto com uma rede, a rede quase não muda (+3%), mas o XGBoost fica
   ~2,7× mais lento. A soma ainda compensa (1,3×).
 * As faixas usam diretórios de trabalho próprios em `<saída>/lanes/` (o código grava temporários relativos
@@ -85,9 +87,9 @@ Ensaio com o Seq2Seq (o mais pesado), 4 épocas por treino:
 * Só casos independentes rodam juntos; a HPO e o treino final de um caso ficam na mesma faixa. As etapas
   1, 4 e 8 e a construção dos conjuntos de dados rodam em um processo só.
 * Ensaio completo com orçamento mínimo (todas as etapas, `--with-hpo-check`): 63 min em 1 processo e 39 min
-  com `--lanes 3`, com resultados idênticos caso a caso (37 de 37 MAE iguais até 1e-6).
-* O ensaio usou o tamanho de rede do orçamento mínimo; com redes maiores (LSTM de 320 unidades, por
-  exemplo) o pico de memória sobe, e `--lanes 2` é o valor seguro.
+  com `--lanes 3` (ensaio com redes pequenas), com resultados idênticos caso a caso (37 de 37 MAE iguais até 1e-6).
+* Pior caso medido de um processo: Seq2Seq no máximo do espaço de busca 3,2 GB de GPU (86,9 s); LSTM de 320
+  unidades e 3 camadas 2,5 GB (63,4 s).
 
 ## 2. Análise e texto
 

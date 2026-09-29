@@ -2,7 +2,7 @@
 # Executa o protocolo experimental inteiro, na ordem certa e com retomada (cada etapa e idempotente).
 #
 #   bash scripts/thesis/run_all.sh                       # execucao oficial (exige arvore git limpa), 1 processo
-#   bash scripts/thesis/run_all.sh --lanes 2             # ate 2 treinos em paralelo (recomendado nesta GPU de 8 GB)
+#   bash scripts/thesis/run_all.sh --lanes 2             # 2 treinos em paralelo (teto seguro nesta GPU de 8 GB)
 #   bash scripts/thesis/run_all.sh --from 3              # retoma a partir da etapa 3
 #   bash scripts/thesis/run_all.sh --no-pause            # nao para depois da sensibilidade da janela
 #   bash scripts/thesis/run_all.sh --with-hpo-check      # inclui a verificacao opcional de HPO propria
@@ -18,9 +18,10 @@
 #   7  (opcional) HPO propria da L1 ponderada
 #   8  contraprova da atencao + tabelas finais (LaTeX se LATEX_DIR estiver definido)
 #
-# Paralelismo (--lanes N, 1 a 3). Medido nesta maquina (RTX 3070 8 GB, 16 CPUs, Seq2Seq, 4 epocas):
+# Paralelismo (--lanes N, 1 ou 2; 3 com ALLOW_LANES3=1). Medido nesta maquina (RTX 3070 8 GB, 16 CPUs, Seq2Seq, 4 epocas):
 #   1 processo 83 s | 2 processos ~90 s cada (1,85x) | 3 processos ~103 s cada (2,4x, 7,2 GB de GPU, sem folga)
-#   | 4 processos: memoria da GPU esgotada, >10 min (inutilizavel). Por isso o teto e 3 e o recomendado e 2.
+#   | 4 processos: memoria da GPU esgotada, >10 min (inutilizavel). A maior rede possivel usa ~2,9 GB por
+#   processo, entao o teto seguro e 2 faixas; 3 exige ALLOW_LANES3=1.
 #   As faixas usam diretorios de trabalho proprios (o codigo grava arquivos temporarios relativos ao cwd) e
 #   compartilham o mesmo THESIS_OUTPUT_DIR. So casos independentes rodam juntos; HPO e treino final de um
 #   mesmo caso ficam na mesma faixa. Se as redes tiverem camadas maiores que as do ensaio, prefira --lanes 2.
@@ -46,7 +47,10 @@ while [[ $# -gt 0 ]]; do
     *) echo "argumento desconhecido: $1" >&2; exit 2 ;;
   esac
 done
-[[ "$LANES" =~ ^[123]$ ]] || { echo "--lanes deve ser 1, 2 ou 3 (4 ou mais esgota a GPU de 8 GB)" >&2; exit 2; }
+# Pior caso medido (maior rede do espaco de busca): ~2,9 GB de GPU por processo. 2 faixas = ~5,9 GB (cabe em 8 GB);
+# 3 faixas = ~8,9 GB (nao cabe). 3 so com ALLOW_LANES3=1, por sua conta (vale para GPU com >= 12 GB ou redes pequenas).
+if [[ "${ALLOW_LANES3:-0}" == 1 ]]; then MAXL=3; else MAXL=2; fi
+[[ "$LANES" =~ ^[123]$ ]] && (( LANES <= MAXL )) || { echo "--lanes deve ser 1 ou 2 (3 exige ALLOW_LANES3=1; 4 ou mais esgota a GPU de 8 GB)" >&2; exit 2; }
 
 FLAGS="${RUN_FLAGS:-}"
 if [[ $SMOKE -eq 1 ]]; then
