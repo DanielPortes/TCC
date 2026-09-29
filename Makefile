@@ -39,9 +39,6 @@ RUN_CONFIGS := \
 	quick_run_seq2seq_attention \
 	thesis_pm25_cmd_sapo_48x24_seq2seq \
 	thesis_pm25_cmd_sapo_48x24_seq2seq_70_15_15 \
-	thesis_pm25_barra_longa_centro_48x24_seq2seq_70_15_15 \
-	thesis_pm25_cmd_aeroporto_48x24_seq2seq_70_15_15 \
-	thesis_pm25_ibirite_cascata_48x24_seq2seq_70_15_15 \
 	ablation_new/step0_min_lookback \
 	ablation_new/step1_delta_impact \
 	ablation_new/step2_imputation_impact \

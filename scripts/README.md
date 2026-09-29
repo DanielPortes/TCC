@@ -2,7 +2,7 @@
 
 - `thesis/`: **protocolo experimental oficial** (orquestração, baselines, análise estatística, contraprova de
   atenção). Ver `docs/PROTOCOLO_EXPERIMENTAL.md`.
-- `legacy/`: campanhas exploratórias antigas (realocadas de `analysis/`); não usar como fonte de resultados.
+- Campanhas exploratórias antigas foram removidas; ficam na tag Git `legacy-exploratory-campaigns` (não usar como fonte de resultados).
 - `analysis/`: apenas EDA ainda usada no texto (`eda_outras_usinas/`, `current_split_eda.py`,
   `analyze_sapo_input_window.py`).
 - `ablation/`: orquestrador sequencial antigo (mantido por compatibilidade de testes e Makefile).

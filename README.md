@@ -13,7 +13,7 @@ XGBoost) para prever 24 h de PM2,5 a partir de 48 h de histórico, com dados da 
 | `src/evaluation/` | Métricas (WAPE, sMAPE, cauda) e inferência estatística (bootstrap em blocos, Diebold-Mariano, eventos) |
 | `configs/thesis_protocol.yaml` | **Protocolo único de treino** (igual para todos os modelos) |
 | `scripts/thesis/` | Orquestração do protocolo, baselines, análise, contraprova de atenção |
-| `scripts/legacy/` | Campanhas exploratórias antigas (não usar como verdade) |
+| (removido) | Campanhas exploratórias antigas: recuperáveis pela tag `legacy-exploratory-campaigns` |
 | `docs/PROTOCOLO_EXPERIMENTAL.md` | Descrição do protocolo, do que é igual e do que muda |
 | `tests/` | Testes de vazamento, imputação, protocolo, métricas e estatística |
 

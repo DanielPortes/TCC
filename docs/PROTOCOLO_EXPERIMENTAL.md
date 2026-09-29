@@ -1,6 +1,6 @@
 # Protocolo experimental do TCC (Sapo, PM2,5 horário, 48 h → 24 h)
 
-Este é o **único** protocolo oficial. Tudo o que estiver em `scripts/legacy/` ou em
+Este é o **único** protocolo oficial. Tudo o que veio das campanhas antigas (tag `legacy-exploratory-campaigns`) ou de
 `runtime/reports/` anteriores a este protocolo é histórico exploratório.
 
 ## 1. Princípios
