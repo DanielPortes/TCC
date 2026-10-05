@@ -520,7 +520,7 @@ def to_latex(df: pd.DataFrame, caption: str, label: str, decimals: int = 3,
             spec.append("l")
         else:
             spec.append("r")
-    lines = [r"\begin{table}[htb]", r"    \centering", f"    \\caption{{{_latex_escape(caption)}}}",
+    lines = [r"\begin{table}[!htbp]", r"    \centering", f"    \\caption{{{_latex_escape(caption)}}}",
              f"    \\label{{{label}}}", r"    \small", r"    \begin{adjustbox}{max width=\textwidth}",
              f"    \\begin{{tabular}}{{{''.join(spec)}}}", r"        \toprule",
              "        " + " & ".join(_latex_escape(head.get(c, c)) for c in cols) + r" \\", r"        \midrule"]
