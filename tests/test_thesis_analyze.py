@@ -44,7 +44,8 @@ PERIODS = A.default_periods("2021-01-01 00:00:00", dev_start="2020-09-01 00:00:0
 
 def test_pretty_labels():
     assert A.pretty("lstm_direct__huber") == "LSTM direta (Huber)"
-    assert "pm25_time_only" in A.pretty("lstm_direct__huber__pm25_time_only")
+    assert "só PM2,5 e tempo" in A.pretty("lstm_direct__huber__pm25_time_only")
+    assert A.pretty("lstm_direct__huber__in24") == "LSTM direta (Huber, janela de 24 h)"
     assert A.pretty("naive_ma_24h") == "Média móvel 24 h"
 
 
@@ -78,7 +79,7 @@ def test_events_dynamics_and_factorial(fake_runs):
     dyn = A.dynamics_summary(store, cases, PERIODS.holdout)
     assert {"level_corr", "diff_corr", "direction_accuracy"} <= set(dyn.columns)
     fact = A.factorial_table(store, PERIODS.dev_test, ["lstm_direct", "seq2seq_attention_new", "lstm_recursive"])
-    assert list(fact["arquitetura"]) == ["LSTM direta", "Seq2Seq atenção novo"]
+    assert list(fact["arquitetura"]) == ["LSTM direta", "Seq2Seq atenção adaptado"]
     assert (fact["veredito"] == "pior").all() or (fact["delta_mae"] > -0.5).all()
 
 
@@ -99,7 +100,7 @@ def test_run_all_writes_tables_and_latex(fake_runs, tmp_path):
     tex = (out / "metricas_teste_historico.tex").read_text(encoding="utf-8")
     assert r"\toprule" in tex and r"\bottomrule" in tex and "," in tex
     text = summary.read_text(encoding="utf-8")
-    assert "Métricas de erro no teste histórico" in text and "Métricas de erro no holdout" in text
+    assert "Métricas de erro no teste histórico" in text and "Métricas de erro no período de confirmação" in text
     assert (out / "erro_por_horizonte_holdout.pdf").exists() and (out / "cauda_holdout.tex").exists()
 
 
@@ -117,7 +118,7 @@ def test_split_description(tmp_path):
 def test_latex_escaping():
     df = pd.DataFrame({"model": ["a_b ≥35"], "v": [1.23456]})
     tex = A.to_latex(df, "Legenda_1", "tab:x")
-    assert r"a\_b $\geq$35" in tex and "1,2346" in tex
+    assert r"a\_b $\geq$35" in tex and "1,235" in tex
 
 
 def test_protocol_latex_tables_and_export(tmp_path):
@@ -141,7 +142,7 @@ def test_hpo_table_reads_json(tmp_path):
         {"case": "lstm_direct__huber", "n_trials_requested": 24, "best_params": {"lr": 0.007, "num_layers": 3}}))
     table = A.hpo_table(hpo)
     assert table.loc[0, "modelo"] == "LSTM direta (Huber)"
-    assert "lr=0.007" in table.loc[0, "hiperparametros"] and table.loc[0, "tentativas"] == 24
+    assert "taxa de aprendizado = 0,007" in table.loc[0, "hiperparametros"] and table.loc[0, "tentativas"] == 24
 
 
 def test_win_table_reports_best_per_criterion_and_ties():
@@ -159,10 +160,10 @@ def test_win_table_reports_best_per_criterion_and_ties():
     })
     table = A.win_table(metrics, events, list(metrics["case"]), matrix).set_index("criterio")
     assert table.loc["MAE", "melhor"] == "LSTM direta (Huber)"
-    assert table.loc["MAE", "empatados"] == "Seq2Seq atenção novo (Huber)"
-    assert table.loc["MAE pico ≥35", "melhor"] == "Seq2Seq atenção novo (Huber)"
+    assert table.loc["MAE", "empatados"] == "Seq2Seq atenção adaptado (Huber)"
+    assert table.loc["MAE pico ≥35", "melhor"] == "Seq2Seq atenção adaptado (Huber)"
     assert table.loc["MAE H1", "melhor"] == "XGBoost (erro abs.)"
-    assert table.loc["MAE por evento", "melhor"] == "Seq2Seq atenção novo (Huber)"
+    assert table.loc["MAE por evento", "melhor"] == "Seq2Seq atenção adaptado (Huber)"
 
 
 def test_latex_escape_handles_greek_and_dashes():

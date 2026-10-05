@@ -38,7 +38,7 @@ BASELINE_CASES = ("naive_persistence", "naive_seasonal_24", "naive_seasonal_48",
 
 LABELS = {
     "lstm_direct": "LSTM direta", "lstm_recursive": "LSTM recursiva", "seq2seq_basic": "Seq2Seq básico",
-    "seq2seq_attention": "Seq2Seq atenção canônico", "seq2seq_attention_new": "Seq2Seq atenção novo",
+    "seq2seq_attention": "Seq2Seq atenção padrão", "seq2seq_attention_new": "Seq2Seq atenção adaptado",
     "xgboost": "XGBoost", "ridge": "Ridge", "naive_persistence": "Persistência y(t)",
     "naive_seasonal_24": "Sazonal y(t-24)", "naive_seasonal_48": "Sazonal y(t-48)",
     "naive_ma_6h": "Média móvel 6 h", "naive_ma_24h": "Média móvel 24 h",
@@ -50,17 +50,28 @@ SUFFIX_LABELS = {"huber": "Huber", "wl1": "L1 pond.", "wl1__ownhpo": "L1 pond., 
                  "huber__no_horizon_query": "consulta sem horizonte/exógenas"}
 
 
+CONTRACT_LABELS = {"pm10_history_no_decoder_proxy": "PM10 só no histórico", "pm25_time_only": "só PM2,5 e tempo"}
+
+
 def pretty(case: str) -> str:
     if case in LABELS:
         return LABELS[case]
     base, _, rest = case.partition("__")
     contract = ""
-    for tag in ("pm10_history_no_decoder_proxy", "pm25_time_only"):
+    for tag, text in CONTRACT_LABELS.items():
         if rest.endswith(tag):
-            contract = f" [{tag}]"
+            contract = f" [{text}]"
             rest = rest[: -len(tag)].rstrip("_")
+    window = ""
+    match = re.search(r"(?:^|__)in(\d+)$", rest)
+    if match:
+        window = f", janela de {match.group(1)} h"
+        rest = rest[: match.start()].rstrip("_")
     label = LABELS.get(base, base)
-    return f"{label} ({SUFFIX_LABELS.get(rest, rest)}){contract}" if rest else label + contract
+    inner = SUFFIX_LABELS.get(rest, rest)
+    if rest:
+        return f"{label} ({inner}{window}){contract}"
+    return f"{label} (janela de {window[len(', janela de '):]}){contract}" if window else label + contract
 
 
 @dataclass(frozen=True)
@@ -72,7 +83,7 @@ class Periods:
         return [("teste_historico", self.dev_test), ("holdout", self.holdout)]
 
 
-PERIOD_LABELS = {"teste_historico": "teste histórico (jun.–dez./2020)", "holdout": "holdout (2021–2023)"}
+PERIOD_LABELS = {"teste_historico": "teste histórico (jun.–dez./2020)", "holdout": "período de confirmação (2021–2023)"}
 
 
 def default_periods(holdout_start: str = "2021-01-01 00:00:00", dev_start: str = "2020-05-27 07:00:00") -> Periods:
@@ -406,7 +417,7 @@ def pm10_ablation_table(store: RunStore, period, n_boot: int = 1000) -> pd.DataF
                 continue
             res = S.paired_block_bootstrap(seed_mean_origin_table(store, abl, period, keep_seeds=seeds),
                                            seed_mean_origin_table(store, full, period, keep_seeds=seeds), n_boot=n_boot)
-            rows.append({"modelo": pretty(model), "contrato": contract, "n_sementes": len(seeds),
+            rows.append({"modelo": pretty(model), "contrato": CONTRACT_LABELS[contract], "n_sementes": len(seeds),
                          "delta_mae_vs_completo": res.estimate, "ic_low": res.ci_low, "ic_high": res.ci_high,
                          "veredito": verdict(res.ci_low, res.ci_high)})
     return pd.DataFrame(rows)
@@ -467,10 +478,11 @@ def _stale_mask(miss: np.ndarray, min_len: int) -> np.ndarray:
 def _latex_escape(text: str) -> str:
     return (str(text).replace("\\", r"\textbackslash{}").replace("_", r"\_").replace("%", r"\%")
             .replace("&", r"\&").replace("#", r"\#").replace("≥", r"$\geq$").replace("−", "-")
-            .replace("²", r"$^2$").replace("Δ", r"$\Delta$").replace("—", "---").replace("–", "--"))
+            .replace("²", r"$^2$").replace("Δ", r"$\Delta$").replace("δ", r"$\delta$")
+            .replace("λ", r"$\lambda$").replace("α", r"$\alpha$").replace("γ", r"$\gamma$").replace("—", "---").replace("–", "--"))
 
 
-def to_latex(df: pd.DataFrame, caption: str, label: str, decimals: int = 4,
+def to_latex(df: pd.DataFrame, caption: str, label: str, decimals: int = 3,
              columns: list[str] | None = None, headers: dict[str, str] | None = None) -> str:
     """Tabela booktabs com virgula decimal (padrao ABNT).
 
@@ -482,36 +494,39 @@ def to_latex(df: pd.DataFrame, caption: str, label: str, decimals: int = 4,
     cols = columns or list(df.columns)
     head = headers or {}
 
-    def fmt(v):
-        if isinstance(v, (float, np.floating)):
-            if np.isnan(v):
+    integer_cols = {c for c in cols if df[c].dtype != object and df[c].notna().any()
+                    and bool((df[c].dropna() % 1 == 0).all())}
+
+    def fmt(v, col=None):
+        if isinstance(v, (float, np.floating, int, np.integer)) and not isinstance(v, bool):
+            if isinstance(v, (float, np.floating)) and np.isnan(v):
                 return "--"
+            if col in integer_cols:
+                return f"{int(v)}"
             return f"{v:.{decimals}f}".replace(".", ",")
         return _latex_escape(v)
 
     long_text = [c for c in cols if df[c].dtype == object and df[c].astype(str).str.len().max() > 45]
+    n_short = len(cols) - len(long_text)
+    budget = max(0.30, 0.86 - 0.075 * n_short)  # fracao da largura do texto para as colunas longas
+    sizes = {c: float(df[c].astype(str).str.len().max()) for c in long_text}
+    total = sum(sizes.values()) or 1.0
     spec = []
     for c in cols:
         if c in long_text:
-            spec.append(r">{\raggedright\arraybackslash}p{0.42\textwidth}")
+            width = max(0.14, budget * sizes[c] / total)
+            spec.append(rf">{{\raggedright\arraybackslash}}p{{{width:.2f}\textwidth}}")
         elif df[c].dtype == object:
             spec.append("l")
         else:
             spec.append("r")
     lines = [r"\begin{table}[htb]", r"    \centering", f"    \\caption{{{_latex_escape(caption)}}}",
-             f"    \\label{{{label}}}"]
-    if long_text:
-        lines += [r"    \small"]
-    else:
-        lines += [r"    \resizebox{\textwidth}{!}{%"]
-    lines += [f"    \\begin{{tabular}}{{{''.join(spec)}}}", r"        \toprule",
-              "        " + " & ".join(_latex_escape(head.get(c, c)) for c in cols) + r" \\", r"        \midrule"]
+             f"    \\label{{{label}}}", r"    \small", r"    \begin{adjustbox}{max width=\textwidth}",
+             f"    \\begin{{tabular}}{{{''.join(spec)}}}", r"        \toprule",
+             "        " + " & ".join(_latex_escape(head.get(c, c)) for c in cols) + r" \\", r"        \midrule"]
     for _, row in df[cols].iterrows():
-        lines.append("        " + " & ".join(fmt(row[c]) for c in cols) + r" \\")
-    lines += [r"        \bottomrule", r"    \end{tabular}" + ("" if long_text else "%")]
-    if not long_text:
-        lines.append("    }")
-    lines += [r"\end{table}", ""]
+        lines.append("        " + " & ".join(fmt(row[c], c) for c in cols) + r" \\")
+    lines += [r"        \bottomrule", r"    \end{tabular}", r"    \end{adjustbox}", r"\end{table}", ""]
     return "\n".join(lines)
 
 
@@ -527,7 +542,7 @@ DEFAULT_HEADERS = {
     "ic_low": "IC inf.", "ic_high": "IC sup.", "veredito": "Veredito", "peak35_huber": "MAE ≥35 Huber",
     "peak35_wl1": "MAE ≥35 L1 pond.", "std_ratio_huber": "Razão DP Huber", "std_ratio_wl1": "Razão DP L1 pond.",
     "caso": "Caso", "base": "Base", "peak35_mae": "MAE ≥35", "std_ratio": "Razão DP", "modelo": "Modelo",
-    "contrato": "Contrato", "n_sementes": "Sementes", "delta_mae_vs_completo": "Δ MAE vs. completo",
+    "contrato": "Variáveis", "n_sementes": "Sementes", "delta_mae_vs_completo": "Δ MAE vs. completo",
     "bloco": "Bloco", "inicio": "Início", "fim": "Fim", "horas": "Horas", "pm25_ausente_pct": "PM2,5 ausente (%)",
     "media_observada": "Média obs.", "dp_observado": "DP obs.", "horas_ge35": "Horas ≥35",
     "maior_lacuna_h": "Maior lacuna (h)", "horas_com_entrada_velha_pct": "Entrada velha (%)",
@@ -554,7 +569,7 @@ class Writer:
         return shown
 
     def table(self, name: str, df: pd.DataFrame, caption: str, *, columns: list[str] | None = None,
-              headers: dict[str, str] | None = None, decimals: int = 4) -> None:
+              headers: dict[str, str] | None = None, decimals: int = 3) -> None:
         if df is None or df.empty:
             self.md.append(f"## {caption}\n\n_(sem dados)_\n")
             return
@@ -572,14 +587,35 @@ class Writer:
         return path
 
 
-ERR_COLS = ["model", "mae", "rmse", "wape", "smape", "mape", "r2", "mbe", "h1_mae", "h24_mae", "skill_vs_naive_ma_24h"]
+FACTOR_COLS = ["caso", "base", "mae_caso", "mae_base", "delta_mae", "ic_low", "ic_high", "veredito"]
+ERR_COLS = ["model", "mae", "rmse", "wape", "smape", "r2", "mbe", "h1_mae", "h24_mae", "skill_vs_naive_ma_24h"]
 TAIL_COLS = ["model", "peak25_mae", "peak35_mae", "peak50_mae", "peak35_under_rate", "std_ratio", "pred_p99", "true_p99"]
 MAIN_COLS = ERR_COLS
 MAIN_HEADERS = {"model": "Modelo", "mae": "MAE", "rmse": "RMSE", "wape": "WAPE (%)", "smape": "sMAPE (%)",
                 "mape": "MAPE (%)", "r2": "R²", "mbe": "MBE", "h1_mae": "MAE H1", "h24_mae": "MAE H24",
                 "peak25_mae": "MAE ≥25", "peak35_mae": "MAE ≥35", "peak50_mae": "MAE ≥50",
                 "std_ratio": "Razão DP", "pred_p99": "p99 prev.", "true_p99": "p99 obs.",
-                "peak35_under_rate": "Subest. ≥35", "skill_vs_naive_ma_24h": "Habilidade vs. MM 24 h"}
+                "peak35_under_rate": "Subestim. ≥35", "skill_vs_naive_ma_24h": "Habilidade vs. MM 24 h"}
+
+
+HPO_NAMES = {
+    "lr": "taxa de aprendizado", "weight_decay": "decaimento de pesos", "dropout": "dropout", "num_layers": "camadas",
+    "hidden_dim": "unidades ocultas", "pooling": "agregação", "loss_huber_delta": "δ de Huber",
+    "hidden_dim_encoder": "unidades do codificador", "hidden_dim_decoder": "unidades do decodificador",
+    "input_attention_hidden_dim": "unidades da atenção", "horizon_embedding_dim": "dimensão do horizonte",
+    "n_estimators": "árvores", "learning_rate": "taxa de aprendizado", "max_bin": "max_bin", "max_depth": "profundidade",
+    "min_child_weight": "peso mínimo do filho", "subsample": "subsample", "colsample_bytree": "colsample",
+    "reg_lambda": "λ", "reg_alpha": "α", "gamma": "γ", "early_stopping_rounds": "parada antecipada",
+}
+POOLING_NAMES = {"attention": "atenção", "mean": "média", "last": "último estado"}
+
+
+def _hpo_value(v) -> str:
+    if isinstance(v, str):
+        return POOLING_NAMES.get(v, v)
+    if isinstance(v, (float, np.floating)):
+        return f"{v:.4g}".replace(".", ",")
+    return str(v)
 
 
 def hpo_table(hpo_dir: Path) -> pd.DataFrame:
@@ -590,7 +626,7 @@ def hpo_table(hpo_dir: Path) -> pd.DataFrame:
     for path in sorted(Path(hpo_dir).glob("*.json")):
         payload = json.loads(path.read_text(encoding="utf-8"))
         params = payload.get("best_params", {})
-        text = "; ".join(f"{k}={v:.4g}" if isinstance(v, float) else f"{k}={v}" for k, v in params.items())
+        text = "; ".join(f"{HPO_NAMES.get(k, k)} = {_hpo_value(v)}" for k, v in params.items())
         states = (payload.get("study") or {}).get("trial_states", {})
         pruned_at = (payload.get("study") or {}).get("prune_steps", [])
         rows.append({"modelo": pretty(payload.get("case", path.stem)), "tentativas": payload.get("n_trials_completed",
@@ -742,20 +778,24 @@ def protocol_latex_tables() -> dict[str, str]:
 
     same = pd.DataFrame(P.IDENTICAL_FOR_ALL, columns=["item", "definicao"])
     cases = pd.DataFrame(P.differences_table())
+    cases = cases[cases["group"] != "window"].reset_index(drop=True)
     cases["case"] = cases["case"].map(pretty)
     cases["hyperparameters_from"] = cases["hyperparameters_from"].map(pretty)
     cases["loss"] = cases["loss"].map({"huber": "Huber", "weighted_l1": "L1 ponderada", "absolute": "erro absoluto"})
     for flag in ("residual_baseline", "aux_event_loss", "own_hpo"):
         cases[flag] = cases[flag].map({True: "sim", False: "não"})
-    cases["contract"] = cases["contract"].map({"clean_pm10_decoder_proxy": "completo", "pm10_history_no_decoder_proxy": "PM10 só no histórico", "pm25_time_only": "PM2,5 e tempo"})
-    cases["group"] = cases["group"].map({"primary": "principal", "loss": "fator perda", "extras": "fatores extras",
-                                         "design_ablation": "ablação de desenho", "pm10_ablation": "ablação de PM10"})
+    cases["contract"] = cases["contract"].map({"clean_pm10_decoder_proxy": "todas", "pm10_history_no_decoder_proxy": "PM10 só no histórico", "pm25_time_only": "só PM2,5 e tempo"})
+    cases["group"] = cases["group"].map({"primary": "comparação principal", "loss": "função de perda", "extras": "fatores adicionais",
+                                         "design_ablation": "desenho do Seq2Seq", "pm10_ablation": "variáveis de PM10",
+                                         "hpo_check": "verificação da busca"})
     return {
         "protocolo_igual": to_latex(same, "Elementos do protocolo idênticos para todos os modelos", "tab:protocolo_igual",
                                     headers={"item": "Elemento", "definicao": "Definição"}),
         "protocolo_casos": to_latex(cases, "Casos experimentais e o que muda entre eles", "tab:protocolo_casos",
                                     columns=["case", "group", "loss", "residual_baseline", "aux_event_loss", "contract", "own_hpo"],
-                                    headers={**DEFAULT_HEADERS, "own_hpo": "HPO própria", "case": "Caso", "group": "Grupo"}),
+                                    headers={**DEFAULT_HEADERS, "own_hpo": "Busca própria", "case": "Caso", "group": "Grupo",
+                                             "contract": "Variáveis", "residual_baseline": "Aprend. residual",
+                                             "aux_event_loss": "Perda de evento"}),
     }
 
 
@@ -791,21 +831,24 @@ def run_all(runs_dir: Path, out_dir: Path, *, periods: Periods, n_boot: int = 20
     archs = [a for a in ("lstm_direct", "lstm_recursive", "seq2seq_basic", "seq2seq_attention", "seq2seq_attention_new")]
 
     if dataset_path and split_info:
-        writer.table("splits", describe_splits(dataset_path, **split_info),
-                     "Blocos cronológicos do conjunto de dados", decimals=2)
+        blocks = describe_splits(dataset_path, **split_info)
+        for col in ("inicio", "fim"):
+            blocks[col] = pd.to_datetime(blocks[col]).dt.strftime("%d/%m/%Y")
+        writer.table("splits", blocks, "Blocos cronológicos do conjunto de dados", decimals=2,
+                     headers={"horas_com_entrada_velha_pct": "Entrada propagada (%)"})
     writer.table("protocolo_diferencas", pd.DataFrame(P.differences_table()),
                  "Casos experimentais e o que difere entre eles", decimals=2,
                  columns=["case", "group", "architecture", "loss", "residual_baseline", "aux_event_loss",
                           "contract", "hyperparameters_from"])
 
     hpo_dir = Path(runs_dir).parent / "hpo"
-    writer.table("hpo_melhores", hpo_table(hpo_dir), "Hiperparâmetros selecionados pela busca walk-forward",
+    writer.table("hpo_melhores", hpo_table(hpo_dir), "Hiperparâmetros selecionados pela busca com validação em janela expansiva",
                  headers={"hiperparametros": "Hiperparâmetros", "tentativas": "Tentativas", "podadas": "Podadas",
-                          "epoca_mediana_poda": "Época mediana da poda"}, decimals=4)
+                          "epoca_mediana_poda": "Época mediana da poda"}, decimals=1)
     writer.table("janela_validacao", window_sensitivity_table(runs_dir),
                  "Sensibilidade à janela de entrada (MAE de validação, horizonte fixo de 24 h)",
                  headers={"modelo": "Modelo", "janela_h": "Janela (h)", "val_mae": "MAE validação", "dp": "DP", "sementes": "Sementes"},
-                 decimals=4)
+                 decimals=3)
 
     for pname, period in periods.items():
         tag = pname
@@ -830,7 +873,7 @@ def run_all(runs_dir: Path, out_dir: Path, *, periods: Periods, n_boot: int = 20
         ]) if primary else pd.DataFrame()
         writer.table(f"pareado_{tag}", pair, f"Diferença de MAE em relação à referência, com IC de 95% (bootstrap em blocos): {lab}",
                      columns=["model", "reference", "diff", "ci_low", "ci_high", "p_bootstrap", "p_dm", "verdict"])
-        matrix = matrix_table(store, primary, period, n_boot=max(500, n_boot // 2), block_len=block_len)
+        matrix = matrix_table(store, primary + [c for c in baselines if c == "ridge"], period, n_boot=max(500, n_boot // 2), block_len=block_len)
         writer.table(f"matriz_{tag}", matrix, f"Diferença de MAE entre todos os pares de modelos: {lab}",
                      columns=["a", "b", "diff_a_minus_b", "ci_low", "ci_high", "p_bootstrap", "verdict_a_vs_b"])
 
@@ -846,19 +889,21 @@ def run_all(runs_dir: Path, out_dir: Path, *, periods: Periods, n_boot: int = 20
                      f"Diferença de MAE por evento em relação à referência: {lab}",
                      columns=["model", "reference", "threshold", "estimate", "ci_low", "ci_high", "wins_a", "n_events", "verdict"])
         writer.table(f"dinamica_{tag}", dynamics_summary(store, primary + baselines, period),
-                     f"Dinâmica horária: {lab}")
+                     f"Dinâmica horária: {lab}",
+                     columns=["model", "level_corr", "diff_corr", "direction_accuracy", "diff_std_true", "diff_std_pred"])
 
         ev35 = event_frames[0] if event_frames else pd.DataFrame()
         writer.table(f"vitorias_{tag}", win_table(metrics, ev35, neural_primary + [c for c in primary if c.startswith("xgboost")],
-                                                   matrix), f"Melhor modelo por critério: {lab}", decimals=4)
+                                                   matrix), f"Melhor modelo por critério: {lab}", decimals=3)
         writer.table(f"fatorial_perda_{tag}", factorial_table(store, period, archs),
-                     f"Efeito da perda por arquitetura (L1 ponderada − Huber): {lab}")
+                     f"Efeito da perda por arquitetura (L1 ponderada − Huber): {lab}",
+                     columns=["arquitetura", "mae_huber", "mae_wl1", "delta_mae", "ic_low", "ic_high", "veredito"])
         writer.table(f"extras_{tag}", extras_table(store, period, {
             "seq2seq_attention_new__wl1_aux": "seq2seq_attention_new__wl1",
             "lstm_direct__huber_res": "lstm_direct__huber",
             "seq2seq_attention_new__huber_res": "seq2seq_attention_new__huber",
             "seq2seq_attention_new__wl1_aux_res": "seq2seq_attention_new__wl1_aux",
-        }), f"Efeito isolado de fatores adicionais: {lab}")
+        }), f"Efeito isolado de fatores adicionais: {lab}", columns=FACTOR_COLS)
         design = {f"seq2seq_attention_new__huber__{k}": "seq2seq_attention_new__huber"
                   for k in ("no_reset", "input_feeding", "no_lag_buckets", "no_horizon_query")}
         curves = horizon_curves(store, [c for c in primary if not c.startswith("xgboost")] + [c for c in primary if c.startswith("xgboost")] + baselines, period)
@@ -868,16 +913,19 @@ def run_all(runs_dir: Path, out_dir: Path, *, periods: Periods, n_boot: int = 20
         plot_event_window(store, ["lstm_direct__huber", "seq2seq_attention_new__huber", "xgboost__absolute", "naive_ma_24h"],
                           period, writer.out / f"janela_evento_{tag}.pdf")
         writer.table(f"ablacao_desenho_{tag}", extras_table(store, period, design),
-                     f"Ablação de cada elemento do desenho do Seq2Seq novo: {lab}")
+                     f"Ablação de cada elemento do desenho do Seq2Seq adaptado: {lab}", columns=FACTOR_COLS)
         writer.table(f"sensibilidade_imputados_{tag}", imputation_sensitivity_table(store, primary, period),
                      f"Sensibilidade às métricas com alvos imputados: {lab}",
                      columns=["model", "n_obs", "n_imputed", "mae_observed", "mae_imputed_only", "mae_all",
-                              "rank_observed", "rank_all"])
+                              "rank_observed", "rank_all"],
+                     headers={"n_obs": "Pares observados", "n_imputed": "Pares imputados", "mae_observed": "MAE observados",
+                              "mae_imputed_only": "MAE imputados", "mae_all": "MAE todos",
+                              "rank_observed": "Posição (observados)", "rank_all": "Posição (todos)"})
         writer.table(f"verificacao_hpo_{tag}", extras_table(store, period, {
             "lstm_direct__wl1__ownhpo": "lstm_direct__wl1",
             "seq2seq_attention_new__wl1__ownhpo": "seq2seq_attention_new__wl1",
-        }), f"Efeito de otimizar os hiperparâmetros da perda ponderada (HPO própria − hiperparâmetros do Huber): {lab}")
-        writer.table(f"ablacao_pm10_{tag}", pm10_ablation_table(store, period), f"Ablação do contrato de PM10: {lab}")
+        }), f"Efeito de refazer a busca de hiperparâmetros para a perda ponderada: {lab}", columns=FACTOR_COLS)
+        writer.table(f"ablacao_pm10_{tag}", pm10_ablation_table(store, period), f"Ablação das variáveis de PM10: {lab}")
 
     return writer.finish("Resultados do protocolo experimental")
 

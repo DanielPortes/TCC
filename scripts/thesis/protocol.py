@@ -354,15 +354,15 @@ def compose_cfg(case: Case, *, seed: int = 42, phase: str = "final",
 # Tabela "igual x diferente" (Capitulo 4)
 # ---------------------------------------------------------------------------
 IDENTICAL_FOR_ALL = [
-    ("Dados e contrato", "Mesmo dataset (contrato clean_pm10_decoder_proxy), mesma estacao, janela 48 h -> 24 h"),
-    ("Split cronologico", "Treino ate 2019-10-21 14:30; validacao ate 2020-05-27 06:30; teste = 2020-05-27 em diante"),
-    ("Imputacao", "Linear no treino; propagacao do ultimo estado depois do corte; recalculada por dobra na HPO"),
-    ("Normalizacao", "z-score com estatisticas do treino"),
-    ("Alvo na perda e nas metricas", "Somente medicoes observadas de PM2,5"),
-    ("HPO", "24 tentativas x 3 dobras walk-forward x ate 18 epocas (redes); 24 tentativas x 3 dobras (XGBoost)"),
-    ("Passo das janelas", "4 durante a HPO; 2 no treino final; 1 na avaliacao"),
-    ("Treino final", "AdamW, aquecimento de 3 epocas + cosseno, ate 40 epocas, paciencia 8, selecao por MAE de validacao"),
-    ("Sementes", "42, 7, 21, 123"),
+    ("Dados e variáveis", "Mesma série da estação Sapo e mesmas variáveis (PM2,5, PM10, indicadores de ausência, calendário e PM10 defasado em 24 h); entrada de 48 h e saída de 24 h"),
+    ("Divisão cronológica", "Treino até 21/10/2019 14:30; validação até 27/05/2020 06:30; teste histórico até 31/12/2020; holdout de 2021 a 2023"),
+    ("Imputação", "Interpolação linear dentro do treino; depois do corte, propaga-se o último valor; refeita em cada partição da busca"),
+    ("Normalização", "Média e desvio-padrão calculados no treino"),
+    ("Alvo na perda e nas métricas", "Somente medições observadas de PM2,5"),
+    ("Busca de hiperparâmetros", "24 tentativas avaliadas em 3 partições com janela expansiva; até 18 épocas por tentativa nas redes"),
+    ("Passo entre janelas", "4 h na busca; 2 h no treino final; 1 h na avaliação"),
+    ("Treino final", "AdamW; 3 épocas de aquecimento e decaimento cosseno; até 40 épocas; parada antecipada com paciência de 8; escolha do ponto de controle pelo MAE de validação"),
+    ("Sementes", "42, 7, 21 e 123 na comparação principal; as três primeiras nos demais grupos"),
 ]
 
 

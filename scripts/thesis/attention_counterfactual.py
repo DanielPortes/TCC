@@ -34,6 +34,15 @@ from src.evaluation import metrics as M
 from src.models.base import invert_log1p_pm25_safe
 from src.training.trainer import MODEL_CLASSES
 
+DIAG_NAMES = {
+    "attention_entropy_norm": "Entropia normalizada", "attention_max_weight": "Peso máximo",
+    "attention_top3_mass": "Massa nas 3 maiores posições", "attention_last_step_mass": "Massa na última hora",
+    "attention_last6_mass": "Massa nas últimas 6 horas", "attention_lag24_aligned_mass": "Massa no mesmo horário do dia anterior",
+    "attention_lag48_aligned_mass": "Massa no mesmo horário de dois dias antes",
+}
+MODE_NAMES = {"learned": "aprendidos", "uniform": "uniformes", "bucket_uniform": "uniformes por faixa",
+              "last": "só a última hora", "lag24": "só 24 h antes", "lag48": "só 48 h antes", "zero_context": "contexto zerado"}
+PERIOD_NAMES = {"teste_historico": "teste histórico", "holdout": "confirmação"}
 MODES = ("learned", "uniform", "bucket_uniform", "last", "lag24", "lag48", "zero_context")
 DIAGNOSTIC_MODES = ("learned", "uniform", "bucket_uniform")
 
@@ -142,22 +151,35 @@ def run(case: str, seeds: list[int], modes: tuple[str, ...], out_dir: Path) -> p
                     "mudanca_media_previsao": float(np.mean(np.abs(sub["y_pred"] - sub["y_learned"]))),
                 })
     result = pd.DataFrame(rows)
+    write_tables(case, result, pd.DataFrame(diag_rows), out_dir)
+    return result
+
+
+def write_tables(case: str, result: pd.DataFrame, diag: pd.DataFrame, out_dir: Path) -> None:
+    """Grava CSV e LaTeX (também usada por ``--tables-only``, sem recalcular as previsões)."""
     out_dir.mkdir(parents=True, exist_ok=True)
-    if diag_rows:  # uniforme = entropia normalizada 1,0 e massa 1/48 (0,0208) em cada defasagem
-        diag = pd.DataFrame(diag_rows)
+    if not diag.empty:  # uniforme = entropia normalizada 1,0 e massa 1/48 (0,0208) em cada defasagem
         diag.to_csv(out_dir / f"atencao_diagnostico_{case}.csv", index=False)
         mean = diag.drop(columns=["case", "seed"]).groupby("modo").mean().T.reset_index(names="métrica")
         mean = mean.rename(columns={"learned": "aprendida", "uniform": "uniforme por posição", "bucket_uniform": "uniforme por faixa"})
+        mean["métrica"] = mean["métrica"].map(DIAG_NAMES).fillna(mean["métrica"])
+        mean = mean[["métrica", "aprendida", "uniforme por faixa", "uniforme por posição"]]
         (out_dir / f"atencao_diagnostico_{case}.tex").write_text(
             analyze.to_latex(mean, f"Diagnóstico da atenção aprendida frente a pesos uniformes ({analyze.pretty(case)})",
-                             f"tab:atencao_diag_{case}"), encoding="utf-8")
+                             f"tab:atencao_diag_{case}", headers={"métrica": "Medida"}), encoding="utf-8")
     result.to_csv(out_dir / f"atencao_contrafactual_{case}.csv", index=False)
     if not result.empty:
         agg = result.groupby(["periodo", "modo"], as_index=False)[
             ["mae", "delta_mae_vs_aprendida", "peak35_mae", "mudanca_media_previsao"]].mean()
+        order = {m: i for i, m in enumerate(MODES)}
+        agg = agg.sort_values(["periodo", "modo"], key=lambda col: col.map(order) if col.name == "modo" else col)
         (out_dir / f"atencao_contrafactual_{case}.tex").write_text(
-            analyze.to_latex(agg, f"Contraprova da atenção ({analyze.pretty(case)})", f"tab:atencao_{case}"), encoding="utf-8")
-    return result
+            analyze.to_latex(agg.assign(periodo=agg["periodo"].map(PERIOD_NAMES).fillna(agg["periodo"]),
+                                        modo=agg["modo"].map(MODE_NAMES).fillna(agg["modo"])),
+                             f"Contraprova da atenção ({analyze.pretty(case)})", f"tab:atencao_{case}",
+                             headers={"periodo": "Período", "modo": "Pesos usados", "mae": "MAE",
+                                      "delta_mae_vs_aprendida": "Δ MAE vs. aprendida", "peak35_mae": "MAE ≥35",
+                                      "mudanca_media_previsao": "Mudança média da previsão"}), encoding="utf-8")
 
 
 def S_restrict(df: pd.DataFrame, period) -> pd.DataFrame:
@@ -172,7 +194,13 @@ def main(argv: list[str] | None = None) -> None:
     parser.add_argument("--seeds", nargs="*", type=int, default=[42, 7, 21, 123])
     parser.add_argument("--modes", nargs="*", default=list(MODES), choices=list(MODES))
     parser.add_argument("--out", type=Path, default=TABLES_DIR)
+    parser.add_argument("--tables-only", action="store_true",
+                        help="refaz apenas o LaTeX a partir dos CSV já gravados (não recalcula previsões)")
     args = parser.parse_args(argv)
+    if args.tables_only:
+        write_tables(args.case, pd.read_csv(args.out / f"atencao_contrafactual_{args.case}.csv"),
+                     pd.read_csv(args.out / f"atencao_diagnostico_{args.case}.csv"), args.out)
+        return
     result = run(args.case, args.seeds, tuple(args.modes), args.out)
     if not result.empty:
         print(result.groupby(["periodo", "modo"])[["mae", "delta_mae_vs_aprendida"]].mean().round(4))
