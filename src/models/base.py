@@ -1660,6 +1660,26 @@ class BaseLightningModule(pl.LightningModule, ABC):
         if warmup_epochs >= max_epochs:
             return optimizer
 
+        # interval="step": aquecimento e decaimento avançam a cada atualização, e não a cada época
+        # (com poucas atualizações por época, o aquecimento por época desperdiça a primeira época inteira)
+        interval = str(scheduler_cfg.get("interval", "epoch")).lower()
+        if interval == "step":
+            total_steps = max(2, int(self.trainer.estimated_stepping_batches))
+            warmup_steps = max(1, int(round(total_steps * warmup_epochs / max_epochs)))
+            warmup = torch.optim.lr_scheduler.LinearLR(
+                optimizer, start_factor=1e-3, end_factor=1.0, total_iters=warmup_steps
+            )
+            cosine = torch.optim.lr_scheduler.CosineAnnealingLR(
+                optimizer, T_max=max(1, total_steps - warmup_steps), eta_min=self.hparams.lr * 0.01
+            )
+            scheduler = torch.optim.lr_scheduler.SequentialLR(
+                optimizer, schedulers=[warmup, cosine], milestones=[warmup_steps]
+            )
+            return {
+                "optimizer": optimizer,
+                "lr_scheduler": {"scheduler": scheduler, "interval": "step", "frequency": 1},
+            }
+
         warmup = torch.optim.lr_scheduler.LinearLR(
             optimizer, start_factor=1e-5, end_factor=1.0, total_iters=warmup_epochs
         )
