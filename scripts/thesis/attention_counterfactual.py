@@ -42,7 +42,7 @@ DIAG_NAMES = {
 }
 MODE_NAMES = {"learned": "aprendidos", "uniform": "uniformes", "bucket_uniform": "uniformes por faixa",
               "last": "só a última hora", "lag24": "só 24 h antes", "lag48": "só 48 h antes", "zero_context": "contexto zerado"}
-PERIOD_NAMES = {"teste_historico": "teste histórico", "holdout": "confirmação"}
+PERIOD_NAMES = {"teste_historico": "teste preliminar", "holdout": "teste final"}
 MODES = ("learned", "uniform", "bucket_uniform", "last", "lag24", "lag48", "zero_context")
 DIAGNOSTIC_MODES = ("learned", "uniform", "bucket_uniform")
 

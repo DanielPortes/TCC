@@ -355,7 +355,7 @@ def compose_cfg(case: Case, *, seed: int = 42, phase: str = "final",
 # ---------------------------------------------------------------------------
 IDENTICAL_FOR_ALL = [
     ("Dados e variáveis", "Mesma série da estação Sapo e mesmas variáveis (PM2,5, PM10, indicadores de ausência, calendário e PM10 defasado em 24 h); entrada de 48 h e saída de 24 h"),
-    ("Divisão cronológica", "Treino até 21/10/2019 14:30; validação até 27/05/2020 06:30; teste histórico até 31/12/2020; holdout de 2021 a 2023"),
+    ("Divisão cronológica", "Treino até 21/10/2019 14:30; validação até 27/05/2020 06:30; teste preliminar até 31/12/2020; teste final de 2021 a 2023"),
     ("Imputação", "Interpolação linear dentro do treino; depois do corte, propaga-se o último valor; refeita em cada partição da busca"),
     ("Normalização", "Média e desvio-padrão calculados no treino"),
     ("Alvo na perda e nas métricas", "Somente medições observadas de PM2,5"),

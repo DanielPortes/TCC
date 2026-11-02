@@ -43,8 +43,8 @@ LABELS = {
     "naive_seasonal_24": "Sazonal y(t-24)", "naive_seasonal_48": "Sazonal y(t-48)",
     "naive_ma_6h": "Média móvel 6 h", "naive_ma_24h": "Média móvel 24 h",
 }
-SUFFIX_LABELS = {"huber": "Huber", "wl1": "L1 pond.", "wl1__ownhpo": "L1 pond., HPO própria", "absolute": "erro abs.", "huber_res": "Huber + resíduo",
-                 "wl1_aux": "L1 pond. + evento", "wl1_aux_res": "L1 pond. + evento + resíduo",
+SUFFIX_LABELS = {"huber": "Huber", "wl1": "abs. pond.", "wl1__ownhpo": "abs. pond., HPO própria", "absolute": "erro abs.", "huber_res": "Huber + resíduo",
+                 "wl1_aux": "abs. pond. + aux. de pico", "wl1_aux_res": "abs. pond. + aux. de pico + resíduo",
                  "huber__no_reset": "sem reinício por horizonte", "huber__input_feeding": "com input feeding",
                  "huber__no_lag_buckets": "sem faixas de defasagem",
                  "huber__no_horizon_query": "consulta sem horizonte/exógenas"}
@@ -83,7 +83,7 @@ class Periods:
         return [("teste_historico", self.dev_test), ("holdout", self.holdout)]
 
 
-PERIOD_LABELS = {"teste_historico": "teste histórico (jun.–dez./2020)", "holdout": "período de confirmação (2021–2023)"}
+PERIOD_LABELS = {"teste_historico": "teste preliminar (jun.–dez./2020)", "holdout": "teste final (2021–2023)"}
 
 
 def default_periods(holdout_start: str = "2021-01-01 00:00:00", dev_start: str = "2020-05-27 07:00:00") -> Periods:
@@ -313,7 +313,7 @@ def dynamics_summary(store: RunStore, cases: list[str], period) -> pd.DataFrame:
 WIN_CRITERIA: list[tuple[str, str, str]] = [
     ("mae", "MAE", "min"), ("rmse", "RMSE", "min"), ("r2", "R²", "max"), ("wape", "WAPE", "min"),
     ("h1_mae", "MAE H1", "min"), ("h24_mae", "MAE H24", "min"), ("peak35_mae", "MAE pico ≥35", "min"),
-    ("event_mae", "MAE por evento", "min"), ("std_ratio_gap", "|1 − razão de desvios|", "min"),
+    ("event_mae", "MAE por pico", "min"), ("std_ratio_gap", "|1 − razão de desvios|", "min"),
     ("abs_mbe", "|viés|", "min"),
 ]
 
@@ -368,7 +368,7 @@ def mean_seed_metrics(store: RunStore, case: str, period, seeds: list[int], thre
 
 
 def factorial_table(store: RunStore, period, archs: list[str], n_boot: int = 1000) -> pd.DataFrame:
-    """Efeito da perda (L1 ponderada - Huber) em cada arquitetura, com IC pareado, nas sementes comuns."""
+    """Efeito da perda (abs. ponderada - Huber) em cada arquitetura, com IC pareado, nas sementes comuns."""
     rows = []
     for arch in archs:
         hub, wl1 = f"{arch}__huber", f"{arch}__wl1"
@@ -432,8 +432,8 @@ def describe_splits(dataset_path: Path, train_end: str, val_end: str, holdout_st
     blocks = {
         "treino": t <= pd.Timestamp(train_end),
         "validação": (t > pd.Timestamp(train_end)) & (t <= pd.Timestamp(val_end)),
-        "teste histórico": (t > pd.Timestamp(val_end)) & (t < pd.Timestamp(holdout_start)),
-        "holdout": t >= pd.Timestamp(holdout_start),
+        "teste preliminar": (t > pd.Timestamp(val_end)) & (t < pd.Timestamp(holdout_start)),
+        "teste final": t >= pd.Timestamp(holdout_start),
     }
     rows = []
     for name, mask in blocks.items():
@@ -533,21 +533,21 @@ def to_latex(df: pd.DataFrame, caption: str, label: str, decimals: int = 3,
 DEFAULT_HEADERS = {
     "model": "Modelo", "reference": "Referência", "diff": "Δ MAE", "ci_low": "IC inf.", "ci_high": "IC sup.",
     "p_bootstrap": "p (bootstrap)", "p_dm": "p (DM)", "verdict": "Veredito", "threshold": "Limiar",
-    "n_events": "Eventos", "event_mae": "MAE por evento", "event_mbe": "Viés no evento",
-    "event_under_rate": "Subestimação", "peak_error": "Erro no pico", "estimate": "Δ MAE por evento",
+    "n_events": "Picos", "event_mae": "MAE por pico", "event_mbe": "Viés no pico",
+    "event_under_rate": "Subestimação", "peak_error": "Erro no máximo", "estimate": "Δ MAE por pico",
     "wins_a": "Vitórias", "level_corr": "Corr. nível", "diff_corr": "Corr. diferenças",
     "direction_accuracy": "Acerto de direção", "diff_std_true": "DP dif. obs.", "diff_std_pred": "DP dif. prev.",
     "criterio": "Critério", "melhor": "Melhor", "valor": "Valor", "empatados": "Empate estatístico com",
-    "arquitetura": "Arquitetura", "mae_caso": "MAE caso", "mae_base": "MAE base", "mae_huber": "MAE Huber", "mae_wl1": "MAE L1 pond.", "delta_mae": "Δ MAE",
+    "arquitetura": "Arquitetura", "mae_caso": "MAE caso", "mae_base": "MAE base", "mae_huber": "MAE Huber", "mae_wl1": "MAE abs. pond.", "delta_mae": "Δ MAE",
     "ic_low": "IC inf.", "ic_high": "IC sup.", "veredito": "Veredito", "peak35_huber": "MAE ≥35 Huber",
-    "peak35_wl1": "MAE ≥35 L1 pond.", "std_ratio_huber": "Razão DP Huber", "std_ratio_wl1": "Razão DP L1 pond.",
+    "peak35_wl1": "MAE ≥35 abs. pond.", "std_ratio_huber": "Razão DP Huber", "std_ratio_wl1": "Razão DP abs. pond.",
     "caso": "Caso", "base": "Base", "peak35_mae": "MAE ≥35", "std_ratio": "Razão DP", "modelo": "Modelo",
     "contrato": "Variáveis", "n_sementes": "Sementes", "delta_mae_vs_completo": "Δ MAE vs. completo",
     "bloco": "Bloco", "inicio": "Início", "fim": "Fim", "horas": "Horas", "pm25_ausente_pct": "PM2,5 ausente (%)",
     "media_observada": "Média obs.", "dp_observado": "DP obs.", "horas_ge35": "Horas ≥35",
     "maior_lacuna_h": "Maior lacuna (h)", "horas_com_entrada_velha_pct": "Entrada velha (%)",
     "case": "Caso", "group": "Grupo", "architecture": "Arquitetura", "loss": "Perda",
-    "residual_baseline": "Resíduo", "aux_event_loss": "Perda de evento", "contract": "Contrato",
+    "residual_baseline": "Resíduo", "aux_event_loss": "Perda aux. de pico", "contract": "Contrato",
     "hyperparameters_from": "Hiperparâmetros de", "a": "Modelo A", "b": "Modelo B",
     "diff_a_minus_b": "Δ MAE (A − B)", "verdict_a_vs_b": "Veredito (A vs. B)",
 }
@@ -756,7 +756,9 @@ def plot_event_window(store: RunStore, cases: list[str], period, path: Path, *, 
         merged = pd.concat([t.set_index("datetime")["y_pred"] for t in tls], axis=1).mean(axis=1).rename("y_pred")
         joined = truth.set_index("datetime")[["y_true"]].join(merged, how="left")
         window = joined[(joined.index >= lo) & (joined.index <= hi)]
-        full = pd.date_range(lo.floor("h"), hi.ceil("h"), freq="h")
+        # mesma grade horaria das previsoes (os registros ficam no minuto :30); arredondar para a hora cheia
+        # fazia o reindex descartar todos os pontos e o painel saia vazio
+        full = pd.date_range(lo, hi, freq="h")
         window = window.reindex(full)  # buracos viram quebras na linha
         ax.plot(window.index, window["y_true"], color="black", lw=1.4, label="Observado")
         ax.plot(window.index, window["y_pred"], color=OKABE_ITO[1], lw=1.4, label=pretty(case))
@@ -781,7 +783,7 @@ def protocol_latex_tables() -> dict[str, str]:
     cases = cases[cases["group"] != "window"].reset_index(drop=True)
     cases["case"] = cases["case"].map(pretty)
     cases["hyperparameters_from"] = cases["hyperparameters_from"].map(pretty)
-    cases["loss"] = cases["loss"].map({"huber": "Huber", "weighted_l1": "L1 ponderada", "absolute": "erro absoluto"})
+    cases["loss"] = cases["loss"].map({"huber": "Huber", "weighted_l1": "abs. ponderada", "absolute": "erro absoluto"})
     for flag in ("residual_baseline", "aux_event_loss", "own_hpo"):
         cases[flag] = cases[flag].map({True: "sim", False: "não"})
     cases["contract"] = cases["contract"].map({"clean_pm10_decoder_proxy": "todas", "pm10_history_no_decoder_proxy": "PM10 só no histórico", "pm25_time_only": "só PM2,5 e tempo"})
@@ -795,7 +797,7 @@ def protocol_latex_tables() -> dict[str, str]:
                                     columns=["case", "group", "loss", "residual_baseline", "aux_event_loss", "contract", "own_hpo"],
                                     headers={**DEFAULT_HEADERS, "own_hpo": "Busca própria", "case": "Caso", "group": "Grupo",
                                              "contract": "Variáveis", "residual_baseline": "Aprend. residual",
-                                             "aux_event_loss": "Perda de evento"}),
+                                             "aux_event_loss": "Perda aux. de pico"}),
     }
 
 
@@ -856,15 +858,15 @@ def run_all(runs_dir: Path, out_dir: Path, *, periods: Periods, n_boot: int = 20
         main_cases = primary + baselines
         metrics = add_skill(metrics_table(store, main_cases, period))
         writer.table(f"metricas_{tag}", metrics, f"Métricas de erro no {lab}", columns=ERR_COLS, headers=MAIN_HEADERS)
-        writer.table(f"cauda_{tag}", metrics, f"Métricas de cauda e amplitude no {lab}", columns=TAIL_COLS, headers=MAIN_HEADERS)
+        writer.table(f"cauda_{tag}", metrics, f"Métricas nas horas de pico e amplitude no {lab}", columns=TAIL_COLS, headers=MAIN_HEADERS)
         ens = add_skill(ensemble_table(store, primary + [], period))
         writer.table(f"ensemble_{tag}", ens, f"Ensemble das sementes (média das previsões): {lab}",
                      columns=[c for c in ERR_COLS if c != "skill_vs_naive_ma_24h"], headers=MAIN_HEADERS)
         if loss_cases or extras:
             factor_metrics = metrics_table(store, loss_cases + extras, period)
-            writer.table(f"metricas_fatores_{tag}", factor_metrics, f"Fatores (perda, resíduo e evento), métricas de erro: {lab}",
+            writer.table(f"metricas_fatores_{tag}", factor_metrics, f"Fatores (perda, resíduo e perda auxiliar de pico), métricas de erro: {lab}",
                          columns=[c for c in ERR_COLS if c != "skill_vs_naive_ma_24h"], headers=MAIN_HEADERS)
-            writer.table(f"cauda_fatores_{tag}", factor_metrics, f"Fatores (perda, resíduo e evento), métricas de cauda: {lab}",
+            writer.table(f"cauda_fatores_{tag}", factor_metrics, f"Fatores (perda, resíduo e perda auxiliar de pico), métricas nas horas de pico: {lab}",
                          columns=TAIL_COLS, headers=MAIN_HEADERS)
 
         pair = pd.concat([
@@ -883,10 +885,10 @@ def run_all(runs_dir: Path, out_dir: Path, *, periods: Periods, n_boot: int = 20
             event_frames.append(ev)
             event_tests.append(ev_cmp)
         writer.table(f"eventos_{tag}", pd.concat(event_frames) if event_frames else pd.DataFrame(),
-                     f"Desempenho nos eventos de pico: {lab}",
+                     f"Desempenho nos picos: {lab}",
                      columns=["model", "threshold", "n_events", "event_mae", "event_mbe", "event_under_rate", "peak_error"])
         writer.table(f"eventos_pareado_{tag}", pd.concat(event_tests) if event_tests else pd.DataFrame(),
-                     f"Diferença de MAE por evento em relação à referência: {lab}",
+                     f"Diferença de MAE por pico em relação à referência: {lab}",
                      columns=["model", "reference", "threshold", "estimate", "ci_low", "ci_high", "wins_a", "n_events", "verdict"])
         writer.table(f"dinamica_{tag}", dynamics_summary(store, primary + baselines, period),
                      f"Dinâmica horária: {lab}",
@@ -896,7 +898,7 @@ def run_all(runs_dir: Path, out_dir: Path, *, periods: Periods, n_boot: int = 20
         writer.table(f"vitorias_{tag}", win_table(metrics, ev35, neural_primary + [c for c in primary if c.startswith("xgboost")],
                                                    matrix), f"Melhor modelo por critério: {lab}", decimals=3)
         writer.table(f"fatorial_perda_{tag}", factorial_table(store, period, archs),
-                     f"Efeito da perda por arquitetura (L1 ponderada − Huber): {lab}",
+                     f"Efeito da perda por arquitetura (abs. ponderada − Huber): {lab}",
                      columns=["arquitetura", "mae_huber", "mae_wl1", "delta_mae", "ic_low", "ic_high", "veredito"])
         writer.table(f"extras_{tag}", extras_table(store, period, {
             "seq2seq_attention_new__wl1_aux": "seq2seq_attention_new__wl1",
@@ -915,7 +917,7 @@ def run_all(runs_dir: Path, out_dir: Path, *, periods: Periods, n_boot: int = 20
         writer.table(f"ablacao_desenho_{tag}", extras_table(store, period, design),
                      f"Ablação de cada elemento do desenho do Seq2Seq adaptado: {lab}", columns=FACTOR_COLS)
         writer.table(f"sensibilidade_imputados_{tag}", imputation_sensitivity_table(store, primary, period),
-                     f"Sensibilidade às métricas com alvos imputados: {lab}",
+                     f"Sensibilidade às métricas com valores preenchidos: {lab}",
                      columns=["model", "n_obs", "n_imputed", "mae_observed", "mae_imputed_only", "mae_all",
                               "rank_observed", "rank_all"],
                      headers={"n_obs": "Pares observados", "n_imputed": "Pares imputados", "mae_observed": "MAE observados",
