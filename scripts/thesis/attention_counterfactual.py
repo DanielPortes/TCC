@@ -104,7 +104,7 @@ def predict_mode(model, loader: DataLoader, device: torch.device, mode: str) -> 
         frame = pd.DataFrame({
             "datetime": np.asarray(dates).reshape(-1),
             "horizon_step": np.tile(np.arange(1, h + 1), b),
-            "y_true": true.cpu().numpy().reshape(-1),
+            "y_true": true.cpu().numpy().reshape(-1).round(4),
             "y_pred": np.clip(pred.cpu().numpy().reshape(-1), 0.0, None),
         })
         if mask is not None:
@@ -176,7 +176,7 @@ def write_tables(case: str, result: pd.DataFrame, diag: pd.DataFrame, out_dir: P
         (out_dir / f"atencao_contrafactual_{case}.tex").write_text(
             analyze.to_latex(agg.assign(periodo=agg["periodo"].map(PERIOD_NAMES).fillna(agg["periodo"]),
                                         modo=agg["modo"].map(MODE_NAMES).fillna(agg["modo"])),
-                             f"Contraprova da atenção ({analyze.pretty(case)})", f"tab:atencao_{case}",
+                             f"Troca dos pesos de atenção ({analyze.pretty(case)})", f"tab:atencao_{case}",
                              headers={"periodo": "Período", "modo": "Pesos usados", "mae": "MAE",
                                       "delta_mae_vs_aprendida": "Δ MAE vs. aprendida", "peak35_mae": "MAE ≥35",
                                       "mudanca_media_previsao": "Mudança média da previsão"}), encoding="utf-8")

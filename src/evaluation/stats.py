@@ -37,6 +37,9 @@ def load_window_predictions(path) -> pd.DataFrame:
     if missing:
         raise ValueError(f"{path}: colunas ausentes {sorted(missing)}")
     df = df[np.isfinite(df["y_true"]) & np.isfinite(df["y_pred"])].copy()
+    # as redes gravam o valor observado em float32 (35 vira 34,999996); sem arredondar, os cortes de pico
+    # (>= 25, 35, 50) deixam de fora horas que os modelos por horizonte contam
+    df["y_true"] = df["y_true"].round(4)
     df["horizon_step"] = df["horizon_step"].astype(int)
     df["origin"] = df["datetime"] - pd.to_timedelta(df["horizon_step"], unit="h")
     return df.reset_index(drop=True)

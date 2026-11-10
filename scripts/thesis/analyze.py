@@ -34,13 +34,15 @@ from src.evaluation import stats as S
 
 PRIMARY_REFERENCE = "lstm_direct__huber"     # vencedor da campanha anterior (pre-especificado)
 NAIVE_REFERENCE = "naive_ma_24h"             # melhor previsor ingenuo da campanha anterior
-BASELINE_CASES = ("naive_persistence", "naive_seasonal_24", "naive_seasonal_48", "naive_ma_6h", "naive_ma_24h", "ridge")
+# a Ridge é um modelo treinado e aparece junto dos demais, antes das previsões ingênuas
+BEST_REFERENCE = "xgboost__absolute"         # modelo de menor MAE: referência da comparação pareada do texto
+BASELINE_CASES = ("ridge", "naive_persistence", "naive_seasonal_24", "naive_seasonal_48", "naive_ma_6h", "naive_ma_24h")
 
 LABELS = {
     "lstm_direct": "LSTM direta", "lstm_recursive": "LSTM recursiva", "seq2seq_basic": "Seq2Seq básico",
-    "seq2seq_attention": "Seq2Seq atenção padrão", "seq2seq_attention_new": "Seq2Seq atenção adaptado",
-    "xgboost": "XGBoost", "ridge": "Ridge", "naive_persistence": "Persistência y(t)",
-    "naive_seasonal_24": "Sazonal y(t-24)", "naive_seasonal_48": "Sazonal y(t-48)",
+    "seq2seq_attention": "Seq2Seq com atenção", "seq2seq_attention_new": "Seq2Seq com atenção por faixas",
+    "xgboost": "XGBoost", "ridge": "Regressão Ridge", "naive_persistence": "Persistência",
+    "naive_seasonal_24": "Sazonal de 24 h", "naive_seasonal_48": "Sazonal de 48 h",
     "naive_ma_6h": "Média móvel 6 h", "naive_ma_24h": "Média móvel 24 h",
 }
 SUFFIX_LABELS = {"huber": "Huber", "wl1": "abs. pond.", "wl1__ownhpo": "abs. pond., HPO própria", "absolute": "erro abs.", "huber_res": "Huber + resíduo",
@@ -83,7 +85,7 @@ class Periods:
         return [("teste_historico", self.dev_test), ("holdout", self.holdout)]
 
 
-PERIOD_LABELS = {"teste_historico": "teste preliminar (jun.–dez./2020)", "holdout": "teste final (2021–2023)"}
+PERIOD_LABELS = {"teste_historico": "teste preliminar (27/05 a 31/12/2020)", "holdout": "teste final (2021–2023)"}
 
 
 def default_periods(holdout_start: str = "2021-01-01 00:00:00", dev_start: str = "2020-05-27 07:00:00") -> Periods:
@@ -243,7 +245,7 @@ def verdict(ci_low: float, ci_high: float) -> str:
 
 
 def matrix_table(store: RunStore, cases: list[str], period: tuple[str, str | None], *, metric: str = "mae",
-                 n_boot: int = 1000, block_len: int = 168, seed: int = 0) -> pd.DataFrame:
+                 n_boot: int = 2000, block_len: int = 168, seed: int = 0) -> pd.DataFrame:
     """Diferenca (linha - coluna) e veredito para todos os pares."""
     tabs = {c: seed_mean_origin_table(store, c, period) for c in cases if store.seeds(c)}
     rows = []
@@ -367,7 +369,7 @@ def mean_seed_metrics(store: RunStore, case: str, period, seeds: list[int], thre
     return per_seed.mean(numeric_only=True).to_dict()
 
 
-def factorial_table(store: RunStore, period, archs: list[str], n_boot: int = 1000) -> pd.DataFrame:
+def factorial_table(store: RunStore, period, archs: list[str], n_boot: int = 2000) -> pd.DataFrame:
     """Efeito da perda (abs. ponderada - Huber) em cada arquitetura, com IC pareado, nas sementes comuns."""
     rows = []
     for arch in archs:
@@ -388,7 +390,7 @@ def factorial_table(store: RunStore, period, archs: list[str], n_boot: int = 100
     return pd.DataFrame(rows)
 
 
-def extras_table(store: RunStore, period, reference_map: Mapping[str, str], n_boot: int = 1000) -> pd.DataFrame:
+def extras_table(store: RunStore, period, reference_map: Mapping[str, str], n_boot: int = 2000) -> pd.DataFrame:
     """Cada caso extra contra o seu caso-base (ex.: efeito do residuo), nas sementes comuns."""
     rows = []
     for extra, base in reference_map.items():
@@ -407,7 +409,7 @@ def extras_table(store: RunStore, period, reference_map: Mapping[str, str], n_bo
     return pd.DataFrame(rows)
 
 
-def pm10_ablation_table(store: RunStore, period, n_boot: int = 1000) -> pd.DataFrame:
+def pm10_ablation_table(store: RunStore, period, n_boot: int = 2000) -> pd.DataFrame:
     rows = []
     for model, full in (("lstm_direct", "lstm_direct__huber"), ("xgboost", "xgboost__absolute")):
         for contract in ("pm10_history_no_decoder_proxy", "pm25_time_only"):
@@ -502,8 +504,9 @@ def to_latex(df: pd.DataFrame, caption: str, label: str, decimals: int = 3,
             if isinstance(v, (float, np.floating)) and np.isnan(v):
                 return "--"
             if col in integer_cols:
-                return f"{int(v)}"
-            return f"{v:.{decimals}f}".replace(".", ",")
+                return f"{int(v):,}".replace(",", ".") if abs(v) >= 10000 else f"{int(v)}"
+            text = f"{v:.{decimals}f}".replace(".", ",")
+            return "$-$" + text[1:] if text.startswith("-") else text  # sinal de menos tipográfico
         return _latex_escape(v)
 
     long_text = [c for c in cols if df[c].dtype == object and df[c].astype(str).str.len().max() > 45]
@@ -532,7 +535,7 @@ def to_latex(df: pd.DataFrame, caption: str, label: str, decimals: int = 3,
 
 DEFAULT_HEADERS = {
     "model": "Modelo", "reference": "Referência", "diff": "Δ MAE", "ci_low": "IC inf.", "ci_high": "IC sup.",
-    "p_bootstrap": "p (bootstrap)", "p_dm": "p (DM)", "verdict": "Veredito", "threshold": "Limiar",
+    "p_bootstrap": "p (bootstrap)", "p_dm": "p (DM)", "verdict": "Veredito", "threshold": "Corte",
     "n_events": "Picos", "event_mae": "MAE por pico", "event_mbe": "Viés no pico",
     "event_under_rate": "Subestimação", "peak_error": "Erro no máximo", "estimate": "Δ MAE por pico",
     "wins_a": "Vitórias", "level_corr": "Corr. nível", "diff_corr": "Corr. diferenças",
@@ -577,7 +580,8 @@ class Writer:
         shown = self._display(df)
         merged = {**DEFAULT_HEADERS, **(headers or {})}
         (self.out / f"{name}.tex").write_text(
-            to_latex(shown, caption, f"tab:{name}", decimals=decimals, columns=columns, headers=merged), encoding="utf-8")
+            to_latex(shown, caption, f"tab:{name}", decimals=decimals, columns=columns, headers=merged)
+            .replace("\n        Persistência &", "\n        \\midrule\n        Persistência &", 1), encoding="utf-8")
         view = shown[columns] if columns else shown
         self.md.append(f"## {caption}\n\n{view.rename(columns=merged).round(decimals).to_markdown(index=False)}\n")
 
@@ -588,8 +592,8 @@ class Writer:
 
 
 FACTOR_COLS = ["caso", "base", "mae_caso", "mae_base", "delta_mae", "ic_low", "ic_high", "veredito"]
-ERR_COLS = ["model", "mae", "rmse", "wape", "smape", "r2", "mbe", "h1_mae", "h24_mae", "skill_vs_naive_ma_24h"]
-TAIL_COLS = ["model", "peak25_mae", "peak35_mae", "peak50_mae", "peak35_under_rate", "std_ratio", "pred_p99", "true_p99"]
+ERR_COLS = ["model", "mae", "rmse", "r2", "mbe", "h1_mae", "h24_mae"]
+TAIL_COLS = ["model", "peak25_mae", "peak35_mae", "peak50_mae", "peak35_under_rate", "std_ratio", "pred_p99"]
 MAIN_COLS = ERR_COLS
 MAIN_HEADERS = {"model": "Modelo", "mae": "MAE", "rmse": "RMSE", "wape": "WAPE (%)", "smape": "sMAPE (%)",
                 "mape": "MAPE (%)", "r2": "R²", "mbe": "MBE", "h1_mae": "MAE H1", "h24_mae": "MAE H24",
@@ -600,7 +604,7 @@ MAIN_HEADERS = {"model": "Modelo", "mae": "MAE", "rmse": "RMSE", "wape": "WAPE (
 
 HPO_NAMES = {
     "lr": "taxa de aprendizado", "weight_decay": "decaimento de pesos", "dropout": "dropout", "num_layers": "camadas",
-    "hidden_dim": "unidades ocultas", "pooling": "agregação", "loss_huber_delta": "δ de Huber",
+    "hidden_dim": "neurônios", "pooling": "agregação", "loss_huber_delta": "δ de Huber",
     "hidden_dim_encoder": "unidades do codificador", "hidden_dim_decoder": "unidades do decodificador",
     "input_attention_hidden_dim": "unidades da atenção", "horizon_embedding_dim": "dimensão do horizonte",
     "n_estimators": "árvores", "learning_rate": "taxa de aprendizado", "max_bin": "max_bin", "max_depth": "profundidade",
@@ -634,6 +638,74 @@ def hpo_table(hpo_dir: Path) -> pd.DataFrame:
                      "epoca_mediana_poda": float(np.median(pruned_at)) if pruned_at else None,
                      "hiperparametros": text})
     return pd.DataFrame(rows)
+
+
+HPO_NET_ROWS = [
+    ("lstm_direct__huber", "LSTM direta"), ("lstm_recursive__huber", "LSTM recursiva"), ("seq2seq_basic__huber", "Seq2Seq básico"),
+    ("seq2seq_attention__huber", "Seq2Seq com atenção"), ("seq2seq_attention_new__huber", "Seq2Seq com atenção por faixas"),
+    ("lstm_direct__wl1__ownhpo", "LSTM direta, perda ponderada"),
+    ("seq2seq_attention_new__wl1__ownhpo", "Seq2Seq com atenção por faixas, perda ponderada"),
+    ("lstm_direct__huber__pm10_history_no_decoder_proxy", "LSTM direta, PM10 só na janela"),
+    ("lstm_direct__huber__pm25_time_only", "LSTM direta, sem PM10"),
+]
+HPO_XGB_COLS = [("xgboost__absolute", "Comparação principal"), ("xgboost__absolute__pm10_history_no_decoder_proxy", "PM10 só na janela"),
+                ("xgboost__absolute__pm25_time_only", "Sem PM10")]
+HPO_XGB_ROWS = [("n_estimators", "Número máximo de árvores"), ("learning_rate", "Taxa de aprendizado"), ("max_depth", "Profundidade máxima"),
+                ("min_child_weight", "Peso mínimo por folha"), ("subsample", "Fração das janelas por árvore"),
+                ("colsample_bytree", "Fração dos atributos por árvore"), ("reg_lambda", "Penalização $\\lambda$"),
+                ("reg_alpha", "Penalização $\\alpha$"), ("gamma", "Ganho mínimo por divisão ($\\gamma$)")]
+
+
+def _tex_number(value) -> str:
+    """Número em notação brasileira; valores muito pequenos como potência de dez."""
+    if isinstance(value, (int, np.integer)) or float(value).is_integer():
+        return str(int(value))
+    value = float(value)
+    if 0 < abs(value) < 1e-3:
+        exp = int(np.floor(np.log10(abs(value))))
+        mant = round(value / 10 ** exp, 1)
+        head = "" if mant == 1 else f"{mant:g}".replace(".", "{,}") + "\\times"
+        return f"${head}10^{{{exp}}}$"
+    return f"{value:.3g}".replace(".", ",")
+
+
+def write_hpo_tables(hpo_dir: Path, out_path: Path) -> None:
+    """Hiperparâmetros escolhidos: uma tabela para as redes e outra para o XGBoost, um hiperparâmetro por coluna ou linha."""
+    import json
+
+    def load(case):
+        path = Path(hpo_dir) / f"{case}.json"
+        return json.loads(path.read_text(encoding="utf-8")) if path.exists() else None
+
+    lines = ["\\begin{table}[!htbp]", "    \\centering",
+             "    \\caption[Hiperparâmetros escolhidos para as redes neurais]{Hiperparâmetros escolhidos para as redes neurais. "
+             "As cinco primeiras linhas são os modelos da comparação principal; as demais, as verificações. "
+             "A coluna Taxa é a taxa de aprendizado; Decaimento, o decaimento de pesos; $\\delta$, o parâmetro da perda de Huber; e Completas, quantas das 24 tentativas da busca foram até o fim.}",
+             "    \\label{tab:hpo_melhores}", "    \\small", "    \\setlength{\\tabcolsep}{4pt}", "    \\begin{tabular}{>{\\raggedright\\arraybackslash}p{0.24\\textwidth}rrrrrrr}", "        \\toprule",
+             "        Modelo & Taxa & Decaimento & \\textit{Dropout} & Camadas & Neurônios & $\\delta$ & Completas \\\\", "        \\midrule"]
+    for n, (case, label) in enumerate(HPO_NET_ROWS):
+        payload = load(case)
+        if payload is None:
+            continue
+        b = payload["best_params"]
+        hidden = b.get("hidden_dim") or f'{b["hidden_dim_encoder"]}/{b["hidden_dim_decoder"]}'
+        delta = "--" if "__wl1" in case else _tex_number(b["loss_huber_delta"])  # a perda ponderada não usa o delta
+        done = (payload.get("study") or {}).get("trial_states", {}).get("COMPLETE", "--")
+        if n == 5:
+            lines.append("        \\midrule")
+        lines.append(f'        {label} & {_tex_number(b["lr"])} & {_tex_number(b["weight_decay"])} & {_tex_number(b["dropout"])} & '
+                     f'{b["num_layers"]} & {hidden} & {delta} & {done} \\\\')
+    lines += ["        \\bottomrule", "    \\end{tabular}", "\\end{table}", "",
+              "\\begin{table}[!htbp]", "    \\centering",
+              "    \\caption[Hiperparâmetros escolhidos para o XGBoost]{Hiperparâmetros escolhidos para o XGBoost na comparação principal e nas duas verificações sem o PM10. "
+              "No XGBoost, as 24 tentativas de cada busca foram até o fim.}",
+              "    \\label{tab:hpo_xgboost}", "    \\small", "    \\begin{tabular}{lrrr}", "        \\toprule",
+              "        Hiperparâmetro & " + " & ".join(label for _, label in HPO_XGB_COLS) + " \\\\", "        \\midrule"]
+    payloads = [load(case) for case, _ in HPO_XGB_COLS]
+    for key, label in HPO_XGB_ROWS:
+        lines.append(f"        {label} & " + " & ".join("--" if p is None else _tex_number(p["best_params"][key]) for p in payloads) + " \\\\")
+    lines += ["        \\bottomrule", "    \\end{tabular}", "\\end{table}", ""]
+    out_path.write_text("\n".join(lines), encoding="utf-8")
 
 
 def _read_summaries(runs_dir: Path, case: str) -> list[dict]:
@@ -710,20 +782,31 @@ def horizon_curves(store: RunStore, cases: Iterable[str], period) -> pd.DataFram
     return pd.DataFrame(rows)
 
 
+GRAYS = ["#333333", "#666666", "#888888", "#555555", "#999999"]
+NAIVE_STYLES = ["--", ":", "-.", (0, (5, 1)), (0, (1, 1))]
+
+
 def plot_horizon_curves(curves: pd.DataFrame, path: Path, title: str = "") -> None:
     import matplotlib
 
     matplotlib.use("Agg")
     import matplotlib.pyplot as plt
+    import matplotlib.ticker  # noqa: F401
 
     fig, ax = plt.subplots(figsize=(7.2, 4.0))
+    grays_used = 0
     for i, (case, part) in enumerate(curves.groupby("case", sort=False)):
-        dashed = case.startswith("naive") or case == "ridge"
-        ax.plot(part["horizon"], part["mae"], color=OKABE_ITO[i % len(OKABE_ITO)], lw=1.8,
-                ls="--" if dashed else "-", label=pretty(case))
+        dashed = case.startswith("naive")
+        # previsões ingênuas em tons de cinza, para não repetir as cores dos modelos treinados
+        color = GRAYS[grays_used % len(GRAYS)] if dashed else OKABE_ITO[i % len(OKABE_ITO)]
+        grays_used += int(dashed)
+        ax.plot(part["horizon"], part["mae"], color=color, lw=1.4 if dashed else 1.8,
+                ls=NAIVE_STYLES[(grays_used - 1) % len(NAIVE_STYLES)] if dashed else "-", label=pretty(case))
     ax.set_xlabel("Horizonte de previsão (h)")
     ax.set_ylabel("MAE (µg/m³)")
     ax.set_xticks([1, 6, 12, 18, 24])
+    # vírgula decimal, como no texto
+    ax.yaxis.set_major_formatter(matplotlib.ticker.FuncFormatter(lambda v, _: f"{v:.2f}".replace(".", ",")))
     ax.grid(alpha=0.25)
     if title:
         ax.set_title(title, fontsize=10)
@@ -761,12 +844,15 @@ def plot_event_window(store: RunStore, cases: list[str], period, path: Path, *, 
         full = pd.date_range(lo, hi, freq="h")
         window = window.reindex(full)  # buracos viram quebras na linha
         ax.plot(window.index, window["y_true"], color="black", lw=1.4, label="Observado")
-        ax.plot(window.index, window["y_pred"], color=OKABE_ITO[1], lw=1.4, label=pretty(case))
+        ax.plot(window.index, window["y_pred"], color=OKABE_ITO[1], lw=1.4, label="Previsão")
         ax.axhline(threshold, color="gray", lw=0.7, ls=":")
         ax.set_ylabel("µg/m³", fontsize=8)
         ax.set_title(pretty(case), fontsize=8, loc="left")
         ax.grid(alpha=0.2)
     axes[0].legend(fontsize=7, frameon=False, loc="upper right")
+    import matplotlib.dates as mdates
+
+    axes[-1].xaxis.set_major_formatter(mdates.DateFormatter("%d/%m/%Y"))
     fig.autofmt_xdate()
     fig.tight_layout()
     fig.savefig(path, bbox_inches="tight")
@@ -844,9 +930,7 @@ def run_all(runs_dir: Path, out_dir: Path, *, periods: Periods, n_boot: int = 20
                           "contract", "hyperparameters_from"])
 
     hpo_dir = Path(runs_dir).parent / "hpo"
-    writer.table("hpo_melhores", hpo_table(hpo_dir), "Hiperparâmetros selecionados pela busca com validação em janela expansiva",
-                 headers={"hiperparametros": "Hiperparâmetros", "tentativas": "Tentativas", "podadas": "Podadas",
-                          "epoca_mediana_poda": "Época mediana da poda"}, decimals=1)
+    write_hpo_tables(hpo_dir, Path(out_dir) / "hpo_melhores.tex")
     writer.table("janela_validacao", window_sensitivity_table(runs_dir),
                  "Sensibilidade à janela de entrada (MAE de validação, horizonte fixo de 24 h)",
                  headers={"modelo": "Modelo", "janela_h": "Janela (h)", "val_mae": "MAE validação", "dp": "DP", "sementes": "Sementes"},
@@ -858,7 +942,9 @@ def run_all(runs_dir: Path, out_dir: Path, *, periods: Periods, n_boot: int = 20
         main_cases = primary + baselines
         metrics = add_skill(metrics_table(store, main_cases, period))
         writer.table(f"metricas_{tag}", metrics, f"Métricas de erro no {lab}", columns=ERR_COLS, headers=MAIN_HEADERS)
-        writer.table(f"cauda_{tag}", metrics, f"Métricas nas horas de pico e amplitude no {lab}", columns=TAIL_COLS, headers=MAIN_HEADERS)
+        tail = metrics.assign(peak35_under_rate=metrics["peak35_under_rate"] * 100)
+        writer.table(f"cauda_{tag}", tail, f"Métricas nas horas de pico e amplitude no {lab} (MAE em µg/m³)", columns=TAIL_COLS,
+                     headers={**MAIN_HEADERS, "peak35_under_rate": "Subestim. ≥35 (%)"}, decimals=2)
         ens = add_skill(ensemble_table(store, primary + [], period))
         writer.table(f"ensemble_{tag}", ens, f"Ensemble das sementes (média das previsões): {lab}",
                      columns=[c for c in ERR_COLS if c != "skill_vs_naive_ma_24h"], headers=MAIN_HEADERS)
@@ -869,15 +955,13 @@ def run_all(runs_dir: Path, out_dir: Path, *, periods: Periods, n_boot: int = 20
             writer.table(f"cauda_fatores_{tag}", factor_metrics, f"Fatores (perda, resíduo e perda auxiliar de pico), métricas nas horas de pico: {lab}",
                          columns=TAIL_COLS, headers=MAIN_HEADERS)
 
-        pair = pd.concat([
-            pairwise_table(store, primary + baselines, PRIMARY_REFERENCE, period, n_boot=n_boot, block_len=block_len),
-            pairwise_table(store, primary, NAIVE_REFERENCE, period, n_boot=n_boot, block_len=block_len),
-        ]) if primary else pd.DataFrame()
-        writer.table(f"pareado_{tag}", pair, f"Diferença de MAE em relação à referência, com IC de 95% (bootstrap em blocos): {lab}",
-                     columns=["model", "reference", "diff", "ci_low", "ci_high", "p_bootstrap", "p_dm", "verdict"])
-        matrix = matrix_table(store, primary + [c for c in baselines if c == "ridge"], period, n_boot=max(500, n_boot // 2), block_len=block_len)
+        pair = pairwise_table(store, [c for c in primary + baselines if c != BEST_REFERENCE], BEST_REFERENCE, period,
+                              n_boot=n_boot, block_len=block_len) if primary else pd.DataFrame()
+        writer.table(f"pareado_{tag}", pair, f"Diferença de MAE em relação ao XGBoost, com IC de 95% (bootstrap em blocos): {lab}",
+                     columns=["model", "diff", "ci_low", "ci_high", "verdict"])
+        matrix = matrix_table(store, primary + [c for c in baselines if c == "ridge"], period, n_boot=n_boot, block_len=block_len)
         writer.table(f"matriz_{tag}", matrix, f"Diferença de MAE entre todos os pares de modelos: {lab}",
-                     columns=["a", "b", "diff_a_minus_b", "ci_low", "ci_high", "p_bootstrap", "verdict_a_vs_b"])
+                     columns=["a", "b", "diff_a_minus_b", "ci_low", "ci_high", "verdict_a_vs_b"])
 
         event_frames, event_tests = [], []
         for thr in (35.0, 25.0):
@@ -915,13 +999,13 @@ def run_all(runs_dir: Path, out_dir: Path, *, periods: Periods, n_boot: int = 20
         plot_event_window(store, ["lstm_direct__huber", "seq2seq_attention_new__huber", "xgboost__absolute", "naive_ma_24h"],
                           period, writer.out / f"janela_evento_{tag}.pdf")
         writer.table(f"ablacao_desenho_{tag}", extras_table(store, period, design),
-                     f"Ablação de cada elemento do desenho do Seq2Seq adaptado: {lab}", columns=FACTOR_COLS)
+                     f"Ablação de cada elemento do desenho do Seq2Seq com atenção por faixas: {lab}", columns=FACTOR_COLS)
         writer.table(f"sensibilidade_imputados_{tag}", imputation_sensitivity_table(store, primary, period),
                      f"Sensibilidade às métricas com valores preenchidos: {lab}",
                      columns=["model", "n_obs", "n_imputed", "mae_observed", "mae_imputed_only", "mae_all",
                               "rank_observed", "rank_all"],
-                     headers={"n_obs": "Pares observados", "n_imputed": "Pares imputados", "mae_observed": "MAE observados",
-                              "mae_imputed_only": "MAE imputados", "mae_all": "MAE todos",
+                     headers={"n_obs": "Pares observados", "n_imputed": "Pares preenchidos", "mae_observed": "MAE observados",
+                              "mae_imputed_only": "MAE preenchidos", "mae_all": "MAE todos",
                               "rank_observed": "Posição (observados)", "rank_all": "Posição (todos)"})
         writer.table(f"verificacao_hpo_{tag}", extras_table(store, period, {
             "lstm_direct__wl1__ownhpo": "lstm_direct__wl1",
