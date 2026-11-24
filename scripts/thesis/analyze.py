@@ -45,14 +45,14 @@ LABELS = {
     "naive_seasonal_24": "Sazonal de 24 h", "naive_seasonal_48": "Sazonal de 48 h",
     "naive_ma_6h": "Média móvel 6 h", "naive_ma_24h": "Média móvel 24 h",
 }
-SUFFIX_LABELS = {"huber": "Huber", "wl1": "abs. pond.", "wl1__ownhpo": "abs. pond., HPO própria", "absolute": "erro abs.", "huber_res": "Huber + resíduo",
+SUFFIX_LABELS = {"huber": "Huber", "wl1": "abs. pond.", "wl1__ownhpo": "abs. pond., nova busca de hiperparâmetros", "absolute": "erro abs.", "huber_res": "Huber + resíduo",
                  "wl1_aux": "abs. pond. + aux. de pico", "wl1_aux_res": "abs. pond. + aux. de pico + resíduo",
-                 "huber__no_reset": "sem reinício por horizonte", "huber__input_feeding": "com input feeding",
-                 "huber__no_lag_buckets": "sem faixas de defasagem",
-                 "huber__no_horizon_query": "consulta sem horizonte/exógenas"}
+                 "huber__no_reset": "sem estado inicial comum por hora", "huber__input_feeding": "com input feeding",
+                 "huber__no_lag_buckets": "sem as seis faixas",
+                 "huber__no_horizon_query": "consulta sem hora prevista e sem variáveis futuras conhecidas"}
 
 
-CONTRACT_LABELS = {"pm10_history_no_decoder_proxy": "PM10 só no histórico", "pm25_time_only": "só PM2,5 e tempo"}
+CONTRACT_LABELS = {"pm10_history_no_decoder_proxy": "PM10 só na janela", "pm25_time_only": "só PM2,5 e tempo"}
 
 
 def pretty(case: str) -> str:
@@ -401,7 +401,7 @@ def extras_table(store: RunStore, period, reference_map: Mapping[str, str], n_bo
                                        seed_mean_origin_table(store, base, period, keep_seeds=seeds), n_boot=n_boot)
         m_e = mean_seed_metrics(store, extra, period, seeds)
         m_b = mean_seed_metrics(store, base, period, seeds)
-        rows.append({"caso": pretty(extra), "base": pretty(base), "n_sementes": len(seeds),
+        rows.append({"case": extra, "base_case": base, "caso": pretty(extra), "base": pretty(base), "n_sementes": len(seeds),
                      "mae_caso": float(m_e["mae"]), "mae_base": float(m_b["mae"]),
                      "delta_mae": res.estimate, "ic_low": res.ci_low,
                      "ic_high": res.ci_high, "veredito": verdict(res.ci_low, res.ci_high),
@@ -419,10 +419,200 @@ def pm10_ablation_table(store: RunStore, period, n_boot: int = 2000) -> pd.DataF
                 continue
             res = S.paired_block_bootstrap(seed_mean_origin_table(store, abl, period, keep_seeds=seeds),
                                            seed_mean_origin_table(store, full, period, keep_seeds=seeds), n_boot=n_boot)
-            rows.append({"modelo": pretty(model), "contrato": CONTRACT_LABELS[contract], "n_sementes": len(seeds),
+            rows.append({"case": abl, "base_case": full,
+                         "mae_completo": float(mean_seed_metrics(store, full, period, seeds)["mae"]),
+                         "mae_ablacao": float(mean_seed_metrics(store, abl, period, seeds)["mae"]),
+                         "modelo": pretty(model), "contrato": CONTRACT_LABELS[contract], "n_sementes": len(seeds),
                          "delta_mae_vs_completo": res.estimate, "ic_low": res.ci_low, "ic_high": res.ci_high,
                          "veredito": verdict(res.ci_low, res.ci_high)})
     return pd.DataFrame(rows)
+
+
+# --------------------------------------------------------------------------- #
+# Previsões no horizonte 24: picos por modelo (teste final)
+# --------------------------------------------------------------------------- #
+DAILY_MIN_HOURS = 12        # horas medidas mínimas para um dia entrar nos agregados diários
+PEAK_THRESHOLD = 35.0
+
+
+def h24_forecasts(store: RunStore, cases: Iterable[str], period, horizon: int = 24) -> pd.DataFrame:
+    """Observado e previsão no horizonte ``horizon`` (média das sementes) de cada caso, por hora prevista.
+
+    Ficam só as horas com valor medido e com previsão de todos os casos: todos os modelos são comparados
+    exatamente nas mesmas horas. A coluna ``obs`` é o valor medido (o mesmo em todos os casos).
+    """
+    cols: dict[str, pd.Series] = {}
+    observed: list[pd.Series] = []
+    for case in cases:
+        seeds = store.seeds(case)
+        if not seeds:
+            continue
+        per_seed = []
+        for seed in seeds:
+            frame = store.period_frame(case, seed, period)
+            frame = frame[frame["horizon_step"] == horizon].set_index("datetime")
+            per_seed.append(frame["y_pred"].astype(float))
+            observed.append(frame["y_true"].astype(float))
+        cols[case] = pd.concat(per_seed, axis=1).mean(axis=1)
+    obs = pd.concat(observed, axis=1)
+    if float((obs.max(axis=1) - obs.min(axis=1)).max()) > 1e-3:
+        raise ValueError("valores observados diferem entre os casos")
+    return pd.DataFrame({"obs": obs.mean(axis=1), **cols}).dropna()
+
+
+def daily_aggregates(h24: pd.DataFrame, min_hours: int = DAILY_MIN_HOURS) -> tuple[pd.DataFrame, pd.DataFrame]:
+    """Média e máximo diários sobre as mesmas horas; só dias com pelo menos ``min_hours`` horas."""
+    groups = h24.groupby(h24.index.normalize())
+    keep = groups["obs"].count() >= min_hours
+    return groups.mean()[keep], groups.max()[keep]
+
+
+PEAK_COLS = ["model", "mae_h24", "dias_35", "max_2021", "max_2022", "max_2023"]
+
+
+def forecast_peaks_table(h24: pd.DataFrame, years: Iterable[int] = (2021, 2022, 2023),
+                         threshold: float = PEAK_THRESHOLD) -> pd.DataFrame:
+    """MAE no horizonte 24, dias de pico alcançados e maior previsão horária por ano (linha 0: observado)."""
+    _, day_max = daily_aggregates(h24)
+    peak_days = day_max["obs"] >= threshold
+    rows = [{"grupo": "obs", "case": "obs", "model": "Observado", "mae_h24": float("nan"), "dias_35": int(peak_days.sum()),
+             **{f"max_{y}": float(h24.loc[h24.index.year == y, "obs"].max()) for y in years}}]
+    for case in [c for c in h24.columns if c != "obs"]:
+        rows.append({"grupo": "modelo", "case": case, "model": pretty(case),
+                     "mae_h24": float((h24[case] - h24["obs"]).abs().mean()),
+                     "dias_35": int((day_max.loc[peak_days, case] >= threshold).sum()),
+                     **{f"max_{y}": float(h24.loc[h24.index.year == y, case].max()) for y in years}})
+    return pd.DataFrame(rows)
+
+
+def peak_headers(h24: pd.DataFrame) -> dict[str, str]:
+    _, day_max = daily_aggregates(h24)
+    n = int((day_max["obs"] >= PEAK_THRESHOLD).sum())
+    return {"mae_h24": "MAE no\nhorizonte 24", "dias_35": f"Dias com\nmáximo ≥35\n(de {n})",
+            **{f"max_{y}": f"Máximo\nhorário\n{y}" for y in (2021, 2022, 2023)}}
+
+
+def forecast_peaks_caption(h24: pd.DataFrame) -> str:
+    _, day_max = daily_aggregates(h24)
+    n = int((day_max["obs"] >= PEAK_THRESHOLD).sum())
+    return ("Previsões emitidas 24 horas antes (horizonte 24, média das sementes) no teste final (2021–2023). "
+            "A coluna de dias conta, entre os " + str(n) + " dias com máximo diário observado de pelo menos 35 µg/m³, "
+            "aqueles em que o máximo diário previsto também chega a 35; as três últimas colunas dão o maior valor horário "
+            "previsto em cada ano, em µg/m³. A primeira linha traz os valores observados. Todos os modelos são avaliados "
+            f"nas mesmas horas (medidas e com previsão de todos os modelos) e nos mesmos dias (com pelo menos {DAILY_MIN_HOURS} dessas horas). "
+            "O MAE é o da previsão média das sementes; por isso, nas redes e no XGBoost, fica um pouco abaixo do MAE H24 "
+            "da tabela de métricas de erro, que é a média dos MAE de cada semente")
+
+
+# --------------------------------------------------------------------------- #
+# Resumo das variações e verificações (teste final), para o corpo do Cap. 5
+# --------------------------------------------------------------------------- #
+SHORT_NAMES = {"lstm_direct": "LSTM direta", "lstm_recursive": "LSTM recursiva", "seq2seq_basic": "Seq2Seq básico",
+               "seq2seq_attention": "Seq2Seq com atenção", "seq2seq_attention_new": "Seq2Seq com atenção por faixas",
+               "xgboost": "XGBoost", "ridge": "Regressão Ridge"}
+
+
+def _reading(diff: float, low: float | None, high: float | None) -> str:
+    """Leitura só com IC: "piora"/"melhora" se o IC exclui o zero, "sem diferença" se o contém; sem IC, traço."""
+    if low is None or high is None or not (np.isfinite(low) and np.isfinite(high)):
+        return "—"
+    if low > 0:
+        return "piora"
+    if high < 0:
+        return "melhora"
+    return "sem diferença"
+
+
+def variations_summary(factorial: pd.DataFrame, extras: pd.DataFrame, design: pd.DataFrame, pm10: pd.DataFrame,
+                       hpo_check: pd.DataFrame, imputed: pd.DataFrame, *, attention_csv: Path | None = None,
+                       context_json: Path | None = None) -> pd.DataFrame:
+    """Uma linha por variação/verificação e modelo: MAE sem e com a mudança, diferença (com - sem) e IC de 95%.
+
+    Os números vêm das tabelas do apêndice (mesmas sementes e mesmo bootstrap); os sem IC (pesos de atenção,
+    valores imputados) ficam com a leitura em branco. ``fonte`` diz de onde veio cada linha.
+    """
+    rows: list[dict] = []
+
+    def add(group, model, before, after, diff, low, high, source):
+        rows.append({"mudanca": group, "modelo": model, "mae_sem": before, "mae_com": after, "diferenca": diff,
+                     "ic_low": low, "ic_high": high, "leitura": _reading(diff, low, high), "fonte": source})
+
+    for _, r in factorial.iterrows():
+        add("Perda absoluta ponderada no lugar da de Huber", r["arquitetura"], r["mae_huber"], r["mae_wl1"],
+            r["delta_mae"], r["ic_low"], r["ic_high"], "fatorial_perda")
+
+    def from_extras(table, case, group, model, source):
+        r = table.loc[table["case"] == case]
+        if not r.empty:
+            r = r.iloc[0]
+            add(group, model, r["mae_base"], r["mae_caso"], r["delta_mae"], r["ic_low"], r["ic_high"], source)
+
+    from_extras(extras, "lstm_direct__huber_res", "Aprendizado residual", "LSTM direta", "extras")
+    from_extras(extras, "seq2seq_attention_new__huber_res", "Aprendizado residual", SHORT_NAMES["seq2seq_attention_new"], "extras")
+    from_extras(extras, "seq2seq_attention_new__wl1_aux", "Perda auxiliar de pico (com a perda ponderada)",
+                SHORT_NAMES["seq2seq_attention_new"], "extras")
+    for key in ("no_lag_buckets", "no_reset", "input_feeding", "no_horizon_query"):  # aqui a linha é a escolha
+        label = SUFFIX_LABELS[f"huber__{key}"]
+        from_extras(design, f"seq2seq_attention_new__huber__{key}",
+                    "Seq2Seq com atenção por faixas, com uma das quatro escolhas desfeita", label[0].upper() + label[1:],
+                    "ablacao_desenho")
+    for _, r in pm10[pm10["case"].str.endswith("pm25_time_only")].iterrows():
+        add("Sem as variáveis de PM10", SHORT_NAMES[r["base_case"].split("__")[0]], r["mae_completo"], r["mae_ablacao"],
+            r["delta_mae_vs_completo"], r["ic_low"], r["ic_high"], "ablacao_pm10")
+    for case in ("lstm_direct__wl1__ownhpo", "seq2seq_attention_new__wl1__ownhpo"):
+        from_extras(hpo_check, case, "Nova busca de hiperparâmetros para a perda ponderada",
+                    SHORT_NAMES[case.split("__")[0]], "verificacao_hpo")
+    if attention_csv is not None and Path(attention_csv).exists():
+        att = pd.read_csv(attention_csv)
+        att = att[att["periodo"] == "holdout"].groupby("modo")["mae"].mean()
+        if {"learned", "uniform"} <= set(att.index):
+            add("Pesos de atenção iguais, sem novo treinamento", SHORT_NAMES["seq2seq_attention_new"], att["learned"],
+                att["uniform"], att["uniform"] - att["learned"], None, None, "atencao_contrafactual")
+    xgb = imputed.loc[imputed["case"] == BEST_REFERENCE]
+    if not xgb.empty:
+        r = xgb.iloc[0]
+        add("Avaliação incluindo as horas com valor imputado", "XGBoost", r["mae_observed"], r["mae_all"],
+            r["mae_all"] - r["mae_observed"], None, None, "sensibilidade_imputados")
+    if context_json is not None and Path(context_json).exists():
+        import json
+
+        ctx = [r for r in json.loads(Path(context_json).read_text(encoding="utf-8"))
+               if r.get("alvo") == "sapo" and r.get("modelo") == "xgboost"]
+        base = next((r for r in ctx if r["entrada"] == "base"), None)
+        both = next((r for r in ctx if r["entrada"] == "vizinhas_meteo"), None)
+        if base and both:
+            add("Estações vizinhas e meteorologia do Aeroporto (montagem simplificada)", "XGBoost", base["MAE"],
+                both["MAE"], both["delta_vs_base"], both["ic_inf"], both["ic_sup"], "contexto (experiments_meteorology)")
+    return pd.DataFrame(rows)
+
+
+def _num(v: float, places: int = 3) -> str:
+    text = f"{v:.{places}f}".replace(".", ",")
+    return "$-$" + text[1:] if text.startswith("-") else text
+
+
+def variations_summary_latex(summary: pd.DataFrame) -> str:
+    """Tabela do resumo, agrupada por mudança (linha de título em itálico, uma linha por modelo)."""
+    lines = [r"\begin{table}[!htbp]", r"    \centering",
+             r"    \caption[Resumo das variações e verificações no teste final]{Resumo das variações e verificações no "
+             r"teste final (2021--2023). A diferença é o MAE com a mudança menos o MAE sem ela, em µg/m\textsuperscript{3}; "
+             r"o IC de 95\% vem do bootstrap em blocos. A leitura só é dada quando há IC: ``piora'' ou ``melhora'' "
+             r"quando o IC exclui o zero e ``sem diferença'' quando o contém. As tabelas detalhadas estão no Apêndice~A.}",
+             r"    \label{tab:resumo_variacoes}", r"    \small", r"    \setlength{\tabcolsep}{3.5pt}",
+             r"    \begin{tabular}{>{\raggedright\arraybackslash}p{0.25\textwidth}rrrl}", r"        \toprule",
+             r"         & MAE sem a & MAE com a & Diferença & \\",
+             r"        Modelo & mudança & mudança & (IC de 95\%) & Leitura \\"]
+    for group, part in summary.groupby("mudanca", sort=False):
+        lines += [r"        \midrule", rf"        \multicolumn{{5}}{{l}}{{\textit{{{_latex_escape(group)}}}}} \\"]
+        for _, r in part.iterrows():
+            diff = _num(r["diferenca"])
+            if pd.notna(r["ic_low"]) and pd.notna(r["ic_high"]):
+                diff += f" ({_num(r['ic_low'])} a {_num(r['ic_high'])})"
+            # recuo de 1 em em todas as linhas da célula (o nome pode quebrar em duas linhas)
+            lines.append(f"        \\hangindent=1em\\hangafter=0 {_latex_escape(r['modelo'])} & {_num(r['mae_sem'])} & {_num(r['mae_com'])} & "
+                         f"{diff} & {_latex_escape(r['leitura'])} \\\\")
+    lines += [r"        \bottomrule", r"    \end{tabular}", r"\end{table}", ""]
+    return "\n".join(lines)
 
 
 # --------------------------------------------------------------------------- #
@@ -485,11 +675,19 @@ def _latex_escape(text: str) -> str:
 
 
 def to_latex(df: pd.DataFrame, caption: str, label: str, decimals: int = 3,
-             columns: list[str] | None = None, headers: dict[str, str] | None = None) -> str:
+             columns: list[str] | None = None, headers: dict[str, str] | None = None, *,
+             scale: bool = True, tabcolsep: str | None = None, col_decimals: Mapping[str, int] | None = None,
+             group_col: str | None = None, thousands_from: int = 10000, spec: Mapping[str, str] | None = None) -> str:
     """Tabela booktabs com virgula decimal (padrao ABNT).
 
     Colunas numericas ficam alinhadas a direita; colunas de texto a esquerda, e textos longos
     (> 45 caracteres) usam ``p{}`` com quebra de linha, dispensando o ``resizebox``.
+
+    Um cabecalho com ``\\n`` ocupa varias linhas (alinhadas pela base). ``scale=False`` dispensa o
+    ``adjustbox`` (a fonte fica em ``\\small``, sem reducao por escala) e ``tabcolsep`` ajusta o espaco
+    entre colunas. ``col_decimals`` fixa as casas decimais de colunas escolhidas, e ``group_col`` poe um
+    ``\\midrule`` sempre que o valor dessa coluna muda de uma linha para a seguinte. Inteiros a partir de
+    ``thousands_from`` levam ponto como separador de milhar; ``spec`` troca a especificação de colunas escolhidas.
     """
     if df.empty:
         return f"% tabela vazia: {label}\n"
@@ -504,8 +702,9 @@ def to_latex(df: pd.DataFrame, caption: str, label: str, decimals: int = 3,
             if isinstance(v, (float, np.floating)) and np.isnan(v):
                 return "--"
             if col in integer_cols:
-                return f"{int(v):,}".replace(",", ".") if abs(v) >= 10000 else f"{int(v)}"
-            text = f"{v:.{decimals}f}".replace(".", ",")
+                return f"{int(v):,}".replace(",", ".") if abs(v) >= thousands_from else f"{int(v)}"
+            places = (col_decimals or {}).get(col, decimals)
+            text = f"{v:.{places}f}".replace(".", ",")
             return "$-$" + text[1:] if text.startswith("-") else text  # sinal de menos tipográfico
         return _latex_escape(v)
 
@@ -514,30 +713,199 @@ def to_latex(df: pd.DataFrame, caption: str, label: str, decimals: int = 3,
     budget = max(0.30, 0.86 - 0.075 * n_short)  # fracao da largura do texto para as colunas longas
     sizes = {c: float(df[c].astype(str).str.len().max()) for c in long_text}
     total = sum(sizes.values()) or 1.0
-    spec = []
+    col_spec = []
     for c in cols:
-        if c in long_text:
+        if spec and c in spec:
+            col_spec.append(spec[c])
+        elif c in long_text:
             width = max(0.14, budget * sizes[c] / total)
-            spec.append(rf">{{\raggedright\arraybackslash}}p{{{width:.2f}\textwidth}}")
+            col_spec.append(rf">{{\raggedright\arraybackslash}}p{{{width:.2f}\textwidth}}")
         elif df[c].dtype == object:
-            spec.append("l")
+            col_spec.append("l")
         else:
-            spec.append("r")
+            col_spec.append("r")
+    head_lines = [str(head.get(c, c)).split("\n") for c in cols]
+    n_head = max(len(h) for h in head_lines)
+    head_lines = [[""] * (n_head - len(h)) + h for h in head_lines]  # alinhados pela base
     lines = [r"\begin{table}[!htbp]", r"    \centering", f"    \\caption{{{_latex_escape(caption)}}}",
-             f"    \\label{{{label}}}", r"    \small", r"    \begin{adjustbox}{max width=\textwidth}",
-             f"    \\begin{{tabular}}{{{''.join(spec)}}}", r"        \toprule",
-             "        " + " & ".join(_latex_escape(head.get(c, c)) for c in cols) + r" \\", r"        \midrule"]
-    for _, row in df[cols].iterrows():
+             f"    \\label{{{label}}}", r"    \small"]
+    if tabcolsep:
+        lines.append(f"    \\setlength{{\\tabcolsep}}{{{tabcolsep}}}")
+    if scale:
+        lines.append(r"    \begin{adjustbox}{max width=\textwidth}")
+    lines += [f"    \\begin{{tabular}}{{{''.join(col_spec)}}}", r"        \toprule"]
+    lines += ["        " + " & ".join(_latex_escape(h[i]) for h in head_lines) + r" \\" for i in range(n_head)]
+    lines.append(r"        \midrule")
+    previous = None
+    for i, (_, row) in enumerate(df.iterrows()):
+        if group_col is not None and i > 0 and row[group_col] != previous:
+            lines.append(r"        \midrule")
+        previous = row[group_col] if group_col is not None else None
         lines.append("        " + " & ".join(fmt(row[c], c) for c in cols) + r" \\")
-    lines += [r"        \bottomrule", r"    \end{tabular}", r"    \end{adjustbox}", r"\end{table}", ""]
+    lines += [r"        \bottomrule", r"    \end{tabular}"]
+    if scale:
+        lines.append(r"    \end{adjustbox}")
+    lines += [r"\end{table}", ""]
     return "\n".join(lines)
+
+
+# --------------------------------------------------------------------------- #
+# Negrito no melhor valor de cada coluna (metricas, cauda e pareado)
+# --------------------------------------------------------------------------- #
+# O destaque e aplicado ao texto LaTeX ja formatado: compara os valores como aparecem na tabela
+# (empates no arredondamento recebem negrito juntos) e nunca altera um numero. Assim a mesma
+# funcao serve para a geracao completa e para ``--bold-only``, que reaplica o negrito sobre os
+# .tex existentes sem recalcular nada (bootstrap incluso).
+NAIVE_LABELS = frozenset(pretty(c) for c in BASELINE_CASES if c.startswith("naive"))
+BOLD_TABLE_RE = re.compile(r"^(metricas|cauda|pareado|eventos)_(holdout|teste_historico)$")
+# criterio por cabecalho: "min", "max", "zero" (menor valor absoluto) ou ("alvo", chave em ``targets``)
+BOLD_COLUMN_RULES: dict[str, dict[str, object]] = {
+    "metricas": {"MAE": "min", "RMSE": "min", "R$^2$": "max", "MBE": "zero", "MAE H1": "min", "MAE H24": "min"},
+    "cauda": {r"MAE $\geq$25": "min", r"MAE $\geq$35": "min", r"MAE $\geq$50": "min",
+              r"Subestim. $\geq$35 (\%)": "min", "Razão DP": ("alvo", "um"), "p99 prev.": ("alvo", "true_p99")},
+    "eventos": {"MAE por episódio": "min", "Viés no episódio": "zero", r"Subestim. (\%)": "min",
+                "Erro na hora de maior concentração": "zero"},
+}
+# tabelas em que o melhor é escolhido separadamente em cada grupo de linhas (valor desta coluna)
+BOLD_GROUP_COLUMN = {"eventos": "Corte (µg/m³)"}
+_BOLD_CELL = re.compile(r"^\\textbf\{(.*)\}$")
+
+
+def _plain_cell(cell: str) -> str:
+    match = _BOLD_CELL.match(cell.strip())
+    return match.group(1) if match else cell.strip()
+
+
+def _tex_value(cell: str) -> float:
+    text = _plain_cell(cell).replace("$-$", "-").replace(",", ".")
+    try:
+        return float(text)
+    except ValueError:
+        return float("nan")
+
+
+def bold_best_latex(tex: str, kind: str, targets: Mapping[str, float] | None = None) -> tuple[str, list[str]]:
+    """Negrito no melhor valor de cada coluna entre os modelos treinados (previsoes ingenuas ficam de fora).
+
+    ``kind`` e ``metricas`` ou ``cauda`` (regras em ``BOLD_COLUMN_RULES``) ou ``pareado`` (negrito na linha
+    dos modelos em empate estatistico com a referencia, ou na de menor Delta MAE se nao houver empate).
+    Devolve o texto e avisos (ex.: previsao ingenua melhor que todos os treinados numa coluna).
+    """
+    newline = "\r\n" if "\r\n" in tex else "\n"
+    lines = tex.split(newline)
+    top = next(i for i, ln in enumerate(lines) if ln.strip() == r"\toprule")
+    bottom = next(i for i, ln in enumerate(lines) if ln.strip() == r"\bottomrule")
+    head_end = next(i for i in range(top + 1, bottom) if lines[i].strip() == r"\midrule")
+    def split_cells(line: str) -> list[str]:  # células vazias no início (cabeçalho em várias linhas) contam
+        return [c.strip() for c in re.split(r"(?<!\\)&", line.rstrip().removesuffix(r"\\"))]
+
+    head_rows = [split_cells(lines[i]) for i in range(top + 1, head_end)]
+    header = [" ".join(part for part in col if part) for col in zip(*head_rows)]  # cabeçalho em várias linhas
+    rows = {i: split_cells(lines[i]) for i in range(head_end + 1, bottom) if lines[i].strip() != r"\midrule"}
+    rows = {i: [_plain_cell(c) for c in cells] for i, cells in rows.items()}  # idempotente
+    trained = [i for i, cells in rows.items() if cells[0] not in NAIVE_LABELS]
+    naive = [i for i in rows if i not in trained]
+    bold: dict[int, set[int]] = {i: set() for i in rows}
+    notes: list[str] = []
+    values = {"um": 1.0, **(targets or {})}
+
+    if kind == "pareado":
+        verdict_col = header.index("Veredito")
+        diff_col = header.index(r"$\Delta$ MAE")
+        chosen = [i for i in trained if rows[i][verdict_col] in ("empate estatístico", "melhor")]
+        if not chosen:
+            best = min(_tex_value(rows[i][diff_col]) for i in trained)
+            chosen = [i for i in trained if _tex_value(rows[i][diff_col]) == best]
+        for i in chosen:
+            bold[i] = set(range(len(header)))
+        if any(rows[i][verdict_col] in ("empate estatístico", "melhor") for i in naive):
+            notes.append("previsão ingênua em empate estatístico ou melhor que a referência")
+    else:
+        group_col = header.index(BOLD_GROUP_COLUMN[kind]) if kind in BOLD_GROUP_COLUMN else None
+        groups: dict[str, list[int]] = {}
+        for i in rows:
+            groups.setdefault(rows[i][group_col] if group_col is not None else "", []).append(i)
+        for group, members in groups.items():
+            prefix = f"corte {group}: " if group else ""
+            _bold_columns(header, rows, [i for i in trained if i in members], [i for i in naive if i in members],
+                          BOLD_COLUMN_RULES[kind], values, bold, notes, prefix)
+
+    for i, cells in rows.items():
+        indent = lines[i][: len(lines[i]) - len(lines[i].lstrip())]
+        lines[i] = indent + " & ".join(rf"\textbf{{{c}}}" if j in bold[i] else c for j, c in enumerate(cells)) + r" \\"
+    return newline.join(lines), notes
+
+
+def _bold_columns(header: list[str], rows: dict[int, list[str]], trained: list[int], naive: list[int],
+                  rules: Mapping[str, object], values: Mapping[str, float], bold: dict[int, set[int]],
+                  notes: list[str], prefix: str = "") -> None:
+    """Marca em ``bold`` o melhor valor de cada coluna de ``rules`` entre as linhas ``trained``."""
+    if not trained:
+        return
+    for col, rule in rules.items():
+        if col not in header:
+            continue
+        j = header.index(col)
+        if isinstance(rule, tuple):
+            if rule[1] not in values or not np.isfinite(values[rule[1]]):
+                notes.append(f"{prefix}{col}: sem valor de referência, coluna sem negrito")
+                continue
+            score = lambda v, t=values[rule[1]]: abs(v - t)
+        else:
+            score = {"min": lambda v: v, "max": lambda v: -v, "zero": abs}[rule]
+        scores = {i: score(_tex_value(rows[i][j])) for i in trained + naive}
+        best = min(scores[i] for i in trained)
+        bold_rows = [i for i in trained if scores[i] == best]
+        for i in bold_rows:
+            bold[i].add(j)
+        if len(bold_rows) > 1:
+            notes.append(f"{prefix}{col}: empate no valor exibido entre " + ", ".join(rows[i][0] for i in bold_rows))
+        better = [rows[i][0] for i in naive if scores[i] < best]
+        if better:
+            notes.append(f"{prefix}{col}: previsão ingênua melhor que os modelos treinados ({', '.join(better)})")
+
+
+def bold_targets(store: "RunStore", period: tuple[str, str | None]) -> dict[str, float]:
+    """Valores de referencia do negrito: o p99 observado (o mesmo para todos os casos no mesmo periodo)."""
+    seed = store.seeds(BEST_REFERENCE)[0]
+    y_true = store.period_frame(BEST_REFERENCE, seed, period)["y_true"].to_numpy(float)
+    return {"true_p99": float(np.percentile(y_true, 99))}
+
+
+def apply_bold(tex: str, name: str, targets: Mapping[str, float] | None = None, *, verbose: bool = True) -> str:
+    """Aplica ``bold_best_latex`` se ``name`` for uma das tabelas com destaque; caso contrario devolve ``tex``."""
+    match = BOLD_TABLE_RE.match(name)
+    if not match:
+        return tex
+    tex, notes = bold_best_latex(tex, match.group(1), targets)
+    if verbose:
+        for note in notes:
+            print(f"[negrito] {name}: {note}")
+    return tex
+
+
+def bold_existing_tables(latex_dir: Path, store: "RunStore", periods: Periods) -> list[Path]:
+    """Reaplica o negrito sobre os .tex ja exportados, sem recalcular nenhuma tabela (preserva fim de linha)."""
+    changed = []
+    for tag, period in periods.items():
+        targets = bold_targets(store, period)
+        for kind in ("metricas", "cauda", "pareado", "eventos"):
+            path = Path(latex_dir) / f"{kind}_{tag}.tex"
+            if not path.exists():
+                continue
+            old = path.read_bytes().decode("utf-8")
+            new = apply_bold(old, path.stem, targets)
+            if new != old:
+                path.write_bytes(new.encode("utf-8"))
+                changed.append(path)
+    return changed
 
 
 DEFAULT_HEADERS = {
     "model": "Modelo", "reference": "Referência", "diff": "Δ MAE", "ci_low": "IC inf.", "ci_high": "IC sup.",
     "p_bootstrap": "p (bootstrap)", "p_dm": "p (DM)", "verdict": "Veredito", "threshold": "Corte",
-    "n_events": "Picos", "event_mae": "MAE por pico", "event_mbe": "Viés no pico",
-    "event_under_rate": "Subestimação", "peak_error": "Erro no máximo", "estimate": "Δ MAE por pico",
+    "n_events": "Episódios", "event_mae": "MAE por episódio", "event_mbe": "Viés no episódio",
+    "event_under_rate": "Subestimação", "peak_error": "Erro no máximo", "estimate": "Δ MAE por episódio",
     "wins_a": "Vitórias", "level_corr": "Corr. nível", "diff_corr": "Corr. diferenças",
     "direction_accuracy": "Acerto de direção", "diff_std_true": "DP dif. obs.", "diff_std_pred": "DP dif. prev.",
     "criterio": "Critério", "melhor": "Melhor", "valor": "Valor", "empatados": "Empate estatístico com",
@@ -555,6 +923,18 @@ DEFAULT_HEADERS = {
     "diff_a_minus_b": "Δ MAE (A − B)", "verdict_a_vs_b": "Veredito (A vs. B)",
 }
 _CASE_COLUMNS = ("reference", "case", "a", "b", "hyperparameters_from")
+# Cabeçalhos quebrados em linhas para as tabelas caberem em \\small sem redução por escala
+TAIL_HEADERS = {"peak25_mae": "MAE\n≥25", "peak35_mae": "MAE\n≥35", "peak50_mae": "MAE\n≥50",
+                "peak35_under_rate": "Subestim.\n≥35 (%)", "std_ratio": "Razão\nDP", "pred_p99": "p99\nprev."}
+EVENT_HEADERS = {"threshold": "Corte\n(µg/m³)", "n_events": "Episódios", "event_mae": "MAE por\nepisódio",
+                 "event_mbe": "Viés no\nepisódio", "event_under_rate": "Subestim.\n(%)",
+                 "peak_error": "Erro na hora\nde maior\nconcentração"}
+# Tabela dos blocos: mesmas colunas de DEFAULT_HEADERS, quebradas em linhas para caber sem escala
+SPLITS_HEADERS = {
+    "bloco": "Bloco", "inicio": "Início", "fim": "Fim", "horas": "Horas", "pm25_ausente_pct": "PM2,5\nausente\n(%)",
+    "media_observada": "Média\nobs.", "dp_observado": "DP\nobs.", "horas_ge35": "Horas\n≥35",
+    "maior_lacuna_h": "Maior\nlacuna\n(h)", "horas_com_entrada_velha_pct": "Horas em\nlacunas\n≥ 24 h\n(%)",
+}
 
 
 class Writer:
@@ -572,16 +952,18 @@ class Writer:
         return shown
 
     def table(self, name: str, df: pd.DataFrame, caption: str, *, columns: list[str] | None = None,
-              headers: dict[str, str] | None = None, decimals: int = 3) -> None:
+              headers: dict[str, str] | None = None, decimals: int = 3,
+              bold_targets: Mapping[str, float] | None = None, label: str | None = None, **latex_options) -> None:
         if df is None or df.empty:
             self.md.append(f"## {caption}\n\n_(sem dados)_\n")
             return
         df.to_csv(self.out / f"{name}.csv", index=False)
         shown = self._display(df)
         merged = {**DEFAULT_HEADERS, **(headers or {})}
-        (self.out / f"{name}.tex").write_text(
-            to_latex(shown, caption, f"tab:{name}", decimals=decimals, columns=columns, headers=merged)
-            .replace("\n        Persistência &", "\n        \\midrule\n        Persistência &", 1), encoding="utf-8")
+        tex = (to_latex(shown, caption, label or f"tab:{name}", decimals=decimals, columns=columns, headers=merged,
+                        **latex_options)
+               .replace("\n        Persistência &", "\n        \\midrule\n        Persistência &"))
+        (self.out / f"{name}.tex").write_text(apply_bold(tex, name, bold_targets), encoding="utf-8")
         view = shown[columns] if columns else shown
         self.md.append(f"## {caption}\n\n{view.rename(columns=merged).round(decimals).to_markdown(index=False)}\n")
 
@@ -653,7 +1035,9 @@ HPO_XGB_COLS = [("xgboost__absolute", "Comparação principal"), ("xgboost__abso
 HPO_XGB_ROWS = [("n_estimators", "Número máximo de árvores"), ("learning_rate", "Taxa de aprendizado"), ("max_depth", "Profundidade máxima"),
                 ("min_child_weight", "Peso mínimo por folha"), ("subsample", "Fração das janelas por árvore"),
                 ("colsample_bytree", "Fração dos atributos por árvore"), ("reg_lambda", "Penalização $\\lambda$"),
-                ("reg_alpha", "Penalização $\\alpha$"), ("gamma", "Ganho mínimo por divisão ($\\gamma$)")]
+                ("reg_alpha", "Penalização $\\alpha$"), ("gamma", "Ganho mínimo por divisão ($\\gamma$)"),
+                ("max_bin", "Intervalos por atributo (\\texttt{max\\_bin})"),
+                ("early_stopping_rounds", "Parada antecipada (rodadas)")]
 
 
 def _tex_number(value) -> str:
@@ -679,15 +1063,22 @@ def write_hpo_tables(hpo_dir: Path, out_path: Path) -> None:
 
     lines = ["\\begin{table}[!htbp]", "    \\centering",
              "    \\caption[Hiperparâmetros escolhidos para as redes neurais]{Hiperparâmetros escolhidos para as redes neurais. "
-             "As cinco primeiras linhas são os modelos da comparação principal; as demais, as verificações. "
-             "A coluna Taxa é a taxa de aprendizado; Decaimento, o decaimento de pesos; $\\delta$, o parâmetro da perda de Huber; e Completas, quantas das 24 tentativas da busca foram até o fim.}",
+             "As cinco primeiras linhas são os modelos da comparação principal; as demais, as variações. "
+             "A coluna Taxa é a taxa de aprendizado; Decaimento, o decaimento de pesos; $\\delta$, o parâmetro da perda de Huber; e Completas, quantas das 24 tentativas da busca foram até o fim. "
+             "Na parte de baixo estão os hiperparâmetros que só existem em algumas arquiteturas: a forma de resumir os estados, na LSTM direta; "
+             "os neurônios da seleção de variáveis e as dimensões da representação do número da hora, nos dois Seq2Seq com atenção. "
+             "O traço indica que o hiperparâmetro não se aplica ao modelo.}",
              "    \\label{tab:hpo_melhores}", "    \\small", "    \\setlength{\\tabcolsep}{4pt}", "    \\begin{tabular}{>{\\raggedright\\arraybackslash}p{0.24\\textwidth}rrrrrrr}", "        \\toprule",
              "        Modelo & Taxa & Decaimento & \\textit{Dropout} & Camadas & Neurônios & $\\delta$ & Completas \\\\", "        \\midrule"]
+    specific = []  # parte de baixo: hiperparâmetros próprios de algumas arquiteturas
     for n, (case, label) in enumerate(HPO_NET_ROWS):
         payload = load(case)
         if payload is None:
             continue
         b = payload["best_params"]
+        specific.append((n, label, _hpo_value(b["pooling"]) if "pooling" in b else "--",
+                         _tex_number(b["input_attention_hidden_dim"]) if "input_attention_hidden_dim" in b else "--",
+                         _tex_number(b["horizon_embedding_dim"]) if "horizon_embedding_dim" in b else "--"))
         hidden = b.get("hidden_dim") or f'{b["hidden_dim_encoder"]}/{b["hidden_dim_decoder"]}'
         delta = "--" if "__wl1" in case else _tex_number(b["loss_huber_delta"])  # a perda ponderada não usa o delta
         done = (payload.get("study") or {}).get("trial_states", {}).get("COMPLETE", "--")
@@ -695,9 +1086,17 @@ def write_hpo_tables(hpo_dir: Path, out_path: Path) -> None:
             lines.append("        \\midrule")
         lines.append(f'        {label} & {_tex_number(b["lr"])} & {_tex_number(b["weight_decay"])} & {_tex_number(b["dropout"])} & '
                      f'{b["num_layers"]} & {hidden} & {delta} & {done} \\\\')
+    lines += ["        \\bottomrule", "    \\end{tabular}", "", "    \\medskip",
+              "    \\begin{tabular}{>{\\raggedright\\arraybackslash}p{0.40\\textwidth}lrr}", "        \\toprule",
+              "         & Resumo dos & Seleção de & Representação \\\\",
+              "        Modelo & estados & variáveis & da hora (dim.) \\\\", "        \\midrule"]
+    for n, label, pooling, selection, horizon in specific:
+        if n == 5:
+            lines.append("        \\midrule")
+        lines.append(f"        {label} & {pooling} & {selection} & {horizon} \\\\")
     lines += ["        \\bottomrule", "    \\end{tabular}", "\\end{table}", "",
               "\\begin{table}[!htbp]", "    \\centering",
-              "    \\caption[Hiperparâmetros escolhidos para o XGBoost]{Hiperparâmetros escolhidos para o XGBoost na comparação principal e nas duas verificações sem o PM10. "
+              "    \\caption[Hiperparâmetros escolhidos para o XGBoost]{Hiperparâmetros escolhidos para o XGBoost na comparação principal e nas duas variações sem o PM10. "
               "No XGBoost, as 24 tentativas de cada busca foram até o fim.}",
               "    \\label{tab:hpo_xgboost}", "    \\small", "    \\begin{tabular}{lrrr}", "        \\toprule",
               "        Hiperparâmetro & " + " & ".join(label for _, label in HPO_XGB_COLS) + " \\\\", "        \\midrule"]
@@ -784,6 +1183,15 @@ def horizon_curves(store: RunStore, cases: Iterable[str], period) -> pd.DataFram
 
 GRAYS = ["#333333", "#666666", "#888888", "#555555", "#999999"]
 NAIVE_STYLES = ["--", ":", "-.", (0, (5, 1)), (0, (1, 1))]
+# cor e marcador fixos por modelo (Okabe-Ito + vinho), os mesmos em todas as figuras: o XGBoost em azul e o
+# Seq2Seq com atenção em vermelhão, como na figura das previsões; o marcador distingue as curvas também
+# para quem não distingue as cores
+MODEL_STYLES = {
+    "lstm_direct__huber": ("#000000", "o"), "lstm_recursive__huber": ("#009E73", "s"),
+    "seq2seq_basic__huber": ("#E69F00", "^"), "seq2seq_attention__huber": ("#D55E00", "D"),
+    "seq2seq_attention_new__huber": ("#CC79A7", "v"), "xgboost__absolute": ("#0072B2", "P"),
+    "ridge": ("#882E72", "X"),
+}
 
 
 def plot_horizon_curves(curves: pd.DataFrame, path: Path, title: str = "") -> None:
@@ -793,24 +1201,33 @@ def plot_horizon_curves(curves: pd.DataFrame, path: Path, title: str = "") -> No
     import matplotlib.pyplot as plt
     import matplotlib.ticker  # noqa: F401
 
-    fig, ax = plt.subplots(figsize=(7.2, 4.0))
-    grays_used = 0
-    for i, (case, part) in enumerate(curves.groupby("case", sort=False)):
+    # largura do texto (16 cm): inserida com \linewidth, a fonte sai no tamanho indicado
+    fig, ax = plt.subplots(figsize=(6.3, 4.6))
+    grays_used, others = 0, 0
+    for case, part in curves.groupby("case", sort=False):
         dashed = case.startswith("naive")
-        # previsões ingênuas em tons de cinza, para não repetir as cores dos modelos treinados
-        color = GRAYS[grays_used % len(GRAYS)] if dashed else OKABE_ITO[i % len(OKABE_ITO)]
-        grays_used += int(dashed)
-        ax.plot(part["horizon"], part["mae"], color=color, lw=1.4 if dashed else 1.8,
-                ls=NAIVE_STYLES[(grays_used - 1) % len(NAIVE_STYLES)] if dashed else "-", label=pretty(case))
-    ax.set_xlabel("Horizonte de previsão (h)")
-    ax.set_ylabel("MAE (µg/m³)")
+        if dashed:  # previsões ingênuas em tons de cinza, tracejadas, sem marcador
+            ax.plot(part["horizon"], part["mae"], color=GRAYS[grays_used % len(GRAYS)], lw=1.3,
+                    ls=NAIVE_STYLES[grays_used % len(NAIVE_STYLES)], label=pretty(case))
+            grays_used += 1
+            continue
+        color, marker = MODEL_STYLES.get(case, (OKABE_ITO[others % len(OKABE_ITO)], "o"))
+        others += 1
+        ax.plot(part["horizon"], part["mae"], color=color, lw=1.6, marker=marker, ms=4.5,
+                markevery=[0, 5, 11, 17, 23], label=pretty(case))
+    ax.set_xlabel("Horizonte de previsão (h)", fontsize=10)
+    ax.set_ylabel("MAE (µg/m³)", fontsize=10)
     ax.set_xticks([1, 6, 12, 18, 24])
+    ax.tick_params(labelsize=9)
     # vírgula decimal, como no texto
     ax.yaxis.set_major_formatter(matplotlib.ticker.FuncFormatter(lambda v, _: f"{v:.2f}".replace(".", ",")))
     ax.grid(alpha=0.25)
+    ax.spines[["top", "right"]].set_visible(False)
     if title:
         ax.set_title(title, fontsize=10)
-    ax.legend(fontsize=7, ncol=2, frameon=False)
+    # legenda fora da área do gráfico, abaixo dele
+    ax.legend(fontsize=8.5, ncol=2, frameon=False, loc="upper center", bbox_to_anchor=(0.5, -0.15),
+              columnspacing=1.2, handlelength=2.6)
     fig.tight_layout()
     fig.savefig(path, bbox_inches="tight")
     plt.close(fig)
@@ -832,7 +1249,8 @@ def plot_event_window(store: RunStore, cases: list[str], period, path: Path, *, 
         return False
     peak_time = truth.loc[truth["y_true"].idxmax(), "datetime"]
     lo, hi = peak_time - pd.Timedelta(hours=half_window_h), peak_time + pd.Timedelta(hours=half_window_h)
-    fig, axes = plt.subplots(len(cases), 1, figsize=(7.4, 1.9 * len(cases)), sharex=True, sharey=True)
+    # tamanho próximo do de impressão (0,85 da largura do texto), para a fonte não encolher
+    fig, axes = plt.subplots(len(cases), 1, figsize=(5.4, 1.75 * len(cases)), sharex=True, sharey=True)
     axes = np.atleast_1d(axes)
     for ax, case in zip(axes, cases):
         tls = _seed_timelines(store, case, period)
@@ -846,10 +1264,11 @@ def plot_event_window(store: RunStore, cases: list[str], period, path: Path, *, 
         ax.plot(window.index, window["y_true"], color="black", lw=1.4, label="Observado")
         ax.plot(window.index, window["y_pred"], color=OKABE_ITO[1], lw=1.4, label="Previsão")
         ax.axhline(threshold, color="gray", lw=0.7, ls=":")
-        ax.set_ylabel("µg/m³", fontsize=8)
-        ax.set_title(pretty(case), fontsize=8, loc="left")
+        ax.set_ylabel("µg/m³", fontsize=9)
+        ax.set_title(pretty(case), fontsize=9, loc="left")
+        ax.tick_params(labelsize=8.5)
         ax.grid(alpha=0.2)
-    axes[0].legend(fontsize=7, frameon=False, loc="upper right")
+    axes[0].legend(fontsize=8.5, frameon=False, loc="upper right")
     import matplotlib.dates as mdates
 
     axes[-1].xaxis.set_major_formatter(mdates.DateFormatter("%d/%m/%Y"))
@@ -872,10 +1291,10 @@ def protocol_latex_tables() -> dict[str, str]:
     cases["loss"] = cases["loss"].map({"huber": "Huber", "weighted_l1": "abs. ponderada", "absolute": "erro absoluto"})
     for flag in ("residual_baseline", "aux_event_loss", "own_hpo"):
         cases[flag] = cases[flag].map({True: "sim", False: "não"})
-    cases["contract"] = cases["contract"].map({"clean_pm10_decoder_proxy": "todas", "pm10_history_no_decoder_proxy": "PM10 só no histórico", "pm25_time_only": "só PM2,5 e tempo"})
+    cases["contract"] = cases["contract"].map({"clean_pm10_decoder_proxy": "todas", "pm10_history_no_decoder_proxy": "PM10 só na janela", "pm25_time_only": "só PM2,5 e tempo"})
     cases["group"] = cases["group"].map({"primary": "comparação principal", "loss": "função de perda", "extras": "fatores adicionais",
                                          "design_ablation": "desenho do Seq2Seq", "pm10_ablation": "variáveis de PM10",
-                                         "hpo_check": "verificação da busca"})
+                                         "hpo_check": "nova busca de hiperparâmetros"})
     return {
         "protocolo_igual": to_latex(same, "Elementos do protocolo idênticos para todos os modelos", "tab:protocolo_igual",
                                     headers={"item": "Elemento", "definicao": "Definição"}),
@@ -921,9 +1340,13 @@ def run_all(runs_dir: Path, out_dir: Path, *, periods: Periods, n_boot: int = 20
     if dataset_path and split_info:
         blocks = describe_splits(dataset_path, **split_info)
         for col in ("inicio", "fim"):
-            blocks[col] = pd.to_datetime(blocks[col]).dt.strftime("%d/%m/%Y")
-        writer.table("splits", blocks, "Blocos cronológicos do conjunto de dados", decimals=2,
-                     headers={"horas_com_entrada_velha_pct": "Entrada propagada (%)"})
+            blocks[col] = pd.to_datetime(blocks[col]).dt.strftime("%d/%m/%y")  # ano com dois dígitos: cabe sem escala
+        # nomes do glossário do Cap. 4 ("bloco de treino", "bloco de validação")
+        blocks["bloco"] = blocks["bloco"].replace({"treino": "bloco de treino", "validação": "bloco de validação"})
+        # cabeçalhos em várias linhas e sem redução por escala: a tabela cabe na largura do texto em \small;
+        # separador de milhar em todos os inteiros (5.248 como 24.495)
+        writer.table("splits", blocks, "Blocos cronológicos do conjunto de dados.", decimals=2,
+                     headers=SPLITS_HEADERS, scale=False, tabcolsep="3pt", thousands_from=1000)
     writer.table("protocolo_diferencas", pd.DataFrame(P.differences_table()),
                  "Casos experimentais e o que difere entre eles", decimals=2,
                  columns=["case", "group", "architecture", "loss", "residual_baseline", "aux_event_loss",
@@ -943,8 +1366,10 @@ def run_all(runs_dir: Path, out_dir: Path, *, periods: Periods, n_boot: int = 20
         metrics = add_skill(metrics_table(store, main_cases, period))
         writer.table(f"metricas_{tag}", metrics, f"Métricas de erro no {lab}", columns=ERR_COLS, headers=MAIN_HEADERS)
         tail = metrics.assign(peak35_under_rate=metrics["peak35_under_rate"] * 100)
+        p99_obs = metrics["true_p99"].unique()  # "p99 prev." em negrito: o mais próximo do p99 observado
         writer.table(f"cauda_{tag}", tail, f"Métricas nas horas de pico e amplitude no {lab} (MAE em µg/m³)", columns=TAIL_COLS,
-                     headers={**MAIN_HEADERS, "peak35_under_rate": "Subestim. ≥35 (%)"}, decimals=2)
+                     headers={**MAIN_HEADERS, **TAIL_HEADERS}, decimals=2, scale=False, tabcolsep="4pt",
+                     bold_targets={"true_p99": float(p99_obs[0])} if len(p99_obs) == 1 else None)
         ens = add_skill(ensemble_table(store, primary + [], period))
         writer.table(f"ensemble_{tag}", ens, f"Ensemble das sementes (média das previsões): {lab}",
                      columns=[c for c in ERR_COLS if c != "skill_vs_naive_ma_24h"], headers=MAIN_HEADERS)
@@ -968,11 +1393,18 @@ def run_all(runs_dir: Path, out_dir: Path, *, periods: Periods, n_boot: int = 20
             ev, ev_cmp = event_summary(store, [c for c in primary + baselines if store.seeds(c)], period, thr)
             event_frames.append(ev)
             event_tests.append(ev_cmp)
-        writer.table(f"eventos_{tag}", pd.concat(event_frames) if event_frames else pd.DataFrame(),
-                     f"Desempenho nos picos: {lab}",
-                     columns=["model", "threshold", "n_events", "event_mae", "event_mbe", "event_under_rate", "peak_error"])
+        events_all = pd.concat(event_frames) if event_frames else pd.DataFrame()
+        if not events_all.empty:  # subestimação em %, como na tabela das horas de pico (fração × 100)
+            events_all = events_all.assign(event_under_rate=events_all["event_under_rate"] * 100)
+        writer.table(f"eventos_{tag}", events_all,
+                     f"Desempenho por episódio de pico: {lab}. Em negrito, o melhor valor de cada coluna entre os "
+                     "modelos treinados, separadamente para cada corte; no viés e no erro na hora de maior concentração, "
+                     "o melhor é o mais próximo de zero",
+                     columns=["model", "threshold", "n_events", "event_mae", "event_mbe", "event_under_rate", "peak_error"],
+                     headers=EVENT_HEADERS, col_decimals={"event_under_rate": 1}, group_col="threshold",
+                     scale=False, tabcolsep="3pt", spec={"model": r">{\raggedright\arraybackslash}p{0.28\textwidth}"})
         writer.table(f"eventos_pareado_{tag}", pd.concat(event_tests) if event_tests else pd.DataFrame(),
-                     f"Diferença de MAE por pico em relação à referência: {lab}",
+                     f"Diferença de MAE por episódio de pico em relação à referência: {lab}",
                      columns=["model", "reference", "threshold", "estimate", "ci_low", "ci_high", "wins_a", "n_events", "verdict"])
         writer.table(f"dinamica_{tag}", dynamics_summary(store, primary + baselines, period),
                      f"Dinâmica horária: {lab}",
@@ -981,37 +1413,57 @@ def run_all(runs_dir: Path, out_dir: Path, *, periods: Periods, n_boot: int = 20
         ev35 = event_frames[0] if event_frames else pd.DataFrame()
         writer.table(f"vitorias_{tag}", win_table(metrics, ev35, neural_primary + [c for c in primary if c.startswith("xgboost")],
                                                    matrix), f"Melhor modelo por critério: {lab}", decimals=3)
-        writer.table(f"fatorial_perda_{tag}", factorial_table(store, period, archs),
-                     f"Efeito da perda por arquitetura (abs. ponderada − Huber): {lab}",
+        factorial = factorial_table(store, period, archs)
+        writer.table(f"fatorial_perda_{tag}", factorial,
+                     f"Efeito da perda por arquitetura (abs. ponderada $-$ Huber): {lab}",
                      columns=["arquitetura", "mae_huber", "mae_wl1", "delta_mae", "ic_low", "ic_high", "veredito"])
-        writer.table(f"extras_{tag}", extras_table(store, period, {
+        extras_tab = extras_table(store, period, {
             "seq2seq_attention_new__wl1_aux": "seq2seq_attention_new__wl1",
             "lstm_direct__huber_res": "lstm_direct__huber",
             "seq2seq_attention_new__huber_res": "seq2seq_attention_new__huber",
             "seq2seq_attention_new__wl1_aux_res": "seq2seq_attention_new__wl1_aux",
-        }), f"Efeito isolado de fatores adicionais: {lab}", columns=FACTOR_COLS)
+        })
+        writer.table(f"extras_{tag}", extras_tab, f"Efeito isolado de cada variação: {lab}", columns=FACTOR_COLS)
         design = {f"seq2seq_attention_new__huber__{k}": "seq2seq_attention_new__huber"
                   for k in ("no_reset", "input_feeding", "no_lag_buckets", "no_horizon_query")}
         curves = horizon_curves(store, [c for c in primary if not c.startswith("xgboost")] + [c for c in primary if c.startswith("xgboost")] + baselines, period)
         if not curves.empty:
             curves.to_csv(writer.out / f"erro_por_horizonte_{tag}.csv", index=False)
             plot_horizon_curves(curves, writer.out / f"erro_por_horizonte_{tag}.pdf")
-        plot_event_window(store, ["lstm_direct__huber", "seq2seq_attention_new__huber", "xgboost__absolute", "naive_ma_24h"],
+        plot_event_window(store, ["lstm_direct__huber", "seq2seq_attention__huber", "xgboost__absolute", "naive_ma_24h"],
                           period, writer.out / f"janela_evento_{tag}.pdf")
-        writer.table(f"ablacao_desenho_{tag}", extras_table(store, period, design),
-                     f"Ablação de cada elemento do desenho do Seq2Seq com atenção por faixas: {lab}", columns=FACTOR_COLS)
-        writer.table(f"sensibilidade_imputados_{tag}", imputation_sensitivity_table(store, primary, period),
-                     f"Sensibilidade às métricas com valores preenchidos: {lab}",
+        design_tab = extras_table(store, period, design)
+        writer.table(f"ablacao_desenho_{tag}", design_tab,
+                     f"Efeito de desfazer cada uma das quatro escolhas do Seq2Seq com atenção por faixas: {lab}", columns=FACTOR_COLS)
+        imputed = imputation_sensitivity_table(store, primary, period)
+        writer.table(f"sensibilidade_imputados_{tag}", imputed,
+                     f"Sensibilidade às métricas com valores imputados: {lab}",
                      columns=["model", "n_obs", "n_imputed", "mae_observed", "mae_imputed_only", "mae_all",
                               "rank_observed", "rank_all"],
-                     headers={"n_obs": "Pares observados", "n_imputed": "Pares preenchidos", "mae_observed": "MAE observados",
-                              "mae_imputed_only": "MAE preenchidos", "mae_all": "MAE todos",
+                     headers={"n_obs": "Pares observados", "n_imputed": "Pares imputados", "mae_observed": "MAE observados",
+                              "mae_imputed_only": "MAE imputados", "mae_all": "MAE todos",
                               "rank_observed": "Posição (observados)", "rank_all": "Posição (todos)"})
-        writer.table(f"verificacao_hpo_{tag}", extras_table(store, period, {
+        hpo_check = extras_table(store, period, {
             "lstm_direct__wl1__ownhpo": "lstm_direct__wl1",
             "seq2seq_attention_new__wl1__ownhpo": "seq2seq_attention_new__wl1",
-        }), f"Efeito de refazer a busca de hiperparâmetros para a perda ponderada: {lab}", columns=FACTOR_COLS)
-        writer.table(f"ablacao_pm10_{tag}", pm10_ablation_table(store, period), f"Ablação das variáveis de PM10: {lab}")
+        })
+        writer.table(f"verificacao_hpo_{tag}", hpo_check,
+                     f"Efeito de refazer a busca de hiperparâmetros para a perda ponderada: {lab}", columns=FACTOR_COLS)
+        pm10 = pm10_ablation_table(store, period)
+        writer.table(f"ablacao_pm10_{tag}", pm10, f"Efeito de retirar variáveis de PM10: {lab}",
+                     columns=["modelo", "contrato", "n_sementes", "delta_mae_vs_completo", "ic_low", "ic_high", "veredito"])
+        if tag == "holdout":
+            summary = variations_summary(factorial, extras_tab, design_tab, pm10, hpo_check, imputed,
+                                         attention_csv=Path(runs_dir).parent / "tables" / "atencao_contrafactual_seq2seq_attention_new__huber.csv",
+                                         context_json=Path(runs_dir).parent.parent / "experiments_meteorology" / "contexto.json")
+            summary.to_csv(writer.out / "resumo_variacoes_holdout.csv", index=False)
+            (writer.out / "resumo_variacoes_holdout.tex").write_text(variations_summary_latex(summary), encoding="utf-8")
+            h24 = h24_forecasts(store, primary + baselines, period)
+            peaks = forecast_peaks_table(h24)
+            writer.table("previsao_picos_por_modelo_holdout", peaks, forecast_peaks_caption(h24), columns=PEAK_COLS,
+                         headers=peak_headers(h24), decimals=3, col_decimals={c: 1 for c in PEAK_COLS if c.startswith("max_")},
+                         group_col="grupo", scale=False, tabcolsep="3pt", label="tab:previsao_picos_por_modelo",
+                         spec={"model": r">{\raggedright\arraybackslash}p{0.27\textwidth}"})
 
     return writer.finish("Resultados do protocolo experimental")
 
@@ -1026,10 +1478,19 @@ def main(argv: list[str] | None = None) -> None:
     parser.add_argument("--quick", action="store_true", help="menos repeticoes de bootstrap (revisao rapida)")
     parser.add_argument("--latex-dir", type=Path, default=None,
                         help="copia as tabelas .tex para esta pasta (ex.: ../TCC-RELATORIO/tex/tabelas)")
+    parser.add_argument("--bold-only", action="store_true",
+                        help="só reaplica o negrito (metricas, cauda e pareado) nos .tex já existentes em --latex-dir, "
+                             "sem recalcular nenhuma tabela")
     args = parser.parse_args(argv)
 
     cfg = P.compose_cfg(P.CASES["lstm_direct__huber"], phase="final")
     periods = default_periods(str(cfg.protocol.holdout_start), dev_start=str(cfg.training.val_end))
+    if args.bold_only:
+        if args.latex_dir is None:
+            parser.error("--bold-only exige --latex-dir")
+        changed = bold_existing_tables(args.latex_dir, RunStore(args.runs), periods)
+        print(f"{len(changed)} tabelas com negrito atualizado em {args.latex_dir}")
+        return
     ds = DATASETS_DIR / "clean_pm10_decoder_proxy.parquet"
     path = run_all(
         args.runs, args.out,
